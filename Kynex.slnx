@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kynex.Core/Kynex.Core.csproj" />
+  </Folder>
+</Solution>
