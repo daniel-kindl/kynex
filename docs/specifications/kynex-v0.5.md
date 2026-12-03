@@ -1,4 +1,4 @@
-# Kynex — Product & System Specification
+# Kynex: Product & System Specification
 
 - Related area/domain: Personal fitness / offline workout tracking / Android wearable integration
 - Complexity: **Very High** (cross-platform architecture, Android lifecycle, BLE peripherals, sensitive health data, Health Connect synchronization, durable history, security-critical self-update channel)
@@ -7,7 +7,7 @@
 - Author: OpenAI assistant, from owner-confirmed design decisions
 - Revision date: 2026-12-03
 - Approval reference: Owner explicitly approved Kynex specification v0.5 in this conversation on 2026-12-03
-- Independent review: **NOT RUN — BLOCKED pending independent reviewer**
+- Independent review: **NOT RUN: BLOCKED pending independent reviewer**
 - Approved snapshot: [v0.5 full text at commit a873348b46ede1f511eb01ed93635422b5b9fa21](https://github.com/daniel-kindl/kynex/blob/a873348b46ede1f511eb01ed93635422b5b9fa21/docs/specifications/kynex-v0.5.md)
 - Supersedes: draft 0.4
 - Revision reason: Add owner-selected hybrid visual identity, ergonomic workout layouts, screen/state contracts, component tokens, accessibility and visual-verification acceptance criteria; retain v0.4 release/updater scope
@@ -146,7 +146,7 @@ GPS/routes, mandatory watch companion, simultaneous HR aggregation, sleep/nutrit
 - **C-016:** Update checks and downloads shall not transmit workout/HR history; use network calls only to the GitHub release endpoints and redirects required to fetch the public artifacts, with TLS and no embedded secret.
 - **C-017:** Any migration blocking startup must preserve a complete recoverable pre-migration user-data snapshot before schema changes. An update failure must not silently revert or delete historical health data.
 - **C-018:** Kynex UI must use semantic design tokens instead of repeated raw colors; the brand uses one blue accent with restrained neutral surfaces. Status colors have explicit meanings and must never alone communicate a state.
-- **C-019:** Native Android touch targets must be at least 48 x 48 dp; primary training buttons target 56–64 dp height, with layout adaptable to Android font and display scaling. Do not rely on image mockup pixel dimensions.
+- **C-019:** Native Android touch targets must be at least 48 x 48 dp; primary training buttons target 56-64 dp height, with layout adaptable to Android font and display scaling. Do not rely on image mockup pixel dimensions.
 - **C-020:** The initial design is dark-first, not a promise of a light theme in v1. Follow system accessibility preferences, support increased font sizes, reduced motion and semantic accessibility labels/announcements.
 - **C-021:** Refined mockups are visual reference artifacts, not test evidence; absent implemented screens, DKSTACK visual verification is NOT RUN. Do not infer nutrition/sleep/health dashboards, estimated 1RM, calorie estimation or other out-of-scope capabilities from illustrative mockup text.
 
@@ -286,7 +286,7 @@ All UI acceptance is tested on native Android 16 using Avalonia UI, not inferred
 
 ### Deterministic interoperability and measurement contracts
 
-**HC-001 — ownership-aware incremental Health Connect reconciliation**
+**HC-001: ownership-aware incremental Health Connect reconciliation**
 
 1. Identity for each imported external record is `(Health Connect source package/origin, record type, record ID)`; never deduplicate solely by timestamps, name, or duration. Store original IDs and last-seen source revision/change token where available. Imported records remain read-only projections, not Kynex-owned workouts.
 2. Initial import is permission-scoped; incremental refresh processes additions, updates and deletions when the API supports change tracking. If a change token expires, run an authorized full reconciliation over the supported read window, and display partial-history limitations rather than assuming completeness.
@@ -294,7 +294,7 @@ All UI acceptance is tested on native Android 16 using Avalonia UI, not inferred
 4. Identify Kynex's own exported records by ownership mapping and exclude them from third-party imports. Never write an external record ID via Kynex's writer. Export changes/deletions only through Kynex-owned mapping, with stable IDs and monotonic version. Associated Kynex HR records have independently tracked IDs, so correcting or deleting the session reconciles those records too.
 5. External edits can appear as refreshed read-only history but cannot be edited or deleted by Kynex at the source. Kynex must explain origin and stale-cache state on permission loss. Tests cover two external sources with identical timestamps, external update, confirmed deletion, permission revocation, expired token and process interruption.
 
-**BK-001 — restore merge/replace semantics and transactional safety**
+**BK-001: restore merge/replace semantics and transactional safety**
 
 1. Preview validated backup manifest/schema, record counts, dependencies, and actions before any mutation. Matching stable IDs with equal canonical content are skipped. Missing IDs are imported. Different content for the same ID is an explicit conflict; never auto-use last-write-wins.
 2. Each conflict must offer **Keep local**, **Use backup**, or **Keep both as a separate copy**. Keep both creates new stable IDs for the conflicting aggregate and recursively remaps owned descendants/foreign keys; never alias one sample/set to two unrelated sessions. Unresolved conflicts block commit. The user can cancel with no changes.
@@ -303,7 +303,7 @@ All UI acceptance is tested on native Android 16 using Avalonia UI, not inferred
 5. Restore into a validated staging database/file; enforce archive path, count, size, compression-ratio and schema limits, referential integrity and checksums; swap/copy transactionally with a pre-restore rollback snapshot and durable completion marker. On power loss, next launch exposes one complete state (old or fully restored), not a partial merge. Test interrupt before/after commit and archive with broken foreign keys.
 6. Password encryption must use a widely reviewed authenticated encryption scheme plus a password KDF with per-backup random salt and documented parameters; verify authenticity before any restore. Plaintext export requires explicit acknowledgment of sensitivity.
 
-**HR-001 — timestamped HR series interpretation**
+**HR-001: timestamped HR series interpretation**
 
 1. Persist raw BPM, original observation timestamp (phone receipt monotonic + mapped UTC), sensor ID, state, and sample order. Android HRS notifications do not necessarily include sensor-supplied timestamps; mark timestamps as phone reception times rather than claiming source-side capture time. Deduplicate identical retransmissions only when a reliable event identity exists; otherwise preserve observed events and use stable ordering.
 2. Use right-continuous, piecewise-constant HR: sample at `t[i]` represents `[t[i], min(t[i+1], t[i]+5s, active-end))` only while the same sensor is connected, HR recording is active and the workout interval is unpaused. Require strictly positive intervals; repeated timestamps contribute zero duration, and samples outside active session intervals contribute zero active coverage.
@@ -313,20 +313,20 @@ All UI acceptance is tested on native Android 16 using Avalonia UI, not inferred
 6. Freeze each session's zone thresholds/configuration snapshot when started. Later preference changes affect future sessions only; an explicit `Recalculate using current zones` creates a derived-view revision without changing observations. The estimated max-HR formula is not a physiological guarantee.
 7. Reference fixtures: **HR-F01** constant 120 bpm at 1 Hz for 10s => coverage 10s when an explicit next sample/valid endpoint is present; **HR-F02** samples at 0s and 10s with no intermediate => first covers 5s, not 10s; **HR-F03** disconnect at 3s => coverage at most 3s for prior observation; **HR-F04** pause from 4s to 7s => zero active coverage in pause; **HR-F05** two samples sharing timestamp => zero double-counting; **HR-F06** no samples => zero coverage, average/peak/zones unavailable. Fixture outputs must be independently asserted.
 
-**REC-001 — background recording acceptance and failure attribution**
+**REC-001: background recording acceptance and failure attribution**
 
 1. Record a 60-minute Android 16 screen-off test with a separately logged 1 Hz HRS test transmitter, stable test location, Bluetooth permissions enabled, system battery state captured and active foreground-service notification. The recorder logs receive count and monotonic timestamps, connectivity events, process/service starts/stops, and permission changes without personal health data in diagnostic output.
 2. **App-side unexplained interruption:** the transmitter's transport and Android Bluetooth callbacks remain healthy but the app fails to persist an expected notification, foreground service stops unexpectedly, or an unexplained >5s gap appears. Such events fail AC-018. An independently evidenced sensor/transport or OS-enforced outage is classified separately and reduces coverage but does not permit the app to fill gaps or claim 100% capture.
 3. Exercise pause/finish and intentional disconnect are expected boundaries, not interruptions. Log all classification evidence; if attribution cannot be determined, classify as unexplained and fail the run. Repeat with process termination to verify recovery and no fabricated recording across downtime.
 
-**PERF-001 — reproducible Android 16 benchmark**
+**PERF-001: reproducible Android 16 benchmark**
 
 1. Record device model, SoC, RAM, Android build, app configuration, runtime/Avalonia versions, power mode and thermal state; use release non-debug build, airplane mode except required Bluetooth, warmed device, and a consistent 1,000-session dataset with >=20,000 sets and >=250,000 HR samples. Seed data deterministically.
 2. Cold start: force-stop and launch to fully interactive home, 30 trials. Set-save: change and durably commit a working set, 100 trials, inclusive of DB commit acknowledgment. Navigation: home/history/progress/routine/detail screen transitions across the seeded dataset, 20 trials per transition (>=100 total). BLE reconnect attempt: scripted peripheral disconnect, 30 trials, start measured from app's detected disconnect to issued connection attempt (not reconnection success).
 3. Require operation-level p95 under the corresponding D-022 limit; include failed and timed-out trials as failures, not discarded observations. Collect full raw durations, median/p95, instrumentation timestamps and a written repeat procedure. UI times start at interaction and end when content is responsive, not at animation start. Cold-start times are wall-clock, measured using device instrumentation.
 4. If a reference device becomes unavailable, tests are **NOT RUN / release blocked**, not silently relaxed. Battery and memory baselines are recorded without invented pass numbers; abnormalities trigger investigation and an explicit documented decision before release.
 
-**UPD-001 — secure GitHub update and release contract**
+**UPD-001: secure GitHub update and release contract**
 
 1. **Discovery and versioning:** Query the fixed canonical public GitHub repository over HTTPS. Enumerate published non-draft, non-prerelease releases, select the highest eligible valid SemVer stable version (do not assume response order), and require its Android `versionCode` to exceed the installed version. A missing, incomplete, untrusted or revoked release is ineligible. Cache last successful signed state and ETag/conditional HTTP metadata where supported; scheduled checks no more frequently than 24h by default, but allow a manual check any time. GitHub API or network unavailability must not block workouts.
 2. **Artifact contract:** One signed, universal `.apk` per stable release, with release notes, canonical signed manifest, signature and current signed revocation ledger. Manifest includes schema version, repository/release identity, SemVer, Android versionCode, immutable APK asset identity/path, size, SHA-256, application ID, min Android SDK (>=36), applicable ABI set, APK signing-certificate SHA-256 fingerprint, and monotonic metadata sequence. The APK's on-disk manifest and actual signing cert must match expected values. All URLs are restricted to official GitHub endpoints and their validated TLS redirect destinations; no tokens in the client.
@@ -364,7 +364,7 @@ All UI acceptance is tested on native Android 16 using Avalonia UI, not inferred
 - **Capture:** a screen-locked 60-minute reference-sensor run must show no **unexplained** pipeline interruption; separately record unavoidable sensor outages and Android process restrictions. HR coverage and gaps must be visible.
 - **Durability:** zero lost acknowledged sets under controlled termination/restart; zero duplicate app-owned Health Connect records on repeated identical sync.
 - **Battery, memory and multi-year query throughput:** measure on reference hardware and record baselines before release. No fabricated numeric limits. Regressions require review against those baselines.
-- **Accessibility:** >=48dp-equivalent controls, 56–64dp primary workout actions, scale-aware layout, screen-reader labels, measured WCAG 2.2 AA contrast thresholds, and non-color state cues tested on Android 16.
+- **Accessibility:** >=48dp-equivalent controls, 56-64dp primary workout actions, scale-aware layout, screen-reader labels, measured WCAG 2.2 AA contrast thresholds, and non-color state cues tested on Android 16.
 
 ## 6. High-level architecture and codebase context
 
@@ -451,7 +451,7 @@ The delivered product meets each `AC-001` through `AC-054` (including normative 
 
 An API success response alone does not demonstrate that data was durably stored or exported. Confirm persisted state after process restart and on Health Connect read-back.
 
-## Visual identity and UX design appendix — owner-selected direction (draft)
+## Visual identity and UX design appendix: owner-selected direction (draft)
 
 **Status:** The *hybrid direction* and preference for the latest refined mockups are owner-confirmed (D-044, D-045). Token hex values, specific font choice and logo implementation below remain **proposed design defaults**, subject to measurable accessibility and actual-device review. Illustrative image labels or example metrics are not new product requirements. No spec-approved brand asset or existing Kynex codebase has been supplied.
 
@@ -486,7 +486,7 @@ HR zones use a five-color semantic scale with distinct labels and numerals; colo
 - **Numeric formatting:** tabular digits for timers, BPM, weights, reps, quantities, chart labels; localized formatting infrastructure, English UI for first release.
 - **Icon system:** single open-line icon family, nominal 24dp viewbox, ~2dp visual stroke, consistent caps/joins; descriptive icon-only control names, no emoji. Distinguish heart-rate, cardio, activity, schedule and sync semantically.
 - **Spacing:** 4dp rhythm: 4/8/12/16/24/32/48; sections separated more than row content. Prefer ~12dp radius for surface controls; no giant floating pill cards by default.
-- **Touch targets:** >=48x48dp; primary workout actions 56–64dp tall with full-width or fixed-bottom presentation when safe-area/keyboard conditions permit. Accessible hit regions must not overlap.
+- **Touch targets:** >=48x48dp; primary workout actions 56-64dp tall with full-width or fixed-bottom presentation when safe-area/keyboard conditions permit. Accessible hit regions must not overlap.
 
 ### Screen hierarchy and navigation
 
@@ -509,7 +509,7 @@ Reusable controls: `PrimaryWorkoutButton`, `SecondaryButton`, `SetRow`, `MetricR
 
 ### Motion and verification
 
-Use motion to explain transitions only (set completion, pause state, zone change, navigation), with reduced-motion alternatives. Never animate the live BPM so that it appears measured when stale. Validate rendered Avalonia Android output, not merely image-generator boards, using DKSTACK's `ui-design`, `ui/index.md`, `ui/visual-verification.md` and `ui/accessibility.md`. Required screen/state/viewport evidence is specified in R-055–R-066. **Visual verification: NOT RUN** — no implemented Android UI exists.
+Use motion to explain transitions only (set completion, pause state, zone change, navigation), with reduced-motion alternatives. Never animate the live BPM so that it appears measured when stale. Validate rendered Avalonia Android output, not merely image-generator boards, using DKSTACK's `ui-design`, `ui/index.md`, `ui/visual-verification.md` and `ui/accessibility.md`. Required screen/state/viewport evidence is specified in R-055-R-066. **Visual verification: NOT RUN**: no implemented Android UI exists.
 
 ## Terminology changes
 
@@ -536,8 +536,8 @@ No existing Kynex `CONTEXT.md` was supplied. The glossary in Section 6 is a prop
 
 | Version | Status | Author/date | Changed IDs/reason | Snapshot | Independent review | Owner approval |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.1 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Initial D-001–D-018, R-001–R-038, C-001–C-009, Q-001–Q-008 | `KYNEX_SPEC_v0.1.md` local draft | NOT RUN | none |
-| 0.2 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added D-019–D-026, C-010–C-011, R-039–R-041; closed owner questions Q-001–Q-008, updated AC and release evidence | `KYNEX_SPEC_v0.2.md` local draft | NOT RUN | none |
-| 0.3 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Clarified H1-H3, M1-M3 and L1; introduced HC-001, BK-001, HR-001, REC-001, PERF-001 and P-001–P-006 | `KYNEX_SPEC_v0.3.md` local draft | NOT RUN | none |
-| 0.4 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added owner-confirmed U-01–U-17 as D-027–D-043, C-012–C-017, R/AC-042–054 and UPD-001; GitHub-only releases and updater security/recovery | `KYNEX_SPEC_v0.4.md` local draft | NOT RUN | none |
-| 0.5 | APPROVED (owner; independent review NOT RUN) | OpenAI assistant / 2026-12-03 | Added D-044–045, C-018–021, R/AC-055–066, screen/state contracts, tokens and design appendix after owner selected refined hybrid visuals | [Commit a873348b46ed](https://github.com/daniel-kindl/kynex/blob/a873348b46ede1f511eb01ed93635422b5b9fa21/docs/specifications/kynex-v0.5.md) | NOT RUN | Explicit owner approval, 2026-12-03 |
+| 0.1 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Initial D-001-D-018, R-001-R-038, C-001-C-009, Q-001-Q-008 | `KYNEX_SPEC_v0.1.md` local draft | NOT RUN | none |
+| 0.2 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added D-019-D-026, C-010-C-011, R-039-R-041; closed owner questions Q-001-Q-008, updated AC and release evidence | `KYNEX_SPEC_v0.2.md` local draft | NOT RUN | none |
+| 0.3 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Clarified H1-H3, M1-M3 and L1; introduced HC-001, BK-001, HR-001, REC-001, PERF-001 and P-001-P-006 | `KYNEX_SPEC_v0.3.md` local draft | NOT RUN | none |
+| 0.4 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added owner-confirmed U-01-U-17 as D-027-D-043, C-012-C-017, R/AC-042-054 and UPD-001; GitHub-only releases and updater security/recovery | `KYNEX_SPEC_v0.4.md` local draft | NOT RUN | none |
+| 0.5 | APPROVED (owner; independent review NOT RUN) | OpenAI assistant / 2026-12-03 | Added D-044-045, C-018-021, R/AC-055-066, screen/state contracts, tokens and design appendix after owner selected refined hybrid visuals | [Commit a873348b46ed](https://github.com/daniel-kindl/kynex/blob/a873348b46ede1f511eb01ed93635422b5b9fa21/docs/specifications/kynex-v0.5.md) | NOT RUN | Explicit owner approval, 2026-12-03 |
