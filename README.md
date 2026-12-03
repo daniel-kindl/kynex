@@ -17,6 +17,8 @@ dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 
 The solution has no test projects yet. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
+The writing check reports the approved v0.5 specification's existing findings separately.
+This allowance applies only to the approved text with the bootstrap's dash normalization.
 
 ## Contribute
 

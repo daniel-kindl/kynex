@@ -38,13 +38,13 @@ jobs:
       - name: Verify C# formatting
         run: dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
       - name: Verify repository format
-        # Checks: dkstack v1.6.0. Consumer, links, title and PR event reader: v1.8.0.
+        # Checks: dkstack v1.6.0. Consumer, links, title, writing and PR event reader: v1.8.0.
         # The upstream manifest has v1.6.0 hashes. kynex-bootstrap pins the combined set.
         run: |
           node scripts/check-maps.mjs
           node scripts/check-context.mjs
           node scripts/check-dashes.mjs
-          node scripts/check-writing.mjs
+          node scripts/check-project-writing.mjs
           node scripts/check-links.mjs
           node scripts/check-consumer.mjs --tag kynex-bootstrap
       - name: Verify ADRs and titles
