@@ -3,12 +3,12 @@
 - Related area/domain: Personal fitness / offline workout tracking / Android wearable integration
 - Complexity: **Very High** (cross-platform architecture, Android lifecycle, BLE peripherals, sensitive health data, Health Connect synchronization, durable history, security-critical self-update channel)
 - Specification version: **0.5**
-- Status: **DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION**
+- Status: **APPROVED (owner approval; independent review NOT RUN)**
 - Author: OpenAI assistant, from owner-confirmed design decisions
 - Revision date: 2026-12-03
-- Approval reference: none
+- Approval reference: Owner explicitly approved Kynex specification v0.5 in this conversation on 2026-12-03
 - Independent review: **NOT RUN — BLOCKED pending independent reviewer**
-- Approved snapshot: none
+- Approved snapshot: [v0.5 full text at commit a873348b46ede1f511eb01ed93635422b5b9fa21](https://github.com/daniel-kindl/kynex/blob/a873348b46ede1f511eb01ed93635422b5b9fa21/docs/specifications/kynex-v0.5.md)
 - Supersedes: draft 0.4
 - Revision reason: Add owner-selected hybrid visual identity, ergonomic workout layouts, screen/state contracts, component tokens, accessibility and visual-verification acceptance criteria; retain v0.4 release/updater scope
 - Source of authority: User decisions in Kynex design conversation, December 2026; DKSTACK `skills/write-spec/SKILL.md` on `main` (read December 3, 2026)
@@ -540,4 +540,4 @@ No existing Kynex `CONTEXT.md` was supplied. The glossary in Section 6 is a prop
 | 0.2 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added D-019–D-026, C-010–C-011, R-039–R-041; closed owner questions Q-001–Q-008, updated AC and release evidence | `KYNEX_SPEC_v0.2.md` local draft | NOT RUN | none |
 | 0.3 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Clarified H1-H3, M1-M3 and L1; introduced HC-001, BK-001, HR-001, REC-001, PERF-001 and P-001–P-006 | `KYNEX_SPEC_v0.3.md` local draft | NOT RUN | none |
 | 0.4 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added owner-confirmed U-01–U-17 as D-027–D-043, C-012–C-017, R/AC-042–054 and UPD-001; GitHub-only releases and updater security/recovery | `KYNEX_SPEC_v0.4.md` local draft | NOT RUN | none |
-| 0.5 | DRAFT - NOT AUTHORIZED FOR IMPLEMENTATION | OpenAI assistant / 2026-12-03 | Added D-044–045, C-018–021, R/AC-055–066, screen/state contracts, tokens and design appendix after owner selected refined hybrid visuals | `KYNEX_SPEC_v0.5.md` local draft | NOT RUN | none |
+| 0.5 | APPROVED (owner; independent review NOT RUN) | OpenAI assistant / 2026-12-03 | Added D-044–045, C-018–021, R/AC-055–066, screen/state contracts, tokens and design appendix after owner selected refined hybrid visuals | [Commit a873348b46ed](https://github.com/daniel-kindl/kynex/blob/a873348b46ede1f511eb01ed93635422b5b9fa21/docs/specifications/kynex-v0.5.md) | NOT RUN | Explicit owner approval, 2026-12-03 |
