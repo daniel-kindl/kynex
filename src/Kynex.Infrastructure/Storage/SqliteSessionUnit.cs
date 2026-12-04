@@ -139,6 +139,8 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
+        ParkSetOrdinals(sessionId);
+        ParkActivityOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
         {
             SessionActivity activity = session.Activities[ordinal];
@@ -333,6 +335,33 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         using SqliteCommand command = CreateCommand();
         command.CommandText = "DELETE FROM favorite_exercise WHERE exercise_id = $id;";
         _ = command.Parameters.AddWithValue("$id", exerciseId);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Moves the stored positions of the activities of a session to negative values. A position is unique in a
+    /// session, and SQLite checks that row by row. The save then writes each new position to a free value.
+    /// Each stored activity and set of the session must be in the saved session, so that the save writes a
+    /// non-negative position to each parked row. A save that leaves out a stored row must delete it first.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    private void ParkActivityOrdinals(string sessionId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "UPDATE session_activity SET ordinal = -1 - ordinal WHERE session_id = $id;";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Moves the stored positions of the sets of a session to negative values, as <see cref="ParkActivityOrdinals"/> does.</summary>
+    /// <param name="sessionId">The session.</param>
+    private void ParkSetOrdinals(string sessionId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "UPDATE working_set SET ordinal = -1 - ordinal "
+            + "WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id);";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
         _ = command.ExecuteNonQuery();
     }
 
