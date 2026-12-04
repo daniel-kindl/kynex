@@ -279,6 +279,15 @@ public sealed class WorkoutSessionTests
     }
 
     [Fact]
+    public void RestoreRejectsAnActiveSessionWhoseLastPeriodIsClosed()
+    {
+        ActivePeriod[] periods = [new ActivePeriod(T0, End: null), new ActivePeriod(T0.AddMinutes(10), T0.AddMinutes(20))];
+
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Active, periods, []));
+    }
+
+    [Fact]
     public void RestoreRejectsARepeatedActivityId()
     {
         Guid activityId = Guid.NewGuid();
