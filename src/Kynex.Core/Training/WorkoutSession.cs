@@ -69,7 +69,7 @@ public sealed class WorkoutSession
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.ExerciseName, activity.Form, activity.Sets)));
+            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets)));
         session.Validate();
         return session;
     }
@@ -116,13 +116,13 @@ public sealed class WorkoutSession
             : SessionChange.InvalidState;
     }
 
-    /// <summary>Adds a strength activity to a draft or active session.</summary>
+    /// <summary>Adds a strength activity to a draft or active session. The activity keeps a snapshot of the exercise.</summary>
     /// <param name="activityId">The stable identifier of the new activity.</param>
-    /// <param name="exerciseName">The name of the exercise.</param>
-    /// <param name="form">The measurement form of each set of the activity.</param>
+    /// <param name="exercise">The catalog exercise.</param>
     /// <returns>The result of the change.</returns>
-    public SessionChange AddActivity(Guid activityId, string exerciseName, MeasurementForm form)
+    public SessionChange AddActivity(Guid activityId, ExerciseDefinition exercise)
     {
+        ExerciseSnapshot snapshot = ExerciseSnapshot.Of(exercise);
         if (State is not (WorkoutSessionState.Draft or WorkoutSessionState.Active))
         {
             return SessionChange.InvalidState;
@@ -133,7 +133,7 @@ public sealed class WorkoutSession
             return SessionChange.DuplicateIdentifier;
         }
 
-        _activities.Add(new SessionActivity(activityId, exerciseName, form, []));
+        _activities.Add(new SessionActivity(activityId, snapshot, []));
         return SessionChange.Applied;
     }
 

@@ -11,26 +11,6 @@ public sealed class WorkoutSessionCommandsTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void AnActivityWithoutAnExerciseNameIsRefusedBeforeTheStoreIsUsed(string exerciseName)
-    {
-        UnusedRepository repository = new();
-        WorkoutSessionCommands commands = new(repository, TimeProvider.System);
-
-        // The call must throw before it returns a task, so the store never runs.
-        void AddActivity()
-        {
-            _ = commands.AddActivityAsync(Guid.NewGuid(), Guid.NewGuid(), exerciseName, MeasurementForm.WeightAndReps, CancellationToken.None);
-        }
-
-        Exception? failure = Record.Exception(AddActivity);
-
-        _ = Assert.IsType<ArgumentException>(failure);
-        Assert.Equal(0, repository.Calls);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
     public void ACustomExerciseWithoutANameIsRefusedBeforeTheStoreIsUsed(string name)
     {
         UnusedRepository repository = new();

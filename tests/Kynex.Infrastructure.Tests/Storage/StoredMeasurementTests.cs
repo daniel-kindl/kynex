@@ -36,7 +36,7 @@ public sealed class StoredMeasurementTests : IDisposable
         WorkoutSessionCommands commands = Commands();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, "Exercise", form, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, await Exercises.CreateAsync(_database, "Exercise", form), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, Cancel)).Outcome);
 
         WorkoutSession reopened = (await Commands().FindAsync(sessionId, Cancel))!;
@@ -52,7 +52,7 @@ public sealed class StoredMeasurementTests : IDisposable
         WorkoutSessionCommands commands = Commands();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, "Plank", MeasurementForm.Duration, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, await Exercises.CreateAsync(_database, "Plank", MeasurementForm.Duration), Cancel)).Outcome);
 
         SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), Measurements.Lift(60m, 8), Cancel);
 
@@ -109,7 +109,7 @@ public sealed class StoredMeasurementTests : IDisposable
         WorkoutSessionCommands commands = Commands();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, "Squat", MeasurementForm.WeightAndReps, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), Measurements.Lift(100m, 5), Cancel)).Outcome);
         _database.Execute(corruption);
 

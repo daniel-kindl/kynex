@@ -329,7 +329,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
         Guid secondSession = await StartAsync(commands);
 
-        SessionCommandResult result = await commands.AddActivityAsync(secondSession, activityId, "Lunge", MeasurementForm.WeightAndReps, Cancel);
+        SessionCommandResult result = await commands.AddActivityAsync(secondSession, activityId, await Exercises.CreateAsync(_database, "Lunge", MeasurementForm.WeightAndReps), Cancel);
 
         Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
         Assert.Equal("Squat", (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().ExerciseName);
@@ -413,10 +413,11 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         return new WorkingSet(setId, Measurements.Lift(weight, repetitions), _clock.GetUtcNow());
     }
 
-    private static async Task<Guid> AddActivityAsync(WorkoutSessionCommands commands, Guid sessionId, string exerciseName)
+    private async Task<Guid> AddActivityAsync(WorkoutSessionCommands commands, Guid sessionId, string exerciseName)
     {
         Guid activityId = Guid.NewGuid();
-        SessionCommandResult result = await commands.AddActivityAsync(sessionId, activityId, exerciseName, MeasurementForm.WeightAndReps, Cancel).ConfigureAwait(false);
+        Guid exerciseId = await Exercises.CreateAsync(_database, exerciseName, MeasurementForm.WeightAndReps).ConfigureAwait(false);
+        SessionCommandResult result = await commands.AddActivityAsync(sessionId, activityId, exerciseId, Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
         return activityId;
     }

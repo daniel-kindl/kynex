@@ -92,22 +92,47 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(DISCARD, sessionId, (session, now) => session.Discard(now), cancellationToken);
     }
 
-    /// <summary>Adds a strength activity to a draft or active session.</summary>
+    /// <summary>
+    /// Adds a strength activity to a draft or active session. The command reads the exercise from the catalog
+    /// in the same transaction, and the activity keeps a snapshot of it.
+    /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The stable identifier of the new activity.</param>
-    /// <param name="exerciseName">The name of the exercise.</param>
-    /// <param name="form">The measurement form of each set of the activity.</param>
+    /// <param name="exerciseId">The identifier of a built-in or custom exercise.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
-    public Task<SessionCommandResult> AddActivityAsync(
-        Guid sessionId,
-        Guid activityId,
-        string exerciseName,
-        MeasurementForm form,
-        CancellationToken cancellationToken)
+    public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, Guid exerciseId, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
-        return ChangeAsync(ADD_ACTIVITY, sessionId, (session, _) => session.AddActivity(activityId, exerciseName, form), cancellationToken);
+        return RunAsync(
+            ADD_ACTIVITY,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                if (session is null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+                }
+
+                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
+                if (exercise is null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.UnknownExercise, session);
+                }
+
+                if (exercise.IsArchived)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.ArchivedExercise, session);
+                }
+
+                SessionChange change = session.AddActivity(activityId, exercise);
+                if (change == SessionChange.Applied)
+                {
+                    unit.Save(session);
+                }
+
+                return new SessionCommandResult(ToOutcome(change), session);
+            },
+            cancellationToken);
     }
 
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>

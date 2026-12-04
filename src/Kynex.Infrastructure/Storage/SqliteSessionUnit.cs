@@ -199,7 +199,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "SELECT id, exercise_name, measurement_form FROM session_activity "
+            "SELECT id, exercise_name, measurement_form, exercise_id, builtin_key FROM session_activity "
             + "WHERE session_id = $id ORDER BY ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
         using SqliteDataReader reader = command.ExecuteReader();
@@ -213,7 +213,12 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
                 throw new InvalidDataException("The store has an activity without an exercise name.");
             }
 
-            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, StoredForm.ToForm(reader.GetString(2)), sets.GetValueOrDefault(id, [])));
+            ExerciseSnapshot exercise = new(
+                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                exerciseName,
+                StoredForm.ToForm(reader.GetString(2)));
+            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, [])));
         }
 
         return activities;
@@ -266,16 +271,18 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "INSERT INTO session_activity (id, session_id, ordinal, exercise_name, measurement_form) "
-            + "VALUES ($id, $session, $ordinal, $name, $form) "
+            "INSERT INTO session_activity (id, session_id, ordinal, exercise_name, measurement_form, exercise_id, builtin_key) "
+            + "VALUES ($id, $session, $ordinal, $name, $form, $exercise, $key) "
             + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name, "
-            + "measurement_form = excluded.measurement_form "
+            + "measurement_form = excluded.measurement_form, exercise_id = excluded.exercise_id, builtin_key = excluded.builtin_key "
             + "WHERE session_activity.session_id = excluded.session_id;";
         _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
         _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(activity.Form));
+        _ = command.Parameters.AddWithValue("$exercise", activity.Exercise.ExerciseId is { } exerciseId ? ToText(exerciseId) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$key", activity.Exercise.BuiltInKey is { } key ? key : DBNull.Value);
         RequireOneRow(command);
     }
 
