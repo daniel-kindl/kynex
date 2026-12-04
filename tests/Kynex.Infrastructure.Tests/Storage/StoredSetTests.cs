@@ -82,7 +82,8 @@ public sealed class StoredSetTests : IDisposable
     public async Task AFailedReorderKeepsTheOldOrderAndValues()
     {
         (Guid sessionId, Guid squatId, Guid pressId) = await StartWithTwoActivitiesAsync();
-        _database.Execute("CREATE TRIGGER fail_set AFTER UPDATE OF weight_kilograms ON working_set BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
+        // The save writes the changed set last, so the failure comes after every new position and value is written.
+        _database.Execute("CREATE TRIGGER fail_set AFTER UPDATE OF weight_kilograms ON working_set WHEN NEW.weight_kilograms = '110' BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
 
         _ = await Assert.ThrowsAsync<WorkoutStoreException>(() => SaveAsync(sessionId, static stored =>
         {
@@ -95,7 +96,10 @@ public sealed class StoredSetTests : IDisposable
         WorkoutSession? reopened = await Open().FindAsync(sessionId, Cancel);
         Assert.NotNull(reopened);
         Assert.Equal([squatId, pressId], reopened.Activities.Select(static activity => activity.Id));
-        Assert.Equal([100m, 102.5m], reopened.Activities[0].Sets.Select(static set => set.Measurement.Weight!.Kilograms));
+        Assert.Equal([Measurements.Lift(100m, 5), Measurements.Lift(102.5m, 5)], reopened.Activities[0].Sets.Select(static set => set.Measurement));
+        Assert.Equal([Measurements.Lift(102.5m, 5), Measurements.Lift(100m, 5)], reopened.Activities[1].Sets.Select(static set => set.Measurement));
+        Assert.Equal(0, _database.Scalar("SELECT count(*) FROM session_activity WHERE ordinal < 0"));
+        Assert.Equal(0, _database.Scalar("SELECT count(*) FROM working_set WHERE ordinal < 0"));
     }
 
     [Fact]

@@ -341,6 +341,8 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     /// <summary>
     /// Moves the stored positions of the activities of a session to negative values. A position is unique in a
     /// session, and SQLite checks that row by row. The save then writes each new position to a free value.
+    /// Each stored activity and set of the session must be in the saved session, so that the save writes a
+    /// non-negative position to each parked row. A save that leaves out a stored row must delete it first.
     /// </summary>
     /// <param name="sessionId">The session.</param>
     private void ParkActivityOrdinals(string sessionId)
