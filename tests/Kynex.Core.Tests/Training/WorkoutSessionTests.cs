@@ -199,6 +199,26 @@ public sealed class WorkoutSessionTests
         Assert.Empty(session.Activities);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnActivityWithoutAnExerciseNameIsRejected(string exerciseName)
+    {
+        WorkoutSession session = StartedSession();
+
+        _ = Assert.Throws<ArgumentException>(() => session.AddActivity(Guid.NewGuid(), exerciseName));
+
+        Assert.Empty(session.Activities);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AnActivityCannotBeCreatedWithoutAnExerciseName(string exerciseName)
+    {
+        _ = Assert.Throws<ArgumentException>(() => new SessionActivity(Guid.NewGuid(), exerciseName, []));
+    }
+
     [Fact]
     public void ARestoredSessionKeepsItsStateTimeAndSets()
     {
