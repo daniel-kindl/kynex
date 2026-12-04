@@ -72,7 +72,7 @@ public sealed class WorkoutSession
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets)));
+            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
         session.Validate();
         return session;
     }
@@ -137,6 +137,38 @@ public sealed class WorkoutSession
         }
 
         _activities.Add(new SessionActivity(activityId, snapshot, []));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Adds a planned strength activity to a draft or active session: an exercise snapshot from a routine or an
+    /// earlier session, with targets. The activity has no sets yet.
+    /// </summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exercise">The snapshot of the exercise.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        ArgumentNullException.ThrowIfNull(targets);
+        SetMeasurement[] values = [.. targets];
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return SessionChange.DuplicateIdentifier;
+        }
+
+        if (!SetMeasurement.AllHaveForm(values, exercise.Form))
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        _activities.Add(new SessionActivity(activityId, exercise, [], values));
         return SessionChange.Applied;
     }
 

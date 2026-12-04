@@ -138,7 +138,7 @@ public sealed class Routine
             return RoutineChange.UnknownActivity;
         }
 
-        if (!RoutineActivity.HasForm(values, activity.Form))
+        if (!SetMeasurement.AllHaveForm(values, activity.Form))
         {
             return RoutineChange.FormMismatch;
         }

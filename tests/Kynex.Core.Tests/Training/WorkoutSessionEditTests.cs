@@ -191,6 +191,97 @@ public sealed class WorkoutSessionEditTests
         Assert.Equal(Measurements.Lift(100m, 5), session.Activities.Single().Sets.Single().Measurement);
     }
 
+    [Theory]
+    [InlineData(WorkoutSessionState.Draft)]
+    [InlineData(WorkoutSessionState.Active)]
+    public void APlannedActivityHasItsTargetsAndNoSets(WorkoutSessionState state)
+    {
+        (WorkoutSession session, _) = SessionWithActivities(state, 0);
+        ExerciseSnapshot exercise = Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps);
+        Guid activityId = Guid.NewGuid();
+
+        SessionChange change = session.AddActivity(activityId, exercise, [Measurements.Lift(80m, 8), Measurements.Lift(85m, 5)]);
+
+        Assert.Equal(SessionChange.Applied, change);
+        SessionActivity activity = Assert.Single(session.Activities);
+        Assert.Equal(activityId, activity.Id);
+        Assert.Equal(exercise, activity.Exercise);
+        Assert.Equal([Measurements.Lift(80m, 8), Measurements.Lift(85m, 5)], activity.Targets);
+        Assert.Empty(activity.Sets);
+    }
+
+    [Fact]
+    public void APlannedActivityWithATargetInAnotherFormIsRejected()
+    {
+        (WorkoutSession session, _) = SessionWithActivities(WorkoutSessionState.Active, 0);
+        SetMeasurement reps = Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null);
+
+        SessionChange change = session.AddActivity(Guid.NewGuid(), Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), [reps]);
+
+        Assert.Equal(SessionChange.FormMismatch, change);
+        Assert.Empty(session.Activities);
+    }
+
+    [Fact]
+    public void APlannedActivityWithAnExistingIdIsRejected()
+    {
+        (WorkoutSession session, Guid[] ids) = SessionWithActivities(WorkoutSessionState.Active, 1);
+
+        SessionChange change = session.AddActivity(ids[0], Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), []);
+
+        Assert.Equal(SessionChange.DuplicateIdentifier, change);
+        _ = Assert.Single(session.Activities);
+    }
+
+    [Theory]
+    [InlineData(WorkoutSessionState.Paused)]
+    [InlineData(WorkoutSessionState.Completed)]
+    [InlineData(WorkoutSessionState.Discarded)]
+    public void OnlyADraftOrActiveSessionAddsAPlannedActivity(WorkoutSessionState state)
+    {
+        (WorkoutSession session, _) = SessionWithActivities(state, 0);
+
+        SessionChange change = session.AddActivity(Guid.NewGuid(), Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), []);
+
+        Assert.Equal(SessionChange.InvalidState, change);
+        Assert.Empty(session.Activities);
+    }
+
+    [Fact]
+    public void ASetMayDifferFromTheTargetAndTheTargetStays()
+    {
+        (WorkoutSession session, _) = SessionWithActivities(WorkoutSessionState.Active, 0);
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), [Measurements.Lift(80m, 8)]));
+
+        SessionChange change = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), Measurements.Lift(77.5m, 10), T0.AddMinutes(2)));
+
+        Assert.Equal(SessionChange.Applied, change);
+        SessionActivity activity = session.Activities.Single();
+        Assert.Equal(Measurements.Lift(77.5m, 10), activity.Sets.Single().Measurement);
+        Assert.Equal([Measurements.Lift(80m, 8)], activity.Targets);
+    }
+
+    [Fact]
+    public void ARestoredSessionKeepsTheTargetsOfItsActivities()
+    {
+        SessionActivity activity = new(Guid.NewGuid(), Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps), [], [Measurements.Lift(100m, 5)]);
+
+        WorkoutSession session = WorkoutSession.Restore(Guid.NewGuid(), WorkoutSessionState.Draft, [], [activity]);
+
+        Assert.Equal([Measurements.Lift(100m, 5)], session.Activities.Single().Targets);
+    }
+
+    [Fact]
+    public void AnActivityRejectsATargetInAnotherForm()
+    {
+        _ = Assert.Throws<ArgumentException>(() => new SessionActivity(
+            Guid.NewGuid(),
+            Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps),
+            [],
+            [Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null)]));
+    }
+
     private static (WorkoutSession Session, Guid ActivityId, Guid[] SetIds) ActiveSessionWithSets(int count)
     {
         (WorkoutSession session, Guid[] activityIds) = SessionWithActivities(WorkoutSessionState.Active, 1);

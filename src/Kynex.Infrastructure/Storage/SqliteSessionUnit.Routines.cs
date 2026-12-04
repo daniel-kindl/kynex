@@ -88,21 +88,7 @@ internal sealed partial class SqliteSessionUnit
             + "FROM routine_target AS t JOIN routine_activity AS a ON a.id = t.activity_id "
             + "WHERE a.routine_id = $id ORDER BY a.ordinal, t.ordinal;";
         _ = command.Parameters.AddWithValue("$id", routineId);
-        using SqliteDataReader reader = command.ExecuteReader();
-        Dictionary<string, List<SetMeasurement>> targets = [with(StringComparer.Ordinal)];
-        while (reader.Read())
-        {
-            string activityId = reader.GetString(0);
-            if (!targets.TryGetValue(activityId, out List<SetMeasurement>? activityTargets))
-            {
-                activityTargets = [];
-                targets.Add(activityId, activityTargets);
-            }
-
-            activityTargets.Add(ReadMeasurement(reader));
-        }
-
-        return targets;
+        return ReadTargets(command);
     }
 
     private void DeleteRoutineTargets(string routineId)

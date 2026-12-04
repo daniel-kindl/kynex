@@ -53,5 +53,7 @@ _Avoid_: plan, program
 
 **Routine activity**: An exercise in a routine, with an exercise snapshot and targets.
 
-**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout offers the target as a starting value, and the user can change it.
+**Free workout**: A workout session that starts with no activities. The user adds each activity.
+
+**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout from a routine keeps a copy of the targets and offers each one as a starting value. The user can record other values, and the target stays.
 _Avoid_: goal, planned set

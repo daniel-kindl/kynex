@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Kynex.Core.Training;
 
@@ -24,7 +23,7 @@ public sealed class RoutineActivity
         Id = id;
         Exercise = exercise;
         _targets = [.. targets];
-        if (!HasForm(_targets, exercise.Form))
+        if (!SetMeasurement.AllHaveForm(_targets, exercise.Form))
         {
             throw new ArgumentException("A target is not in the measurement form of the exercise.", nameof(targets));
         }
@@ -41,11 +40,6 @@ public sealed class RoutineActivity
 
     /// <summary>Gets the targets, in order.</summary>
     public IReadOnlyList<SetMeasurement> Targets => _targets;
-
-    internal static bool HasForm(IEnumerable<SetMeasurement> targets, MeasurementForm form)
-    {
-        return targets.All(target => target.Form == form);
-    }
 
     internal void ReplaceTargets(IEnumerable<SetMeasurement> targets)
     {

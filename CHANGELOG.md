@@ -21,3 +21,4 @@
 - Remove an activity with its sets, and move an activity to a new position, in a draft or active workout.
 - Correct the values of a recorded set, and remove a recorded set, in an active workout. A corrected set keeps its identifier and its completion time.
 - Add routines: create an empty routine with a name, rename it, add, remove and move its activities, and set the targets of each activity. Schema step 6 adds the routine tables.
+- Start a workout from a routine. The workout gets the activities of the routine in order, with a copy of their targets. A later change to the routine or to the workout does not change the other. Schema step 7 stores the targets of a session activity.

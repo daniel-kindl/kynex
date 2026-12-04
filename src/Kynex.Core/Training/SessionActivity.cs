@@ -3,22 +3,42 @@ using System.Collections.Generic;
 
 namespace Kynex.Core.Training;
 
-/// <summary>A strength exercise in a workout session, with its sets in the order of completion.</summary>
+/// <summary>
+/// A strength exercise in a workout session, with its sets in the order of completion. An activity from a routine
+/// or a repeat also has targets: the proposed starting values of its sets.
+/// </summary>
 public sealed class SessionActivity
 {
     private readonly List<WorkingSet> _sets;
+
+    /// <summary>Creates an activity without targets.</summary>
+    /// <param name="id">The stable identifier of the activity.</param>
+    /// <param name="exercise">The snapshot of the exercise when the user added it.</param>
+    /// <param name="sets">The recorded sets, in order.</param>
+    public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets)
+        : this(id, exercise, sets, [])
+    {
+    }
 
     /// <summary>Creates an activity.</summary>
     /// <param name="id">The stable identifier of the activity.</param>
     /// <param name="exercise">The snapshot of the exercise when the user added it.</param>
     /// <param name="sets">The recorded sets, in order.</param>
-    public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets)
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <exception cref="ArgumentException">A target is in another measurement form.</exception>
+    public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets, IEnumerable<SetMeasurement> targets)
     {
         ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(sets);
+        ArgumentNullException.ThrowIfNull(targets);
         Id = id;
         Exercise = exercise;
         _sets = [.. sets];
+        Targets = [.. targets];
+        if (!SetMeasurement.AllHaveForm(Targets, exercise.Form))
+        {
+            throw new ArgumentException("A target is not in the measurement form of the exercise.", nameof(targets));
+        }
     }
 
     /// <summary>Gets the stable identifier of the activity.</summary>
@@ -35,6 +55,9 @@ public sealed class SessionActivity
 
     /// <summary>Gets the recorded sets, in order.</summary>
     public IReadOnlyList<WorkingSet> Sets => _sets;
+
+    /// <summary>Gets the targets, in order. A target does not change when the user records a set with other values.</summary>
+    public IReadOnlyList<SetMeasurement> Targets { get; }
 
     internal void Add(WorkingSet set)
     {

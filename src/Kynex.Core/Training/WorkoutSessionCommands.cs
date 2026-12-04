@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,6 +13,7 @@ namespace Kynex.Core.Training;
 public sealed class WorkoutSessionCommands
 {
     private const string START = "start";
+    private const string START_FROM_ROUTINE = "start-from-routine";
     private const string PAUSE = "pause";
     private const string RESUME = "resume";
     private const string COMPLETE = "complete";
@@ -56,6 +59,34 @@ public sealed class WorkoutSessionCommands
                 _ = session.Start(now);
                 unit.Save(session);
                 return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a new workout session from a routine. The session gets the activities of the routine in order, each
+    /// with its exercise snapshot and its targets, and new activity identifiers. A later change to the routine does
+    /// not change the session. When a session is active or paused, returns that session.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> StartFromRoutineAsync(Guid routineId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            START_FROM_ROUTINE,
+            unit =>
+            {
+                WorkoutSession? open = unit.FindOpen();
+                if (open is not null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.AlreadyOpen, open);
+                }
+
+                Routine? routine = unit.FindRoutine(routineId);
+                return routine is null
+                    ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
+                    : StartPlanned(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
             },
             cancellationToken);
     }
@@ -219,6 +250,26 @@ public sealed class WorkoutSessionCommands
     public Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken)
     {
         return _repository.FindOpenAsync(cancellationToken);
+    }
+
+    /// <summary>Creates, starts and saves a session with planned activities, each with a new identifier.</summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="plan">The exercise snapshot and the targets of each activity, in order.</param>
+    /// <returns>The result.</returns>
+    private SessionCommandResult StartPlanned(
+        IWorkoutSessionUnit unit,
+        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> plan)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
+        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in plan)
+        {
+            _ = session.AddActivity(Guid.CreateVersion7(now), exercise, targets);
+        }
+
+        _ = session.Start(now);
+        unit.Save(session);
+        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
 
     private static SessionCommandOutcome ToOutcome(SessionChange change)

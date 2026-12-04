@@ -140,6 +140,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
+        DeleteSessionTargets(sessionId);
         DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
         DeleteRemovedActivities(sessionId, ToJson(session.Activities.Select(static activity => activity.Id)));
         ParkSetOrdinals(sessionId);
@@ -151,6 +152,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             for (int setOrdinal = 0; setOrdinal < activity.Sets.Count; setOrdinal++)
             {
                 SaveSet(ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
+            }
+
+            for (int targetOrdinal = 0; targetOrdinal < activity.Targets.Count; targetOrdinal++)
+            {
+                SaveSessionTarget(ToText(activity.Id), targetOrdinal, activity.Targets[targetOrdinal]);
             }
         }
     }
@@ -290,6 +296,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     private List<SessionActivity> ReadActivities(string sessionId)
     {
         Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
+        Dictionary<string, List<SetMeasurement>> targets = ReadSessionTargets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
             "SELECT id, exercise_name, measurement_form, exercise_id, builtin_key FROM session_activity "
@@ -311,7 +318,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
                 reader.IsDBNull(4) ? null : reader.GetString(4),
                 exerciseName,
                 StoredForm.ToForm(reader.GetString(2)));
-            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, [])));
+            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, [])));
         }
 
         return activities;

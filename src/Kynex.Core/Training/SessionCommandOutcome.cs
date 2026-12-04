@@ -38,4 +38,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The session has no set with the given identifier. Nothing changed.</summary>
     UnknownSet = 11,
+
+    /// <summary>The store has no routine with the given identifier. Nothing changed.</summary>
+    UnknownRoutine = 12,
 }
