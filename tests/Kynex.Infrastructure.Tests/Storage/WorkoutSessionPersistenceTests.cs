@@ -165,6 +165,49 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task AResumedSessionIsStoredActiveWithANewActivePeriod()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.PauseAsync(sessionId, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+
+        SessionCommandResult result = await commands.ResumeAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(WorkoutSessionState.Active, result.Session!.State);
+        using TemporaryDatabase interrupted = _database.CopyAsInterrupted();
+        WorkoutSession? reopened = await Commands(interrupted).FindOpenAsync(Cancel);
+        Assert.NotNull(reopened);
+        Assert.Equal(sessionId, reopened.Id);
+        Assert.Equal(WorkoutSessionState.Active, reopened.State);
+        Assert.Equal(2, reopened.ActivePeriods.Count);
+        Assert.Equal(T0.AddMinutes(15), reopened.ActivePeriods[1].Start);
+        Assert.Null(reopened.ActivePeriods[1].End);
+        _clock.Advance(TimeSpan.FromMinutes(20));
+        Assert.Equal(TimeSpan.FromMinutes(30), reopened.GetActiveDuration(_clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task ADiscardedSessionIsStoredDiscardedAndIsNoLongerOpen()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        _ = await AddActivityAsync(commands, sessionId, "Squat");
+
+        SessionCommandResult result = await commands.DiscardAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(WorkoutSessionState.Discarded, result.Session!.State);
+        using TemporaryDatabase interrupted = _database.CopyAsInterrupted();
+        WorkoutSessionCommands reopened = Commands(interrupted);
+        Assert.Null(await reopened.FindOpenAsync(Cancel));
+        Assert.Equal(WorkoutSessionState.Discarded, (await reopened.FindAsync(sessionId, Cancel))!.State);
+        Assert.Equal(1, interrupted.Scalar("SELECT count(*) FROM workout_session WHERE state = 'discarded'"));
+    }
+
+    [Fact]
     public async Task APausedSessionRejectsASetAndStoresNothing()
     {
         WorkoutSessionCommands commands = Commands(_database);
