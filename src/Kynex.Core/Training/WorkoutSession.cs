@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Kynex.Core.Training;
+
+/// <summary>
+/// One historical training occurrence. The session controls its state, its active time and its activities.
+/// </summary>
+public sealed class WorkoutSession
+{
+    private readonly List<ActivePeriod> _activePeriods;
+    private readonly List<SessionActivity> _activities;
+
+    private WorkoutSession(
+        Guid id,
+        WorkoutSessionState state,
+        IEnumerable<ActivePeriod> activePeriods,
+        IEnumerable<SessionActivity> activities)
+    {
+        Id = id;
+        State = state;
+        _activePeriods = [.. activePeriods];
+        _activities = [.. activities];
+    }
+
+    /// <summary>Gets the stable identifier of the session.</summary>
+    public Guid Id { get; }
+
+    /// <summary>Gets the lifecycle state.</summary>
+    public WorkoutSessionState State { get; private set; }
+
+    /// <summary>Gets the periods in which the session was active, in order.</summary>
+    public IReadOnlyList<ActivePeriod> ActivePeriods => _activePeriods;
+
+    /// <summary>Gets the activities, in order.</summary>
+    public IReadOnlyList<SessionActivity> Activities => _activities;
+
+    /// <summary>Gets a value indicating whether the session is active or paused.</summary>
+    public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
+
+    /// <summary>Creates a session in the draft state.</summary>
+    /// <param name="id">The stable identifier of the session.</param>
+    /// <returns>The draft session.</returns>
+    public static WorkoutSession CreateDraft(Guid id)
+    {
+        return new(id, WorkoutSessionState.Draft, [], []);
+    }
+
+    /// <summary>Recreates a session from stored values. The values are not changed.</summary>
+    /// <param name="id">The stable identifier of the session.</param>
+    /// <param name="state">The lifecycle state.</param>
+    /// <param name="activePeriods">The active periods, in order.</param>
+    /// <param name="activities">The activities, in order.</param>
+    /// <returns>The session.</returns>
+    public static WorkoutSession Restore(
+        Guid id,
+        WorkoutSessionState state,
+        IEnumerable<ActivePeriod> activePeriods,
+        IEnumerable<SessionActivity> activities)
+    {
+        ArgumentNullException.ThrowIfNull(activePeriods);
+        ArgumentNullException.ThrowIfNull(activities);
+        return new WorkoutSession(
+            id,
+            state,
+            activePeriods,
+            activities.Select(static activity => new SessionActivity(activity.Id, activity.ExerciseName, activity.Sets)));
+    }
+
+    /// <summary>Starts a draft session.</summary>
+    /// <param name="at">The UTC instant of the start.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange Start(DateTimeOffset at)
+    {
+        return Move(WorkoutSessionState.Draft, WorkoutSessionState.Active, at);
+    }
+
+    /// <summary>Pauses an active session.</summary>
+    /// <param name="at">The UTC instant of the pause.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange Pause(DateTimeOffset at)
+    {
+        return Move(WorkoutSessionState.Active, WorkoutSessionState.Paused, at);
+    }
+
+    /// <summary>Resumes a paused session.</summary>
+    /// <param name="at">The UTC instant of the resume.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange Resume(DateTimeOffset at)
+    {
+        return Move(WorkoutSessionState.Paused, WorkoutSessionState.Active, at);
+    }
+
+    /// <summary>Completes an active or paused session.</summary>
+    /// <param name="at">The UTC instant of the completion.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange Complete(DateTimeOffset at)
+    {
+        return IsOpen ? Finish(WorkoutSessionState.Completed, at) : SessionChange.InvalidState;
+    }
+
+    /// <summary>Discards a draft, active or paused session.</summary>
+    /// <param name="at">The UTC instant of the discard.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange Discard(DateTimeOffset at)
+    {
+        return IsOpen || State == WorkoutSessionState.Draft
+            ? Finish(WorkoutSessionState.Discarded, at)
+            : SessionChange.InvalidState;
+    }
+
+    /// <summary>Adds a strength activity to a draft or active session.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exerciseName">The name of the exercise.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange AddActivity(Guid activityId, string exerciseName)
+    {
+        if (State is not (WorkoutSessionState.Draft or WorkoutSessionState.Active))
+        {
+            return SessionChange.InvalidState;
+        }
+
+        _activities.Add(new SessionActivity(activityId, exerciseName, []));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Records a working set. Only an active session records a set.</summary>
+    /// <param name="activityId">The activity of the set.</param>
+    /// <param name="set">The set.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange RecordSet(Guid activityId, WorkingSet set)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        activity.Add(set);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
+    /// <param name="at">The UTC instant that ends a period that continues.</param>
+    /// <returns>The sum of the active periods.</returns>
+    public TimeSpan GetActiveDuration(DateTimeOffset at)
+    {
+        TimeSpan total = TimeSpan.Zero;
+        foreach (ActivePeriod period in _activePeriods)
+        {
+            total += (period.End ?? at) - period.Start;
+        }
+
+        return total;
+    }
+
+    private SessionChange Move(WorkoutSessionState from, WorkoutSessionState to, DateTimeOffset at)
+    {
+        if (State != from)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (to == WorkoutSessionState.Active)
+        {
+            _activePeriods.Add(new ActivePeriod(at, End: null));
+        }
+        else
+        {
+            CloseActivePeriod(at);
+        }
+
+        State = to;
+        return SessionChange.Applied;
+    }
+
+    private SessionChange Finish(WorkoutSessionState to, DateTimeOffset at)
+    {
+        if (State == WorkoutSessionState.Active)
+        {
+            CloseActivePeriod(at);
+        }
+
+        State = to;
+        return SessionChange.Applied;
+    }
+
+    private void CloseActivePeriod(DateTimeOffset at)
+    {
+        int last = _activePeriods.Count - 1;
+        _activePeriods[last] = _activePeriods[last] with { End = at };
+    }
+}
