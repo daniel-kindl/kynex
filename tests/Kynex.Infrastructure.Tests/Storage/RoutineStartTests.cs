@@ -101,7 +101,7 @@ public sealed class RoutineStartTests : IDisposable
     {
         Routine routine = await PushDayAsync();
         Guid archived = routine.Activities[0].Exercise.ExerciseId!.Value;
-        Assert.Equal(CatalogCommandOutcome.Applied, (await new ExerciseCatalogCommands(_store.Open()).ArchiveAsync(archived, Cancel)).Outcome);
+        Assert.Equal(CatalogCommandOutcome.Applied, (await _store.Catalog().ArchiveAsync(archived, Cancel)).Outcome);
 
         SessionCommandResult result = await _store.Sessions().StartFromRoutineAsync(routine.Id, Cancel);
 

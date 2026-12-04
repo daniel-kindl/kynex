@@ -116,6 +116,19 @@ public sealed class SaveAsRoutineTests : IDisposable
         Assert.Equal([Measurements.Lift(80m, 8)], sourceRoutine.Activities.Single().Targets);
     }
 
+    [Fact]
+    public async Task AWorkoutWithAnArchivedExerciseIsStillSavedAsARoutine()
+    {
+        WorkoutSession session = await FinishedFreeWorkoutAsync();
+        Guid archived = session.Activities[0].Exercise.ExerciseId!.Value;
+        Assert.Equal(CatalogCommandOutcome.Applied, (await _store.Catalog().ArchiveAsync(archived, Cancel)).Outcome);
+
+        RoutineCommandResult result = await _store.Routines().SaveSessionAsRoutineAsync(session.Id, Guid.NewGuid(), "Monday", Cancel);
+
+        Assert.Equal(RoutineCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(session.Activities[0].Exercise, result.Routine!.Activities[0].Exercise);
+    }
+
     [Theory]
     [InlineData(WorkoutSessionState.Active)]
     [InlineData(WorkoutSessionState.Paused)]

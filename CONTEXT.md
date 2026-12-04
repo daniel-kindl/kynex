@@ -37,7 +37,7 @@ _Avoid_: movement, lift
 
 **Custom exercise**: An exercise that the user creates.
 
-**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history, backup and the routines that have it, but does not offer it from the catalog for a new activity. A routine with an archived exercise still starts a workout.
+**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history, backup and the routines that have it, but does not offer it from the catalog for a new activity. An archived exercise does not stop a command that copies the exercise snapshot. These commands are a start from a routine, a repeat and a save as a routine.
 _Avoid_: deleted exercise
 
 **Favorite**: An exercise that the user marked to find it quickly.
@@ -58,5 +58,5 @@ _Avoid_: plan, program
 **Repeat**: A new workout session that starts from a completed session. It gets the activities in order, and the values of their recorded sets as targets. The completed session does not change.
 _Avoid_: copy, clone
 
-**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout from a routine or a repeat keeps a copy of the targets and offers each one as a starting value. The user can record other values, and the target stays.
+**Target**: A proposed set of a routine activity or a session activity. It has the values of the measurement form of its activity. A workout from a routine gets a copy of the routine targets. A repeat, or a routine saved from a workout, gets the values of the recorded sets as targets. A workout offers each target as a starting value. The user can record other values, and the target stays.
 _Avoid_: goal, planned set

@@ -106,7 +106,7 @@ public sealed class StoredRoutineTests : IDisposable
         RoutineCommands routines = _store.Routines();
         Guid routineId = await CreateAsync(routines, "Push day");
         Guid archived = await Exercises.CreateAsync(_database, "Old press", MeasurementForm.WeightAndReps);
-        Assert.Equal(CatalogCommandOutcome.Applied, (await new ExerciseCatalogCommands(_store.Open()).ArchiveAsync(archived, Cancel)).Outcome);
+        Assert.Equal(CatalogCommandOutcome.Applied, (await _store.Catalog().ArchiveAsync(archived, Cancel)).Outcome);
 
         RoutineCommandResult unknown = await routines.AddActivityAsync(routineId, Guid.NewGuid(), Guid.NewGuid(), Cancel);
         RoutineCommandResult refused = await routines.AddActivityAsync(routineId, Guid.NewGuid(), archived, Cancel);
@@ -172,7 +172,7 @@ public sealed class StoredRoutineTests : IDisposable
         RoutineCommands routines = _store.Routines();
         Guid routineId = await CreateAsync(routines, "Legs");
 
-        WorkoutSession? session = await new WorkoutSessionCommands(_store.Open(), TimeProvider.System).FindAsync(sessionId, Cancel);
+        WorkoutSession? session = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.Equal("Back squat", Assert.Single(session!.Activities).ExerciseName);
         Assert.Equal("Legs", (await routines.FindAsync(routineId, Cancel))!.Name);
     }

@@ -67,6 +67,19 @@ public sealed class RepeatWorkoutTests : IDisposable
     }
 
     [Fact]
+    public async Task AWorkoutWithAnArchivedExerciseIsStillRepeated()
+    {
+        WorkoutSession previous = await FinishedWorkoutAsync();
+        Guid archived = previous.Activities[0].Exercise.ExerciseId!.Value;
+        Assert.Equal(CatalogCommandOutcome.Applied, (await _store.Catalog().ArchiveAsync(archived, Cancel)).Outcome);
+
+        SessionCommandResult result = await _store.Sessions().RepeatAsync(previous.Id, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(previous.Activities[0].Exercise, result.Session!.Activities[0].Exercise);
+    }
+
+    [Fact]
     public async Task ARepeatReturnsTheOpenSession()
     {
         WorkoutSession previous = await FinishedWorkoutAsync();
