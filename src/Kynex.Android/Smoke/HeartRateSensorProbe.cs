@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Android.Bluetooth;
 using Android.Bluetooth.LE;
@@ -14,6 +15,7 @@ namespace Kynex.Android.Smoke;
 /// Finds one standard BLE Heart Rate Service peripheral (0x180D), subscribes to the
 /// Heart Rate Measurement characteristic (0x2A37) and decodes notifications with Core.
 /// </summary>
+/// <param name="context">The service context that owns the connection.</param>
 internal sealed class HeartRateSensorProbe(Context context)
 {
     private const int REQUIRED_MEASUREMENTS = 5;
@@ -33,7 +35,7 @@ internal sealed class HeartRateSensorProbe(Context context)
     {
         BluetoothManager? manager = (BluetoothManager?)_context.GetSystemService(Context.BluetoothService);
         BluetoothAdapter? adapter = manager?.Adapter;
-        if (adapter is null || !adapter.IsEnabled || adapter.BluetoothLeScanner is null)
+        if (adapter?.IsEnabled != true || adapter.BluetoothLeScanner is null)
         {
             SmokeReport.Fail("ble.scan", "Bluetooth adapter is off or unavailable");
             NotRunAfter("ble.scan");
@@ -43,7 +45,7 @@ internal sealed class HeartRateSensorProbe(Context context)
         BluetoothDevice? device = await ScanAsync(adapter.BluetoothLeScanner).ConfigureAwait(false);
         if (device is null)
         {
-            SmokeReport.Fail("ble.scan", $"no 0x180D advertiser within {s_scanTimeout.TotalSeconds:0} s");
+            SmokeReport.Fail("ble.scan", string.Create(CultureInfo.InvariantCulture, $"no 0x180D advertiser within {s_scanTimeout.TotalSeconds:0} s"));
             NotRunAfter("ble.scan");
             return;
         }
@@ -89,11 +91,11 @@ internal sealed class HeartRateSensorProbe(Context context)
             return;
         }
 
-        _ = gatt.SetCharacteristicNotification(characteristic, true);
+        _ = gatt.SetCharacteristicNotification(characteristic, enable: true);
         int status = gatt.WriteDescriptor(descriptor, [.. BluetoothGattDescriptor.EnableNotificationValue!]);
         if (status != (int)CurrentBluetoothStatusCodes.Success || !await Completes(session.DescriptorWritten.Task, s_stepTimeout).ConfigureAwait(false))
         {
-            SmokeReport.Fail("ble.subscribe", $"descriptor write status={status}");
+            SmokeReport.Fail("ble.subscribe", string.Create(CultureInfo.InvariantCulture, $"descriptor write status={status}"));
             SmokeReport.NotRun("ble.measurement", "not subscribed");
             return;
         }
@@ -172,13 +174,13 @@ internal sealed class HeartRateSensorProbe(Context context)
         {
             using BluetoothGattConnectionSettings.Builder builder = new();
             using BluetoothGattConnectionSettings settings = builder
-                .SetAutoConnectEnabled(false)!
+                .SetAutoConnectEnabled(autoConnectEnabled: false)!
                 .SetTransport((int)BluetoothTransports.Le)!
                 .Build()!;
             return device.ConnectGatt(settings, _context.MainExecutor!, session);
         }
 
-        return device.ConnectGatt(_context, false, session, BluetoothTransports.Le);
+        return device.ConnectGatt(_context, autoConnect: false, session, BluetoothTransports.Le);
     }
 
     private sealed class ScanFinder : ScanCallback
@@ -256,12 +258,13 @@ internal sealed class HeartRateSensorProbe(Context context)
             }
         }
 
-        // Reports counts and contact status only, never heart rate values (C-004).
+        /// <summary>Reports counts and contact status only, never heart rate values (C-004).</summary>
+        /// <returns>The measurement summary.</returns>
         public string Summary()
         {
             lock (_gate)
             {
-                return $"valid={_valid} invalid={_invalid} contact={string.Join(',', _contacts)}";
+                return string.Create(CultureInfo.InvariantCulture, $"valid={_valid} invalid={_invalid} contact={string.Join(',', _contacts)}");
             }
         }
     }

@@ -4,11 +4,11 @@ namespace Kynex.Core.HeartRate;
 public enum SensorContact
 {
     /// <summary>The sensor does not report contact.</summary>
-    NotSupported,
+    NotSupported = 0,
 
     /// <summary>The sensor reports no skin contact.</summary>
-    NotDetected,
+    NotDetected = 1,
 
     /// <summary>The sensor reports skin contact.</summary>
-    Detected,
+    Detected = 2,
 }

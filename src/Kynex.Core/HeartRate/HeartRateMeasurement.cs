@@ -6,6 +6,10 @@ using System.Diagnostics.CodeAnalysis;
 namespace Kynex.Core.HeartRate;
 
 /// <summary>One decoded Bluetooth Heart Rate Measurement (characteristic 0x2A37).</summary>
+/// <param name="BeatsPerMinute">The heart rate in beats per minute.</param>
+/// <param name="SensorContact">The skin-contact status that the sensor reports.</param>
+/// <param name="EnergyExpendedKilojoules">The energy expended in kilojoules, or null when the packet has no value.</param>
+/// <param name="RrIntervals">The RR intervals in the packet, in order.</param>
 public sealed record HeartRateMeasurement(
     int BeatsPerMinute,
     SensorContact SensorContact,
@@ -19,7 +23,10 @@ public sealed record HeartRateMeasurement(
     private const byte RR_INTERVAL_FLAG = 0x10;
     private const double RR_INTERVAL_UNITS_PER_SECOND = 1024.0;
 
-    /// <summary>Decodes a measurement payload. Returns false for a truncated payload.</summary>
+    /// <summary>Decodes a measurement payload.</summary>
+    /// <param name="payload">The characteristic value.</param>
+    /// <param name="measurement">The decoded measurement, or null when the payload is truncated.</param>
+    /// <returns>True when the payload is complete; otherwise false.</returns>
     public static bool TryParse(ReadOnlySpan<byte> payload, [NotNullWhen(true)] out HeartRateMeasurement? measurement)
     {
         measurement = null;
@@ -81,9 +88,14 @@ public sealed record HeartRateMeasurement(
 
     private static SensorContact ReadContact(byte flags)
     {
-        return (flags & CONTACT_SUPPORTED_FLAG) == 0 ? SensorContact.NotSupported
-            : (flags & CONTACT_DETECTED_FLAG) != 0 ? SensorContact.Detected
-            : SensorContact.NotDetected;
+        bool supported = (flags & CONTACT_SUPPORTED_FLAG) != 0;
+        bool detected = (flags & CONTACT_DETECTED_FLAG) != 0;
+        return (supported, detected) switch
+        {
+            (false, _) => SensorContact.NotSupported,
+            (true, true) => SensorContact.Detected,
+            (true, false) => SensorContact.NotDetected,
+        };
     }
 
     private static bool TryReadUInt16(ref ReadOnlySpan<byte> source, out int value)

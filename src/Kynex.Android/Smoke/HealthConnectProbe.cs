@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Android.Content;
@@ -18,6 +19,7 @@ namespace Kynex.Android.Smoke;
 /// Writes one synthetic heart rate record that this app owns, reads it back by its
 /// client record ID, then deletes it. It never reads records of other apps.
 /// </summary>
+/// <param name="context">The context that owns the Health Connect calls.</param>
 internal sealed class HealthConnectProbe(Context context)
 {
     private const long SYNTHETIC_BPM = 61;
@@ -46,22 +48,34 @@ internal sealed class HealthConnectProbe(Context context)
         string clientRecordId = $"kynex-smoke-{Guid.NewGuid():N}";
         IExecutor executor = _context.MainExecutor!;
         using Class recordType = Class.FromType(typeof(HeartRateRecord));
+        if (await InsertAsync(manager, executor, clientRecordId).ConfigureAwait(false))
+        {
+            await ReadAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
+            await DeleteAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
+        }
+    }
 
+    private static async Task<bool> InsertAsync(HealthConnectManager manager, IExecutor executor, string clientRecordId)
+    {
         try
         {
             using HeartRateRecord record = BuildRecord(clientRecordId);
             using InsertRecordsResponse? inserted = await CallAsync<InsertRecordsResponse>(
                 receiver => manager.InsertRecords([record], executor, receiver)).ConfigureAwait(false);
             SmokeReport.Pass("healthconnect.insert", "one synthetic record");
+            return true;
         }
         catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail("healthconnect.insert", Describe(exception));
             SmokeReport.NotRun("healthconnect.read", "insert failed");
             SmokeReport.NotRun("healthconnect.delete", "insert failed");
-            return;
+            return false;
         }
+    }
 
+    private async Task ReadAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
+    {
         try
         {
             IList<Record> found = await ReadOwnAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
@@ -69,21 +83,24 @@ internal sealed class HealthConnectProbe(Context context)
                 && found[0] is HeartRateRecord heartRate
                 && heartRate.Samples.Count == 1
                 && heartRate.Samples[0].BeatsPerMinute == SYNTHETIC_BPM
-                && heartRate.Metadata.DataOrigin.PackageName == _context.PackageName;
+                && string.Equals(heartRate.Metadata.DataOrigin.PackageName, _context.PackageName, StringComparison.Ordinal);
             if (matches)
             {
                 SmokeReport.Pass("healthconnect.read", "read back by client record ID; origin is this app");
             }
             else
             {
-                SmokeReport.Fail("healthconnect.read", $"records={found.Count}; synthetic record did not match");
+                SmokeReport.Fail("healthconnect.read", string.Create(CultureInfo.InvariantCulture, $"records={found.Count}; synthetic record did not match"));
             }
         }
         catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail("healthconnect.read", Describe(exception));
         }
+    }
 
+    private static async Task DeleteAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
+    {
         try
         {
             using RecordIdFilter filter = RecordIdFilter.FromClientRecordId(recordType, clientRecordId);
@@ -95,7 +112,7 @@ internal sealed class HealthConnectProbe(Context context)
             }
             else
             {
-                SmokeReport.Fail("healthconnect.delete", $"records remaining={remaining.Count}");
+                SmokeReport.Fail("healthconnect.delete", string.Create(CultureInfo.InvariantCulture, $"records remaining={remaining.Count}"));
             }
         }
         catch (Exception exception) when (IsCallFailure(exception))

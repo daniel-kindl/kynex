@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Kynex.Core.Tests;
 
-// Bluetooth GATT Heart Rate Measurement characteristic (0x2A37).
+/// <summary>Tests the Bluetooth GATT Heart Rate Measurement characteristic (0x2A37) decoder.</summary>
 public sealed class HeartRateMeasurementTests
 {
     [Fact]

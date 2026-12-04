@@ -5,17 +5,6 @@ using Android.Util;
 
 namespace Kynex.Android.Smoke;
 
-/// <summary>The outcome of one smoke check.</summary>
-internal enum SmokeOutcome
-{
-    PASS,
-    FAIL,
-    NOT_RUN,
-}
-
-/// <summary>The result of one smoke check.</summary>
-internal sealed record SmokeResult(string Check, SmokeOutcome Outcome, string Detail);
-
 /// <summary>
 /// Collects smoke check results and writes them to logcat (tag KynexSmoke).
 /// Details must never contain heart rate values or other health data (C-004).
@@ -26,7 +15,7 @@ internal static class SmokeReport
     private static readonly Lock s_gate = new();
     private static readonly List<SmokeResult> s_results = [];
 
-    public static event Action<SmokeResult>? Reported;
+    private static Action<SmokeResult>? s_listener;
 
     public static IReadOnlyList<SmokeResult> Results
     {
@@ -37,6 +26,13 @@ internal static class SmokeReport
                 return [.. s_results];
             }
         }
+    }
+
+    /// <summary>Sets the one listener that receives each new result.</summary>
+    /// <param name="listener">The listener.</param>
+    public static void Subscribe(Action<SmokeResult> listener)
+    {
+        s_listener = listener;
     }
 
     public static void Pass(string check, string detail = "")
@@ -68,6 +64,6 @@ internal static class SmokeReport
         }
 
         _ = Log.Info(TAG, $"RESULT {check} {outcome} {detail}".TrimEnd());
-        Reported?.Invoke(result);
+        s_listener?.Invoke(result);
     }
 }

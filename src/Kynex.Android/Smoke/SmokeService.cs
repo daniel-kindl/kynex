@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Android.App;
@@ -101,7 +102,7 @@ public sealed class SmokeService : Service
             return;
         }
 
-        bool ongoing = (posted.Notification!.Flags & NotificationFlags.ForegroundService) != 0;
+        bool ongoing = posted.Notification!.Flags.HasFlag(NotificationFlags.ForegroundService);
         NotificationImportance importance = manager.GetNotificationChannel(SmokeRun.CHANNEL_ID)?.Importance
             ?? NotificationImportance.None;
         if (ongoing && importance != NotificationImportance.None)
@@ -120,7 +121,7 @@ public sealed class SmokeService : Service
         }
         else
         {
-            SmokeReport.Fail("notification.actions", $"count={actions}");
+            SmokeReport.Fail("notification.actions", string.Create(CultureInfo.InvariantCulture, $"count={actions}"));
         }
     }
 
@@ -140,7 +141,7 @@ public sealed class SmokeService : Service
             .SetContentTitle(GetString(Resource.String.smoke_notification_title))!
             .SetContentText(GetString(Resource.String.smoke_notification_text))!
             .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)!
-            .SetOngoing(true)!
+            .SetOngoing(ongoing: true)!
             .SetForegroundServiceBehavior((int)NotificationForegroundService.Immediate)!
             .AddAction(pause)!
             .AddAction(resume)!
@@ -153,7 +154,7 @@ public sealed class SmokeService : Service
         using Intent intent = new(this, typeof(SmokeService));
         _ = intent.SetAction(action);
         PendingIntent pending = PendingIntent.GetService(this, requestCode, intent, PendingIntentFlags.Immutable)!;
-        using Notification.Action.Builder builder = new(null, GetString(title), pending);
+        using Notification.Action.Builder builder = new(icon: null, GetString(title), pending);
         return builder.Build();
     }
 }

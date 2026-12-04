@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Android;
@@ -68,13 +69,13 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        if (s_started || Intent?.GetBooleanExtra(MEASURE_ONLY_EXTRA, false) == true)
+        if (s_started || Intent?.GetBooleanExtra(MEASURE_ONLY_EXTRA, defaultValue: false) == true)
         {
             return;
         }
 
         s_started = true;
-        SmokeReport.Pass("launch.activity", $"sdk={(int)Build.VERSION.SdkInt}");
+        SmokeReport.Pass("launch.activity", string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
         _ = RunAsync();
     }
 

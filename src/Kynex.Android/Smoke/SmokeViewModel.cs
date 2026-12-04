@@ -10,7 +10,7 @@ internal sealed class SmokeViewModel
     public SmokeViewModel()
     {
         Results = [.. SmokeReport.Results];
-        SmokeReport.Reported += result => Dispatcher.UIThread.Post(() => Results.Add(result));
+        SmokeReport.Subscribe(result => Dispatcher.UIThread.Post(() => Results.Add(result)));
     }
 
     /// <summary>The results in report order.</summary>

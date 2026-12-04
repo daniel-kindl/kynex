@@ -77,6 +77,8 @@ Important transitive packages:
 
 Central package management sets the direct versions in `Directory.Packages.props`. On 2026-12-04 each direct package, the .NET SDK, the Android workload and the GitHub Actions pins were at their latest stable versions. Some transitive packages have newer releases, for example SkiaSharp 4.159 and Xamarin.Kotlin.StdLib 2.4.21. The owner decided to keep the transitive set that Avalonia 12.2.1 selects. The project does not pin transitive packages.
 
+All projects use two build-time analyzers: Meziantou.Analyzer 3.0.344 (MIT) and Roslynator.Analyzers 5.0.1 (Apache-2.0). They are private assets, so they are not in the APK. The Core counts below include only these two packages.
+
 The test project uses xunit.v3.mtp-off 4.0.3, xunit.runner.visualstudio 4.0.1 and Microsoft.NET.Test.Sdk 18.12.0. The `mtp-off` package keeps the VSTest runner, so the CI test command does not change.
 
 ### License audit
@@ -85,9 +87,9 @@ The audit read the license of each locked package from its NuGet specification.
 
 | Project | Packages | Licenses |
 | --- | --- | --- |
-| Kynex.Android | 77 | 17 MIT, 60 MIT AND Apache-2.0 |
-| Kynex.Core.Tests | 16 | 7 MIT, 9 Apache-2.0 |
-| Kynex.Core | 0 | None |
+| Kynex.Android | 79 | 18 MIT, 1 Apache-2.0, 60 MIT AND Apache-2.0 |
+| Kynex.Core.Tests | 18 | 8 MIT, 10 Apache-2.0 |
+| Kynex.Core | 2 | 1 MIT, 1 Apache-2.0 |
 
 All licenses allow distribution of the APK.
 
