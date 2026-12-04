@@ -26,7 +26,8 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 
 - Restore: `dotnet restore Kynex.slnx --locked-mode`
 - Build and lint: `dotnet build Kynex.slnx --configuration Release --no-restore -warnaserror`. The build treats warnings as errors and enforces the code style.
-- Test: `dotnet test Kynex.slnx --configuration Release --no-build --no-restore`. The solution has no test projects yet.
+- Test: `dotnet test Kynex.slnx --configuration Release --no-build --no-restore`.
+- Android host: `src/Kynex.Android` is outside `Kynex.slnx`. Build it with the `android` workload. Run the device smoke checks with `scripts/android-smoke.sh`.
 - Format: `dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info`
 - Coverage: the project has no coverage command yet.
 - Repository checks: the scripts in [scripts](scripts). The [CI workflow](.github/workflows/verify.yml) lists each check and its arguments.
@@ -35,7 +36,8 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 
 - Specifications: `docs/specifications/`.
 - ADRs: `docs/adr/`. The folder does not exist yet. The CI checks it when it exists.
-- Users and developers: the [README](README.md). An Android app is not available yet.
+- Users and developers: the [README](README.md). An Android app for users is not available yet.
+- Evidence: `docs/evidence/`.
 - Operators: none. Kynex is a local-first app and has no service to operate.
 - Changes: the [changelog](CHANGELOG.md).
 - Security: the [security policy](SECURITY.md).

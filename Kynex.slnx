@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Kynex.Core/Kynex.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kynex.Core.Tests/Kynex.Core.Tests.csproj" />
+  </Folder>
 </Solution>
