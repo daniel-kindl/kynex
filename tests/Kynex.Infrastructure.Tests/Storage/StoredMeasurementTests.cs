@@ -103,6 +103,7 @@ public sealed class StoredMeasurementTests : IDisposable
     [InlineData("0", 5)]
     [InlineData("-1", 5)]
     [InlineData("1000.001", 5)]
+    [InlineData("1000.0000000000000001", 5)]
     [InlineData("1500", 3)]
     [InlineData("not a number", 5)]
     [InlineData("1e3", 5)]
