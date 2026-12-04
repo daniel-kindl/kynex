@@ -90,7 +90,8 @@ jobs:
       - name: Install the Android SDK platform
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Restore and audit dependencies
-        run: dotnet restore src/Kynex.Android/Kynex.Android.csproj --locked-mode
+        # Restore with the Release configuration, so NuGet downloads the ReadyToRun packs.
+        run: dotnet restore src/Kynex.Android/Kynex.Android.csproj --locked-mode -p:Configuration=Release
       - name: Build
         run: >-
           dotnet build src/Kynex.Android/Kynex.Android.csproj --configuration Release --no-restore -warnaserror
