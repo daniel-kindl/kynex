@@ -19,6 +19,8 @@ public sealed class WorkoutSessionCommands
     private const string RECORD_SET = "record-set";
     private const string REMOVE_ACTIVITY = "remove-activity";
     private const string MOVE_ACTIVITY = "move-activity";
+    private const string CORRECT_SET = "correct-set";
+    private const string REMOVE_SET = "remove-set";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -158,6 +160,28 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(MOVE_ACTIVITY, sessionId, (session, _) => session.MoveActivity(activityId, position), cancellationToken);
     }
 
+    /// <summary>Corrects the values of a recorded set in an active session. The set keeps its identifier and its completion time.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="setId">The set to correct.</param>
+    /// <param name="measurement">The corrected values, in the measurement form of the activity.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> CorrectSetAsync(Guid sessionId, Guid setId, SetMeasurement measurement, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        return ChangeAsync(CORRECT_SET, sessionId, (session, _) => session.CorrectSet(setId, measurement), cancellationToken);
+    }
+
+    /// <summary>Removes a recorded set from an active session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="setId">The set to remove.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RemoveSetAsync(Guid sessionId, Guid setId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(REMOVE_SET, sessionId, (session, _) => session.RemoveSet(setId), cancellationToken);
+    }
+
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
@@ -207,6 +231,7 @@ public sealed class WorkoutSessionCommands
             SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
             SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
             SessionChange.InvalidPosition => SessionCommandOutcome.InvalidPosition,
+            SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

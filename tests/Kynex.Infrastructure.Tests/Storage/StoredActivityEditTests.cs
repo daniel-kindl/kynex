@@ -112,11 +112,69 @@ public sealed class StoredActivityEditTests : IDisposable
         _ = Assert.Single(reopened.Activities[0].Sets);
     }
 
+    [Fact]
+    public async Task ACorrectedSetKeepsItsNewValuesAfterAReopen()
+    {
+        WorkoutSessionCommands commands = Commands();
+        Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
+        Guid activityId = (await AddActivitiesAsync(commands, sessionId, 1))[0];
+        Guid[] setIds = await RecordSetsAsync(commands, sessionId, activityId, 2);
+
+        SessionCommandResult result = await commands.CorrectSetAsync(sessionId, setIds[0], Measurements.Lift(105.5m, 3), Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        WorkingSet[] sets = [.. (await Commands().FindAsync(sessionId, Cancel))!.Activities.Single().Sets];
+        Assert.Equal(setIds, sets.Select(static set => set.Id));
+        Assert.Equal(Measurements.Lift(105.5m, 3), sets[0].Measurement);
+        Assert.Equal(T0, sets[0].CompletedAt);
+        Assert.Equal(Measurements.Lift(101m, 5), sets[1].Measurement);
+    }
+
+    [Fact]
+    public async Task ARemovedMiddleSetIsGoneAfterAReopen()
+    {
+        WorkoutSessionCommands commands = Commands();
+        Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
+        Guid activityId = (await AddActivitiesAsync(commands, sessionId, 1))[0];
+        Guid[] setIds = await RecordSetsAsync(commands, sessionId, activityId, 3);
+
+        SessionCommandResult result = await commands.RemoveSetAsync(sessionId, setIds[1], Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        Assert.Equal([setIds[0], setIds[2]], reopened!.Activities.Single().Sets.Select(static set => set.Id));
+        Assert.Equal(2, _database.Scalar("SELECT count(*) FROM working_set"));
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public async Task ACorrectionOfAnUnknownSetReportsUnknownSet()
+    {
+        WorkoutSessionCommands commands = Commands();
+        Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
+
+        SessionCommandResult result = await commands.CorrectSetAsync(sessionId, Guid.NewGuid(), Measurements.Lift(50m, 5), Cancel);
+
+        Assert.Equal(SessionCommandOutcome.UnknownSet, result.Outcome);
+    }
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     private WorkoutSessionCommands Commands()
     {
         return new WorkoutSessionCommands(SqliteWorkoutStore.Open(_database.Path, _logger), _clock);
+    }
+
+    private static async Task<Guid[]> RecordSetsAsync(WorkoutSessionCommands commands, Guid sessionId, Guid activityId, int count)
+    {
+        Guid[] ids = [.. Enumerable.Range(0, count).Select(static _ => Guid.NewGuid())];
+        for (int index = 0; index < count; index++)
+        {
+            SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, ids[index], Measurements.Lift(100m + index, 5), Cancel).ConfigureAwait(false);
+            Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        }
+
+        return ids;
     }
 
     private async Task<Guid[]> AddActivitiesAsync(WorkoutSessionCommands commands, Guid sessionId, int count)

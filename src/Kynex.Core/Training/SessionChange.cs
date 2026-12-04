@@ -20,4 +20,7 @@ public enum SessionChange
 
     /// <summary>The position is outside the activities of the session. The session did not change.</summary>
     InvalidPosition = 5,
+
+    /// <summary>The session has no set with the given identifier. The session did not change.</summary>
+    UnknownSet = 6,
 }

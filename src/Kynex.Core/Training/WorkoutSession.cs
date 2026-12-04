@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 
@@ -187,6 +188,53 @@ public sealed class WorkoutSession
         return SessionChange.Applied;
     }
 
+    /// <summary>
+    /// Corrects the values of a recorded set in an active session. The set keeps its identifier and its completion time.
+    /// </summary>
+    /// <param name="setId">The set to correct.</param>
+    /// <param name="measurement">The corrected values, in the measurement form of the activity.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange CorrectSet(Guid setId, SetMeasurement measurement)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindSet(setId, out SessionActivity? activity, out int index))
+        {
+            return SessionChange.UnknownSet;
+        }
+
+        if (measurement.Form != activity.Form)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        activity.Replace(index, activity.Sets[index] with { Measurement = measurement });
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Removes a recorded set from an active session. The other sets keep their order.</summary>
+    /// <param name="setId">The set to remove.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange RemoveSet(Guid setId)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindSet(setId, out SessionActivity? activity, out int index))
+        {
+            return SessionChange.UnknownSet;
+        }
+
+        activity.RemoveAt(index);
+        return SessionChange.Applied;
+    }
+
     /// <summary>Records a working set. Only an active session records a set.</summary>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="set">The set.</param>
@@ -258,6 +306,24 @@ public sealed class WorkoutSession
         {
             throw new InvalidDataException("The stored session has an activity or set identifier more than once.");
         }
+    }
+
+    private bool TryFindSet(Guid setId, [NotNullWhen(true)] out SessionActivity? activity, out int index)
+    {
+        foreach (SessionActivity candidate in _activities)
+        {
+            int found = candidate.IndexOf(setId);
+            if (found >= 0)
+            {
+                activity = candidate;
+                index = found;
+                return true;
+            }
+        }
+
+        activity = null;
+        index = -1;
+        return false;
     }
 
     private SessionChange Move(WorkoutSessionState from, WorkoutSessionState to, DateTimeOffset at)

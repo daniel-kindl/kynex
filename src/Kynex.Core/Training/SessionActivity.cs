@@ -40,4 +40,19 @@ public sealed class SessionActivity
     {
         _sets.Add(set);
     }
+
+    internal void Replace(int index, WorkingSet set)
+    {
+        _sets[index] = set;
+    }
+
+    internal int IndexOf(Guid setId)
+    {
+        return _sets.FindIndex(set => set.Id == setId);
+    }
+
+    internal void RemoveAt(int index)
+    {
+        _sets.RemoveAt(index);
+    }
 }

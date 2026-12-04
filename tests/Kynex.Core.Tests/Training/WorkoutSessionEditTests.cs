@@ -122,6 +122,89 @@ public sealed class WorkoutSessionEditTests
         Assert.Equal(ids, session.Activities.Select(static activity => activity.Id));
     }
 
+    [Fact]
+    public void ACorrectedSetTakesTheNewValuesAndKeepsItsIdentityAndTime()
+    {
+        (WorkoutSession session, Guid activityId, Guid[] setIds) = ActiveSessionWithSets(2);
+
+        SessionChange change = session.CorrectSet(setIds[0], Measurements.Lift(105m, 3));
+
+        Assert.Equal(SessionChange.Applied, change);
+        WorkingSet corrected = session.Activities.Single(activity => activity.Id == activityId).Sets[0];
+        Assert.Equal(setIds[0], corrected.Id);
+        Assert.Equal(T0.AddMinutes(1), corrected.CompletedAt);
+        Assert.Equal(Measurements.Lift(105m, 3), corrected.Measurement);
+        Assert.Equal(Measurements.Lift(102.5m, 5), session.Activities.Single().Sets[1].Measurement);
+    }
+
+    [Fact]
+    public void ACorrectionInAnotherFormIsRejected()
+    {
+        (WorkoutSession session, _, Guid[] setIds) = ActiveSessionWithSets(1);
+
+        SessionChange change = session.CorrectSet(setIds[0], Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null));
+
+        Assert.Equal(SessionChange.FormMismatch, change);
+        Assert.Equal(Measurements.Lift(100m, 5), session.Activities.Single().Sets[0].Measurement);
+    }
+
+    [Fact]
+    public void ARemovedSetIsGoneAndTheOtherSetsKeepTheirOrder()
+    {
+        (WorkoutSession session, _, Guid[] setIds) = ActiveSessionWithSets(3);
+
+        SessionChange change = session.RemoveSet(setIds[1]);
+
+        Assert.Equal(SessionChange.Applied, change);
+        Assert.Equal([setIds[0], setIds[2]], session.Activities.Single().Sets.Select(static set => set.Id));
+    }
+
+    [Fact]
+    public void AnUnknownSetIsRejected()
+    {
+        (WorkoutSession session, _, Guid[] setIds) = ActiveSessionWithSets(1);
+
+        Assert.Equal(SessionChange.UnknownSet, session.CorrectSet(Guid.NewGuid(), Measurements.Lift(50m, 5)));
+        Assert.Equal(SessionChange.UnknownSet, session.RemoveSet(Guid.NewGuid()));
+        Assert.Equal(setIds, session.Activities.Single().Sets.Select(static set => set.Id));
+    }
+
+    [Theory]
+    [InlineData(WorkoutSessionState.Paused)]
+    [InlineData(WorkoutSessionState.Completed)]
+    [InlineData(WorkoutSessionState.Discarded)]
+    public void OnlyAnActiveSessionCorrectsOrRemovesASet(WorkoutSessionState state)
+    {
+        (WorkoutSession session, _, Guid[] setIds) = ActiveSessionWithSets(1);
+        SessionChange move = state switch
+        {
+            WorkoutSessionState.Paused => session.Pause(T0.AddMinutes(10)),
+            WorkoutSessionState.Completed => session.Complete(T0.AddMinutes(10)),
+            WorkoutSessionState.Discarded => session.Discard(T0.AddMinutes(10)),
+            WorkoutSessionState.Draft or WorkoutSessionState.Active => throw new ArgumentOutOfRangeException(nameof(state)),
+            _ => throw new ArgumentOutOfRangeException(nameof(state)),
+        };
+        Assert.Equal(SessionChange.Applied, move);
+
+        Assert.Equal(SessionChange.InvalidState, session.CorrectSet(setIds[0], Measurements.Lift(50m, 5)));
+        Assert.Equal(SessionChange.InvalidState, session.RemoveSet(setIds[0]));
+        Assert.Equal(Measurements.Lift(100m, 5), session.Activities.Single().Sets.Single().Measurement);
+    }
+
+    private static (WorkoutSession Session, Guid ActivityId, Guid[] SetIds) ActiveSessionWithSets(int count)
+    {
+        (WorkoutSession session, Guid[] activityIds) = SessionWithActivities(WorkoutSessionState.Active, 1);
+        decimal[] weights = [100m, 102.5m, 105m];
+        Guid[] setIds = [.. Enumerable.Range(0, count).Select(static _ => Guid.NewGuid())];
+        for (int index = 0; index < count; index++)
+        {
+            WorkingSet set = new(setIds[index], Measurements.Lift(weights[index], 5), T0.AddMinutes(index + 1));
+            Assert.Equal(SessionChange.Applied, session.RecordSet(activityIds[0], set));
+        }
+
+        return (session, activityIds[0], setIds);
+    }
+
     private static (WorkoutSession Session, Guid[] ActivityIds) SessionWithActivities(WorkoutSessionState state, int count)
     {
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.NewGuid());

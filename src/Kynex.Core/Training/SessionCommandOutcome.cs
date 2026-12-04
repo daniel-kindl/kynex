@@ -35,4 +35,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The position is outside the activities of the session. Nothing changed.</summary>
     InvalidPosition = 10,
+
+    /// <summary>The session has no set with the given identifier. Nothing changed.</summary>
+    UnknownSet = 11,
 }
