@@ -3,7 +3,7 @@
 This record gives the evidence for issue #6, "Prove the Android host on device". It covers AC-037 and AC-038 of the approved Kynex v0.6 specification.
 
 - Date: 2026-12-04.
-- Device revision: commit `6b4187a` on branch `test/android-host-compat`. The last net11 device run used this commit. Later commits change only CI and documentation.
+- Device revision: commit `f2e07bd` on branch `test/android-host-compat`. The last net11 device run used this commit. Later commits change only CI and documentation.
 - Fallback revision: the net10 runs used commit `e1bd3e1`.
 - Run by: the agent on the owner's workstation, with the owner at the device.
 
@@ -124,7 +124,7 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | Check | What it proves | net11 | net10 |
 | --- | --- | --- | --- |
 | `launch.activity` | The Avalonia activity starts. | PASS | PASS |
-| `launch.cold_start` | One cold start is 3000 ms or less. | PASS, 399 ms | PASS, 898 ms |
+| `launch.cold_start` | One cold start is 3000 ms or less. | PASS, 445 ms | PASS, 898 ms |
 | `permission.notifications` | The notification permission is granted. | PASS | PASS |
 | `permission.bluetooth` | The scan and connect permissions are granted. | PASS | PASS |
 | `permission.health` | Heart rate read and write permissions are granted. | PASS | PASS |
@@ -141,7 +141,7 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | `healthconnect.delete` | The app deletes its record. | PASS | PASS |
 | `service.stop` | The service stops and removes its notification. | PASS | PASS |
 
-The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used commit `6b4187a`. It includes the AXAML view, the strict analyzers and the review fixes. A device screenshot showed the AXAML view with each result.
+The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used commit `f2e07bd`. It includes the AXAML view, the strict analyzers and the review fixes. A device screenshot from the run at `6b4187a` showed the AXAML view with each result. The view did not change after that run.
 
 The cold start value is one smoke sample on one device. It is not the D-022 measurement, which needs repeated runs and a percentile.
 
@@ -149,9 +149,11 @@ Smoke builds use the application ID `dev.danielkindl.kynex.smoke`. The clean ins
 
 The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps. Before the insert, the probe removes each earlier `kynex-smoke-` record of the smoke app. It also does this after an insert failure. Health Connect keeps the records of an uninstalled app, so the probe finds them in Health Connect, not in app storage. The read uses the smoke app as its only data origin, so it returns no records of other apps. It covers the last 30 days.
 
+A device run proved the cleanup. A temporary build that did not delete its record ran first and left one synthetic record. That build was not committed. The script run at `f2e07bd` then did a clean install and reported `earlier records removed=1`. Its delete check passed.
+
 | APK | Size | SHA-256 |
 | --- | --- | --- |
-| net11, commit `6b4187a` | 40,926,465 bytes | `e3f4b68d333c54868ed67e9adf851ecbee8b61410aae0d6d1f87b656d27db2f4` |
+| net11, commit `f2e07bd` | 40,922,369 bytes | `6411d8290665494249140c9c246c883afb37e7cae4b2008a5b2d693c6f3529ac` |
 | net10, commit `e1bd3e1` and the later fallback run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
 
 ## Portable core
