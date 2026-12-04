@@ -19,6 +19,29 @@ _Avoid_: workout log, training session
 
 **Set**: One recorded strength effort.
 
-**Working set**: A set that counts toward training. It has a weight in kilograms and a number of repetitions.
+**Working set**: A set that counts toward training. It has the values of the measurement form of its activity.
+
+**Measurement form**: The values that a set records: weight and reps, reps, assisted reps, duration, weight and duration, or bodyweight. A bodyweight set has reps and an optional added load.
+_Avoid_: tracking type, set type
+
+**Canonical unit**: The unit in which Kynex stores a value: kilograms for a weight and whole seconds for a duration. The display unit does not change the stored value.
 
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
+
+### Exercise catalog
+
+**Exercise**: A catalog definition with a name and a measurement form. An activity starts from an exercise.
+_Avoid_: movement, lift
+
+**Built-in exercise**: An exercise that Kynex ships. It has a stable identifier and a stable key. Only an app update changes it.
+
+**Custom exercise**: An exercise that the user creates.
+
+**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history and backup, but does not offer it for a new activity.
+_Avoid_: deleted exercise
+
+**Favorite**: An exercise that the user marked to find it quickly.
+
+**Recent exercise**: An exercise of an activity in a session that was not discarded. The newest use comes first.
+
+**Exercise snapshot**: The identifier, the built-in key, the name and the measurement form of an exercise when the user added it to a session. History shows the snapshot, so a later catalog change does not change a recorded workout.
