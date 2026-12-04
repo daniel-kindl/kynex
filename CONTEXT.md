@@ -55,5 +55,8 @@ _Avoid_: plan, program
 
 **Free workout**: A workout session that starts with no activities. The user adds each activity.
 
-**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout from a routine keeps a copy of the targets and offers each one as a starting value. The user can record other values, and the target stays.
+**Repeat**: A new workout session that starts from a completed session. It gets the activities in order, and the values of their recorded sets as targets. The completed session does not change.
+_Avoid_: copy, clone
+
+**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout from a routine or a repeat keeps a copy of the targets and offers each one as a starting value. The user can record other values, and the target stays.
 _Avoid_: goal, planned set

@@ -14,6 +14,7 @@ public sealed class WorkoutSessionCommands
 {
     private const string START = "start";
     private const string START_FROM_ROUTINE = "start-from-routine";
+    private const string REPEAT = "repeat";
     private const string PAUSE = "pause";
     private const string RESUME = "resume";
     private const string COMPLETE = "complete";
@@ -87,6 +88,37 @@ public sealed class WorkoutSessionCommands
                 return routine is null
                     ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
                     : StartPlanned(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a new workout session that repeats a completed session. The new session gets the activities of the
+    /// completed session in order, with new identifiers, and the values of their recorded sets as targets. The
+    /// completed session does not change. When a session is active or paused, returns that session.
+    /// </summary>
+    /// <param name="sessionId">The completed session to repeat.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RepeatAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            REPEAT,
+            unit =>
+            {
+                WorkoutSession? open = unit.FindOpen();
+                if (open is not null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.AlreadyOpen, open);
+                }
+
+                WorkoutSession? previous = unit.Find(sessionId);
+                return previous switch
+                {
+                    null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
+                    { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
+                    _ => StartPlanned(unit, previous.PlanFromRecordedSets()),
+                };
             },
             cancellationToken);
     }
