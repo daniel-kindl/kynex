@@ -36,18 +36,10 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     public ExerciseDefinition? FindCustomExercise(Guid exerciseId)
     {
         using SqliteCommand command = CreateCommand();
-        command.CommandText = "SELECT name, measurement_form, archived FROM custom_exercise WHERE id = $id;";
+        command.CommandText = "SELECT id, name, measurement_form, archived FROM custom_exercise WHERE id = $id;";
         _ = command.Parameters.AddWithValue("$id", ToText(exerciseId));
         using SqliteDataReader reader = command.ExecuteReader();
-        if (!reader.Read())
-        {
-            return null;
-        }
-
-        string name = reader.GetString(0);
-        return string.IsNullOrWhiteSpace(name)
-            ? throw new InvalidDataException("The store has a custom exercise without a name.")
-            : new ExerciseDefinition(exerciseId, name, StoredForm.ToForm(reader.GetString(1)), BuiltInKey: null, reader.GetInt64(2) == 1);
+        return reader.Read() ? ReadCustomExercise(reader) : null;
     }
 
     public void SaveCustomExercise(ExerciseDefinition exercise)
@@ -62,6 +54,70 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
         _ = command.Parameters.AddWithValue("$archived", exercise.IsArchived ? 1 : 0);
         _ = command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<ExerciseDefinition> ReadCustomExercises()
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "SELECT id, name, measurement_form, archived FROM custom_exercise;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<ExerciseDefinition> exercises = [];
+        while (reader.Read())
+        {
+            exercises.Add(ReadCustomExercise(reader));
+        }
+
+        return exercises;
+    }
+
+    public IReadOnlySet<Guid> ReadFavoriteExerciseIds()
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "SELECT exercise_id FROM favorite_exercise;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        HashSet<Guid> ids = [];
+        while (reader.Read())
+        {
+            _ = ids.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return ids;
+    }
+
+    public void SetFavorite(Guid exerciseId, bool isFavorite)
+    {
+        if (isFavorite)
+        {
+            MarkFavorite(ToText(exerciseId));
+        }
+        else
+        {
+            UnmarkFavorite(ToText(exerciseId));
+        }
+    }
+
+    public IReadOnlyList<Guid> ReadRecentExerciseIds()
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT a.exercise_id FROM session_activity AS a "
+            + "JOIN workout_session AS s ON s.id = a.session_id "
+            + "JOIN session_active_period AS p ON p.session_id = s.id AND p.ordinal = 0 "
+            + "WHERE a.exercise_id IS NOT NULL AND s.state <> 'discarded' "
+            + "ORDER BY p.started_utc DESC, s.id DESC, a.ordinal DESC;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<Guid> ids = [];
+        HashSet<Guid> seen = [];
+        while (reader.Read())
+        {
+            Guid id = Guid.Parse(reader.GetString(0));
+            if (seen.Add(id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
     }
 
     public void Save(WorkoutSession session)
@@ -133,6 +189,18 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             "discarded" => WorkoutSessionState.Discarded,
             _ => throw new InvalidDataException("The store has a session state that this build does not know."),
         };
+    }
+
+    /// <summary>Reads a custom exercise row: identifier, name, form and archive flag.</summary>
+    /// <param name="reader">The reader on the row.</param>
+    /// <returns>The custom exercise.</returns>
+    /// <exception cref="InvalidDataException">The row has no name or an unknown form.</exception>
+    private static ExerciseDefinition ReadCustomExercise(SqliteDataReader reader)
+    {
+        string name = reader.GetString(1);
+        return string.IsNullOrWhiteSpace(name)
+            ? throw new InvalidDataException("The store has a custom exercise without a name.")
+            : new ExerciseDefinition(Guid.Parse(reader.GetString(0)), name, StoredForm.ToForm(reader.GetString(2)), BuiltInKey: null, reader.GetInt64(3) == 1);
     }
 
     /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
@@ -250,6 +318,22 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         }
 
         return sets;
+    }
+
+    private void MarkFavorite(string exerciseId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "INSERT INTO favorite_exercise (exercise_id) VALUES ($id) ON CONFLICT (exercise_id) DO NOTHING;";
+        _ = command.Parameters.AddWithValue("$id", exerciseId);
+        _ = command.ExecuteNonQuery();
+    }
+
+    private void UnmarkFavorite(string exerciseId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "DELETE FROM favorite_exercise WHERE exercise_id = $id;";
+        _ = command.Parameters.AddWithValue("$id", exerciseId);
+        _ = command.ExecuteNonQuery();
     }
 
     private void SavePeriod(string sessionId, int ordinal, ActivePeriod period)

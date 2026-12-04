@@ -15,6 +15,7 @@ internal static class StoreSchema
         new StoreMigration(2, ReadStep("0002-measurement-forms.sql")),
         new StoreMigration(3, ReadStep("0003-custom-exercises.sql")),
         new StoreMigration(4, ReadStep("0004-exercise-snapshots.sql")),
+        new StoreMigration(5, ReadStep("0005-favorite-exercises.sql")),
     ];
 
     private static string ReadStep(string fileName)

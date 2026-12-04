@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,6 +15,10 @@ public sealed class ExerciseCatalogCommands
     private const string CREATE_EXERCISE = "create-exercise";
     private const string ARCHIVE_EXERCISE = "archive-exercise";
     private const string FIND_EXERCISE = "find-exercise";
+    private const string SET_FAVORITE = "set-favorite";
+    private const string READ_FAVORITES = "read-favorites";
+    private const string READ_RECENT = "read-recent";
+    private const string SEARCH_EXERCISES = "search-exercises";
 
     private readonly IWorkoutSessionRepository _repository;
 
@@ -92,6 +98,101 @@ public sealed class ExerciseCatalogCommands
         return BuiltInExercises.Find(exerciseId) is { } builtIn
             ? Task.FromResult<ExerciseDefinition?>(builtIn)
             : _repository.UpdateAsync(FIND_EXERCISE, unit => unit.FindCustomExercise(exerciseId), cancellationToken);
+    }
+
+    /// <summary>Marks or unmarks a built-in or custom exercise as a favorite.</summary>
+    /// <param name="exerciseId">The exercise identifier.</param>
+    /// <param name="isFavorite">True to mark the exercise, false to unmark it.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<CatalogCommandResult> SetFavoriteAsync(Guid exerciseId, bool isFavorite, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            SET_FAVORITE,
+            unit =>
+            {
+                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
+                if (exercise is null)
+                {
+                    return new CatalogCommandResult(CatalogCommandOutcome.NotFound, Exercise: null);
+                }
+
+                unit.SetFavorite(exerciseId, isFavorite);
+                return new CatalogCommandResult(CatalogCommandOutcome.Applied, exercise);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Reads the favorite exercises that are not archived, in name order.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The favorite exercises.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<ExerciseDefinition>> FavoritesAsync(CancellationToken cancellationToken)
+    {
+        return _repository.UpdateAsync(
+            READ_FAVORITES,
+            unit =>
+            {
+                IReadOnlySet<Guid> favorites = unit.ReadFavoriteExerciseIds();
+                return InNameOrder(Active(unit).Where(exercise => favorites.Contains(exercise.Id)));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the exercises that the user recorded most recently, without duplicates. The list has no archived
+    /// exercise and no exercise of a discarded session.
+    /// </summary>
+    /// <param name="count">The largest number of exercises to return.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The recent exercises, newest first.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The count is zero or negative.</exception>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<ExerciseDefinition>> RecentAsync(int count, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+        return _repository.UpdateAsync<IReadOnlyList<ExerciseDefinition>>(
+            READ_RECENT,
+            unit =>
+            {
+                Dictionary<Guid, ExerciseDefinition> active = Active(unit).ToDictionary(static exercise => exercise.Id);
+                return [.. unit.ReadRecentExerciseIds()
+                    .Select(active.GetValueOrDefault)
+                    .OfType<ExerciseDefinition>()
+                    .Take(count)];
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds the exercises that are not archived and whose name contains the text, case-insensitively.
+    /// The search ignores white space at the start and the end of the text. Blank text finds every exercise.
+    /// </summary>
+    /// <param name="text">The text to find.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The exercises found, in name order.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<ExerciseDefinition>> SearchAsync(string text, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string query = text.Trim();
+        return _repository.UpdateAsync(
+            SEARCH_EXERCISES,
+            unit => InNameOrder(Active(unit).Where(exercise => exercise.Name.Contains(query, StringComparison.OrdinalIgnoreCase))),
+            cancellationToken);
+    }
+
+    /// <summary>Gets the built-in exercises and the custom exercises that are not archived.</summary>
+    /// <param name="unit">The store transaction.</param>
+    /// <returns>The active exercises.</returns>
+    private static IEnumerable<ExerciseDefinition> Active(IExerciseCatalogUnit unit)
+    {
+        return BuiltInExercises.All.Concat(unit.ReadCustomExercises()).Where(static exercise => !exercise.IsArchived);
+    }
+
+    private static IReadOnlyList<ExerciseDefinition> InNameOrder(IEnumerable<ExerciseDefinition> exercises)
+    {
+        return [.. exercises.OrderBy(static exercise => exercise.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Rejects a measurement form that the enumeration does not define.</summary>
