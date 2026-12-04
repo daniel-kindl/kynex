@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Storage;
@@ -145,6 +146,19 @@ public sealed class StoredRoutineTests : IDisposable
     }
 
     [Fact]
+    public async Task ARoutineReadDoesNotWaitForAWriteThatIsInProgress()
+    {
+        RoutineCommands routines = _store.Routines();
+        Guid routineId = await CreateAsync(routines, "Push day");
+        await using SqliteConnection writer = StartRoutineWrite();
+
+        Routine? found = await routines.FindAsync(routineId, Cancel).WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+
+        Assert.Equal("Push day", found!.Name);
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
     public async Task AFailedRoutineWriteLeavesTheOldRoutine()
     {
         RoutineCommands routines = _store.Routines();
@@ -178,6 +192,16 @@ public sealed class StoredRoutineTests : IDisposable
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    /// <summary>Starts a write transaction that renames the routine and does not commit while the connection is open.</summary>
+    private SqliteConnection StartRoutineWrite()
+    {
+        SqliteConnection connection = _database.OpenRaw();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "BEGIN IMMEDIATE; UPDATE routine SET name = 'Pull day';";
+        _ = command.ExecuteNonQuery();
+        return connection;
+    }
 
     private static async Task<Guid> CreateAsync(RoutineCommands routines, string name)
     {

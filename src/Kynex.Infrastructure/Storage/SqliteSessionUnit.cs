@@ -1,8 +1,10 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
@@ -171,9 +173,22 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     /// <summary>Writes identifiers as a JSON array of strings, for the SQLite function json_each.</summary>
     /// <param name="ids">The identifiers.</param>
     /// <returns>The JSON array.</returns>
+    /// <remarks>The writer needs no reflection, so the trimmed Android app can run it.</remarks>
     private static string ToJson(IEnumerable<Guid> ids)
     {
-        return JsonSerializer.Serialize(ids.Select(ToText));
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            writer.WriteStartArray();
+            foreach (Guid id in ids)
+            {
+                writer.WriteStringValue(ToText(id));
+            }
+
+            writer.WriteEndArray();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
     private static string ToText(DateTimeOffset instant)
