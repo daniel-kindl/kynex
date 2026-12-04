@@ -100,6 +100,41 @@ public sealed class StoredMeasurementTests : IDisposable
     }
 
     [Theory]
+    [InlineData("0", 5)]
+    [InlineData("-1", 5)]
+    [InlineData("1000.001", 5)]
+    [InlineData("1500", 3)]
+    [InlineData("not a number", 5)]
+    [InlineData("1e3", 5)]
+    [InlineData("1,000", 5)]
+    [InlineData("1.2.3", 5)]
+    [InlineData("", 5)]
+    [InlineData("60", 0)]
+    [InlineData("60", 1001)]
+    public void ASchemaOneSetOutsideTheLimitsStopsTheMigrationAndKeepsTheData(string kilograms, int repetitions)
+    {
+        CreateSchemaOneStore(kilograms, repetitions);
+
+        _ = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(_database.Path, _logger));
+
+        Assert.Equal(1, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(1, _database.Scalar($"SELECT count(*) FROM working_set WHERE weight_kilograms = '{kilograms}' AND repetitions = {repetitions.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+    }
+
+    [Theory]
+    [InlineData("0.001", 1)]
+    [InlineData("1000", 1000)]
+    public async Task ASchemaOneSetAtTheLimitsMigrates(string kilograms, int repetitions)
+    {
+        CreateSchemaOneStore(kilograms, repetitions);
+
+        WorkoutSession session = (await Commands().FindAsync(SchemaOne.SessionId, Cancel))!;
+
+        decimal weight = decimal.Parse(kilograms, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(Measurements.Lift(weight, repetitions), Assert.Single(Assert.Single(session.Activities).Sets).Measurement);
+    }
+
+    [Theory]
     [InlineData("UPDATE working_set SET repetitions = NULL;")]
     [InlineData("UPDATE working_set SET repetitions = 0;")]
     [InlineData("UPDATE working_set SET weight_kilograms = '-1';")]
@@ -129,12 +164,17 @@ public sealed class StoredMeasurementTests : IDisposable
 
     private void CreateSchemaOneStore()
     {
+        CreateSchemaOneStore("102.5", 5);
+    }
+
+    private void CreateSchemaOneStore(string kilograms, int repetitions)
+    {
         _ = SqliteWorkoutStore.Open(_database.Path, _logger, [StoreSchema.Migrations[0]]);
         _database.Execute(
             $"INSERT INTO workout_session (id, state) VALUES ('{SchemaOne.SessionId}', 'completed');"
             + $"INSERT INTO session_active_period VALUES ('{SchemaOne.SessionId}', 0, '{T0.AddMinutes(-5):O}', '{T0.AddMinutes(5):O}');"
             + $"INSERT INTO session_activity VALUES ('{SchemaOne.ActivityId}', '{SchemaOne.SessionId}', 0, 'Back squat');"
-            + $"INSERT INTO working_set VALUES ('{SchemaOne.SetId}', '{SchemaOne.ActivityId}', 0, '102.5', 5, '{T0:O}');");
+            + $"INSERT INTO working_set VALUES ('{SchemaOne.SetId}', '{SchemaOne.ActivityId}', 0, '{kilograms}', {repetitions.ToString(System.Globalization.CultureInfo.InvariantCulture)}, '{T0:O}');");
     }
 
     private static class SchemaOne
