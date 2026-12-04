@@ -34,8 +34,8 @@ public sealed class StoredSetTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, firstId, 100m, 5, Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, secondId, 102.5m, 5, Cancel)).Outcome);
 
-        // A position is unique in an activity, so a save cannot swap two sets in place.
-        // Move the stored rows to free positions first, as an older file could have them.
+        // A position is unique in an activity, and the store cannot save two sets in a new order yet (issue #41).
+        // Move the stored rows to free positions first, to work around that defect.
         _database.Execute("UPDATE working_set SET ordinal = ordinal + 10;");
         _ = await Open().UpdateAsync("edit-set", unit =>
         {
