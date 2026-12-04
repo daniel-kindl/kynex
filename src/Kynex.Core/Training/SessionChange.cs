@@ -1,0 +1,17 @@
+namespace Kynex.Core.Training;
+
+/// <summary>The result of a change to a workout session.</summary>
+public enum SessionChange
+{
+    /// <summary>The session applied the change.</summary>
+    Applied = 0,
+
+    /// <summary>The current state of the session does not allow the change. The session did not change.</summary>
+    InvalidState = 1,
+
+    /// <summary>The session has no activity with the given identifier. The session did not change.</summary>
+    UnknownActivity = 2,
+
+    /// <summary>The session already has an activity or a set with the given identifier. The session did not change.</summary>
+    DuplicateIdentifier = 3,
+}

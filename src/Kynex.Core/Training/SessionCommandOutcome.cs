@@ -1,0 +1,26 @@
+namespace Kynex.Core.Training;
+
+/// <summary>The outcome of a session command.</summary>
+public enum SessionCommandOutcome
+{
+    /// <summary>The store committed the change durably.</summary>
+    Applied = 0,
+
+    /// <summary>A session is already active or paused. The command returns that session and changes nothing.</summary>
+    AlreadyOpen = 1,
+
+    /// <summary>The store has no session with the given identifier.</summary>
+    NotFound = 2,
+
+    /// <summary>The state of the session does not allow the command. Nothing changed.</summary>
+    InvalidState = 3,
+
+    /// <summary>The session has no activity with the given identifier. Nothing changed.</summary>
+    UnknownActivity = 4,
+
+    /// <summary>The store could not save the change. Nothing changed, and the store reported the failure.</summary>
+    StoreFailed = 5,
+
+    /// <summary>The session already has an activity or a set with the given identifier, for example after a retry. Nothing changed.</summary>
+    DuplicateIdentifier = 6,
+}

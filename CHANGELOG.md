@@ -9,3 +9,4 @@
 - Build and check the Android host in CI.
 - Group Dependabot updates for NuGet, the .NET SDK and GitHub Actions, with a 7-day cooldown.
 - Add the heart rate measurement decoder and the portable dependency check to the core.
+- Add the workout session lifecycle and save working sets in a local SQLite store with versioned migrations. The Android host builds with the store.

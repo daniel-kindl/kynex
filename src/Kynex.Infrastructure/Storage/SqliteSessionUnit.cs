@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Kynex.Core.Training;
+using Microsoft.Data.Sqlite;
+using SQLitePCL;
+
+namespace Kynex.Infrastructure.Storage;
+
+/// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
+/// <param name="connection">The open connection.</param>
+/// <param name="transaction">The transaction of the unit.</param>
+internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+{
+    private const string INSTANT_FORMAT = "O";
+
+    public WorkoutSession? Find(Guid sessionId)
+    {
+        string id = ToText(sessionId);
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "SELECT state FROM workout_session WHERE id = $id;";
+        _ = command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteScalar() is string state
+            ? WorkoutSession.Restore(sessionId, ToState(state), ReadActivePeriods(id), ReadActivities(id))
+            : null;
+    }
+
+    public WorkoutSession? FindOpen()
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "SELECT id FROM workout_session WHERE state IN ('active', 'paused');";
+        return command.ExecuteScalar() is string id ? Find(Guid.Parse(id)) : null;
+    }
+
+    public void Save(WorkoutSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        string sessionId = ToText(session.Id);
+        using (SqliteCommand command = CreateCommand())
+        {
+            command.CommandText =
+                "INSERT INTO workout_session (id, state) VALUES ($id, $state) "
+                + "ON CONFLICT (id) DO UPDATE SET state = excluded.state;";
+            _ = command.Parameters.AddWithValue("$id", sessionId);
+            _ = command.Parameters.AddWithValue("$state", ToText(session.State));
+            _ = command.ExecuteNonQuery();
+        }
+
+        for (int ordinal = 0; ordinal < session.ActivePeriods.Count; ordinal++)
+        {
+            SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
+        }
+
+        for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
+        {
+            SessionActivity activity = session.Activities[ordinal];
+            SaveActivity(sessionId, ordinal, activity);
+            for (int setOrdinal = 0; setOrdinal < activity.Sets.Count; setOrdinal++)
+            {
+                SaveSet(ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
+            }
+        }
+    }
+
+    private static string ToText(Guid id)
+    {
+        return id.ToString("D", CultureInfo.InvariantCulture);
+    }
+
+    private static string ToText(DateTimeOffset instant)
+    {
+        return instant.ToUniversalTime().ToString(INSTANT_FORMAT, CultureInfo.InvariantCulture);
+    }
+
+    private static DateTimeOffset ToInstant(string text)
+    {
+        return DateTimeOffset.ParseExact(text, INSTANT_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None);
+    }
+
+    private static string ToText(WorkoutSessionState state)
+    {
+        return state switch
+        {
+            WorkoutSessionState.Draft => "draft",
+            WorkoutSessionState.Active => "active",
+            WorkoutSessionState.Paused => "paused",
+            WorkoutSessionState.Completed => "completed",
+            WorkoutSessionState.Discarded => "discarded",
+            _ => throw new ArgumentOutOfRangeException(nameof(state), state, message: null),
+        };
+    }
+
+    private static WorkoutSessionState ToState(string text)
+    {
+        return text switch
+        {
+            "draft" => WorkoutSessionState.Draft,
+            "active" => WorkoutSessionState.Active,
+            "paused" => WorkoutSessionState.Paused,
+            "completed" => WorkoutSessionState.Completed,
+            "discarded" => WorkoutSessionState.Discarded,
+            _ => throw new InvalidDataException("The store has a session state that this build does not know."),
+        };
+    }
+
+    /// <summary>
+    /// Runs an upsert that updates only a row of the same owner. No changed row means that another
+    /// session or activity owns the identifier. That is a constraint failure, so the transaction rolls back.
+    /// </summary>
+    /// <param name="command">The upsert command.</param>
+    /// <exception cref="SqliteException">Another session or activity owns the identifier.</exception>
+    private static void RequireOneRow(SqliteCommand command)
+    {
+        if (command.ExecuteNonQuery() != 1)
+        {
+            throw new SqliteException("Another session or activity owns the identifier.", raw.SQLITE_CONSTRAINT);
+        }
+    }
+
+    private SqliteCommand CreateCommand()
+    {
+        SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        return command;
+    }
+
+    private List<ActivePeriod> ReadActivePeriods(string sessionId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT started_utc, ended_utc FROM session_active_period "
+            + "WHERE session_id = $id ORDER BY ordinal;";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<ActivePeriod> periods = [];
+        while (reader.Read())
+        {
+            DateTimeOffset? end = reader.IsDBNull(1) ? null : ToInstant(reader.GetString(1));
+            periods.Add(new ActivePeriod(ToInstant(reader.GetString(0)), end));
+        }
+
+        return periods;
+    }
+
+    private List<SessionActivity> ReadActivities(string sessionId)
+    {
+        Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT id, exercise_name FROM session_activity "
+            + "WHERE session_id = $id ORDER BY ordinal;";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<SessionActivity> activities = [];
+        while (reader.Read())
+        {
+            string id = reader.GetString(0);
+            string exerciseName = reader.GetString(1);
+            if (string.IsNullOrWhiteSpace(exerciseName))
+            {
+                throw new InvalidDataException("The store has an activity without an exercise name.");
+            }
+
+            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, sets.GetValueOrDefault(id, [])));
+        }
+
+        return activities;
+    }
+
+    private Dictionary<string, List<WorkingSet>> ReadSets(string sessionId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT s.activity_id, s.id, s.weight_kilograms, s.repetitions, s.completed_utc "
+            + "FROM working_set AS s JOIN session_activity AS a ON a.id = s.activity_id "
+            + "WHERE a.session_id = $id ORDER BY a.ordinal, s.ordinal;";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        Dictionary<string, List<WorkingSet>> sets = [with(StringComparer.Ordinal)];
+        while (reader.Read())
+        {
+            string activityId = reader.GetString(0);
+            if (!sets.TryGetValue(activityId, out List<WorkingSet>? activitySets))
+            {
+                activitySets = [];
+                sets.Add(activityId, activitySets);
+            }
+
+            activitySets.Add(new WorkingSet(
+                Guid.Parse(reader.GetString(1)),
+                decimal.Parse(reader.GetString(2), NumberStyles.Number, CultureInfo.InvariantCulture),
+                reader.GetInt32(3),
+                ToInstant(reader.GetString(4))));
+        }
+
+        return sets;
+    }
+
+    private void SavePeriod(string sessionId, int ordinal, ActivePeriod period)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "INSERT INTO session_active_period (session_id, ordinal, started_utc, ended_utc) "
+            + "VALUES ($session, $ordinal, $started, $ended) "
+            + "ON CONFLICT (session_id, ordinal) DO UPDATE "
+            + "SET started_utc = excluded.started_utc, ended_utc = excluded.ended_utc;";
+        _ = command.Parameters.AddWithValue("$session", sessionId);
+        _ = command.Parameters.AddWithValue("$ordinal", ordinal);
+        _ = command.Parameters.AddWithValue("$started", ToText(period.Start));
+        _ = command.Parameters.AddWithValue("$ended", period.End is { } end ? ToText(end) : DBNull.Value);
+        _ = command.ExecuteNonQuery();
+    }
+
+    private void SaveActivity(string sessionId, int ordinal, SessionActivity activity)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "INSERT INTO session_activity (id, session_id, ordinal, exercise_name) "
+            + "VALUES ($id, $session, $ordinal, $name) "
+            + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name "
+            + "WHERE session_activity.session_id = excluded.session_id;";
+        _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
+        _ = command.Parameters.AddWithValue("$session", sessionId);
+        _ = command.Parameters.AddWithValue("$ordinal", ordinal);
+        _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
+        RequireOneRow(command);
+    }
+
+    private void SaveSet(string activityId, int ordinal, WorkingSet set)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, completed_utc) "
+            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $completed) "
+            + "ON CONFLICT (id) DO UPDATE SET "
+            + "ordinal = excluded.ordinal, "
+            + "weight_kilograms = excluded.weight_kilograms, "
+            + "repetitions = excluded.repetitions, "
+            + "completed_utc = excluded.completed_utc "
+            + "WHERE working_set.activity_id = excluded.activity_id;";
+        _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
+        _ = command.Parameters.AddWithValue("$activity", activityId);
+        _ = command.Parameters.AddWithValue("$ordinal", ordinal);
+        _ = command.Parameters.AddWithValue("$weight", set.WeightKilograms.ToString(CultureInfo.InvariantCulture));
+        _ = command.Parameters.AddWithValue("$repetitions", set.Repetitions);
+        _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
+        RequireOneRow(command);
+    }
+}

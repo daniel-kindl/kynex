@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Kynex.Core/Kynex.Core.csproj" />
+    <Project Path="src/Kynex.Infrastructure/Kynex.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Kynex.Core.Tests/Kynex.Core.Tests.csproj" />
+    <Project Path="tests/Kynex.Infrastructure.Tests/Kynex.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
