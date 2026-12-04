@@ -267,6 +267,16 @@ public sealed class WorkoutSession
         return SessionChange.Applied;
     }
 
+    /// <summary>
+    /// Gives the plan of this session for a new routine or a new session: each activity in order, with its exercise
+    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets.
+    /// </summary>
+    /// <returns>The exercise and the targets of each activity, in order.</returns>
+    internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> PlanFromRecordedSets()
+    {
+        return _activities.Select(static activity => (activity.Exercise, (IReadOnlyList<SetMeasurement>)[.. activity.Sets.Select(static set => set.Measurement)]));
+    }
+
     /// <summary>Records a working set. Only an active session records a set.</summary>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="set">The set.</param>

@@ -58,8 +58,14 @@ public sealed class WorkoutSessionCommandsTests
             _ = routines.RenameAsync(Guid.NewGuid(), name, CancellationToken.None);
         }
 
+        void SaveAs()
+        {
+            _ = routines.SaveSessionAsRoutineAsync(Guid.NewGuid(), Guid.NewGuid(), name, CancellationToken.None);
+        }
+
         _ = Assert.IsType<ArgumentException>(Record.Exception(Create));
         _ = Assert.IsType<ArgumentException>(Record.Exception(Rename));
+        _ = Assert.IsType<ArgumentException>(Record.Exception(SaveAs));
         Assert.Equal(0, repository.Calls);
     }
 

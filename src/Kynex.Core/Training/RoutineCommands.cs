@@ -18,6 +18,7 @@ public sealed class RoutineCommands
     private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
     private const string SET_TARGETS = "set-targets";
     private const string FIND_ROUTINE = "find-routine";
+    private const string SAVE_SESSION_AS_ROUTINE = "save-session-as-routine";
 
     private readonly IWorkoutSessionRepository _repository;
 
@@ -45,6 +46,51 @@ public sealed class RoutineCommands
                 if (unit.FindRoutine(routineId) is not null)
                 {
                     return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
+                }
+
+                unit.SaveRoutine(routine);
+                return new RoutineCommandResult(RoutineCommandOutcome.Applied, routine);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves a completed workout session as a new routine. The routine gets the activities of the session in order,
+    /// with new identifiers, and the values of the recorded sets of each activity as its targets. The session does not
+    /// change, and a routine that the session started from does not change.
+    /// </summary>
+    /// <param name="sessionId">The completed session.</param>
+    /// <param name="routineId">The stable identifier of the new routine.</param>
+    /// <param name="name">The name of the new routine.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentException">The name is empty.</exception>
+    public Task<RoutineCommandResult> SaveSessionAsRoutineAsync(Guid sessionId, Guid routineId, string name, CancellationToken cancellationToken)
+    {
+        Routine routine = Routine.Create(routineId, name);
+        return RunAsync(
+            SAVE_SESSION_AS_ROUTINE,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                if (session is null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.UnknownSession, Routine: null);
+                }
+
+                if (session.State != WorkoutSessionState.Completed)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.InvalidState, Routine: null);
+                }
+
+                if (unit.FindRoutine(routineId) is not null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
+                }
+
+                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.PlanFromRecordedSets())
+                {
+                    _ = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
                 }
 
                 unit.SaveRoutine(routine);

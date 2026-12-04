@@ -86,6 +86,30 @@ public sealed class Routine
         return RoutineChange.Applied;
     }
 
+    /// <summary>Adds a planned activity as the last activity: an exercise snapshot from a workout session, with targets.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exercise">The snapshot of the exercise.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <returns>The result of the change.</returns>
+    public RoutineChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        ArgumentNullException.ThrowIfNull(targets);
+        SetMeasurement[] values = [.. targets];
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return RoutineChange.DuplicateIdentifier;
+        }
+
+        if (!SetMeasurement.AllHaveForm(values, exercise.Form))
+        {
+            return RoutineChange.FormMismatch;
+        }
+
+        _activities.Add(new RoutineActivity(activityId, exercise, values));
+        return RoutineChange.Applied;
+    }
+
     /// <summary>Removes an activity and its targets.</summary>
     /// <param name="activityId">The activity to remove.</param>
     /// <returns>The result of the change.</returns>

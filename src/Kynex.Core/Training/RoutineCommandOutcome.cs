@@ -29,4 +29,10 @@ public enum RoutineCommandOutcome
 
     /// <summary>The store could not save the change. Nothing changed, and the store reported the failure.</summary>
     StoreFailed = 8,
+
+    /// <summary>The store has no workout session with the given identifier. Nothing changed.</summary>
+    UnknownSession = 9,
+
+    /// <summary>The state of the workout session does not allow the command. Only a completed session becomes a routine. Nothing changed.</summary>
+    InvalidState = 10,
 }

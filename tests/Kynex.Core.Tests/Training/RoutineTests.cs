@@ -66,6 +66,43 @@ public sealed class RoutineTests
     }
 
     [Fact]
+    public void APlannedActivityKeepsTheSnapshotAndTargets()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Push day");
+        ExerciseSnapshot exercise = Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps);
+
+        RoutineChange change = routine.AddActivity(Guid.NewGuid(), exercise, [Measurements.Lift(80m, 8)]);
+
+        Assert.Equal(RoutineChange.Applied, change);
+        RoutineActivity activity = Assert.Single(routine.Activities);
+        Assert.Equal(exercise, activity.Exercise);
+        Assert.Equal([Measurements.Lift(80m, 8)], activity.Targets);
+    }
+
+    [Fact]
+    public void APlannedActivityWithATargetInAnotherFormIsRejected()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Push day");
+        SetMeasurement reps = Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null);
+
+        RoutineChange change = routine.AddActivity(Guid.NewGuid(), Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), [reps]);
+
+        Assert.Equal(RoutineChange.FormMismatch, change);
+        Assert.Empty(routine.Activities);
+    }
+
+    [Fact]
+    public void APlannedActivityWithAnExistingIdIsRejected()
+    {
+        (Routine routine, Guid[] ids) = RoutineWithActivities(1);
+
+        RoutineChange change = routine.AddActivity(ids[0], Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps), []);
+
+        Assert.Equal(RoutineChange.DuplicateIdentifier, change);
+        _ = Assert.Single(routine.Activities);
+    }
+
+    [Fact]
     public void AnActivityWithAnExistingIdIsRejected()
     {
         Routine routine = Routine.Create(Guid.NewGuid(), "Push day");
