@@ -44,6 +44,24 @@ internal sealed class TemporaryDatabase : IDisposable
         _ = command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Copies the database file and its write-ahead log as they are on disk now, while the store is still open.
+    /// The copy is the state that a process kill or a power loss at this moment leaves.
+    /// </summary>
+    public TemporaryDatabase CopyAsInterrupted()
+    {
+        TemporaryDatabase copy = new();
+        foreach (string suffix in new[] { string.Empty, "-wal" })
+        {
+            if (File.Exists(Path + suffix))
+            {
+                File.Copy(Path + suffix, copy.Path + suffix);
+            }
+        }
+
+        return copy;
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 
@@ -10,9 +13,10 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>
 /// The SQLite store of workout sessions. SQLite is the local authority for Kynex-owned data (R-029).
 /// </summary>
-public sealed class SqliteWorkoutStore
+public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 {
     private const string MIGRATE = "migrate";
+    private const string READ = "read";
 
     private readonly string _connectionString;
     private readonly ILogger _logger;
@@ -57,6 +61,26 @@ public sealed class SqliteWorkoutStore
         return store;
     }
 
+    /// <inheritdoc/>
+    public Task<TResult> UpdateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(work);
+        return Task.Run(() => Run(operation, deferred: false, work), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return Task.Run(() => Run(READ, deferred: true, unit => unit.Find(sessionId)), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken)
+    {
+        return Task.Run(() => Run(READ, deferred: true, static unit => unit.FindOpen()), cancellationToken);
+    }
+
     /// <summary>Opens a connection. A commit returns only after SQLite wrote it durably.</summary>
     internal SqliteConnection OpenConnection()
     {
@@ -95,6 +119,33 @@ public sealed class SqliteWorkoutStore
         using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Runs work in one transaction. A write uses BEGIN IMMEDIATE, so writers run one at a time.
+    /// This is the boundary that reports a terminal store failure, once.
+    /// </summary>
+    /// <typeparam name="TResult">The result type of the work.</typeparam>
+    /// <param name="operation">The operation name for the failure report.</param>
+    /// <param name="deferred">True for a read; false for a write.</param>
+    /// <param name="work">The work.</param>
+    /// <returns>The result of the work.</returns>
+    /// <exception cref="WorkoutStoreException">SQLite failed. The transaction did not commit.</exception>
+    private TResult Run<TResult>(string operation, bool deferred, Func<IWorkoutSessionUnit, TResult> work)
+    {
+        try
+        {
+            using SqliteConnection connection = OpenConnection();
+            using SqliteTransaction transaction = connection.BeginTransaction(deferred);
+            TResult result = work(new SqliteSessionUnit(connection, transaction));
+            transaction.Commit();
+            return result;
+        }
+        catch (SqliteException exception)
+        {
+            StoreLog.OperationFailed(_logger, operation, StoreLog.Outcome(exception));
+            throw new WorkoutStoreException("The workout store could not complete the operation " + operation + ".", exception);
+        }
     }
 
     private void Migrate(SqliteConnection connection, IReadOnlyList<StoreMigration> migrations)

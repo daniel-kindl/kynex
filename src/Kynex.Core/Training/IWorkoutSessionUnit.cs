@@ -1,0 +1,20 @@
+using System;
+
+namespace Kynex.Core.Training;
+
+/// <summary>The workout sessions inside one store transaction.</summary>
+public interface IWorkoutSessionUnit
+{
+    /// <summary>Finds a session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <returns>The session, or null when the store has no such session.</returns>
+    WorkoutSession? Find(Guid sessionId);
+
+    /// <summary>Finds the session that is active or paused.</summary>
+    /// <returns>The open session, or null when no session is open.</returns>
+    WorkoutSession? FindOpen();
+
+    /// <summary>Writes the session, its active periods, its activities and its sets in this transaction.</summary>
+    /// <param name="session">The session.</param>
+    void Save(WorkoutSession session);
+}

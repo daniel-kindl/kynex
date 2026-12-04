@@ -1,0 +1,191 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Kynex.Core.Training;
+
+/// <summary>
+/// The commands that change workout sessions. The UI and the Android recording service both use them.
+/// A command reports <see cref="SessionCommandOutcome.Applied"/> only after the store committed the change.
+/// </summary>
+public sealed class WorkoutSessionCommands
+{
+    private readonly IWorkoutSessionRepository _repository;
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>Creates the commands.</summary>
+    /// <param name="repository">The store of workout sessions.</param>
+    /// <param name="timeProvider">The clock.</param>
+    public WorkoutSessionCommands(IWorkoutSessionRepository repository, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        _repository = repository;
+        _timeProvider = timeProvider;
+    }
+
+    /// <summary>Starts a new free workout session. When a session is active or paused, returns that session.</summary>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> StartAsync(CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            "start",
+            unit =>
+            {
+                WorkoutSession? open = unit.FindOpen();
+                if (open is not null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.AlreadyOpen, open);
+                }
+
+                DateTimeOffset now = _timeProvider.GetUtcNow();
+                WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
+                _ = session.Start(now);
+                unit.Save(session);
+                return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Pauses an active session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> PauseAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync("pause", sessionId, (session, now) => session.Pause(now), cancellationToken);
+    }
+
+    /// <summary>Resumes a paused session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> ResumeAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync("resume", sessionId, (session, now) => session.Resume(now), cancellationToken);
+    }
+
+    /// <summary>Completes an active or paused session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> CompleteAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync("complete", sessionId, (session, now) => session.Complete(now), cancellationToken);
+    }
+
+    /// <summary>Discards a draft, active or paused session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> DiscardAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync("discard", sessionId, (session, now) => session.Discard(now), cancellationToken);
+    }
+
+    /// <summary>Adds a strength activity to a draft or active session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, string exerciseName, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
+        return ChangeAsync("add-activity", sessionId, (session, _) => session.AddActivity(activityId, exerciseName), cancellationToken);
+    }
+
+    /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="activityId">The activity of the set.</param>
+    /// <param name="setId">The stable identifier of the new set.</param>
+    /// <param name="weightKilograms">The weight in kilograms.</param>
+    /// <param name="repetitions">The number of repetitions.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RecordSetAsync(
+        Guid sessionId,
+        Guid activityId,
+        Guid setId,
+        decimal weightKilograms,
+        int repetitions,
+        CancellationToken cancellationToken)
+    {
+        return ChangeAsync(
+            "record-set",
+            sessionId,
+            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, weightKilograms, repetitions, now)),
+            cancellationToken);
+    }
+
+    /// <summary>Reads a session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The session, or null when the store has no such session.</returns>
+    public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return _repository.FindAsync(sessionId, cancellationToken);
+    }
+
+    /// <summary>Reads the session that is active or paused.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The open session, or null when no session is open.</returns>
+    public Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken)
+    {
+        return _repository.FindOpenAsync(cancellationToken);
+    }
+
+    private static SessionCommandOutcome ToOutcome(SessionChange change)
+    {
+        return change switch
+        {
+            SessionChange.Applied => SessionCommandOutcome.Applied,
+            SessionChange.InvalidState => SessionCommandOutcome.InvalidState,
+            SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
+            _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
+        };
+    }
+
+    private Task<SessionCommandResult> ChangeAsync(
+        string operation,
+        Guid sessionId,
+        Func<WorkoutSession, DateTimeOffset, SessionChange> change,
+        CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            operation,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                if (session is null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+                }
+
+                SessionChange result = change(session, _timeProvider.GetUtcNow());
+                if (result == SessionChange.Applied)
+                {
+                    unit.Save(session);
+                }
+
+                return new SessionCommandResult(ToOutcome(result), session);
+            },
+            cancellationToken);
+    }
+
+    private async Task<SessionCommandResult> RunAsync(
+        string operation,
+        Func<IWorkoutSessionUnit, SessionCommandResult> work,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _repository.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
+        }
+        catch (WorkoutStoreException)
+        {
+            return new SessionCommandResult(SessionCommandOutcome.StoreFailed, Session: null);
+        }
+    }
+}
