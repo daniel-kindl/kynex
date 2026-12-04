@@ -263,6 +263,33 @@ public sealed class WorkoutSessionTests
     }
 
     [Fact]
+    public void RestoreRejectsAPausedSessionWithoutAnActivePeriod()
+    {
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Paused, [], []));
+    }
+
+    [Fact]
+    public void RestoreRejectsAnActiveSessionWithAnEarlierOpenPeriod()
+    {
+        ActivePeriod[] periods = [new ActivePeriod(T0, End: null), new ActivePeriod(T0.AddMinutes(10), End: null)];
+
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Active, periods, []));
+    }
+
+    [Fact]
+    public void RestoreRejectsARepeatedActivityId()
+    {
+        Guid activityId = Guid.NewGuid();
+        SessionActivity first = new(activityId, "Squat", []);
+        SessionActivity second = new(activityId, "Press", []);
+
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Draft, [], [first, second]));
+    }
+
+    [Fact]
     public void RestoreRejectsARepeatedId()
     {
         Guid setId = Guid.NewGuid();

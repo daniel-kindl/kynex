@@ -308,6 +308,21 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task AStoredActivityWithoutAnExerciseNameIsAStoreFailure()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        _ = await AddActivityAsync(commands, sessionId, "Squat");
+        _database.Execute("UPDATE session_activity SET exercise_name = '';");
+
+        SessionCommandResult result = await commands.PauseAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Contains(new System.Collections.Generic.KeyValuePair<string, object?>("Outcome", "invalid stored data"), entry.Fields);
+    }
+
+    [Fact]
     public async Task AFailedWriteLogsOneErrorWithOperationAndOutcomeOnly()
     {
         WorkoutSessionCommands commands = Commands(_database);
