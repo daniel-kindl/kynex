@@ -3,7 +3,8 @@
 This record gives the evidence for issue #6, "Prove the Android host on device". It covers AC-037 and AC-038 of the approved Kynex v0.6 specification.
 
 - Date: 2026-12-04.
-- Revision: the commit that adds this file, on branch `test/android-host-compat`.
+- Device revision: commit `6b4187a` on branch `test/android-host-compat`. The last net11 device run used this commit. Later commits change only CI and documentation.
+- Fallback revision: the net10 runs used commit `e1bd3e1`.
 - Run by: the agent on the owner's workstation, with the owner at the device.
 
 ## Summary
@@ -104,7 +105,7 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | Check | What it proves | net11 | net10 |
 | --- | --- | --- | --- |
 | `launch.activity` | The Avalonia activity starts. | PASS | PASS |
-| `launch.cold_start` | Cold start is 3000 ms or less (D-022). | PASS, 416 ms | PASS, 898 ms |
+| `launch.cold_start` | One cold start is 3000 ms or less. | PASS, 399 ms | PASS, 898 ms |
 | `permission.notifications` | The notification permission is granted. | PASS | PASS |
 | `permission.bluetooth` | The scan and connect permissions are granted. | PASS | PASS |
 | `permission.health` | Heart rate read and write permissions are granted. | PASS | PASS |
@@ -121,33 +122,37 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | `healthconnect.delete` | The app deletes its record. | PASS | PASS |
 | `service.stop` | The service stops and removes its notification. | PASS | PASS |
 
-The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used the final revision: the AXAML view, the strict analyzers and the application ID `dev.danielkindl.kynex`. Cold start in that run was 440 ms. A device screenshot showed the AXAML view with each result.
+The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used commit `6b4187a`. It includes the AXAML view, the strict analyzers and the review fixes. A device screenshot showed the AXAML view with each result.
 
-The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps.
+The cold start value is one smoke sample on one device. It is not the D-022 measurement, which needs repeated runs and a percentile.
+
+Smoke builds use the application ID `dev.danielkindl.kynex.smoke`. The clean install of the script can then never remove the data of a real install.
+
+The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps. The probe saves the client ID before the insert. It deletes the record after an insert failure, and it removes a record that a crashed earlier run left.
 
 | APK | Size | SHA-256 |
 | --- | --- | --- |
-| net11, last run | 40,897,793 bytes | `103ddcf7cb6358998f86f87139a86d4715b06dce5dfa17047222a81bff3485c4` |
-| net10, last run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
+| net11, commit `6b4187a` | 40,926,465 bytes | `e3f4b68d333c54868ed67e9adf851ecbee8b61410aae0d6d1f87b656d27db2f4` |
+| net10, commit `e1bd3e1` and the later fallback run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
 
 ## Portable core
 
-The `Verify` CI job builds and tests `Kynex.slnx` on a runner without the Android workload. `Kynex.slnx` contains only Kynex.Core and Kynex.Core.Tests. The Android host stays outside it.
+The `Verify` CI job builds and tests `Kynex.slnx` on a runner without the Android workload. `Kynex.slnx` contains only Kynex.Core and Kynex.Core.Tests. The Android host stays outside it. A separate `Android host` CI job builds and checks the host with a pinned workload set.
 
-`PortableDependencyTests` checks two rules:
+`PortableDependencyTests` checks two allowlists:
 
-- Kynex.Core references only base class library assemblies.
-- The Core lock file has no Android, Avalonia, Health Connect or database package.
+- Kynex.Core references only assemblies of the .NET shared framework.
+- The Core lock file contains only the two build-time analyzer packages.
 
-A red check proved that both tests fail when Core uses `Microsoft.Data.Sqlite.Core`.
+Red checks proved that both tests fail when Core uses `Microsoft.Data.Sqlite.Core`, and when Core uses `System.Reactive`, a package whose name starts with `System`.
 
-Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement characteristic (0x2A37). Unit tests cover 8-bit and 16-bit values, sensor contact, energy expended, RR intervals and truncated packets.
+Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement characteristic (0x2A37). Unit tests cover 8-bit and 16-bit values, sensor contact, energy expended, RR intervals and truncated packets. The plan gives the decoder to issue #12. It is here so that the host uses Core on the device. Issue #12 builds on it.
 
 ## Findings
 
 1. Android 17 (API 37) makes `BluetoothDevice.ConnectGatt(Context, bool, BluetoothGattCallback, BluetoothTransports)` obsolete. The net11 build failed with CA1422. The host now uses `ConnectGatt(BluetoothGattConnectionSettings, IExecutor, BluetoothGattCallback)` on API 37 and later. It keeps the old overload for API 36. The API 36 branch did not run on a device.
 2. `Avalonia.BuildServices` sends anonymous build telemetry to Avalonia on each build. It runs only at build time and is not in the APK. A build without an Avalonia license can opt out with the environment variable `AVALONIA_TELEMETRY_OPTOUT=1`. The owner selected the opt-out. CI and `scripts/android-smoke.sh` set it. The README tells developers to set it. Builds in this session before the opt-out sent telemetry.
-3. `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 has a high severity advisory, GHSA-2m69-gcr7-jv3q. The current `Microsoft.Data.Sqlite` 10.0.0 package brings it in. Increment #7 must select a SQLite package set without this advisory.
+3. `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 has a high severity advisory, GHSA-2m69-gcr7-jv3q. The current `Microsoft.Data.Sqlite` 10.0.0 package brings it in. Issue #7 (increment 2) must select a SQLite package set without this advisory.
 4. The sensor reported `SensorContact.NotSupported`. The persistence work must not require a contact flag.
 
 ## Not run
@@ -158,4 +163,4 @@ Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement 
 | Android 16 (API 36) emulator | The emulator made the workstation slow. The owner stopped the run. |
 | Notification action handling | The actions exist but do nothing yet. AC-019 covers them in #13. |
 | Screen-off recording, reconnect, battery | Out of scope for this increment. AC-014 and AC-018 cover them. |
-| Visual verification | NOT APPLICABLE. The harness screen is a temporary check list, not a product screen. |
+| Visual verification | NOT RUN. The harness screen is a temporary check list, not a product screen. A device screenshot showed the AXAML view. The other visual checks did not run. |

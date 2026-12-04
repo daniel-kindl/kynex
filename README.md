@@ -33,7 +33,7 @@ scripts/android-smoke.sh
 ```
 
 Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.
-The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
+The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
 Use `--grant` to grant the permissions without prompts.
 The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results.
 
