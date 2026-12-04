@@ -39,6 +39,7 @@ REQUIRED_CHECKS=(
   ble.subscribe
   ble.measurement
   healthconnect.available
+  healthconnect.cleanup
   healthconnect.insert
   healthconnect.read
   healthconnect.delete

@@ -42,6 +42,9 @@ internal static class SmokeChecks
     /// <summary>The framework Health Connect manager is available.</summary>
     public const string HEALTH_CONNECT_AVAILABLE = "healthconnect.available";
 
+    /// <summary>The app removes the synthetic records that earlier runs left.</summary>
+    public const string HEALTH_CONNECT_CLEANUP = "healthconnect.cleanup";
+
     /// <summary>The app writes one synthetic record.</summary>
     public const string HEALTH_CONNECT_INSERT = "healthconnect.insert";
 

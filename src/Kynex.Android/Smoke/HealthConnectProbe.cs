@@ -16,8 +16,9 @@ using Record = Android.Health.Connect.DataTypes.Record;
 namespace Kynex.Android.Smoke;
 
 /// <summary>
-/// Writes one synthetic heart rate record that this app owns, reads it back by its
-/// client record ID, then deletes it. It never reads records of other apps.
+/// First removes the synthetic records that earlier runs of this app left. Then writes one
+/// synthetic heart rate record, reads it back by its client record ID and deletes it.
+/// It never reads records of other apps.
 /// </summary>
 /// <param name="context">The context that owns the Health Connect calls.</param>
 internal sealed class HealthConnectProbe(Context context)
@@ -53,11 +54,20 @@ internal sealed class HealthConnectProbe(Context context)
         // A crash or a failed delete in an earlier run can leave a synthetic record.
         // Health Connect keeps the records of an uninstalled app, so find them in Health Connect.
         int leftovers = await RemoveLeftoversAsync(manager, executor, recordType).ConfigureAwait(false);
+        if (leftovers < 0)
+        {
+            SmokeReport.Fail(SmokeChecks.HEALTH_CONNECT_CLEANUP, "earlier synthetic records could not be removed");
+        }
+        else
+        {
+            SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_CLEANUP, string.Create(CultureInfo.InvariantCulture, $"earlier synthetic records removed={leftovers}"));
+        }
 
         string clientRecordId = CLIENT_ID_PREFIX + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
-        if (!await InsertAsync(manager, executor, clientRecordId, leftovers).ConfigureAwait(false))
+        if (!await InsertAsync(manager, executor, clientRecordId).ConfigureAwait(false))
         {
             // The insert can fail after Health Connect stored the record, for example on a timeout.
+            // The run already fails. If this cleanup also fails, the cleanup check of the next run removes the record.
             _ = await RemoveLeftoversAsync(manager, executor, recordType).ConfigureAwait(false);
             return;
         }
@@ -78,26 +88,7 @@ internal sealed class HealthConnectProbe(Context context)
     {
         try
         {
-            using DataOrigin.Builder originBuilder = new();
-            using DataOrigin origin = originBuilder.SetPackageName(_context.PackageName!)!.Build()!;
-            using Instant now = Instant.Now()!;
-            using Duration window = Duration.OfDays(30)!;
-            using Instant from = now.Minus(window)!;
-            using TimeInstantRangeFilter.Builder rangeBuilder = new();
-            using TimeInstantRangeFilter range = rangeBuilder.SetStartTime(from)!.SetEndTime(now)!.Build()!;
-            using ReadRecordsRequestUsingFilters.Builder requestBuilder = new(recordType);
-            using ReadRecordsRequestUsingFilters request = requestBuilder
-                .AddDataOrigins(origin)!
-                .SetTimeRangeFilter(range)!
-                .SetPageSize(LEFTOVER_PAGE_SIZE)!
-                .Build()!;
-            using ReadRecordsResponse? response = await CallAsync<ReadRecordsResponse>(
-                receiver => manager.ReadRecords(request, executor, receiver)).ConfigureAwait(false);
-            string[] ids = response is null ? [] : [.. response.Records.Cast<Record>()
-                .Where(record => string.Equals(record.Metadata.DataOrigin.PackageName, _context.PackageName, StringComparison.Ordinal))
-                .Select(record => record.Metadata.ClientRecordId)
-                .OfType<string>()
-                .Where(id => id.StartsWith(CLIENT_ID_PREFIX, StringComparison.Ordinal))];
+            string[] ids = await FindLeftoversAsync(manager, executor, recordType).ConfigureAwait(false);
             if (ids.Length == 0)
             {
                 return 0;
@@ -124,15 +115,61 @@ internal sealed class HealthConnectProbe(Context context)
         }
     }
 
-    private static async Task<bool> InsertAsync(HealthConnectManager manager, IExecutor executor, string clientRecordId, int leftovers)
+    /// <summary>Reads each page of this app's heart rate records of the last 30 days.</summary>
+    /// <param name="manager">The Health Connect manager.</param>
+    /// <param name="executor">The executor for the callbacks.</param>
+    /// <param name="recordType">The heart rate record class.</param>
+    /// <returns>The client record IDs that start with the smoke prefix.</returns>
+    /// <exception cref="InvalidOperationException">Health Connect returned no read response.</exception>
+    private async Task<string[]> FindLeftoversAsync(HealthConnectManager manager, IExecutor executor, Class recordType)
+    {
+        using DataOrigin.Builder originBuilder = new();
+        using DataOrigin origin = originBuilder.SetPackageName(_context.PackageName!)!.Build()!;
+        using Instant now = Instant.Now()!;
+        using Duration window = Duration.OfDays(30)!;
+        using Instant from = now.Minus(window)!;
+        using TimeInstantRangeFilter.Builder rangeBuilder = new();
+        using TimeInstantRangeFilter range = rangeBuilder.SetStartTime(from)!.SetEndTime(now)!.Build()!;
+        List<string> found = [];
+        long pageToken = -1;
+        do
+        {
+            using ReadRecordsRequestUsingFilters request = BuildPageRequest(recordType, origin, range, pageToken);
+            using ReadRecordsResponse response = await CallAsync<ReadRecordsResponse>(
+                receiver => manager.ReadRecords(request, executor, receiver)).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("Health Connect returned no read response");
+            found.AddRange(response.Records.Cast<Record>()
+                .Where(record => string.Equals(record.Metadata.DataOrigin.PackageName, _context.PackageName, StringComparison.Ordinal))
+                .Select(record => record.Metadata.ClientRecordId)
+                .OfType<string>()
+                .Where(id => id.StartsWith(CLIENT_ID_PREFIX, StringComparison.Ordinal)));
+            pageToken = response.NextPageToken;
+        }
+        while (pageToken != -1);
+
+        return [.. found];
+    }
+
+    private static ReadRecordsRequestUsingFilters BuildPageRequest(Class recordType, DataOrigin origin, TimeInstantRangeFilter range, long pageToken)
+    {
+        using ReadRecordsRequestUsingFilters.Builder builder = new(recordType);
+        _ = builder.AddDataOrigins(origin).SetTimeRangeFilter(range).SetPageSize(LEFTOVER_PAGE_SIZE);
+        if (pageToken != -1)
+        {
+            _ = builder.SetPageToken(pageToken);
+        }
+
+        return builder.Build();
+    }
+
+    private static async Task<bool> InsertAsync(HealthConnectManager manager, IExecutor executor, string clientRecordId)
     {
         try
         {
             using HeartRateRecord record = BuildRecord(clientRecordId);
             using InsertRecordsResponse? inserted = await CallAsync<InsertRecordsResponse>(
                 receiver => manager.InsertRecords([record], executor, receiver)).ConfigureAwait(false);
-            string cleanup = leftovers < 0 ? "failed" : leftovers.ToString(CultureInfo.InvariantCulture);
-            SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_INSERT, $"one synthetic record; earlier records removed={cleanup}");
+            SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_INSERT, "one synthetic record");
             return true;
         }
         catch (Exception exception) when (IsCallFailure(exception))
@@ -238,6 +275,7 @@ internal sealed class HealthConnectProbe(Context context)
 
     private static void NotRunRest(string reason)
     {
+        SmokeReport.NotRun(SmokeChecks.HEALTH_CONNECT_CLEANUP, reason);
         SmokeReport.NotRun(SmokeChecks.HEALTH_CONNECT_INSERT, reason);
         SmokeReport.NotRun(SmokeChecks.HEALTH_CONNECT_READ, reason);
         SmokeReport.NotRun(SmokeChecks.HEALTH_CONNECT_DELETE, reason);
