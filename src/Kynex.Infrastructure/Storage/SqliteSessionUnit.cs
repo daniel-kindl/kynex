@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
@@ -139,6 +140,8 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
+        DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
+        DeleteRemovedActivities(sessionId, ToJson(session.Activities.Select(static activity => activity.Id)));
         ParkSetOrdinals(sessionId);
         ParkActivityOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
@@ -155,6 +158,14 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     private static string ToText(Guid id)
     {
         return id.ToString("D", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Writes identifiers as a JSON array of strings, for the SQLite function json_each.</summary>
+    /// <param name="ids">The identifiers.</param>
+    /// <returns>The JSON array.</returns>
+    private static string ToJson(IEnumerable<Guid> ids)
+    {
+        return "[" + string.Join(',', ids.Select(static id => "\"" + ToText(id) + "\"")) + "]";
     }
 
     private static string ToText(DateTimeOffset instant)
@@ -335,6 +346,35 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         using SqliteCommand command = CreateCommand();
         command.CommandText = "DELETE FROM favorite_exercise WHERE exercise_id = $id;";
         _ = command.Parameters.AddWithValue("$id", exerciseId);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Deletes the stored sets of a session that the session no longer has.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="keptSetIds">The sets of the session, as a JSON array.</param>
+    private void DeleteRemovedSets(string sessionId, string keptSetIds)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "DELETE FROM working_set "
+            + "WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id) "
+            + "AND id NOT IN (SELECT value FROM json_each($kept));";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.Parameters.AddWithValue("$kept", keptSetIds);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Deletes the stored activities of a session that the session no longer has. Their sets are already deleted.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="keptActivityIds">The activities of the session, as a JSON array.</param>
+    private void DeleteRemovedActivities(string sessionId, string keptActivityIds)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "DELETE FROM session_activity "
+            + "WHERE session_id = $id AND id NOT IN (SELECT value FROM json_each($kept));";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.Parameters.AddWithValue("$kept", keptActivityIds);
         _ = command.ExecuteNonQuery();
     }
 

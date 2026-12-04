@@ -18,3 +18,4 @@
 - Keep a snapshot of the exercise on each activity, so that a catalog change does not change history.
 - Add schema steps 2 to 5. Existing sets move to the weight and reps form. When an existing set is outside the limits of that form, the migration stops and the store keeps schema 1 and its data.
 - Save activities and sets in a new order. Before, a save that swapped two stored items failed.
+- Remove an activity with its sets, and move an activity to a new position, in a draft or active workout.

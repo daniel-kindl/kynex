@@ -40,6 +40,8 @@ public sealed class WorkoutSession
     /// <summary>Gets a value indicating whether the session is active or paused.</summary>
     public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
 
+    private bool AcceptsActivityChanges => State is WorkoutSessionState.Draft or WorkoutSessionState.Active;
+
     /// <summary>Creates a session in the draft state.</summary>
     /// <param name="id">The stable identifier of the session.</param>
     /// <returns>The draft session.</returns>
@@ -123,7 +125,7 @@ public sealed class WorkoutSession
     public SessionChange AddActivity(Guid activityId, ExerciseDefinition exercise)
     {
         ExerciseSnapshot snapshot = ExerciseSnapshot.Of(exercise);
-        if (State is not (WorkoutSessionState.Draft or WorkoutSessionState.Active))
+        if (!AcceptsActivityChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -134,6 +136,54 @@ public sealed class WorkoutSession
         }
 
         _activities.Add(new SessionActivity(activityId, snapshot, []));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Removes an activity and its sets from a draft or active session.</summary>
+    /// <param name="activityId">The activity to remove.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange RemoveActivity(Guid activityId)
+    {
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        int index = _activities.FindIndex(activity => activity.Id == activityId);
+        if (index < 0)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        _activities.RemoveAt(index);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Moves an activity of a draft or active session to a new position. The other activities keep their order.</summary>
+    /// <param name="activityId">The activity to move.</param>
+    /// <param name="position">The new zero-based position of the activity.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange MoveActivity(Guid activityId, int position)
+    {
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        int index = _activities.FindIndex(activity => activity.Id == activityId);
+        if (index < 0)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        if (position < 0 || position >= _activities.Count)
+        {
+            return SessionChange.InvalidPosition;
+        }
+
+        SessionActivity activity = _activities[index];
+        _activities.RemoveAt(index);
+        _activities.Insert(position, activity);
         return SessionChange.Applied;
     }
 

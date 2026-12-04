@@ -32,4 +32,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The user archived the exercise, so it cannot start a new activity. Nothing changed.</summary>
     ArchivedExercise = 9,
+
+    /// <summary>The position is outside the activities of the session. Nothing changed.</summary>
+    InvalidPosition = 10,
 }
