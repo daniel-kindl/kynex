@@ -68,8 +68,9 @@ The pull request for issue #29 lists the surviving mutants. There is no required
 
 ## Accepted mutants
 
-The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason.
+The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason. The line numbers are those of the baseline source, commit `1b72cac`.
 
 | File and line | Mutant | Reason | Issue |
 | --- | --- | --- | --- |
 | `SqliteWorkoutStore.cs` line 117 | Remove `PRAGMA synchronous = FULL;` | Equivalent in this build. The bundled SQLite 3.53.4 already uses `synchronous = FULL` (2) by default, also in WAL mode. The pragma stays, so a SQLite build with another default cannot make a commit less durable. `StoreConnectionTests.AStoreConnectionWritesACommitDurably` checks the setting. | #33 |
+| `SqliteWorkoutStore.cs` lines 105 and 193 | `migrations.Count == 0 ? 0 : ...` changed to `false ? 0 : ...` | The mutant differs only for an empty list of schema steps. An empty list is not a case to support: `StoreSchema.Migrations` always has step 1, and a step is never removed. Only tests pass another list. `StoreMigrationTests.ANewStoreHasTheCurrentSchemaVersion` reads the last step of the list. | #34 |

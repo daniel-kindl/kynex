@@ -111,7 +111,7 @@ public sealed class StoreMigrationTests : IDisposable
     [Fact]
     public void AFileThatIsNotADatabaseFailsAsAMigrationAndIsNotChanged()
     {
-        byte[] content = System.Text.Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("not a database file. ", 200)));
+        byte[] content = NotADatabase();
         File.WriteAllBytes(_database.Path, content);
 
         StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(_database.Path, _logger));
@@ -121,6 +121,101 @@ public sealed class StoreMigrationTests : IDisposable
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Equal(LogLevel.Error, entry.Level);
         Assert.Contains(new KeyValuePair<string, object?>("Operation", "migrate"), entry.Fields);
+    }
+
+    [Fact]
+    public void AFileThatIsNotADatabaseReportsTheCurrentSchemaVersionAsTheTarget()
+    {
+        File.WriteAllBytes(_database.Path, NotADatabase());
+
+        StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(_database.Path, _logger));
+
+        Assert.Equal(StoreMigrationException.UnknownVersion, failure.FromVersion);
+        Assert.Equal(StoreSchema.Migrations[^1].Version, failure.TargetVersion);
+    }
+
+    [Fact]
+    public void AFailedStepReportsItsOwnVersionAsTheTarget()
+    {
+        StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(
+            _database.Path,
+            _logger,
+            [
+                Step(1, "CREATE TABLE note (text TEXT NOT NULL);"),
+                Step(2, "INSERT INTO missing VALUES (1);"),
+                Step(3, "CREATE TABLE extra (value INTEGER);"),
+            ]));
+
+        Assert.Equal(1, failure.FromVersion);
+        Assert.Equal(2, failure.TargetVersion);
+        Assert.Equal(1, _database.Scalar("PRAGMA user_version"));
+    }
+
+    [Fact]
+    public void AFailedStepReleasesTheDatabaseFile()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The test reads the open files of the process from /proc.");
+
+        _ = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(
+            _database.Path,
+            _logger,
+            [Step(1, "CREATE TABLE note (text TEXT NOT NULL);"), Step(2, "INSERT INTO missing VALUES (1);")]));
+
+        AssertNotOpen(_database.Path);
+    }
+
+    [Fact]
+    public void AFailedSchemaVersionReadReportsAnUnknownVersionAndTheTarget()
+    {
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [Step(1, "CREATE TABLE note (text TEXT NOT NULL);")]);
+        using Microsoft.Data.Sqlite.SqliteConnection writer = _database.OpenRaw();
+        using (Microsoft.Data.Sqlite.SqliteCommand command = writer.CreateCommand())
+        {
+            command.CommandText = "BEGIN IMMEDIATE;";
+            _ = command.ExecuteNonQuery();
+        }
+
+        // The open can read the file, but the migration cannot start its write transaction.
+        StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(
+            _database.Path,
+            _logger,
+            [Step(1, "CREATE TABLE note (text TEXT NOT NULL);"), Step(2, "CREATE TABLE extra (value INTEGER);")],
+            busyTimeoutSeconds: 1));
+
+        Assert.Equal(StoreMigrationException.UnknownVersion, failure.FromVersion);
+        Assert.Equal(2, failure.TargetVersion);
+        _ = Assert.IsType<Microsoft.Data.Sqlite.SqliteException>(failure.InnerException);
+    }
+
+    [Fact]
+    public void AFileThatSQLiteCannotReadIsReleasedAfterTheFailedOpen()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The test reads the open files of the process from /proc.");
+        File.WriteAllBytes(_database.Path, NotADatabase());
+
+        _ = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(_database.Path, _logger));
+
+        AssertNotOpen(_database.Path);
+    }
+
+    [Fact]
+    public void AFileThatCannotUseWriteAheadLoggingIsReleasedAfterTheFailedOpen()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The test reads the open files of the process from /proc.");
+        _database.Execute("PRAGMA user_version = 1;");
+
+        // SQLite opens a read-only file and sets synchronous, but it cannot switch the file to write-ahead logging.
+        StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(
+            "file:" + _database.Path + "?mode=ro",
+            _logger,
+            [Step(1, "CREATE TABLE note (text TEXT NOT NULL);")]));
+
+        Assert.Equal(StoreMigrationException.UnknownVersion, failure.FromVersion);
+        Assert.Equal(1, failure.TargetVersion);
+        _ = Assert.IsType<Microsoft.Data.Sqlite.SqliteException>(failure.InnerException);
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Contains(new KeyValuePair<string, object?>("Operation", "migrate"), entry.Fields);
+        AssertNotOpen(_database.Path);
     }
 
     [Fact]
@@ -144,6 +239,24 @@ public sealed class StoreMigrationTests : IDisposable
         Assert.Contains(new KeyValuePair<string, object?>("Operation", "migrate"), entry.Fields);
         Assert.DoesNotContain(MARKER, entry.AllText, StringComparison.Ordinal);
         Assert.DoesNotContain(_database.Path, entry.AllText, StringComparison.Ordinal);
+    }
+
+    /// <summary>Checks that no file handle of the process points to the database file or to its journal files.</summary>
+    /// <param name="databasePath">The path of the database file.</param>
+    private static void AssertNotOpen(string databasePath)
+    {
+        // A disposed connection stays open in the pool. A connection that was not disposed is not in the pool.
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        string[] open = [.. Directory.GetFiles("/proc/self/fd")
+            .Select(static handle => new FileInfo(handle).LinkTarget)
+            .OfType<string>()
+            .Where(target => target.StartsWith(databasePath, StringComparison.Ordinal))];
+        Assert.Empty(open);
+    }
+
+    private static byte[] NotADatabase()
+    {
+        return System.Text.Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("not a database file. ", 200)));
     }
 
     private static StoreMigration Step(int version, string sql)
