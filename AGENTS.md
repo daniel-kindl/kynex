@@ -46,7 +46,8 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 
 - Write every UI in AXAML, with compiled bindings (`x:DataType`). Keep only wiring in the code-behind.
 - The analyzers are strict. `.editorconfig` makes each enabled analyzer diagnostic a build error, and `Directory.Build.props` sets `AnalysisMode` to `All`. Meziantou.Analyzer and Roslynator.Analyzers run on each project. A build has 0 warnings, and `dotnet format --severity info` reports 0 findings. Fix the cause. Do not add a broad `none`, `silent` or `suggestion` override.
-- Each public member needs an XML summary (CS1591). Test projects are the exception, because the test name states the behavior.
+- Each externally visible member needs an XML summary (CS1591). Test projects are the exception, because the test name states the behavior.
+- CI builds, analyzes and checks the format of the Android host in the `Android host` job.
 - Make a type `internal` unless Android or Avalonia creates it, or another project uses it.
 
 ### Branches and merges

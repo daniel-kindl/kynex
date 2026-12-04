@@ -47,11 +47,11 @@ public sealed class SmokeService : Service
         {
             using Notification notification = BuildNotification();
             StartForeground(SmokeRun.NOTIFICATION_ID, notification, ForegroundService.TypeConnectedDevice);
-            SmokeReport.Pass("service.foreground", "type=connectedDevice");
+            SmokeReport.Pass(SmokeChecks.SERVICE_FOREGROUND, "type=connectedDevice");
         }
         catch (Java.Lang.Exception exception)
         {
-            SmokeReport.Fail("service.foreground", exception.GetType().Name);
+            SmokeReport.Fail(SmokeChecks.SERVICE_FOREGROUND, exception.GetType().Name);
             _ = SmokeRun.ServiceChecksCompleted.TrySetResult();
             return StartCommandResult.NotSticky;
         }
@@ -97,8 +97,8 @@ public sealed class SmokeService : Service
 
         if (posted is null)
         {
-            SmokeReport.Fail("notification.posted", "not in active notifications after 5 s");
-            SmokeReport.NotRun("notification.actions", "notification not posted");
+            SmokeReport.Fail(SmokeChecks.NOTIFICATION_POSTED, "not in active notifications after 5 s");
+            SmokeReport.NotRun(SmokeChecks.NOTIFICATION_ACTIONS, "notification not posted");
             return;
         }
 
@@ -107,21 +107,21 @@ public sealed class SmokeService : Service
             ?? NotificationImportance.None;
         if (ongoing && importance != NotificationImportance.None)
         {
-            SmokeReport.Pass("notification.posted", $"foreground=true importance={importance}");
+            SmokeReport.Pass(SmokeChecks.NOTIFICATION_POSTED, $"foreground=true importance={importance}");
         }
         else
         {
-            SmokeReport.Fail("notification.posted", $"foreground={ongoing} importance={importance}");
+            SmokeReport.Fail(SmokeChecks.NOTIFICATION_POSTED, $"foreground={ongoing} importance={importance}");
         }
 
         int actions = posted.Notification.Actions?.Count ?? 0;
         if (actions == 3)
         {
-            SmokeReport.Pass("notification.actions", "pause,resume,finish");
+            SmokeReport.Pass(SmokeChecks.NOTIFICATION_ACTIONS, "pause,resume,finish");
         }
         else
         {
-            SmokeReport.Fail("notification.actions", string.Create(CultureInfo.InvariantCulture, $"count={actions}"));
+            SmokeReport.Fail(SmokeChecks.NOTIFICATION_ACTIONS, string.Create(CultureInfo.InvariantCulture, $"count={actions}"));
         }
     }
 

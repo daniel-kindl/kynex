@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Xunit;
 
@@ -13,60 +14,40 @@ namespace Kynex.Core.Tests;
 /// </summary>
 public sealed class PortableDependencyTests
 {
-    private static readonly string[] AllowedReferencePrefixes =
+    /// <summary>Build-time analyzers. They are private assets and add no runtime assembly.</summary>
+    private static readonly string[] AllowedPackages =
     [
-        "System",
-        "netstandard",
-        "mscorlib",
-    ];
-
-    private static readonly string[] ForbiddenPackagePrefixes =
-    [
-        "Avalonia",
-        "Xamarin.",
-        "Mono.Android",
-        "Java.Interop",
-        "Microsoft.Maui",
-        "Microsoft.Data.Sqlite",
-        "Microsoft.EntityFrameworkCore",
-        "SQLitePCLRaw",
-        "sqlite-net",
-        "HealthConnect",
+        "Meziantou.Analyzer",
+        "Roslynator.Analyzers",
     ];
 
     [Fact]
-    public void CoreReferencesOnlyBaseClassLibraryAssemblies()
+    public void CoreReferencesOnlySharedFrameworkAssemblies()
     {
         Assembly core = Assembly.Load(new AssemblyName("Kynex.Core"));
+        string frameworkDirectory = RuntimeEnvironment.GetRuntimeDirectory();
 
         string[] disallowed = [.. core.GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty)
-            .Where(name => !AllowedReferencePrefixes.Any(prefix => IsPrefixOf(prefix, name)))];
+            .Where(name => !File.Exists(Path.Combine(frameworkDirectory, name + ".dll")))];
 
         Assert.Empty(disallowed);
     }
 
     [Fact]
-    public void CoreLockFileHasNoPlatformOrDatabasePackages()
+    public void CoreLockFileHasOnlyAllowedPackages()
     {
         string lockFile = Path.Combine(FindRepositoryRoot(), "src", "Kynex.Core", "packages.lock.json");
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(lockFile));
 
-        string[] forbidden = [.. document.RootElement.GetProperty("dependencies")
+        string[] disallowed = [.. document.RootElement.GetProperty("dependencies")
             .EnumerateObject()
             .SelectMany(framework => framework.Value.EnumerateObject())
             .Select(package => package.Name)
-            .Where(name => ForbiddenPackagePrefixes.Any(
-                prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            .Where(name => !AllowedPackages.Contains(name, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        Assert.Empty(forbidden);
-    }
-
-    private static bool IsPrefixOf(string prefix, string name)
-    {
-        return name.Equals(prefix, StringComparison.Ordinal)
-            || name.StartsWith(prefix + ".", StringComparison.Ordinal);
+        Assert.Empty(disallowed);
     }
 
     private static string FindRepositoryRoot()

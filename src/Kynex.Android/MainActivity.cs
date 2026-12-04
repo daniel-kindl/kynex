@@ -54,13 +54,13 @@ public sealed class MainActivity : AvaloniaMainActivity
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
-            _ = ReportPermission("permission.notifications", permissions, grantResults, Manifest.Permission.PostNotifications);
-            _ = ReportPermission("permission.bluetooth", permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
+            _ = ReportPermission(SmokeChecks.PERMISSION_NOTIFICATIONS, permissions, grantResults, Manifest.Permission.PostNotifications);
+            _ = ReportPermission(SmokeChecks.PERMISSION_BLUETOOTH, permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
             _ = _devicePermissions.TrySetResult();
         }
         else if (requestCode == HEALTH_PERMISSIONS_REQUEST)
         {
-            _ = _healthPermissions.TrySetResult(ReportPermission("permission.health", permissions, grantResults, s_healthPermissions));
+            _ = _healthPermissions.TrySetResult(ReportPermission(SmokeChecks.PERMISSION_HEALTH, permissions, grantResults, s_healthPermissions));
         }
     }
 
@@ -75,7 +75,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
 
         s_started = true;
-        SmokeReport.Pass("launch.activity", string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
+        SmokeReport.Pass(SmokeChecks.LAUNCH_ACTIVITY, string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
         _ = RunAsync();
     }
 
@@ -127,7 +127,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
         catch (Exception exception) when (exception is Java.Lang.Exception or InvalidOperationException or TimeoutException)
         {
-            SmokeReport.Fail("harness", exception.GetType().Name);
+            SmokeReport.Fail(SmokeChecks.HARNESS, exception.GetType().Name);
         }
         finally
         {
@@ -152,11 +152,11 @@ public sealed class MainActivity : AvaloniaMainActivity
         bool notificationGone = manager.GetActiveNotifications()?.All(active => active.Id != SmokeRun.NOTIFICATION_ID) ?? true;
         if (destroyed && notificationGone)
         {
-            SmokeReport.Pass("service.stop", "service destroyed; notification removed");
+            SmokeReport.Pass(SmokeChecks.SERVICE_STOP, "service destroyed; notification removed");
         }
         else
         {
-            SmokeReport.Fail("service.stop", $"destroyed={destroyed} notificationRemoved={notificationGone}");
+            SmokeReport.Fail(SmokeChecks.SERVICE_STOP, $"destroyed={destroyed} notificationRemoved={notificationGone}");
         }
     }
 }

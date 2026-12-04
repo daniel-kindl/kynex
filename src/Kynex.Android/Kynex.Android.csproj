@@ -16,6 +16,11 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Use the Android host thresholds in place of the repository thresholds. -->
+    <AdditionalFiles Remove="$(MSBuildThisFileDirectory)../../CodeMetricsConfig.txt" />
+    <AdditionalFiles Include="CodeMetricsConfig.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Kynex.Core/Kynex.Core.csproj" />
   </ItemGroup>
 </Project>

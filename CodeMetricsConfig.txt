@@ -1,8 +1,8 @@
 # Code metrics analyzer thresholds (Roslyn AdditionalFiles)
 # Keep thresholds reviewable. Diagnostics are errors in .editorconfig.
-# Avalonia/Android framework base classes already create 11-12 inherited levels.
-# Gate deeper chains without penalizing inheritance outside Kynex's control.
-CA1501: 12
+# These thresholds apply to the portable projects and the tests.
+# src/Kynex.Android/CodeMetricsConfig.txt raises only the inheritance depth for the Android host.
+CA1501: 5
 CA1502: 15
 CA1505: 10
 CA1506: 60

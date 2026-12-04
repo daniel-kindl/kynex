@@ -19,7 +19,9 @@ SERIAL=""
 OUT_DIR=""
 TIMEOUT=240
 GRANT=false
-PACKAGE=dev.danielkindl.kynex
+# Smoke builds use their own application ID, like a debug build. The clean
+# install below can then never remove the data of a real Kynex install.
+PACKAGE=dev.danielkindl.kynex.smoke
 ACTIVITY=dev.danielkindl.kynex.MainActivity
 PROJECT=src/Kynex.Android/Kynex.Android.csproj
 
@@ -43,14 +45,30 @@ REQUIRED_CHECKS=(
   service.stop
 )
 
+need_value() {
+  if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
+    echo "Option $1 needs a value." >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --serial) SERIAL="$2"; shift 2 ;;
-    --out) OUT_DIR="$2"; shift 2 ;;
-    --timeout) TIMEOUT="$2"; shift 2 ;;
+    --serial) need_value "$@"; SERIAL="$2"; shift 2 ;;
+    --out) need_value "$@"; OUT_DIR="$2"; shift 2 ;;
+    --timeout) need_value "$@"; TIMEOUT="$2"; shift 2 ;;
     --grant) GRANT=true; shift ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
+done
+
+if [[ ! "$TIMEOUT" =~ ^[0-9]+$ ]]; then
+  echo "--timeout needs a whole number of seconds." >&2
+  exit 2
+fi
+
+for tool in adb awk column dotnet find grep sha256sum stat; do
+  command -v "$tool" >/dev/null || { echo "Required tool not found: $tool" >&2; exit 2; }
 done
 
 # Do not send Avalonia build telemetry.
@@ -71,7 +89,7 @@ fi
 
 echo "== Build ($FRAMEWORK, Release)"
 dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" \
-  -warnaserror | tee "$OUT_DIR/build.log" | tail -3
+  -warnaserror -p:ApplicationId="$PACKAGE" | tee "$OUT_DIR/build.log" | tail -3
 APK=$(find "src/Kynex.Android/bin/Release/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 1; }
 
@@ -142,7 +160,7 @@ done
 cold=$(grep -E '^TotalTime:' "$OUT_DIR/launch.txt" | awk '{print $2}' || true)
 measured=$(grep -E '^Activity:' "$OUT_DIR/launch.txt" | awk '{print $2}' || true)
 if [[ "$measured" == "$PACKAGE/$ACTIVITY" || "$measured" == "$PACKAGE/.MainActivity" ]] \
-  && grep -q '^LaunchState: COLD' "$OUT_DIR/launch.txt" && [[ -n "$cold" ]] && (( cold <= 3000 )); then
+  && grep -q '^LaunchState: COLD' "$OUT_DIR/launch.txt" && [[ "$cold" =~ ^[0-9]+$ ]] && (( cold <= 3000 )); then
   printf 'launch.cold_start\tPASS\tTotalTime=%s ms (target <= 3000 ms, D-022)\n' "$cold" >> "$results"
 else
   printf 'launch.cold_start\tFAIL\tTotalTime=%s activity=%s\n' "${cold:-unknown}" "${measured:-unknown}" >> "$results"

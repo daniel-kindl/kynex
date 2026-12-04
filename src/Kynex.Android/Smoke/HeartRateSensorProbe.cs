@@ -27,7 +27,7 @@ internal sealed class HeartRateSensorProbe(Context context)
     private static readonly UUID s_heartRateMeasurement = UUID.FromString("00002a37-0000-1000-8000-00805f9b34fb")!;
     private static readonly UUID s_clientConfiguration = UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
 
-    private static readonly string[] s_checkOrder = ["ble.scan", "ble.connect", "ble.subscribe", "ble.measurement"];
+    private static readonly string[] s_checkOrder = [SmokeChecks.BLE_SCAN, SmokeChecks.BLE_CONNECT, SmokeChecks.BLE_SUBSCRIBE, SmokeChecks.BLE_MEASUREMENT];
 
     private readonly Context _context = context;
 
@@ -37,20 +37,20 @@ internal sealed class HeartRateSensorProbe(Context context)
         BluetoothAdapter? adapter = manager?.Adapter;
         if (adapter?.IsEnabled != true || adapter.BluetoothLeScanner is null)
         {
-            SmokeReport.Fail("ble.scan", "Bluetooth adapter is off or unavailable");
-            NotRunAfter("ble.scan");
+            SmokeReport.Fail(SmokeChecks.BLE_SCAN, "Bluetooth adapter is off or unavailable");
+            NotRunAfter(SmokeChecks.BLE_SCAN);
             return;
         }
 
         BluetoothDevice? device = await ScanAsync(adapter.BluetoothLeScanner).ConfigureAwait(false);
         if (device is null)
         {
-            SmokeReport.Fail("ble.scan", string.Create(CultureInfo.InvariantCulture, $"no 0x180D advertiser within {s_scanTimeout.TotalSeconds:0} s"));
-            NotRunAfter("ble.scan");
+            SmokeReport.Fail(SmokeChecks.BLE_SCAN, string.Create(CultureInfo.InvariantCulture, $"no 0x180D advertiser within {s_scanTimeout.TotalSeconds:0} s"));
+            NotRunAfter(SmokeChecks.BLE_SCAN);
             return;
         }
 
-        SmokeReport.Pass("ble.scan", "found a 0x180D advertiser");
+        SmokeReport.Pass(SmokeChecks.BLE_SCAN, "found a 0x180D advertiser");
         using GattSession session = new();
         BluetoothGatt? gatt = Connect(device, session);
         try
@@ -69,25 +69,25 @@ internal sealed class HeartRateSensorProbe(Context context)
     {
         if (gatt is null || !await CompletesWith(session.Connected.Task, s_stepTimeout).ConfigureAwait(false))
         {
-            SmokeReport.Fail("ble.connect", "GATT connection did not complete");
-            NotRunAfter("ble.connect");
+            SmokeReport.Fail(SmokeChecks.BLE_CONNECT, "GATT connection did not complete");
+            NotRunAfter(SmokeChecks.BLE_CONNECT);
             return;
         }
 
         if (!gatt.DiscoverServices() || !await Completes(session.ServicesDiscovered.Task, s_stepTimeout).ConfigureAwait(false))
         {
-            SmokeReport.Fail("ble.connect", "service discovery did not complete");
-            NotRunAfter("ble.connect");
+            SmokeReport.Fail(SmokeChecks.BLE_CONNECT, "service discovery did not complete");
+            NotRunAfter(SmokeChecks.BLE_CONNECT);
             return;
         }
 
-        SmokeReport.Pass("ble.connect", "connected and discovered services");
+        SmokeReport.Pass(SmokeChecks.BLE_CONNECT, "connected and discovered services");
         BluetoothGattCharacteristic? characteristic = gatt.GetService(s_heartRateService)?.GetCharacteristic(s_heartRateMeasurement);
         BluetoothGattDescriptor? descriptor = characteristic?.GetDescriptor(s_clientConfiguration);
         if (characteristic is null || descriptor is null)
         {
-            SmokeReport.Fail("ble.subscribe", "0x2A37 or its configuration descriptor is missing");
-            SmokeReport.NotRun("ble.measurement", "not subscribed");
+            SmokeReport.Fail(SmokeChecks.BLE_SUBSCRIBE, "0x2A37 or its configuration descriptor is missing");
+            SmokeReport.NotRun(SmokeChecks.BLE_MEASUREMENT, "not subscribed");
             return;
         }
 
@@ -95,19 +95,19 @@ internal sealed class HeartRateSensorProbe(Context context)
         int status = gatt.WriteDescriptor(descriptor, [.. BluetoothGattDescriptor.EnableNotificationValue!]);
         if (status != (int)CurrentBluetoothStatusCodes.Success || !await Completes(session.DescriptorWritten.Task, s_stepTimeout).ConfigureAwait(false))
         {
-            SmokeReport.Fail("ble.subscribe", string.Create(CultureInfo.InvariantCulture, $"descriptor write status={status}"));
-            SmokeReport.NotRun("ble.measurement", "not subscribed");
+            SmokeReport.Fail(SmokeChecks.BLE_SUBSCRIBE, string.Create(CultureInfo.InvariantCulture, $"descriptor write status={status}"));
+            SmokeReport.NotRun(SmokeChecks.BLE_MEASUREMENT, "not subscribed");
             return;
         }
 
-        SmokeReport.Pass("ble.subscribe", "notifications enabled on 0x2A37");
+        SmokeReport.Pass(SmokeChecks.BLE_SUBSCRIBE, "notifications enabled on 0x2A37");
         if (await Completes(session.EnoughMeasurements.Task, s_measurementTimeout).ConfigureAwait(false))
         {
-            SmokeReport.Pass("ble.measurement", session.Summary());
+            SmokeReport.Pass(SmokeChecks.BLE_MEASUREMENT, session.Summary());
         }
         else
         {
-            SmokeReport.Fail("ble.measurement", $"timeout; {session.Summary()}");
+            SmokeReport.Fail(SmokeChecks.BLE_MEASUREMENT, $"timeout; {session.Summary()}");
         }
     }
 

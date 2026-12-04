@@ -61,6 +61,7 @@ public sealed class HeartRateMeasurementTests
     [InlineData(new byte[] { 0x00 })]
     [InlineData(new byte[] { 0x01, 0x2C })]
     [InlineData(new byte[] { 0x08, 80, 0x02 })]
+    [InlineData(new byte[] { 0x10, 80 })]
     [InlineData(new byte[] { 0x10, 80, 0x00, 0x04, 0x00 })]
     public void RejectsATruncatedPayload(byte[] payload)
     {

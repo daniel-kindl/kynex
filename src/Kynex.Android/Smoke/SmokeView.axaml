@@ -5,7 +5,7 @@
              x:DataType="smoke:SmokeViewModel">
     <ScrollViewer>
         <StackPanel Margin="16" Spacing="8">
-            <TextBlock Text="Kynex host smoke checks" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="{StaticResource SmokeTitle}" FontSize="22" FontWeight="SemiBold" />
             <ItemsControl ItemsSource="{Binding Results}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

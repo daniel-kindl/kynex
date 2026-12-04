@@ -6,11 +6,14 @@ namespace Kynex.Android.Smoke;
 /// <summary>Holds the smoke check results for the view.</summary>
 internal sealed class SmokeViewModel
 {
-    /// <summary>Creates the view model with the results reported so far.</summary>
+    /// <summary>Creates the view model with the results reported so far, then follows new results.</summary>
     public SmokeViewModel()
     {
-        Results = [.. SmokeReport.Results];
-        SmokeReport.Subscribe(result => Dispatcher.UIThread.Post(() => Results.Add(result)));
+        Results = [];
+        foreach (SmokeResult result in SmokeReport.Subscribe(result => Dispatcher.UIThread.Post(() => Results.Add(result))))
+        {
+            Results.Add(result);
+        }
     }
 
     /// <summary>The results in report order.</summary>
