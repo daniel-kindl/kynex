@@ -39,7 +39,7 @@ jobs:
       - name: Build
         run: dotnet build Kynex.slnx --configuration Release --no-restore -warnaserror
       - name: Test
-        run: dotnet test Kynex.slnx --configuration Release --no-build --no-restore
+        run: dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restore
       - name: Verify C# formatting
         run: dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
       - name: Verify repository format

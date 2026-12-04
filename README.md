@@ -11,11 +11,12 @@ Install the .NET SDK specified in [global.json](global.json). Run these commands
 ```sh
 dotnet restore Kynex.slnx --locked-mode
 dotnet build Kynex.slnx --configuration Release --no-restore -warnaserror
-dotnet test Kynex.slnx --configuration Release --no-build --no-restore
+dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restore
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
 `Kynex.slnx` contains the portable core, the SQLite store and their tests. It does not need the Android SDK.
+The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
 - `src/Kynex.Core` has the workout session lifecycle and the session commands. It has no database or platform package.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.

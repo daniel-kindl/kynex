@@ -47,7 +47,6 @@ updates:
       test:
         patterns:
           - "xunit*"
-          - "Microsoft.NET.Test.Sdk"
         update-types:
           - major
           - minor
