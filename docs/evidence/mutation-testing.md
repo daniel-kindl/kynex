@@ -68,7 +68,7 @@ The pull request for issue #29 lists the surviving mutants. There is no required
 
 ## Accepted mutants
 
-The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason.
+The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason. The line numbers are those of the baseline source, commit `1b72cac`.
 
 | File and line | Mutant | Reason | Issue |
 | --- | --- | --- | --- |

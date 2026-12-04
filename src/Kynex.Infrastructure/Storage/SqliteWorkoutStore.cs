@@ -19,6 +19,9 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     private const string MIGRATE = "migrate";
     private const string READ = "read";
 
+    /// <summary>The busy timeout of a store connection. It is the default of Microsoft.Data.Sqlite.</summary>
+    private const int BUSY_TIMEOUT_SECONDS = 30;
+
     private readonly string _connectionString;
     private readonly ILogger _logger;
 
@@ -40,6 +43,17 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 
     internal static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations)
     {
+        return Open(databasePath, logger, migrations, BUSY_TIMEOUT_SECONDS);
+    }
+
+    /// <summary>Opens the store with a busy timeout. A test uses a short timeout to make a locked file fail fast.</summary>
+    /// <param name="databasePath">The path of the database file.</param>
+    /// <param name="logger">The logger for terminal store failures.</param>
+    /// <param name="migrations">The schema steps, in order.</param>
+    /// <param name="busyTimeoutSeconds">How long a command waits for a lock that another connection holds.</param>
+    /// <returns>The open store.</returns>
+    internal static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations, int busyTimeoutSeconds)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(migrations);
@@ -49,6 +63,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
             ForeignKeys = true,
+            DefaultTimeout = busyTimeoutSeconds,
         }.ToString();
         SqliteWorkoutStore store = new(connectionString, logger);
         using SqliteConnection connection = store.OpenDatabase(migrations);
@@ -187,13 +202,16 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// </summary>
     /// <param name="connection">The open connection.</param>
     /// <param name="migrations">The schema steps, in order.</param>
-    /// <exception cref="StoreMigrationException">A step failed, or the stored version is newer than this build. The file keeps its version and data.</exception>
+    /// <exception cref="StoreMigrationException">
+    /// A step failed, the stored version could not be read, or the stored version is newer than this build. The file keeps its version and data.
+    /// The from version is unknown when the read failed.
+    /// </exception>
     private void Migrate(SqliteConnection connection, IReadOnlyList<StoreMigration> migrations)
     {
         long target = migrations.Count == 0 ? 0 : migrations[^1].Version;
         while (true)
         {
-            long current = 0;
+            long current = StoreMigrationException.UnknownVersion;
             StoreMigration? next = null;
             try
             {
