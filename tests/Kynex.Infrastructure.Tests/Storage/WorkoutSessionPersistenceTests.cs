@@ -69,7 +69,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
             unit =>
             {
                 WorkoutSession session = unit.Find(sessionId)!;
-                _ = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), 80m, 8, T0));
+                _ = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), Measurements.Lift(80m, 8), T0));
                 unit.Save(session);
                 _ = Assert.Single(unit.Find(sessionId)!.Activities.Single().Sets);
                 interrupted = _database.CopyAsInterrupted();
@@ -215,7 +215,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid activityId = await AddActivityAsync(commands, sessionId, "Row");
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.PauseAsync(sessionId, Cancel)).Outcome);
 
-        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), 40m, 10, Cancel);
+        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), Measurements.Lift(40m, 10), Cancel);
 
         Assert.Equal(SessionCommandOutcome.InvalidState, result.Outcome);
         Assert.Equal(0, _database.Scalar("SELECT count(*) FROM working_set"));
@@ -238,7 +238,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid activityId = await AddActivityAsync(commands, sessionId, "Deadlift");
         _database.Execute("CREATE TRIGGER fail_set AFTER INSERT ON working_set BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
 
-        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), 140m, 3, Cancel);
+        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), Measurements.Lift(140m, 3), Cancel);
 
         Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
         Assert.Equal(0, _database.Scalar("SELECT count(*) FROM working_set"));
@@ -290,9 +290,9 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid sessionId = await StartAsync(commands);
         Guid activityId = await AddActivityAsync(commands, sessionId, "Row");
         Guid setId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, setId, 60m, 8, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, setId, Measurements.Lift(60m, 8), Cancel)).Outcome);
 
-        SessionCommandResult retry = await commands.RecordSetAsync(sessionId, activityId, setId, 60m, 8, Cancel);
+        SessionCommandResult retry = await commands.RecordSetAsync(sessionId, activityId, setId, Measurements.Lift(60m, 8), Cancel);
 
         Assert.Equal(SessionCommandOutcome.DuplicateIdentifier, retry.Outcome);
         _ = Assert.Single(retry.Session!.Activities.Single().Sets);
@@ -306,15 +306,15 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid firstSession = await StartAsync(commands);
         Guid firstActivity = await AddActivityAsync(commands, firstSession, "Squat");
         Guid setId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(firstSession, firstActivity, setId, 100m, 5, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(firstSession, firstActivity, setId, Measurements.Lift(100m, 5), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
         Guid secondSession = await StartAsync(commands);
         Guid secondActivity = await AddActivityAsync(commands, secondSession, "Squat");
 
-        SessionCommandResult result = await commands.RecordSetAsync(secondSession, secondActivity, setId, 50m, 5, Cancel);
+        SessionCommandResult result = await commands.RecordSetAsync(secondSession, secondActivity, setId, Measurements.Lift(50m, 5), Cancel);
 
         Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
-        Assert.Equal(100m, (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().Sets.Single().WeightKilograms);
+        Assert.Equal(100m, (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().Sets.Single().Measurement.Weight!.Kilograms);
         Assert.Empty((await commands.FindAsync(secondSession, Cancel))!.Activities.Single().Sets);
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Contains(new System.Collections.Generic.KeyValuePair<string, object?>("Outcome", "constraint failed"), entry.Fields);
@@ -329,7 +329,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
         Guid secondSession = await StartAsync(commands);
 
-        SessionCommandResult result = await commands.AddActivityAsync(secondSession, activityId, "Lunge", Cancel);
+        SessionCommandResult result = await commands.AddActivityAsync(secondSession, activityId, "Lunge", MeasurementForm.WeightAndReps, Cancel);
 
         Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
         Assert.Equal("Squat", (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().ExerciseName);
@@ -373,7 +373,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid activityId = await AddActivityAsync(commands, sessionId, MARKER_EXERCISE);
         _database.Execute("CREATE TRIGGER fail_set AFTER INSERT ON working_set BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
 
-        _ = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), MARKER_WEIGHT, 3, Cancel);
+        _ = await commands.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), Measurements.Lift(MARKER_WEIGHT, 3), Cancel);
 
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Equal(LogLevel.Error, entry.Level);
@@ -408,15 +408,15 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     {
         _clock.Advance(TimeSpan.FromMinutes(2));
         Guid setId = Guid.NewGuid();
-        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, setId, weight, repetitions, Cancel).ConfigureAwait(false);
+        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, setId, Measurements.Lift(weight, repetitions), Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        return new WorkingSet(setId, weight, repetitions, _clock.GetUtcNow());
+        return new WorkingSet(setId, Measurements.Lift(weight, repetitions), _clock.GetUtcNow());
     }
 
     private static async Task<Guid> AddActivityAsync(WorkoutSessionCommands commands, Guid sessionId, string exerciseName)
     {
         Guid activityId = Guid.NewGuid();
-        SessionCommandResult result = await commands.AddActivityAsync(sessionId, activityId, exerciseName, Cancel).ConfigureAwait(false);
+        SessionCommandResult result = await commands.AddActivityAsync(sessionId, activityId, exerciseName, MeasurementForm.WeightAndReps, Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
         return activityId;
     }

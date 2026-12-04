@@ -23,4 +23,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The session already has an activity or a set with the given identifier, for example after a retry. Nothing changed.</summary>
     DuplicateIdentifier = 6,
+
+    /// <summary>The measurement form of the set is not the form of its activity. Nothing changed.</summary>
+    FormMismatch = 7,
 }

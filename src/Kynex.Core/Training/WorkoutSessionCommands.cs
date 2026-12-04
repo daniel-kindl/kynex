@@ -96,34 +96,39 @@ public sealed class WorkoutSessionCommands
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The stable identifier of the new activity.</param>
     /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="form">The measurement form of each set of the activity.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
-    public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, string exerciseName, CancellationToken cancellationToken)
+    public Task<SessionCommandResult> AddActivityAsync(
+        Guid sessionId,
+        Guid activityId,
+        string exerciseName,
+        MeasurementForm form,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
-        return ChangeAsync(ADD_ACTIVITY, sessionId, (session, _) => session.AddActivity(activityId, exerciseName), cancellationToken);
+        return ChangeAsync(ADD_ACTIVITY, sessionId, (session, _) => session.AddActivity(activityId, exerciseName, form), cancellationToken);
     }
 
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="setId">The stable identifier of the new set.</param>
-    /// <param name="weightKilograms">The weight in kilograms.</param>
-    /// <param name="repetitions">The number of repetitions.</param>
+    /// <param name="measurement">The values of the set, in the measurement form of the activity.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> RecordSetAsync(
         Guid sessionId,
         Guid activityId,
         Guid setId,
-        decimal weightKilograms,
-        int repetitions,
+        SetMeasurement measurement,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(measurement);
         return ChangeAsync(
             RECORD_SET,
             sessionId,
-            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, weightKilograms, repetitions, now)),
+            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, measurement, now)),
             cancellationToken);
     }
 
@@ -152,6 +157,7 @@ public sealed class WorkoutSessionCommands
             SessionChange.InvalidState => SessionCommandOutcome.InvalidState,
             SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
             SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
+            SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

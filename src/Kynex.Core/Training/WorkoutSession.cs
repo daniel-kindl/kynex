@@ -69,7 +69,7 @@ public sealed class WorkoutSession
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.ExerciseName, activity.Sets)));
+            activities.Select(static activity => new SessionActivity(activity.Id, activity.ExerciseName, activity.Form, activity.Sets)));
         session.Validate();
         return session;
     }
@@ -119,8 +119,9 @@ public sealed class WorkoutSession
     /// <summary>Adds a strength activity to a draft or active session.</summary>
     /// <param name="activityId">The stable identifier of the new activity.</param>
     /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="form">The measurement form of each set of the activity.</param>
     /// <returns>The result of the change.</returns>
-    public SessionChange AddActivity(Guid activityId, string exerciseName)
+    public SessionChange AddActivity(Guid activityId, string exerciseName, MeasurementForm form)
     {
         if (State is not (WorkoutSessionState.Draft or WorkoutSessionState.Active))
         {
@@ -132,7 +133,7 @@ public sealed class WorkoutSession
             return SessionChange.DuplicateIdentifier;
         }
 
-        _activities.Add(new SessionActivity(activityId, exerciseName, []));
+        _activities.Add(new SessionActivity(activityId, exerciseName, form, []));
         return SessionChange.Applied;
     }
 
@@ -157,6 +158,11 @@ public sealed class WorkoutSession
         if (activity is null)
         {
             return SessionChange.UnknownActivity;
+        }
+
+        if (set.Measurement.Form != activity.Form)
+        {
+            return SessionChange.FormMismatch;
         }
 
         activity.Add(set);

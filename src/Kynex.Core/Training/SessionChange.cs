@@ -14,4 +14,7 @@ public enum SessionChange
 
     /// <summary>The session already has an activity or a set with the given identifier. The session did not change.</summary>
     DuplicateIdentifier = 3,
+
+    /// <summary>The measurement form of the set is not the form of its activity. The session did not change.</summary>
+    FormMismatch = 4,
 }

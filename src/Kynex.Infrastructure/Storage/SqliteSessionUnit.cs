@@ -104,6 +104,54 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         };
     }
 
+    private static string ToText(MeasurementForm form)
+    {
+        return form switch
+        {
+            MeasurementForm.WeightAndReps => "weight-and-reps",
+            MeasurementForm.Reps => "reps",
+            MeasurementForm.AssistedReps => "assisted-reps",
+            MeasurementForm.Duration => "duration",
+            MeasurementForm.WeightAndDuration => "weight-and-duration",
+            MeasurementForm.Bodyweight => "bodyweight",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form, message: null),
+        };
+    }
+
+    private static MeasurementForm ToForm(string text)
+    {
+        return text switch
+        {
+            "weight-and-reps" => MeasurementForm.WeightAndReps,
+            "reps" => MeasurementForm.Reps,
+            "assisted-reps" => MeasurementForm.AssistedReps,
+            "duration" => MeasurementForm.Duration,
+            "weight-and-duration" => MeasurementForm.WeightAndDuration,
+            "bodyweight" => MeasurementForm.Bodyweight,
+            _ => throw new InvalidDataException("The store has a measurement form that this build does not know."),
+        };
+    }
+
+    /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
+    /// <param name="reader">The reader on the set row.</param>
+    /// <returns>The measurement.</returns>
+    /// <exception cref="InvalidDataException">A value is not valid, or the values do not match the form.</exception>
+    private static SetMeasurement ReadMeasurement(SqliteDataReader reader)
+    {
+        MeasurementForm form = ToForm(reader.GetString(2));
+        Weight? weight = null;
+        Repetitions? repetitions = null;
+        Duration? duration = null;
+        bool valid =
+            (reader.IsDBNull(3)
+                || Weight.TryFromKilograms(decimal.Parse(reader.GetString(3), NumberStyles.Number, CultureInfo.InvariantCulture), out weight))
+            && (reader.IsDBNull(4) || Repetitions.TryFromCount(reader.GetInt32(4), out repetitions))
+            && (reader.IsDBNull(5) || Duration.TryFromSeconds(reader.GetInt32(5), out duration));
+        return valid && SetMeasurement.TryCreate(form, weight, repetitions, duration, out SetMeasurement? measurement)
+            ? measurement
+            : throw new InvalidDataException("The store has a set whose values do not match its measurement form.");
+    }
+
     /// <summary>
     /// Runs an upsert that updates only a row of the same owner. No changed row means that another
     /// session or activity owns the identifier. That is a constraint failure, so the transaction rolls back.
@@ -148,7 +196,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "SELECT id, exercise_name FROM session_activity "
+            "SELECT id, exercise_name, measurement_form FROM session_activity "
             + "WHERE session_id = $id ORDER BY ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
         using SqliteDataReader reader = command.ExecuteReader();
@@ -162,7 +210,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
                 throw new InvalidDataException("The store has an activity without an exercise name.");
             }
 
-            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, sets.GetValueOrDefault(id, [])));
+            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, ToForm(reader.GetString(2)), sets.GetValueOrDefault(id, [])));
         }
 
         return activities;
@@ -172,7 +220,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "SELECT s.activity_id, s.id, s.weight_kilograms, s.repetitions, s.completed_utc "
+            "SELECT s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc "
             + "FROM working_set AS s JOIN session_activity AS a ON a.id = s.activity_id "
             + "WHERE a.session_id = $id ORDER BY a.ordinal, s.ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
@@ -189,9 +237,8 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
 
             activitySets.Add(new WorkingSet(
                 Guid.Parse(reader.GetString(1)),
-                decimal.Parse(reader.GetString(2), NumberStyles.Number, CultureInfo.InvariantCulture),
-                reader.GetInt32(3),
-                ToInstant(reader.GetString(4))));
+                ReadMeasurement(reader),
+                ToInstant(reader.GetString(6))));
         }
 
         return sets;
@@ -216,14 +263,16 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "INSERT INTO session_activity (id, session_id, ordinal, exercise_name) "
-            + "VALUES ($id, $session, $ordinal, $name) "
-            + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name "
+            "INSERT INTO session_activity (id, session_id, ordinal, exercise_name, measurement_form) "
+            + "VALUES ($id, $session, $ordinal, $name, $form) "
+            + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name, "
+            + "measurement_form = excluded.measurement_form "
             + "WHERE session_activity.session_id = excluded.session_id;";
         _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
+        _ = command.Parameters.AddWithValue("$form", ToText(activity.Form));
         RequireOneRow(command);
     }
 
@@ -231,19 +280,24 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, completed_utc) "
-            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $completed) "
+            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc) "
+            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed) "
             + "ON CONFLICT (id) DO UPDATE SET "
             + "ordinal = excluded.ordinal, "
             + "weight_kilograms = excluded.weight_kilograms, "
             + "repetitions = excluded.repetitions, "
+            + "duration_seconds = excluded.duration_seconds, "
             + "completed_utc = excluded.completed_utc "
             + "WHERE working_set.activity_id = excluded.activity_id;";
         _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        _ = command.Parameters.AddWithValue("$weight", set.WeightKilograms.ToString(CultureInfo.InvariantCulture));
-        _ = command.Parameters.AddWithValue("$repetitions", set.Repetitions);
+        SetMeasurement measurement = set.Measurement;
+        _ = command.Parameters.AddWithValue(
+            "$weight",
+            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
         _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
         RequireOneRow(command);
     }

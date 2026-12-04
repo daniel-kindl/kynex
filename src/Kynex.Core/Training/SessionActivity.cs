@@ -11,13 +11,20 @@ public sealed class SessionActivity
     /// <summary>Creates an activity.</summary>
     /// <param name="id">The stable identifier of the activity.</param>
     /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="form">The measurement form of each set of the activity.</param>
     /// <param name="sets">The recorded sets, in order.</param>
-    public SessionActivity(Guid id, string exerciseName, IEnumerable<WorkingSet> sets)
+    public SessionActivity(Guid id, string exerciseName, MeasurementForm form, IEnumerable<WorkingSet> sets)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
         ArgumentNullException.ThrowIfNull(sets);
+        if (!Enum.IsDefined(form))
+        {
+            throw new ArgumentOutOfRangeException(nameof(form), form, "The measurement form is not defined.");
+        }
+
         Id = id;
         ExerciseName = exerciseName;
+        Form = form;
         _sets = [.. sets];
     }
 
@@ -26,6 +33,9 @@ public sealed class SessionActivity
 
     /// <summary>Gets the name of the exercise.</summary>
     public string ExerciseName { get; }
+
+    /// <summary>Gets the measurement form of each set of the activity.</summary>
+    public MeasurementForm Form { get; }
 
     /// <summary>Gets the recorded sets, in order.</summary>
     public IReadOnlyList<WorkingSet> Sets => _sets;

@@ -19,7 +19,7 @@ public sealed class WorkoutSessionCommandsTests
         // The call must throw before it returns a task, so the store never runs.
         void AddActivity()
         {
-            _ = commands.AddActivityAsync(Guid.NewGuid(), Guid.NewGuid(), exerciseName, CancellationToken.None);
+            _ = commands.AddActivityAsync(Guid.NewGuid(), Guid.NewGuid(), exerciseName, MeasurementForm.WeightAndReps, CancellationToken.None);
         }
 
         Exception? failure = Record.Exception(AddActivity);
