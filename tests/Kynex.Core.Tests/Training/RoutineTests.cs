@@ -66,7 +66,7 @@ public sealed class RoutineTests
     }
 
     [Fact]
-    public void APlannedActivityKeepsTheSnapshotAndTargets()
+    public void AnActivityWithTargetsKeepsTheSnapshotAndTargets()
     {
         Routine routine = Routine.Create(Guid.NewGuid(), "Push day");
         ExerciseSnapshot exercise = Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps);
@@ -80,7 +80,7 @@ public sealed class RoutineTests
     }
 
     [Fact]
-    public void APlannedActivityWithATargetInAnotherFormIsRejected()
+    public void AnActivityWithTargetsWithATargetInAnotherFormIsRejected()
     {
         Routine routine = Routine.Create(Guid.NewGuid(), "Push day");
         SetMeasurement reps = Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null);
@@ -92,7 +92,7 @@ public sealed class RoutineTests
     }
 
     [Fact]
-    public void APlannedActivityWithAnExistingIdIsRejected()
+    public void AnActivityWithTargetsWithAnExistingIdIsRejected()
     {
         (Routine routine, Guid[] ids) = RoutineWithActivities(1);
 

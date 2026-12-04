@@ -16,6 +16,13 @@ public sealed class RepeatWorkoutTests : IDisposable
     private readonly CollectingLogger<SqliteWorkoutStore> _logger = new();
     private readonly ManualTimeProvider _clock = new(T0);
 
+    private readonly TestStore _store;
+
+    public RepeatWorkoutTests()
+    {
+        _store = new TestStore(_database, _logger, _clock);
+    }
+
     public void Dispose()
     {
         _database.Dispose();
@@ -27,10 +34,10 @@ public sealed class RepeatWorkoutTests : IDisposable
         WorkoutSession previous = await FinishedWorkoutAsync();
         _clock.Advance(TimeSpan.FromDays(3));
 
-        SessionCommandResult result = await Sessions().RepeatAsync(previous.Id, Cancel);
+        SessionCommandResult result = await _store.Sessions().RepeatAsync(previous.Id, Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        WorkoutSession? reopened = await Sessions().FindAsync(result.Session!.Id, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(result.Session!.Id, Cancel);
         Assert.NotNull(reopened);
         Assert.NotEqual(previous.Id, reopened.Id);
         Assert.Equal(WorkoutSessionState.Active, reopened.State);
@@ -46,12 +53,12 @@ public sealed class RepeatWorkoutTests : IDisposable
     public async Task ARepeatAndItsEditsLeaveThePreviousWorkoutUnchanged()
     {
         WorkoutSession previous = await FinishedWorkoutAsync();
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         WorkoutSession repeat = (await sessions.RepeatAsync(previous.Id, Cancel)).Session!;
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(repeat.Id, repeat.Activities[0].Id, Guid.NewGuid(), Measurements.Lift(90m, 3), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RemoveActivityAsync(repeat.Id, repeat.Activities[1].Id, Cancel)).Outcome);
 
-        WorkoutSession? stored = await Sessions().FindAsync(previous.Id, Cancel);
+        WorkoutSession? stored = await _store.Sessions().FindAsync(previous.Id, Cancel);
 
         Assert.NotNull(stored);
         Assert.Equal(WorkoutSessionState.Completed, stored.State);
@@ -63,9 +70,9 @@ public sealed class RepeatWorkoutTests : IDisposable
     public async Task ARepeatReturnsTheOpenSession()
     {
         WorkoutSession previous = await FinishedWorkoutAsync();
-        Guid open = (await Sessions().StartAsync(Cancel)).Session!.Id;
+        Guid open = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
 
-        SessionCommandResult result = await Sessions().RepeatAsync(previous.Id, Cancel);
+        SessionCommandResult result = await _store.Sessions().RepeatAsync(previous.Id, Cancel);
 
         Assert.Equal(SessionCommandOutcome.AlreadyOpen, result.Outcome);
         Assert.Equal(open, result.Session!.Id);
@@ -75,7 +82,7 @@ public sealed class RepeatWorkoutTests : IDisposable
     [Fact]
     public async Task ARepeatOfAnUnknownWorkoutReportsNotFound()
     {
-        SessionCommandResult result = await Sessions().RepeatAsync(Guid.NewGuid(), Cancel);
+        SessionCommandResult result = await _store.Sessions().RepeatAsync(Guid.NewGuid(), Cancel);
 
         Assert.Equal(SessionCommandOutcome.NotFound, result.Outcome);
         Assert.Equal(0, _database.Scalar("SELECT count(*) FROM workout_session"));
@@ -84,7 +91,7 @@ public sealed class RepeatWorkoutTests : IDisposable
     [Fact]
     public async Task ADiscardedWorkoutIsNotRepeated()
     {
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         Guid discarded = (await sessions.StartAsync(Cancel)).Session!.Id;
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.DiscardAsync(discarded, Cancel)).Outcome);
 
@@ -99,7 +106,7 @@ public sealed class RepeatWorkoutTests : IDisposable
     /// <summary>A completed workout: a lift with two sets and a row with no sets.</summary>
     private async Task<WorkoutSession> FinishedWorkoutAsync()
     {
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         Guid sessionId = (await sessions.StartAsync(Cancel).ConfigureAwait(false)).Session!.Id;
         Guid squat = Guid.NewGuid();
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, squat, await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps).ConfigureAwait(false), Cancel).ConfigureAwait(false)).Outcome);
@@ -109,10 +116,5 @@ public sealed class RepeatWorkoutTests : IDisposable
         SessionCommandResult completed = await sessions.CompleteAsync(sessionId, Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, completed.Outcome);
         return completed.Session!;
-    }
-
-    private WorkoutSessionCommands Sessions()
-    {
-        return new WorkoutSessionCommands(SqliteWorkoutStore.Open(_database.Path, _logger), _clock);
     }
 }

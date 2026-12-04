@@ -1,6 +1,9 @@
 namespace Kynex.Core.Training;
 
-/// <summary>The outcome of a routine command.</summary>
+/// <summary>
+/// The outcome of a routine command. <see cref="NotFound"/> means that the routine of the command is missing. An
+/// outcome that starts with Unknown means that another item that the command names is missing.
+/// </summary>
 public enum RoutineCommandOutcome
 {
     /// <summary>The store committed the change.</summary>

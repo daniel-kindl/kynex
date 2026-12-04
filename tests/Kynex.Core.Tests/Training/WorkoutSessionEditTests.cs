@@ -194,7 +194,7 @@ public sealed class WorkoutSessionEditTests
     [Theory]
     [InlineData(WorkoutSessionState.Draft)]
     [InlineData(WorkoutSessionState.Active)]
-    public void APlannedActivityHasItsTargetsAndNoSets(WorkoutSessionState state)
+    public void AnActivityWithTargetsHasItsTargetsAndNoSets(WorkoutSessionState state)
     {
         (WorkoutSession session, _) = SessionWithActivities(state, 0);
         ExerciseSnapshot exercise = Exercises.Snapshot("Bench press", MeasurementForm.WeightAndReps);
@@ -211,7 +211,7 @@ public sealed class WorkoutSessionEditTests
     }
 
     [Fact]
-    public void APlannedActivityWithATargetInAnotherFormIsRejected()
+    public void AnActivityWithTargetsWithATargetInAnotherFormIsRejected()
     {
         (WorkoutSession session, _) = SessionWithActivities(WorkoutSessionState.Active, 0);
         SetMeasurement reps = Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null);
@@ -223,7 +223,7 @@ public sealed class WorkoutSessionEditTests
     }
 
     [Fact]
-    public void APlannedActivityWithAnExistingIdIsRejected()
+    public void AnActivityWithTargetsWithAnExistingIdIsRejected()
     {
         (WorkoutSession session, Guid[] ids) = SessionWithActivities(WorkoutSessionState.Active, 1);
 
@@ -237,7 +237,7 @@ public sealed class WorkoutSessionEditTests
     [InlineData(WorkoutSessionState.Paused)]
     [InlineData(WorkoutSessionState.Completed)]
     [InlineData(WorkoutSessionState.Discarded)]
-    public void OnlyADraftOrActiveSessionAddsAPlannedActivity(WorkoutSessionState state)
+    public void OnlyADraftOrActiveSessionAddsAnActivityWithTargets(WorkoutSessionState state)
     {
         (WorkoutSession session, _) = SessionWithActivities(state, 0);
 

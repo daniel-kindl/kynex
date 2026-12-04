@@ -37,7 +37,7 @@ _Avoid_: movement, lift
 
 **Custom exercise**: An exercise that the user creates.
 
-**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history and backup, but does not offer it for a new activity.
+**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history, backup and the routines that have it, but does not offer it from the catalog for a new activity. A routine with an archived exercise still starts a workout.
 _Avoid_: deleted exercise
 
 **Favorite**: An exercise that the user marked to find it quickly.

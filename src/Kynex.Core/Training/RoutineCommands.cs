@@ -17,7 +17,6 @@ public sealed class RoutineCommands
     private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
     private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
     private const string SET_TARGETS = "set-targets";
-    private const string FIND_ROUTINE = "find-routine";
     private const string SAVE_SESSION_AS_ROUTINE = "save-session-as-routine";
 
     private readonly IWorkoutSessionRepository _repository;
@@ -88,9 +87,13 @@ public sealed class RoutineCommands
                     return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
                 }
 
-                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.PlanFromRecordedSets())
+                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.RecordedSetsAsTargets())
                 {
-                    _ = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
+                    RoutineChange change = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
+                    if (change != RoutineChange.Applied)
+                    {
+                        throw new InvalidOperationException("A new routine refused an activity of its session: " + change + ".");
+                    }
                 }
 
                 unit.SaveRoutine(routine);
@@ -195,7 +198,7 @@ public sealed class RoutineCommands
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     public Task<Routine?> FindAsync(Guid routineId, CancellationToken cancellationToken)
     {
-        return _repository.UpdateAsync(FIND_ROUTINE, unit => unit.FindRoutine(routineId), cancellationToken);
+        return _repository.FindRoutineAsync(routineId, cancellationToken);
     }
 
     private static RoutineCommandResult Apply(IRoutineUnit unit, Routine routine, RoutineChange change)

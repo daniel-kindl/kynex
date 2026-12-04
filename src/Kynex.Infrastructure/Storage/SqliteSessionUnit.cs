@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
@@ -140,9 +141,10 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
-        DeleteSessionTargets(sessionId);
+        string keptActivityIds = ToJson(session.Activities.Select(static activity => activity.Id));
+        DeleteRemovedSessionTargets(sessionId, keptActivityIds);
         DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
-        DeleteRemovedActivities(sessionId, ToJson(session.Activities.Select(static activity => activity.Id)));
+        DeleteRemovedActivities(sessionId, keptActivityIds);
         ParkSetOrdinals(sessionId);
         ParkActivityOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
@@ -171,7 +173,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     /// <returns>The JSON array.</returns>
     private static string ToJson(IEnumerable<Guid> ids)
     {
-        return "[" + string.Join(',', ids.Select(static id => "\"" + ToText(id) + "\"")) + "]";
+        return JsonSerializer.Serialize(ids.Select(ToText));
     }
 
     private static string ToText(DateTimeOffset instant)
@@ -220,6 +222,22 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return string.IsNullOrWhiteSpace(name)
             ? throw new InvalidDataException("The store has a custom exercise without a name.")
             : new ExerciseDefinition(Guid.Parse(reader.GetString(0)), name, StoredForm.ToForm(reader.GetString(2)), BuiltInKey: null, reader.GetInt64(3) == 1);
+    }
+
+    /// <summary>Reads the exercise snapshot of an activity row: the name in column 1, the form in column 2, the exercise identifier in column 3 and the built-in key in column 4.</summary>
+    /// <param name="reader">The reader on the activity row.</param>
+    /// <returns>The snapshot.</returns>
+    /// <exception cref="InvalidDataException">The row has no exercise name or an unknown form.</exception>
+    private static ExerciseSnapshot ReadSnapshot(SqliteDataReader reader)
+    {
+        string exerciseName = reader.GetString(1);
+        return string.IsNullOrWhiteSpace(exerciseName)
+            ? throw new InvalidDataException("The store has an activity without an exercise name.")
+            : new ExerciseSnapshot(
+                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                exerciseName,
+                StoredForm.ToForm(reader.GetString(2)));
     }
 
     /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
@@ -307,17 +325,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         while (reader.Read())
         {
             string id = reader.GetString(0);
-            string exerciseName = reader.GetString(1);
-            if (string.IsNullOrWhiteSpace(exerciseName))
-            {
-                throw new InvalidDataException("The store has an activity without an exercise name.");
-            }
-
-            ExerciseSnapshot exercise = new(
-                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                exerciseName,
-                StoredForm.ToForm(reader.GetString(2)));
+            ExerciseSnapshot exercise = ReadSnapshot(reader);
             activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, [])));
         }
 

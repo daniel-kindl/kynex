@@ -41,15 +41,21 @@ internal sealed partial class SqliteSessionUnit
         return ReadTargets(command);
     }
 
-    /// <summary>Deletes the stored targets of the activities of a session. The save writes the targets again.</summary>
+    /// <summary>
+    /// Deletes the stored targets of the activities that a session no longer has. The targets of a kept activity
+    /// do not change after the activity is created, so the save does not write them again.
+    /// </summary>
     /// <param name="sessionId">The session.</param>
-    private void DeleteSessionTargets(string sessionId)
+    /// <param name="keptActivityIds">The activities of the session, as a JSON array.</param>
+    private void DeleteRemovedSessionTargets(string sessionId, string keptActivityIds)
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
             "DELETE FROM session_target "
-            + "WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id);";
+            + "WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id) "
+            + "AND activity_id NOT IN (SELECT value FROM json_each($kept));";
         _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.Parameters.AddWithValue("$kept", keptActivityIds);
         _ = command.ExecuteNonQuery();
     }
 
@@ -58,7 +64,8 @@ internal sealed partial class SqliteSessionUnit
         using SqliteCommand command = CreateCommand();
         command.CommandText =
             "INSERT INTO session_target (activity_id, ordinal, weight_kilograms, repetitions, duration_seconds) "
-            + "VALUES ($activity, $ordinal, $weight, $repetitions, $duration);";
+            + "VALUES ($activity, $ordinal, $weight, $repetitions, $duration) "
+            + "ON CONFLICT (activity_id, ordinal) DO NOTHING;";
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         AddMeasurement(command, target);

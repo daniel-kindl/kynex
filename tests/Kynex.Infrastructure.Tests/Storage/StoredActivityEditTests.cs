@@ -16,6 +16,13 @@ public sealed class StoredActivityEditTests : IDisposable
     private readonly CollectingLogger<SqliteWorkoutStore> _logger = new();
     private readonly ManualTimeProvider _clock = new(T0);
 
+    private readonly TestStore _store;
+
+    public StoredActivityEditTests()
+    {
+        _store = new TestStore(_database, _logger, _clock);
+    }
+
     public void Dispose()
     {
         _database.Dispose();
@@ -24,7 +31,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ARemovedActivityAndItsSetsAreGoneAfterAReopen()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] ids = await AddActivitiesAsync(commands, sessionId, 3);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, ids[1], Guid.NewGuid(), Measurements.Lift(80m, 5), Cancel)).Outcome);
@@ -33,7 +40,7 @@ public sealed class StoredActivityEditTests : IDisposable
         SessionCommandResult result = await commands.RemoveActivityAsync(sessionId, ids[1], Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.NotNull(reopened);
         Assert.Equal([ids[0], ids[2]], reopened.Activities.Select(static activity => activity.Id));
         Assert.Equal(90m, reopened.Activities[1].Sets.Single().Measurement.Weight!.Kilograms);
@@ -45,7 +52,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ARemoveInOneSessionKeepsTheRowsOfAnotherSession()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid firstSession = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] firstIds = await AddActivitiesAsync(commands, firstSession, 2);
         Guid[] firstSets = await RecordSetsAsync(commands, firstSession, firstIds[0], 2);
@@ -57,7 +64,7 @@ public sealed class StoredActivityEditTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RemoveActivityAsync(secondSession, secondIds[0], Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.MoveActivityAsync(secondSession, secondIds[1], 0, Cancel)).Outcome);
 
-        WorkoutSession? first = await Commands().FindAsync(firstSession, Cancel);
+        WorkoutSession? first = await _store.Sessions().FindAsync(firstSession, Cancel);
         Assert.Equal(firstIds, first!.Activities.Select(static activity => activity.Id));
         Assert.Equal(firstSets, first.Activities[0].Sets.Select(static set => set.Id));
         Assert.Equal(3, _database.Scalar("SELECT count(*) FROM session_activity"));
@@ -67,14 +74,14 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task AMovedActivityKeepsItsNewPositionAfterAReopen()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] ids = await AddActivitiesAsync(commands, sessionId, 3);
 
         SessionCommandResult result = await commands.MoveActivityAsync(sessionId, ids[2], 0, Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.NotNull(reopened);
         Assert.Equal([ids[2], ids[0], ids[1]], reopened.Activities.Select(static activity => activity.Id));
         Assert.Empty(_logger.Entries);
@@ -83,21 +90,21 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ARejectedMoveReportsItsOutcomeAndChangesNothing()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] ids = await AddActivitiesAsync(commands, sessionId, 2);
 
         SessionCommandResult result = await commands.MoveActivityAsync(sessionId, ids[0], 2, Cancel);
 
         Assert.Equal(SessionCommandOutcome.InvalidPosition, result.Outcome);
-        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.Equal(ids, reopened!.Activities.Select(static activity => activity.Id));
     }
 
     [Fact]
     public async Task APausedSessionRejectsARemoveAndKeepsTheActivity()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] ids = await AddActivitiesAsync(commands, sessionId, 1);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.PauseAsync(sessionId, Cancel)).Outcome);
@@ -111,7 +118,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ARemoveForAnUnknownSessionReportsNotFound()
     {
-        SessionCommandResult result = await Commands().RemoveActivityAsync(Guid.NewGuid(), Guid.NewGuid(), Cancel);
+        SessionCommandResult result = await _store.Sessions().RemoveActivityAsync(Guid.NewGuid(), Guid.NewGuid(), Cancel);
 
         Assert.Equal(SessionCommandOutcome.NotFound, result.Outcome);
     }
@@ -119,7 +126,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task AFailedRemoveKeepsTheActivityAndItsSets()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid[] ids = await AddActivitiesAsync(commands, sessionId, 2);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, ids[0], Guid.NewGuid(), Measurements.Lift(80m, 5), Cancel)).Outcome);
@@ -129,7 +136,7 @@ public sealed class StoredActivityEditTests : IDisposable
 
         Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
         _database.Execute("DROP TRIGGER fail_activity;");
-        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.Equal(ids, reopened!.Activities.Select(static activity => activity.Id));
         _ = Assert.Single(reopened.Activities[0].Sets);
     }
@@ -137,7 +144,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ACorrectedSetKeepsItsNewValuesAfterAReopen()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = (await AddActivitiesAsync(commands, sessionId, 1))[0];
         Guid[] setIds = await RecordSetsAsync(commands, sessionId, activityId, 2);
@@ -145,7 +152,7 @@ public sealed class StoredActivityEditTests : IDisposable
         SessionCommandResult result = await commands.CorrectSetAsync(sessionId, setIds[0], Measurements.Lift(105.5m, 3), Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        WorkingSet[] sets = [.. (await Commands().FindAsync(sessionId, Cancel))!.Activities.Single().Sets];
+        WorkingSet[] sets = [.. (await _store.Sessions().FindAsync(sessionId, Cancel))!.Activities.Single().Sets];
         Assert.Equal(setIds, sets.Select(static set => set.Id));
         Assert.Equal(Measurements.Lift(105.5m, 3), sets[0].Measurement);
         Assert.Equal(T0, sets[0].CompletedAt);
@@ -155,7 +162,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ARemovedMiddleSetIsGoneAfterAReopen()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = (await AddActivitiesAsync(commands, sessionId, 1))[0];
         Guid[] setIds = await RecordSetsAsync(commands, sessionId, activityId, 3);
@@ -163,7 +170,7 @@ public sealed class StoredActivityEditTests : IDisposable
         SessionCommandResult result = await commands.RemoveSetAsync(sessionId, setIds[1], Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        WorkoutSession? reopened = await Commands().FindAsync(sessionId, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(sessionId, Cancel);
         Assert.Equal([setIds[0], setIds[2]], reopened!.Activities.Single().Sets.Select(static set => set.Id));
         Assert.Equal(2, _database.Scalar("SELECT count(*) FROM working_set"));
         Assert.Empty(_logger.Entries);
@@ -172,7 +179,7 @@ public sealed class StoredActivityEditTests : IDisposable
     [Fact]
     public async Task ACorrectionOfAnUnknownSetReportsUnknownSet()
     {
-        WorkoutSessionCommands commands = Commands();
+        WorkoutSessionCommands commands = _store.Sessions();
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
 
         SessionCommandResult result = await commands.CorrectSetAsync(sessionId, Guid.NewGuid(), Measurements.Lift(50m, 5), Cancel);
@@ -181,11 +188,6 @@ public sealed class StoredActivityEditTests : IDisposable
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
-    private WorkoutSessionCommands Commands()
-    {
-        return new WorkoutSessionCommands(SqliteWorkoutStore.Open(_database.Path, _logger), _clock);
-    }
 
     private static async Task<Guid[]> RecordSetsAsync(WorkoutSessionCommands commands, Guid sessionId, Guid activityId, int count)
     {

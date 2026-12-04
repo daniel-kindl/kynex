@@ -91,5 +91,11 @@ public sealed class WorkoutSessionCommandsTests
             Calls++;
             return Task.FromResult<WorkoutSession?>(null);
         }
+
+        public Task<Routine?> FindRoutineAsync(Guid routineId, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult<Routine?>(null);
+        }
     }
 }

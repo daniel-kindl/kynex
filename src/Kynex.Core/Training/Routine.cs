@@ -86,7 +86,7 @@ public sealed class Routine
         return RoutineChange.Applied;
     }
 
-    /// <summary>Adds a planned activity as the last activity: an exercise snapshot from a workout session, with targets.</summary>
+    /// <summary>Adds an activity with targets as the last activity: an exercise snapshot from a workout session.</summary>
     /// <param name="activityId">The stable identifier of the new activity.</param>
     /// <param name="exercise">The snapshot of the exercise.</param>
     /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
@@ -137,14 +137,12 @@ public sealed class Routine
             return RoutineChange.UnknownActivity;
         }
 
-        if (position < 0 || position >= _activities.Count)
+        if (!OrderedItems.Contains(_activities, position))
         {
             return RoutineChange.InvalidPosition;
         }
 
-        RoutineActivity activity = _activities[index];
-        _activities.RemoveAt(index);
-        _activities.Insert(position, activity);
+        OrderedItems.Move(_activities, index, position);
         return RoutineChange.Applied;
     }
 

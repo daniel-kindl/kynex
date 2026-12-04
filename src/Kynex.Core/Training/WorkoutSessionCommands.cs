@@ -87,7 +87,7 @@ public sealed class WorkoutSessionCommands
                 Routine? routine = unit.FindRoutine(routineId);
                 return routine is null
                     ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
-                    : StartPlanned(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
+                    : StartWithActivities(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
             },
             cancellationToken);
     }
@@ -117,7 +117,7 @@ public sealed class WorkoutSessionCommands
                 {
                     null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
                     { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
-                    _ => StartPlanned(unit, previous.PlanFromRecordedSets()),
+                    _ => StartWithActivities(unit, previous.RecordedSetsAsTargets()),
                 };
             },
             cancellationToken);
@@ -284,24 +284,35 @@ public sealed class WorkoutSessionCommands
         return _repository.FindOpenAsync(cancellationToken);
     }
 
-    /// <summary>Creates, starts and saves a session with planned activities, each with a new identifier.</summary>
+    /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>
     /// <param name="unit">The store unit.</param>
-    /// <param name="plan">The exercise snapshot and the targets of each activity, in order.</param>
+    /// <param name="activities">The exercise snapshot and the targets of each activity, in order.</param>
     /// <returns>The result.</returns>
-    private SessionCommandResult StartPlanned(
+    private SessionCommandResult StartWithActivities(
         IWorkoutSessionUnit unit,
-        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> plan)
+        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> activities)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
-        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in plan)
+        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in activities)
         {
-            _ = session.AddActivity(Guid.CreateVersion7(now), exercise, targets);
+            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), exercise, targets));
         }
 
-        _ = session.Start(now);
+        RequireApplied(session.Start(now));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>
+    /// <param name="change">The result of the change.</param>
+    /// <exception cref="InvalidOperationException">The change did not apply.</exception>
+    private static void RequireApplied(SessionChange change)
+    {
+        if (change != SessionChange.Applied)
+        {
+            throw new InvalidOperationException("A new session refused a change from its source: " + change + ".");
+        }
     }
 
     private static SessionCommandOutcome ToOutcome(SessionChange change)

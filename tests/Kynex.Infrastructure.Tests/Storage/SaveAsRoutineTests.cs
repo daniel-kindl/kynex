@@ -16,6 +16,13 @@ public sealed class SaveAsRoutineTests : IDisposable
     private readonly CollectingLogger<SqliteWorkoutStore> _logger = new();
     private readonly ManualTimeProvider _clock = new(T0);
 
+    private readonly TestStore _store;
+
+    public SaveAsRoutineTests()
+    {
+        _store = new TestStore(_database, _logger, _clock);
+    }
+
     public void Dispose()
     {
         _database.Dispose();
@@ -27,10 +34,10 @@ public sealed class SaveAsRoutineTests : IDisposable
         WorkoutSession session = await FinishedFreeWorkoutAsync();
         Guid routineId = Guid.NewGuid();
 
-        RoutineCommandResult result = await Routines().SaveSessionAsRoutineAsync(session.Id, routineId, "Monday", Cancel);
+        RoutineCommandResult result = await _store.Routines().SaveSessionAsRoutineAsync(session.Id, routineId, "Monday", Cancel);
 
         Assert.Equal(RoutineCommandOutcome.Applied, result.Outcome);
-        Routine? routine = await Routines().FindAsync(routineId, Cancel);
+        Routine? routine = await _store.Routines().FindAsync(routineId, Cancel);
         Assert.NotNull(routine);
         Assert.Equal("Monday", routine.Name);
         Assert.Equal(session.Activities.Select(static activity => activity.Exercise), routine.Activities.Select(static activity => activity.Exercise));
@@ -46,13 +53,13 @@ public sealed class SaveAsRoutineTests : IDisposable
     {
         WorkoutSession session = await FinishedFreeWorkoutAsync();
         Guid routineId = Guid.NewGuid();
-        Assert.Equal(RoutineCommandOutcome.Applied, (await Routines().SaveSessionAsRoutineAsync(session.Id, routineId, "Monday", Cancel)).Outcome);
+        Assert.Equal(RoutineCommandOutcome.Applied, (await _store.Routines().SaveSessionAsRoutineAsync(session.Id, routineId, "Monday", Cancel)).Outcome);
         _clock.Advance(TimeSpan.FromDays(7));
 
-        SessionCommandResult started = await Sessions().StartFromRoutineAsync(routineId, Cancel);
+        SessionCommandResult started = await _store.Sessions().StartFromRoutineAsync(routineId, Cancel);
 
         Assert.Equal(SessionCommandOutcome.Applied, started.Outcome);
-        WorkoutSession? reopened = await Sessions().FindAsync(started.Session!.Id, Cancel);
+        WorkoutSession? reopened = await _store.Sessions().FindAsync(started.Session!.Id, Cancel);
         Assert.NotNull(reopened);
         Assert.Equal(session.Activities.Select(static activity => activity.ExerciseName), reopened.Activities.Select(static activity => activity.ExerciseName), StringComparer.Ordinal);
         Assert.Equal(session.Activities[0].Sets.Select(static set => set.Measurement), reopened.Activities[0].Targets);
@@ -65,7 +72,7 @@ public sealed class SaveAsRoutineTests : IDisposable
     {
         WorkoutSession session = await FinishedFreeWorkoutAsync();
         Guid routineId = Guid.NewGuid();
-        RoutineCommands routines = Routines();
+        RoutineCommands routines = _store.Routines();
         Routine routine = (await routines.SaveSessionAsRoutineAsync(session.Id, routineId, "Monday", Cancel)).Routine!;
 
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.RenameAsync(routineId, "Tuesday", Cancel)).Outcome);
@@ -73,7 +80,7 @@ public sealed class SaveAsRoutineTests : IDisposable
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.MoveActivityAsync(routineId, routine.Activities[0].Id, 2, Cancel)).Outcome);
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.RemoveActivityAsync(routineId, routine.Activities[1].Id, Cancel)).Outcome);
 
-        WorkoutSession? stored = await Sessions().FindAsync(session.Id, Cancel);
+        WorkoutSession? stored = await _store.Sessions().FindAsync(session.Id, Cancel);
         Assert.NotNull(stored);
         Assert.Equal(WorkoutSessionState.Completed, stored.State);
         Assert.Equal(session.ActivePeriods, stored.ActivePeriods);
@@ -88,13 +95,13 @@ public sealed class SaveAsRoutineTests : IDisposable
     [Fact]
     public async Task AWorkoutFromARoutineBecomesANewRoutineAndTheSourceRoutineStays()
     {
-        RoutineCommands routines = Routines();
+        RoutineCommands routines = _store.Routines();
         Guid sourceId = Guid.NewGuid();
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.CreateAsync(sourceId, "Push day", Cancel)).Outcome);
         Guid source = Guid.NewGuid();
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.AddActivityAsync(sourceId, source, await Exercises.CreateAsync(_database, "Bench press", MeasurementForm.WeightAndReps), Cancel)).Outcome);
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.SetTargetsAsync(sourceId, source, [Measurements.Lift(80m, 8)], Cancel)).Outcome);
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         WorkoutSession session = (await sessions.StartFromRoutineAsync(sourceId, Cancel)).Session!;
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(session.Id, session.Activities[0].Id, Guid.NewGuid(), Measurements.Lift(85m, 6), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(session.Id, Cancel)).Outcome);
@@ -103,8 +110,8 @@ public sealed class SaveAsRoutineTests : IDisposable
         RoutineCommandResult result = await routines.SaveSessionAsRoutineAsync(session.Id, newId, "Push day, heavier", Cancel);
 
         Assert.Equal(RoutineCommandOutcome.Applied, result.Outcome);
-        Assert.Equal([Measurements.Lift(85m, 6)], (await Routines().FindAsync(newId, Cancel))!.Activities.Single().Targets);
-        Routine? sourceRoutine = await Routines().FindAsync(sourceId, Cancel);
+        Assert.Equal([Measurements.Lift(85m, 6)], (await _store.Routines().FindAsync(newId, Cancel))!.Activities.Single().Targets);
+        Routine? sourceRoutine = await _store.Routines().FindAsync(sourceId, Cancel);
         Assert.Equal("Push day", sourceRoutine!.Name);
         Assert.Equal([Measurements.Lift(80m, 8)], sourceRoutine.Activities.Single().Targets);
     }
@@ -115,7 +122,7 @@ public sealed class SaveAsRoutineTests : IDisposable
     [InlineData(WorkoutSessionState.Discarded)]
     public async Task OnlyACompletedWorkoutBecomesARoutine(WorkoutSessionState state)
     {
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         Guid sessionId = (await sessions.StartAsync(Cancel)).Session!.Id;
         SessionCommandResult moved = state switch
         {
@@ -127,7 +134,7 @@ public sealed class SaveAsRoutineTests : IDisposable
         };
         Assert.Equal(SessionCommandOutcome.Applied, moved.Outcome);
 
-        RoutineCommandResult result = await Routines().SaveSessionAsRoutineAsync(sessionId, Guid.NewGuid(), "Monday", Cancel);
+        RoutineCommandResult result = await _store.Routines().SaveSessionAsRoutineAsync(sessionId, Guid.NewGuid(), "Monday", Cancel);
 
         Assert.Equal(RoutineCommandOutcome.InvalidState, result.Outcome);
         Assert.Equal(0, _database.Scalar("SELECT count(*) FROM routine"));
@@ -137,7 +144,7 @@ public sealed class SaveAsRoutineTests : IDisposable
     public async Task AnUnknownWorkoutOrAnExistingRoutineIdIsRejected()
     {
         WorkoutSession session = await FinishedFreeWorkoutAsync();
-        RoutineCommands routines = Routines();
+        RoutineCommands routines = _store.Routines();
         Guid existing = Guid.NewGuid();
         Assert.Equal(RoutineCommandOutcome.Applied, (await routines.CreateAsync(existing, "Legs", Cancel)).Outcome);
 
@@ -146,7 +153,7 @@ public sealed class SaveAsRoutineTests : IDisposable
 
         Assert.Equal(RoutineCommandOutcome.UnknownSession, unknown.Outcome);
         Assert.Equal(RoutineCommandOutcome.DuplicateIdentifier, duplicate.Outcome);
-        Assert.Equal("Legs", (await Routines().FindAsync(existing, Cancel))!.Name);
+        Assert.Equal("Legs", (await _store.Routines().FindAsync(existing, Cancel))!.Name);
         Assert.Equal(1, _database.Scalar("SELECT count(*) FROM routine"));
     }
 
@@ -155,7 +162,7 @@ public sealed class SaveAsRoutineTests : IDisposable
     /// <summary>A completed free workout: a lift with three sets, a hold with one set, and a row with no sets.</summary>
     private async Task<WorkoutSession> FinishedFreeWorkoutAsync()
     {
-        WorkoutSessionCommands sessions = Sessions();
+        WorkoutSessionCommands sessions = _store.Sessions();
         Guid sessionId = (await sessions.StartAsync(Cancel).ConfigureAwait(false)).Session!.Id;
         Guid squat = await AddAsync(sessions, sessionId, "Squat", MeasurementForm.WeightAndReps).ConfigureAwait(false);
         Guid plank = await AddAsync(sessions, sessionId, "Plank", MeasurementForm.Duration).ConfigureAwait(false);
@@ -180,15 +187,5 @@ public sealed class SaveAsRoutineTests : IDisposable
         Guid exerciseId = await Exercises.CreateAsync(_database, name, form).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, exerciseId, Cancel).ConfigureAwait(false)).Outcome);
         return activityId;
-    }
-
-    private WorkoutSessionCommands Sessions()
-    {
-        return new WorkoutSessionCommands(SqliteWorkoutStore.Open(_database.Path, _logger), _clock);
-    }
-
-    private RoutineCommands Routines()
-    {
-        return new RoutineCommands(SqliteWorkoutStore.Open(_database.Path, _logger));
     }
 }

@@ -92,6 +92,12 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         return Task.Run(() => Run(READ, deferred: true, static unit => unit.FindOpen()), cancellationToken);
     }
 
+    /// <inheritdoc/>
+    public Task<Routine?> FindRoutineAsync(Guid routineId, CancellationToken cancellationToken)
+    {
+        return Task.Run(() => Run(READ, deferred: true, unit => unit.FindRoutine(routineId)), cancellationToken);
+    }
+
     /// <summary>Opens the database file and sets write-ahead logging. A file that SQLite cannot use is a migration failure.</summary>
     /// <param name="migrations">The schema steps, for the target version in the failure.</param>
     /// <returns>The open connection.</returns>

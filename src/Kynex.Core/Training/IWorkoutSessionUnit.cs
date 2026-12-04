@@ -17,7 +17,11 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit
     /// <returns>The open session, or null when no session is open.</returns>
     WorkoutSession? FindOpen();
 
-    /// <summary>Writes the session, its active periods, its activities and its sets in this transaction.</summary>
+    /// <summary>
+    /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
+    /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that
+    /// the given session does not have. Pass only a session that is new, or that this unit read.
+    /// </summary>
     /// <param name="session">The session.</param>
     void Save(WorkoutSession session);
 }

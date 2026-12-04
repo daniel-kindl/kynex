@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
@@ -63,17 +62,7 @@ internal sealed partial class SqliteSessionUnit
         while (reader.Read())
         {
             string id = reader.GetString(0);
-            string exerciseName = reader.GetString(1);
-            if (string.IsNullOrWhiteSpace(exerciseName))
-            {
-                throw new InvalidDataException("The store has a routine activity without an exercise name.");
-            }
-
-            ExerciseSnapshot exercise = new(
-                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                exerciseName,
-                StoredForm.ToForm(reader.GetString(2)));
+            ExerciseSnapshot exercise = ReadSnapshot(reader);
             activities.Add(new RoutineActivity(Guid.Parse(id), exercise, targets.GetValueOrDefault(id, [])));
         }
 

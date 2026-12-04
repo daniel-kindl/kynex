@@ -141,7 +141,7 @@ public sealed class WorkoutSession
     }
 
     /// <summary>
-    /// Adds a planned strength activity to a draft or active session: an exercise snapshot from a routine or an
+    /// Adds a strength activity with targets to a draft or active session: an exercise snapshot from a routine or an
     /// earlier session, with targets. The activity has no sets yet.
     /// </summary>
     /// <param name="activityId">The stable identifier of the new activity.</param>
@@ -209,14 +209,12 @@ public sealed class WorkoutSession
             return SessionChange.UnknownActivity;
         }
 
-        if (position < 0 || position >= _activities.Count)
+        if (!OrderedItems.Contains(_activities, position))
         {
             return SessionChange.InvalidPosition;
         }
 
-        SessionActivity activity = _activities[index];
-        _activities.RemoveAt(index);
-        _activities.Insert(position, activity);
+        OrderedItems.Move(_activities, index, position);
         return SessionChange.Applied;
     }
 
@@ -268,11 +266,11 @@ public sealed class WorkoutSession
     }
 
     /// <summary>
-    /// Gives the plan of this session for a new routine or a new session: each activity in order, with its exercise
+    /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
     /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets.
     /// </summary>
     /// <returns>The exercise and the targets of each activity, in order.</returns>
-    internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> PlanFromRecordedSets()
+    internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
     {
         return _activities.Select(static activity => (activity.Exercise, (IReadOnlyList<SetMeasurement>)[.. activity.Sets.Select(static set => set.Measurement)]));
     }
