@@ -53,6 +53,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Do not send Avalonia build telemetry.
+export AVALONIA_TELEMETRY_OPTOUT=1
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 OUT_DIR=${OUT_DIR:-"$ROOT/artifacts/android-smoke/$FRAMEWORK"}

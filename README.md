@@ -24,6 +24,7 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 
 The Android host is in `src/Kynex.Android`. It is not in `Kynex.slnx`, so CI can build the core without the Android SDK.
 To build the host, install the .NET `android` workload, the Android SDK platform 37 and JDK 21.
+Avalonia sends anonymous build telemetry by default. Set `AVALONIA_TELEMETRY_OPTOUT=1` in your shell to stop it. CI and the smoke script set it.
 
 Connect an Android device with USB debugging on. Then run the smoke checks:
 
