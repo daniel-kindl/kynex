@@ -1,9 +1,9 @@
 # Android host compatibility evidence
 
-This record gives the evidence for issue #6, "Prove the Android host on device". It covers AC-037 and AC-038 of the approved Kynex v0.6 specification.
+This record gives the evidence for issue #6, "Prove the Android host on device". It covers AC-037 and AC-038 of the approved Kynex v0.5 specification.
 
 - Date: 2026-12-04.
-- Device revision: commit `f2e07bd` on branch `test/android-host-compat`. The last net11 device run used this commit. Later commits change only CI and documentation.
+- Device revision: commit `f47905e` on branch `test/android-host-compat`. The last net11 device run used this commit. Later commits change only documentation.
 - Fallback revision: the net10 runs used commit `e1bd3e1`.
 - Run by: the agent on the owner's workstation, with the owner at the device.
 
@@ -11,8 +11,8 @@ This record gives the evidence for issue #6, "Prove the Android host on device".
 
 | Item | Result |
 | --- | --- |
-| Selected host `net11.0-android` on the reference device | PASS, 17 of 17 checks |
-| Fallback host `net10.0-android` on the reference device | PASS, 17 of 17 checks |
+| Selected host `net11.0-android` on the reference device | PASS, 18 of 18 checks |
+| Fallback host `net10.0-android` on the reference device | PASS, 17 of 17 checks (before the cleanup check existed) |
 | Physical Android 16 (API 36) ARM64 device | NOT RUN |
 | Android 16 (API 36) emulator | NOT RUN |
 | Core build and tests without the Android SDK | PASS |
@@ -51,7 +51,7 @@ The owner made these decisions in the session for issue #6 on 2026-12-04.
 | --- | --- |
 | Reference device | Pixel 9a on Android 17 (API 37). Android 16 evidence is NOT RUN and accepted. |
 | Heart rate source | WHOOP 5.0 heart rate broadcast. |
-| Health Connect scope | Write, read by own ID and delete one synthetic record only. |
+| Health Connect scope | Write, read by own ID and delete one synthetic record. Approved later in the session: before the insert, read the smoke app's own heart rate records of the last 30 days, with the smoke app as the only data origin, and delete those with a `kynex-smoke-` client ID. |
 | Emulator | Do not use it. It makes the workstation slow. |
 | Runtime | .NET 11 for all projects. |
 | Application ID | `dev.danielkindl.kynex`, the pattern of Folium and Ocho. |
@@ -124,7 +124,7 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | Check | What it proves | net11 | net10 |
 | --- | --- | --- | --- |
 | `launch.activity` | The Avalonia activity starts. | PASS | PASS |
-| `launch.cold_start` | One cold start is 3000 ms or less. | PASS, 445 ms | PASS, 898 ms |
+| `launch.cold_start` | One cold start is 3000 ms or less. | PASS, 455 ms | PASS, 898 ms |
 | `permission.notifications` | The notification permission is granted. | PASS | PASS |
 | `permission.bluetooth` | The scan and connect permissions are granted. | PASS | PASS |
 | `permission.health` | Heart rate read and write permissions are granted. | PASS | PASS |
@@ -136,24 +136,25 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | `ble.subscribe` | Notifications on 0x2A37 are on. | PASS | PASS |
 | `ble.measurement` | Core decodes 5 measurements with no invalid packet. | PASS | PASS |
 | `healthconnect.available` | The framework Health Connect manager is available. | PASS | PASS |
+| `healthconnect.cleanup` | The app removes the synthetic records that earlier runs left. | PASS | NOT RUN, the check did not exist |
 | `healthconnect.insert` | The app writes one synthetic heart rate record. | PASS | PASS |
 | `healthconnect.read` | The app reads its record back by client ID. | PASS | PASS |
 | `healthconnect.delete` | The app deletes its record. | PASS | PASS |
 | `service.stop` | The service stops and removes its notification. | PASS | PASS |
 
-The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used commit `f2e07bd`. It includes the AXAML view, the strict analyzers and the review fixes. A device screenshot from the run at `6b4187a` showed the AXAML view with each result. The view did not change after that run.
+The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used commit `f47905e`. It includes the AXAML view, the strict analyzers and the review fixes. A device screenshot from the run at `6b4187a` showed the AXAML view with each result. The view did not change after that run.
 
 The cold start value is one smoke sample on one device. It is not the D-022 measurement, which needs repeated runs and a percentile.
 
 Smoke builds use the application ID `dev.danielkindl.kynex.smoke`. The clean install of the script can then never remove the data of a real install.
 
-The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps. Before the insert, the probe removes each earlier `kynex-smoke-` record of the smoke app. It also does this after an insert failure. Health Connect keeps the records of an uninstalled app, so the probe finds them in Health Connect, not in app storage. The read uses the smoke app as its only data origin, so it returns no records of other apps. It covers the last 30 days.
+The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads that record back by its client ID and deletes it. Before the insert, the `healthconnect.cleanup` check removes each earlier `kynex-smoke-` record of the smoke app. The probe also does this after an insert failure, and the next run's cleanup check removes what it could not. Health Connect keeps the records of an uninstalled app, so the probe finds them in Health Connect, not in app storage. The read uses the smoke app as its only data origin, so it returns no records of other apps. It covers the last 30 days and reads each page of results. The owner approved this scope. A run with more than one page of leftover records did not happen.
 
-A device run proved the cleanup. A temporary build that did not delete its record ran first and left one synthetic record. That build was not committed. The script run at `f2e07bd` then did a clean install and reported `earlier records removed=1`. Its delete check passed.
+A device run proved the cleanup. A temporary build that did not delete its record ran first and left one synthetic record. That build was not committed. The script run at `f2e07bd` then did a clean install and reported `earlier records removed=1`. Its delete check passed. The run at `f47905e` reported `earlier synthetic records removed=0`, so no record was left.
 
 | APK | Size | SHA-256 |
 | --- | --- | --- |
-| net11, commit `f2e07bd` | 40,922,369 bytes | `6411d8290665494249140c9c246c883afb37e7cae4b2008a5b2d693c6f3529ac` |
+| net11, commit `f47905e` | 40,922,369 bytes | `a64aaea8ea3575df47b4c03eb4b3c3cd02900afdcef7590e4a011f22531b1d09` |
 | net10, commit `e1bd3e1` and the later fallback run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
 
 ## Portable core
