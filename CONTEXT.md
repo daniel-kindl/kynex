@@ -37,7 +37,7 @@ _Avoid_: movement, lift
 
 **Custom exercise**: An exercise that the user creates.
 
-**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history and backup, but does not offer it for a new activity.
+**Archived exercise**: A custom exercise that the user removed. Kynex keeps it for history, backup and the routines that have it, but does not offer it from the catalog for a new activity. An archived exercise does not stop a command that copies the exercise snapshot. These commands are a start from a routine, a repeat and a save as a routine.
 _Avoid_: deleted exercise
 
 **Favorite**: An exercise that the user marked to find it quickly.
@@ -45,3 +45,18 @@ _Avoid_: deleted exercise
 **Recent exercise**: An exercise of an activity in a session that was not discarded. The newest use comes first.
 
 **Exercise snapshot**: The identifier, the built-in key, the name and the measurement form of an exercise when the user added it to a session. History shows the snapshot, so a later catalog change does not change a recorded workout.
+
+### Routines
+
+**Routine**: A reusable workout definition. It has a name and ordered routine activities. A routine is separate from each workout session: a change to one never changes the other.
+_Avoid_: plan, program
+
+**Routine activity**: An exercise in a routine, with an exercise snapshot and targets.
+
+**Free workout**: A workout session that starts with no activities. The user adds each activity.
+
+**Repeat**: A new workout session that starts from a completed session. It gets the activities in order, and the values of their recorded sets as targets. The completed session does not change.
+_Avoid_: copy, clone
+
+**Target**: A proposed set of a routine activity or a session activity. It has the values of the measurement form of its activity. A workout from a routine gets a copy of the routine targets. A repeat, or a routine saved from a workout, gets the values of the recorded sets as targets. A workout offers each target as a starting value. The user can record other values, and the target stays.
+_Avoid_: goal, planned set

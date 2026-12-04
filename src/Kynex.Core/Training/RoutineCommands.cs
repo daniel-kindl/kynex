@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Kynex.Core.Training;
+
+/// <summary>
+/// The commands that read and change routines. A command reports <see cref="RoutineCommandOutcome.Applied"/>
+/// only after the store committed the change. A routine command never changes a workout session.
+/// </summary>
+public sealed class RoutineCommands
+{
+    private const string CREATE_ROUTINE = "create-routine";
+    private const string RENAME_ROUTINE = "rename-routine";
+    private const string ADD_ROUTINE_ACTIVITY = "add-routine-activity";
+    private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
+    private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
+    private const string SET_TARGETS = "set-targets";
+    private const string SAVE_SESSION_AS_ROUTINE = "save-session-as-routine";
+
+    private readonly IWorkoutSessionRepository _repository;
+
+    /// <summary>Creates the commands.</summary>
+    /// <param name="repository">The store of workout sessions, routines and custom exercises.</param>
+    public RoutineCommands(IWorkoutSessionRepository repository)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        _repository = repository;
+    }
+
+    /// <summary>Creates an empty routine.</summary>
+    /// <param name="routineId">The stable identifier of the new routine.</param>
+    /// <param name="name">The name of the routine.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentException">The name is empty.</exception>
+    public Task<RoutineCommandResult> CreateAsync(Guid routineId, string name, CancellationToken cancellationToken)
+    {
+        Routine routine = Routine.Create(routineId, name);
+        return RunAsync(
+            CREATE_ROUTINE,
+            unit =>
+            {
+                if (unit.FindRoutine(routineId) is not null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
+                }
+
+                unit.SaveRoutine(routine);
+                return new RoutineCommandResult(RoutineCommandOutcome.Applied, routine);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves a completed workout session as a new routine. The routine gets the activities of the session in order,
+    /// with new identifiers, and the values of the recorded sets of each activity as its targets. The session does not
+    /// change, and a routine that the session started from does not change.
+    /// </summary>
+    /// <param name="sessionId">The completed session.</param>
+    /// <param name="routineId">The stable identifier of the new routine.</param>
+    /// <param name="name">The name of the new routine.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentException">The name is empty.</exception>
+    public Task<RoutineCommandResult> SaveSessionAsRoutineAsync(Guid sessionId, Guid routineId, string name, CancellationToken cancellationToken)
+    {
+        Routine routine = Routine.Create(routineId, name);
+        return RunAsync(
+            SAVE_SESSION_AS_ROUTINE,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                if (session is null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.UnknownSession, Routine: null);
+                }
+
+                if (session.State != WorkoutSessionState.Completed)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.InvalidState, Routine: null);
+                }
+
+                if (unit.FindRoutine(routineId) is not null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
+                }
+
+                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.RecordedSetsAsTargets())
+                {
+                    RoutineChange change = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
+                    if (change != RoutineChange.Applied)
+                    {
+                        throw new InvalidOperationException("A new routine refused an activity of its session: " + change + ".");
+                    }
+                }
+
+                unit.SaveRoutine(routine);
+                return new RoutineCommandResult(RoutineCommandOutcome.Applied, routine);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Renames a routine.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="name">The new name.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentException">The name is empty.</exception>
+    public Task<RoutineCommandResult> RenameAsync(Guid routineId, string name, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return ChangeAsync(
+            RENAME_ROUTINE,
+            routineId,
+            routine =>
+            {
+                routine.Rename(name);
+                return RoutineChange.Applied;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds an exercise as the last activity of a routine. The command reads the exercise from the catalog in the
+    /// same transaction, and the activity keeps a snapshot of it.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exerciseId">The identifier of a built-in or custom exercise.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<RoutineCommandResult> AddActivityAsync(Guid routineId, Guid activityId, Guid exerciseId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            ADD_ROUTINE_ACTIVITY,
+            unit =>
+            {
+                Routine? routine = unit.FindRoutine(routineId);
+                if (routine is null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.NotFound, Routine: null);
+                }
+
+                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
+                return exercise switch
+                {
+                    null => new RoutineCommandResult(RoutineCommandOutcome.UnknownExercise, routine),
+                    { IsArchived: true } => new RoutineCommandResult(RoutineCommandOutcome.ArchivedExercise, routine),
+                    _ => Apply(unit, routine, routine.AddActivity(activityId, exercise)),
+                };
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Removes an activity and its targets from a routine.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The activity to remove.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<RoutineCommandResult> RemoveActivityAsync(Guid routineId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(REMOVE_ROUTINE_ACTIVITY, routineId, routine => routine.RemoveActivity(activityId), cancellationToken);
+    }
+
+    /// <summary>Moves an activity of a routine to a new position.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The activity to move.</param>
+    /// <param name="position">The new zero-based position of the activity.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<RoutineCommandResult> MoveActivityAsync(Guid routineId, Guid activityId, int position, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(MOVE_ROUTINE_ACTIVITY, routineId, routine => routine.MoveActivity(activityId, position), cancellationToken);
+    }
+
+    /// <summary>Replaces the targets of a routine activity.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The activity.</param>
+    /// <param name="targets">The new targets, in order, in the measurement form of the activity.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<RoutineCommandResult> SetTargetsAsync(
+        Guid routineId,
+        Guid activityId,
+        IReadOnlyList<SetMeasurement> targets,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        return ChangeAsync(SET_TARGETS, routineId, routine => routine.SetTargets(activityId, targets), cancellationToken);
+    }
+
+    /// <summary>Reads a routine.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The routine, or null when the store has no such routine.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<Routine?> FindAsync(Guid routineId, CancellationToken cancellationToken)
+    {
+        return _repository.FindRoutineAsync(routineId, cancellationToken);
+    }
+
+    private static RoutineCommandResult Apply(IRoutineUnit unit, Routine routine, RoutineChange change)
+    {
+        if (change == RoutineChange.Applied)
+        {
+            unit.SaveRoutine(routine);
+        }
+
+        return new RoutineCommandResult(ToOutcome(change), routine);
+    }
+
+    private static RoutineCommandOutcome ToOutcome(RoutineChange change)
+    {
+        return change switch
+        {
+            RoutineChange.Applied => RoutineCommandOutcome.Applied,
+            RoutineChange.UnknownActivity => RoutineCommandOutcome.UnknownActivity,
+            RoutineChange.DuplicateIdentifier => RoutineCommandOutcome.DuplicateIdentifier,
+            RoutineChange.FormMismatch => RoutineCommandOutcome.FormMismatch,
+            RoutineChange.InvalidPosition => RoutineCommandOutcome.InvalidPosition,
+            _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
+        };
+    }
+
+    private Task<RoutineCommandResult> ChangeAsync(
+        string operation,
+        Guid routineId,
+        Func<Routine, RoutineChange> change,
+        CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            operation,
+            unit => unit.FindRoutine(routineId) is { } routine
+                ? Apply(unit, routine, change(routine))
+                : new RoutineCommandResult(RoutineCommandOutcome.NotFound, Routine: null),
+            cancellationToken);
+    }
+
+    private async Task<RoutineCommandResult> RunAsync(
+        string operation,
+        Func<IWorkoutSessionUnit, RoutineCommandResult> work,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _repository.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
+        }
+        catch (WorkoutStoreException)
+        {
+            return new RoutineCommandResult(RoutineCommandOutcome.StoreFailed, Routine: null);
+        }
+    }
+}

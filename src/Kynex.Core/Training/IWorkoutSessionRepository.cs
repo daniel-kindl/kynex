@@ -32,4 +32,11 @@ public interface IWorkoutSessionRepository
     /// <returns>The open session, or null when no session is open.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken);
+
+    /// <summary>Reads a routine in a read transaction.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The routine, or null when the store has no such routine.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<Routine?> FindRoutineAsync(Guid routineId, CancellationToken cancellationToken);
 }

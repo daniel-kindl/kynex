@@ -1,7 +1,11 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
@@ -11,7 +15,7 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
-internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
 {
     private const string INSTANT_FORMAT = "O";
 
@@ -139,6 +143,10 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
+        string keptActivityIds = ToJson(session.Activities.Select(static activity => activity.Id));
+        DeleteRemovedSessionTargets(sessionId, keptActivityIds);
+        DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
+        DeleteRemovedActivities(sessionId, keptActivityIds);
         ParkSetOrdinals(sessionId);
         ParkActivityOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
@@ -149,12 +157,38 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             {
                 SaveSet(ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
             }
+
+            for (int targetOrdinal = 0; targetOrdinal < activity.Targets.Count; targetOrdinal++)
+            {
+                SaveSessionTarget(ToText(activity.Id), targetOrdinal, activity.Targets[targetOrdinal]);
+            }
         }
     }
 
     private static string ToText(Guid id)
     {
         return id.ToString("D", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Writes identifiers as a JSON array of strings, for the SQLite function json_each.</summary>
+    /// <param name="ids">The identifiers.</param>
+    /// <returns>The JSON array.</returns>
+    /// <remarks>The writer needs no reflection, so the trimmed Android app can run it.</remarks>
+    private static string ToJson(IEnumerable<Guid> ids)
+    {
+        ArrayBufferWriter<byte> buffer = new();
+        using (Utf8JsonWriter writer = new(buffer))
+        {
+            writer.WriteStartArray();
+            foreach (Guid id in ids)
+            {
+                writer.WriteStringValue(ToText(id));
+            }
+
+            writer.WriteEndArray();
+        }
+
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
     private static string ToText(DateTimeOffset instant)
@@ -205,6 +239,22 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             : new ExerciseDefinition(Guid.Parse(reader.GetString(0)), name, StoredForm.ToForm(reader.GetString(2)), BuiltInKey: null, reader.GetInt64(3) == 1);
     }
 
+    /// <summary>Reads the exercise snapshot of an activity row: the name in column 1, the form in column 2, the exercise identifier in column 3 and the built-in key in column 4.</summary>
+    /// <param name="reader">The reader on the activity row.</param>
+    /// <returns>The snapshot.</returns>
+    /// <exception cref="InvalidDataException">The row has no exercise name or an unknown form.</exception>
+    private static ExerciseSnapshot ReadSnapshot(SqliteDataReader reader)
+    {
+        string exerciseName = reader.GetString(1);
+        return string.IsNullOrWhiteSpace(exerciseName)
+            ? throw new InvalidDataException("The store has an activity without an exercise name.")
+            : new ExerciseSnapshot(
+                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                exerciseName,
+                StoredForm.ToForm(reader.GetString(2)));
+    }
+
     /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
     /// <param name="reader">The reader on the set row.</param>
     /// <returns>The measurement.</returns>
@@ -223,6 +273,18 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         return valid && SetMeasurement.TryCreate(form, weight, repetitions, duration, out SetMeasurement? measurement)
             ? measurement
             : throw new InvalidDataException("The store has a set whose values do not match its measurement form.");
+    }
+
+    /// <summary>Adds the values of a measurement as the parameters $weight, $repetitions and $duration. An absent value is null.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="measurement">The measurement.</param>
+    private static void AddMeasurement(SqliteCommand command, SetMeasurement measurement)
+    {
+        _ = command.Parameters.AddWithValue(
+            "$weight",
+            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
     }
 
     /// <summary>
@@ -267,6 +329,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
     private List<SessionActivity> ReadActivities(string sessionId)
     {
         Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
+        Dictionary<string, List<SetMeasurement>> targets = ReadSessionTargets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
             "SELECT id, exercise_name, measurement_form, exercise_id, builtin_key FROM session_activity "
@@ -277,18 +340,8 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         while (reader.Read())
         {
             string id = reader.GetString(0);
-            string exerciseName = reader.GetString(1);
-            if (string.IsNullOrWhiteSpace(exerciseName))
-            {
-                throw new InvalidDataException("The store has an activity without an exercise name.");
-            }
-
-            ExerciseSnapshot exercise = new(
-                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                exerciseName,
-                StoredForm.ToForm(reader.GetString(2)));
-            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, [])));
+            ExerciseSnapshot exercise = ReadSnapshot(reader);
+            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, [])));
         }
 
         return activities;
@@ -335,6 +388,35 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         using SqliteCommand command = CreateCommand();
         command.CommandText = "DELETE FROM favorite_exercise WHERE exercise_id = $id;";
         _ = command.Parameters.AddWithValue("$id", exerciseId);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Deletes the stored sets of a session that the session no longer has.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="keptSetIds">The sets of the session, as a JSON array.</param>
+    private void DeleteRemovedSets(string sessionId, string keptSetIds)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "DELETE FROM working_set "
+            + "WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id) "
+            + "AND id NOT IN (SELECT value FROM json_each($kept));";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.Parameters.AddWithValue("$kept", keptSetIds);
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Deletes the stored activities of a session that the session no longer has. Their sets are already deleted.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="keptActivityIds">The activities of the session, as a JSON array.</param>
+    private void DeleteRemovedActivities(string sessionId, string keptActivityIds)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "DELETE FROM session_activity "
+            + "WHERE session_id = $id AND id NOT IN (SELECT value FROM json_each($kept));";
+        _ = command.Parameters.AddWithValue("$id", sessionId);
+        _ = command.Parameters.AddWithValue("$kept", keptActivityIds);
         _ = command.ExecuteNonQuery();
     }
 
@@ -415,12 +497,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        SetMeasurement measurement = set.Measurement;
-        _ = command.Parameters.AddWithValue(
-            "$weight",
-            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
+        AddMeasurement(command, set.Measurement);
         _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
         RequireOneRow(command);
     }

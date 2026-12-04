@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Kynex.Core.Training;
 
@@ -58,6 +60,11 @@ public sealed record SetMeasurement
         };
         measurement = valid ? new SetMeasurement(form, weight, repetitions, duration) : null;
         return valid;
+    }
+
+    internal static bool AllHaveForm(IEnumerable<SetMeasurement> measurements, MeasurementForm form)
+    {
+        return measurements.All(measurement => measurement.Form == form);
     }
 
     private static bool IsPositive([NotNullWhen(true)] Weight? weight)

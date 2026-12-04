@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,12 +13,18 @@ namespace Kynex.Core.Training;
 public sealed class WorkoutSessionCommands
 {
     private const string START = "start";
+    private const string START_FROM_ROUTINE = "start-from-routine";
+    private const string REPEAT = "repeat";
     private const string PAUSE = "pause";
     private const string RESUME = "resume";
     private const string COMPLETE = "complete";
     private const string DISCARD = "discard";
     private const string ADD_ACTIVITY = "add-activity";
     private const string RECORD_SET = "record-set";
+    private const string REMOVE_ACTIVITY = "remove-activity";
+    private const string MOVE_ACTIVITY = "move-activity";
+    private const string CORRECT_SET = "correct-set";
+    private const string REMOVE_SET = "remove-set";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -52,6 +60,65 @@ public sealed class WorkoutSessionCommands
                 _ = session.Start(now);
                 unit.Save(session);
                 return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a new workout session from a routine. The session gets the activities of the routine in order, each
+    /// with its exercise snapshot and its targets, and new activity identifiers. A later change to the routine does
+    /// not change the session. When a session is active or paused, returns that session.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> StartFromRoutineAsync(Guid routineId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            START_FROM_ROUTINE,
+            unit =>
+            {
+                WorkoutSession? open = unit.FindOpen();
+                if (open is not null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.AlreadyOpen, open);
+                }
+
+                Routine? routine = unit.FindRoutine(routineId);
+                return routine is null
+                    ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
+                    : StartWithActivities(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a new workout session that repeats a completed session. The new session gets the activities of the
+    /// completed session in order, with new identifiers, and the values of their recorded sets as targets. The
+    /// completed session does not change. When a session is active or paused, returns that session.
+    /// </summary>
+    /// <param name="sessionId">The completed session to repeat.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RepeatAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            REPEAT,
+            unit =>
+            {
+                WorkoutSession? open = unit.FindOpen();
+                if (open is not null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.AlreadyOpen, open);
+                }
+
+                WorkoutSession? previous = unit.Find(sessionId);
+                return previous switch
+                {
+                    null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
+                    { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
+                    _ => StartWithActivities(unit, previous.RecordedSetsAsTargets()),
+                };
             },
             cancellationToken);
     }
@@ -135,6 +202,49 @@ public sealed class WorkoutSessionCommands
             cancellationToken);
     }
 
+    /// <summary>Removes an activity and its sets from a draft or active session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="activityId">The activity to remove.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RemoveActivityAsync(Guid sessionId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(REMOVE_ACTIVITY, sessionId, (session, _) => session.RemoveActivity(activityId), cancellationToken);
+    }
+
+    /// <summary>Moves an activity of a draft or active session to a new position.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="activityId">The activity to move.</param>
+    /// <param name="position">The new zero-based position of the activity.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> MoveActivityAsync(Guid sessionId, Guid activityId, int position, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(MOVE_ACTIVITY, sessionId, (session, _) => session.MoveActivity(activityId, position), cancellationToken);
+    }
+
+    /// <summary>Corrects the values of a recorded set in an active session. The set keeps its identifier and its completion time.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="setId">The set to correct.</param>
+    /// <param name="measurement">The corrected values, in the measurement form of the activity.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> CorrectSetAsync(Guid sessionId, Guid setId, SetMeasurement measurement, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        return ChangeAsync(CORRECT_SET, sessionId, (session, _) => session.CorrectSet(setId, measurement), cancellationToken);
+    }
+
+    /// <summary>Removes a recorded set from an active session.</summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="setId">The set to remove.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RemoveSetAsync(Guid sessionId, Guid setId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(REMOVE_SET, sessionId, (session, _) => session.RemoveSet(setId), cancellationToken);
+    }
+
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
@@ -174,6 +284,37 @@ public sealed class WorkoutSessionCommands
         return _repository.FindOpenAsync(cancellationToken);
     }
 
+    /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="activities">The exercise snapshot and the targets of each activity, in order.</param>
+    /// <returns>The result.</returns>
+    private SessionCommandResult StartWithActivities(
+        IWorkoutSessionUnit unit,
+        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> activities)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
+        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in activities)
+        {
+            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), exercise, targets));
+        }
+
+        RequireApplied(session.Start(now));
+        unit.Save(session);
+        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>
+    /// <param name="change">The result of the change.</param>
+    /// <exception cref="InvalidOperationException">The change did not apply.</exception>
+    private static void RequireApplied(SessionChange change)
+    {
+        if (change != SessionChange.Applied)
+        {
+            throw new InvalidOperationException("A new session refused a change from its source: " + change + ".");
+        }
+    }
+
     private static SessionCommandOutcome ToOutcome(SessionChange change)
     {
         return change switch
@@ -183,6 +324,8 @@ public sealed class WorkoutSessionCommands
             SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
             SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
             SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
+            SessionChange.InvalidPosition => SessionCommandOutcome.InvalidPosition,
+            SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

@@ -3,10 +3,10 @@ using System;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The workout sessions and the custom exercises inside one store transaction. One transaction can read an
-/// exercise and record it in a session.
+/// The workout sessions, the routines and the custom exercises inside one store transaction. One transaction can
+/// read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
@@ -17,7 +17,11 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit
     /// <returns>The open session, or null when no session is open.</returns>
     WorkoutSession? FindOpen();
 
-    /// <summary>Writes the session, its active periods, its activities and its sets in this transaction.</summary>
+    /// <summary>
+    /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
+    /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that
+    /// the given session does not have. Pass only a session that is new, or that this unit read.
+    /// </summary>
     /// <param name="session">The session.</param>
     void Save(WorkoutSession session);
 }

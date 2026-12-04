@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 
@@ -40,6 +41,8 @@ public sealed class WorkoutSession
     /// <summary>Gets a value indicating whether the session is active or paused.</summary>
     public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
 
+    private bool AcceptsActivityChanges => State is WorkoutSessionState.Draft or WorkoutSessionState.Active;
+
     /// <summary>Creates a session in the draft state.</summary>
     /// <param name="id">The stable identifier of the session.</param>
     /// <returns>The draft session.</returns>
@@ -69,7 +72,7 @@ public sealed class WorkoutSession
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets)));
+            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
         session.Validate();
         return session;
     }
@@ -123,7 +126,7 @@ public sealed class WorkoutSession
     public SessionChange AddActivity(Guid activityId, ExerciseDefinition exercise)
     {
         ExerciseSnapshot snapshot = ExerciseSnapshot.Of(exercise);
-        if (State is not (WorkoutSessionState.Draft or WorkoutSessionState.Active))
+        if (!AcceptsActivityChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -135,6 +138,141 @@ public sealed class WorkoutSession
 
         _activities.Add(new SessionActivity(activityId, snapshot, []));
         return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Adds a strength activity with targets to a draft or active session: an exercise snapshot from a routine or an
+    /// earlier session, with targets. The activity has no sets yet.
+    /// </summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exercise">The snapshot of the exercise.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        ArgumentNullException.ThrowIfNull(targets);
+        SetMeasurement[] values = [.. targets];
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return SessionChange.DuplicateIdentifier;
+        }
+
+        if (!SetMeasurement.AllHaveForm(values, exercise.Form))
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        _activities.Add(new SessionActivity(activityId, exercise, [], values));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Removes an activity and its sets from a draft or active session.</summary>
+    /// <param name="activityId">The activity to remove.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange RemoveActivity(Guid activityId)
+    {
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        int index = _activities.FindIndex(activity => activity.Id == activityId);
+        if (index < 0)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        _activities.RemoveAt(index);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Moves an activity of a draft or active session to a new position. The other activities keep their order.</summary>
+    /// <param name="activityId">The activity to move.</param>
+    /// <param name="position">The new zero-based position of the activity.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange MoveActivity(Guid activityId, int position)
+    {
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        int index = _activities.FindIndex(activity => activity.Id == activityId);
+        if (index < 0)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        if (!OrderedItems.Contains(_activities, position))
+        {
+            return SessionChange.InvalidPosition;
+        }
+
+        OrderedItems.Move(_activities, index, position);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Corrects the values of a recorded set in an active session. The set keeps its identifier and its completion time.
+    /// </summary>
+    /// <param name="setId">The set to correct.</param>
+    /// <param name="measurement">The corrected values, in the measurement form of the activity.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange CorrectSet(Guid setId, SetMeasurement measurement)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindSet(setId, out SessionActivity? activity, out int index))
+        {
+            return SessionChange.UnknownSet;
+        }
+
+        if (measurement.Form != activity.Form)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        activity.Replace(index, activity.Sets[index] with { Measurement = measurement });
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Removes a recorded set from an active session. The other sets keep their order.</summary>
+    /// <param name="setId">The set to remove.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange RemoveSet(Guid setId)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindSet(setId, out SessionActivity? activity, out int index))
+        {
+            return SessionChange.UnknownSet;
+        }
+
+        activity.RemoveAt(index);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
+    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets.
+    /// </summary>
+    /// <returns>The exercise and the targets of each activity, in order.</returns>
+    internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
+    {
+        return _activities.Select(static activity => (activity.Exercise, (IReadOnlyList<SetMeasurement>)[.. activity.Sets.Select(static set => set.Measurement)]));
     }
 
     /// <summary>Records a working set. Only an active session records a set.</summary>
@@ -208,6 +346,24 @@ public sealed class WorkoutSession
         {
             throw new InvalidDataException("The stored session has an activity or set identifier more than once.");
         }
+    }
+
+    private bool TryFindSet(Guid setId, [NotNullWhen(true)] out SessionActivity? activity, out int index)
+    {
+        foreach (SessionActivity candidate in _activities)
+        {
+            int found = candidate.IndexOf(setId);
+            if (found >= 0)
+            {
+                activity = candidate;
+                index = found;
+                return true;
+            }
+        }
+
+        activity = null;
+        index = -1;
+        return false;
     }
 
     private SessionChange Move(WorkoutSessionState from, WorkoutSessionState to, DateTimeOffset at)

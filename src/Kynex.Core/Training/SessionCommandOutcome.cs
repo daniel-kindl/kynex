@@ -1,6 +1,9 @@
 namespace Kynex.Core.Training;
 
-/// <summary>The outcome of a session command.</summary>
+/// <summary>
+/// The outcome of a session command. <see cref="NotFound"/> means that the session of the command is missing. An
+/// outcome that starts with Unknown means that another item that the command names is missing.
+/// </summary>
 public enum SessionCommandOutcome
 {
     /// <summary>The store committed the change durably.</summary>
@@ -32,4 +35,13 @@ public enum SessionCommandOutcome
 
     /// <summary>The user archived the exercise, so it cannot start a new activity. Nothing changed.</summary>
     ArchivedExercise = 9,
+
+    /// <summary>The position is outside the activities of the session. Nothing changed.</summary>
+    InvalidPosition = 10,
+
+    /// <summary>The session has no set with the given identifier. Nothing changed.</summary>
+    UnknownSet = 11,
+
+    /// <summary>The store has no routine with the given identifier. Nothing changed.</summary>
+    UnknownRoutine = 12,
 }

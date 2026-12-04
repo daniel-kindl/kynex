@@ -17,4 +17,10 @@ public enum SessionChange
 
     /// <summary>The measurement form of the set is not the form of its activity. The session did not change.</summary>
     FormMismatch = 4,
+
+    /// <summary>The position is outside the activities of the session. The session did not change.</summary>
+    InvalidPosition = 5,
+
+    /// <summary>The session has no set with the given identifier. The session did not change.</summary>
+    UnknownSet = 6,
 }
