@@ -1,11 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Stable fallback host (D-019). Pass -p:KynexAndroidFramework=net11.0-android to test the preferred path. -->
-    <KynexAndroidFramework Condition="'$(KynexAndroidFramework)' == ''">net10.0-android</KynexAndroidFramework>
-    <TargetFramework>$(KynexAndroidFramework)</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>36</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
-    <ApplicationId>io.github.danielkindl.kynex</ApplicationId>
+    <ApplicationId>dev.danielkindl.kynex</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>

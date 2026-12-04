@@ -23,12 +23,12 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 ## Android host
 
 The Android host is in `src/Kynex.Android`. It is not in `Kynex.slnx`, so CI can build the core without the Android SDK.
-To build the host, install the .NET `android` workload, the Android SDK platform 36 and JDK 21.
+To build the host, install the .NET `android` workload, the Android SDK platform 37 and JDK 21.
 
 Connect an Android device with USB debugging on. Then run the smoke checks:
 
 ```sh
-scripts/android-smoke.sh --framework net10.0-android
+scripts/android-smoke.sh
 ```
 
 Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.

@@ -12,7 +12,7 @@ using Kynex.Android.Smoke;
 namespace Kynex.Android;
 
 [Activity(
-    Name = "io.github.danielkindl.kynex.MainActivity",
+    Name = "dev.danielkindl.kynex.MainActivity",
     Label = "@string/app_name",
     Theme = "@style/KynexTheme.NoActionBar",
     MainLauncher = true,
@@ -100,7 +100,17 @@ public sealed class MainActivity : AvaloniaMainActivity
 
     private async Task CheckServiceStoppedAsync()
     {
-        bool destroyed = await Task.WhenAny(SmokeRun.ServiceDestroyed.Task, Task.Delay(TimeSpan.FromSeconds(10))) == SmokeRun.ServiceDestroyed.Task;
+        bool destroyed;
+        try
+        {
+            await SmokeRun.ServiceDestroyed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            destroyed = true;
+        }
+        catch (TimeoutException)
+        {
+            destroyed = false;
+        }
+
         NotificationManager manager = (NotificationManager)GetSystemService(NotificationService)!;
         bool notificationGone = manager.GetActiveNotifications()?.All(active => active.Id != SmokeRun.NOTIFICATION_ID) ?? true;
         if (destroyed && notificationGone)

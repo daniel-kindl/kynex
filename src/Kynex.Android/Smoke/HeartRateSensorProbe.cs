@@ -63,8 +63,7 @@ public sealed class HeartRateSensorProbe(Context context)
 
     private BluetoothGatt? Connect(BluetoothDevice device, GattSession session)
     {
-#if ANDROID37_0_OR_GREATER
-        // Android 17 (API 37) obsoletes the context-based overload.
+        // Android 17 (API 37) obsoletes the context-based overload. Android 16 (API 36) needs it.
         if (OperatingSystem.IsAndroidVersionAtLeast(37))
         {
             BluetoothGattConnectionSettings settings = new BluetoothGattConnectionSettings.Builder()
@@ -73,7 +72,7 @@ public sealed class HeartRateSensorProbe(Context context)
                 .Build()!;
             return device.ConnectGatt(settings, _context.MainExecutor!, session);
         }
-#endif
+
         return device.ConnectGatt(_context, false, session, BluetoothTransports.Le);
     }
 

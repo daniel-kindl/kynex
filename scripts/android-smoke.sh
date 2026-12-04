@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Kynex Android host smoke checks on a connected device (issue #6).
 #
-# Usage: scripts/android-smoke.sh [--framework net10.0-android|net11.0-android]
-#                                 [--serial SERIAL] [--out DIR] [--timeout SECONDS]
+# Usage: scripts/android-smoke.sh [--serial SERIAL] [--out DIR] [--timeout SECONDS]
 #                                 [--grant]
 #
 # --grant grants the runtime permissions with "pm grant" after install, for
@@ -15,13 +14,13 @@
 # Exit status: 0 when every required check passes, 1 otherwise.
 set -euo pipefail
 
-FRAMEWORK=net10.0-android
+FRAMEWORK=net11.0-android
 SERIAL=""
 OUT_DIR=""
 TIMEOUT=240
 GRANT=false
-PACKAGE=io.github.danielkindl.kynex
-ACTIVITY=io.github.danielkindl.kynex.MainActivity
+PACKAGE=dev.danielkindl.kynex
+ACTIVITY=dev.danielkindl.kynex.MainActivity
 PROJECT=src/Kynex.Android/Kynex.Android.csproj
 
 # The harness must report each of these checks with PASS.
@@ -46,7 +45,6 @@ REQUIRED_CHECKS=(
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --framework) FRAMEWORK="$2"; shift 2 ;;
     --serial) SERIAL="$2"; shift 2 ;;
     --out) OUT_DIR="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
@@ -70,7 +68,7 @@ fi
 
 echo "== Build ($FRAMEWORK, Release)"
 dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" \
-  -warnaserror -p:KynexAndroidFramework="$FRAMEWORK" | tee "$OUT_DIR/build.log" | tail -3
+  -warnaserror | tee "$OUT_DIR/build.log" | tail -3
 APK=$(find "src/Kynex.Android/bin/Release/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 1; }
 

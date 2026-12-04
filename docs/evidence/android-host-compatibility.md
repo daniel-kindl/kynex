@@ -10,8 +10,8 @@ This record gives the evidence for issue #6, "Prove the Android host on device".
 
 | Item | Result |
 | --- | --- |
-| Stable host `net10.0-android` on the reference device | PASS, 17 of 17 checks |
-| Preferred path `net11.0-android` on the reference device | PASS, 17 of 17 checks |
+| Selected host `net11.0-android` on the reference device | PASS, 17 of 17 checks |
+| Fallback host `net10.0-android` on the reference device | PASS, 17 of 17 checks |
 | Physical Android 16 (API 36) ARM64 device | NOT RUN |
 | Android 16 (API 36) emulator | NOT RUN |
 | Core build and tests without the Android SDK | PASS |
@@ -34,17 +34,25 @@ The owner selected a Pixel 9a as the reference device. The device runs Android 1
 
 The WHOOP 5.0 advertised the standard Heart Rate Service. The check used it only as a standard HRS source. This record does not claim WHOOP compatibility (D-049, C-007).
 
+## Runtime decision
+
+On 2026-12-04 the owner selected .NET 11 for all projects. Kynex.Core, Kynex.Core.Tests and Kynex.Android target .NET 11. `global.json` pins SDK 11.0.100.
+
+D-019 asked for Android 16 evidence before the move to `net11.0-android`. That evidence is NOT RUN. The owner accepted the API 37 reference device evidence in its place.
+
+On the reference device, net11 started in about half the time of net10. The net11 APK is about 52% larger. The fallback runs below show the comparison. The repository no longer builds the net10 host.
+
 ## Toolchain
 
-| Component | Stable host | Preferred path |
+| Component | Selected (.NET 11) | Fallback (.NET 10), compared only |
 | --- | --- | --- |
-| .NET SDK | 10.0.404 | 11.0.100 |
-| Android workload | 36.1.118 | 37.2.31 |
-| Target framework | `net10.0-android` (API 36) | `net11.0-android` (API 37) |
-| Runtime in the APK | Mono with profiled AOT | CoreCLR with JIT |
-| Android SDK platform | android-36, revision 2 | android-37.0, revision 2 |
+| .NET SDK | 11.0.100 | 10.0.404 |
+| Android workload | 37.2.31 | 36.1.118 |
+| Target framework | `net11.0-android` (API 37) | `net10.0-android` (API 36) |
+| Runtime in the APK | CoreCLR with JIT | Mono with profiled AOT |
+| Android SDK platform | android-37.0, revision 2 | android-36, revision 2 |
 
-Both paths used build-tools 36.0.0, platform-tools 37.0.3 and OpenJDK 21.0.13. The minimum OS is API 36 on both paths (`SupportedOSPlatformVersion` 36).
+Both used build-tools 36.0.0, platform-tools 37.0.3 and OpenJDK 21.0.13. The minimum OS is API 36 (`SupportedOSPlatformVersion` 36). The application ID is `dev.danielkindl.kynex`. It follows the `dev.danielkindl.<app>` pattern of the owner's Folium and Ocho apps.
 
 ## Packages
 
@@ -76,7 +84,7 @@ The audit read the license of each locked package from its NuGet specification.
 | Project | Packages | Licenses |
 | --- | --- | --- |
 | Kynex.Android | 77 | 17 MIT, 60 MIT AND Apache-2.0 |
-| Kynex.Core.Tests | 18 | 8 MIT, 10 Apache-2.0 |
+| Kynex.Core.Tests | 16 | 7 MIT, 9 Apache-2.0 |
 | Kynex.Core | 0 | None |
 
 All licenses allow distribution of the APK.
@@ -89,10 +97,10 @@ All licenses allow distribution of the APK.
 
 Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean install, launches the harness and reads the results from logcat. The harness logs only check outcomes. It does not log heart rate values (C-004).
 
-| Check | What it proves | net10 | net11 |
+| Check | What it proves | net11 | net10 |
 | --- | --- | --- | --- |
 | `launch.activity` | The Avalonia activity starts. | PASS | PASS |
-| `launch.cold_start` | Cold start is 3000 ms or less (D-022). | PASS, 898 ms | PASS, 432 ms |
+| `launch.cold_start` | Cold start is 3000 ms or less (D-022). | PASS, 416 ms | PASS, 898 ms |
 | `permission.notifications` | The notification permission is granted. | PASS | PASS |
 | `permission.bluetooth` | The scan and connect permissions are granted. | PASS | PASS |
 | `permission.health` | Heart rate read and write permissions are granted. | PASS | PASS |
@@ -109,14 +117,14 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | `healthconnect.delete` | The app deletes its record. | PASS | PASS |
 | `service.stop` | The service stops and removes its notification. | PASS | PASS |
 
-The owner answered the real permission prompts in the first net10 run and in the net11 run. The last net10 run, after a refactor, used `--grant`, which grants the permissions with `pm grant`.
+The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used the final revision and the application ID `dev.danielkindl.kynex`.
 
 The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps.
 
 | APK | Size | SHA-256 |
 | --- | --- | --- |
+| net11, last run | 40,828,161 bytes | `3e33bded26ed85ec9cb2e3e5b190a861fd62bba7effafa220bca43af0272c4a6` |
 | net10, last run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
-| net11 | 40,836,353 bytes | `5e85971c85c9051d53385dc96337192cfd2e0a68de0219a4db51640279efd2d4` |
 
 ## Portable core
 
@@ -133,7 +141,7 @@ Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement 
 
 ## Findings
 
-1. Android 17 (API 37) makes `BluetoothDevice.ConnectGatt(Context, bool, BluetoothGattCallback, BluetoothTransports)` obsolete. The net11 build failed with CA1422. The host now uses `ConnectGatt(BluetoothGattConnectionSettings, IExecutor, BluetoothGattCallback)` on API 37 and later. It keeps the old overload for API 36.
+1. Android 17 (API 37) makes `BluetoothDevice.ConnectGatt(Context, bool, BluetoothGattCallback, BluetoothTransports)` obsolete. The net11 build failed with CA1422. The host now uses `ConnectGatt(BluetoothGattConnectionSettings, IExecutor, BluetoothGattCallback)` on API 37 and later. It keeps the old overload for API 36. The API 36 branch did not run on a device.
 2. `Avalonia.BuildServices` sends anonymous build telemetry to Avalonia on each build. It runs only at build time and is not in the APK. A build without an Avalonia license can opt out with the environment variable `AVALONIA_TELEMETRY_OPTOUT=1`. The owner decides whether CI and local builds opt out.
 3. `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 has a high severity advisory, GHSA-2m69-gcr7-jv3q. The current `Microsoft.Data.Sqlite` 10.0.0 package brings it in. Increment #7 must select a SQLite package set without this advisory.
 4. The sensor reported `SensorContact.NotSupported`. The persistence work must not require a contact flag.
@@ -147,9 +155,3 @@ Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement 
 | Notification action handling | The actions exist but do nothing yet. AC-019 covers them in #13. |
 | Screen-off recording, reconnect, battery | Out of scope for this increment. AC-014 and AC-018 cover them. |
 | Visual verification | NOT APPLICABLE. The harness screen is a temporary check list, not a product screen. |
-
-## Runtime decision
-
-D-019 lets the host move to `net11.0-android` after build, launch, BLE, service and Health Connect checks pass on Android 16. The net11 path passed all checks on the API 37 reference device. Android 16 evidence is NOT RUN. The host stays on `net10.0-android` until the owner decides.
-
-On the reference device, net11 started in about half the time of net10. The net11 APK is about 52% larger.

@@ -15,7 +15,7 @@
     <activity-alias
         android:name="ViewPermissionUsageActivity"
         android:exported="true"
-        android:targetActivity="io.github.danielkindl.kynex.MainActivity"
+        android:targetActivity="dev.danielkindl.kynex.MainActivity"
         android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
       <intent-filter>
         <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />

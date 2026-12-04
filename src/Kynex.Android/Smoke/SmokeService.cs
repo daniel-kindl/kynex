@@ -16,9 +16,9 @@ namespace Kynex.Android.Smoke;
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice)]
 public sealed class SmokeService : Service
 {
-    public const string ACTION_PAUSE = "io.github.danielkindl.kynex.action.PAUSE";
-    public const string ACTION_RESUME = "io.github.danielkindl.kynex.action.RESUME";
-    public const string ACTION_FINISH = "io.github.danielkindl.kynex.action.FINISH";
+    public const string ACTION_PAUSE = "dev.danielkindl.kynex.action.PAUSE";
+    public const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
+    public const string ACTION_FINISH = "dev.danielkindl.kynex.action.FINISH";
 
     private bool _started;
 
