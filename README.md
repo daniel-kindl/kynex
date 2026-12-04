@@ -25,6 +25,19 @@ The [CI workflow](.github/workflows/verify.yml) lists the checks and their argum
 The writing check reports the approved v0.5 specification's existing findings separately.
 This allowance applies only to the approved text with the bootstrap's dash normalization.
 
+## Mutation tests
+
+Mutation tests measure how well the tests find defects. Stryker.NET changes the code of `Kynex.Core` and `Kynex.Infrastructure`, one change at a time, and runs the tests on each change. A change that no test finds is a surviving mutant. The Android host is not in the mutation tests.
+
+Run these commands from the repository root:
+
+```sh
+dotnet tool restore
+dotnet stryker --output artifacts/mutation
+```
+
+`stryker-config.json` sets the solution and the test runner. The run takes about 2 minutes. It writes the report to `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. Do not commit it. A low score does not fail the command, and it does not block a pull request. The [mutation testing evidence](docs/evidence/mutation-testing.md) gives the baseline score.
+
 ## Android host
 
 The Android host is in `src/Kynex.Android`. It is not in `Kynex.slnx`, so CI can build the core without the Android SDK.
