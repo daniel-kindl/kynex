@@ -65,3 +65,11 @@ The score is the killed and timed out mutants, divided by the killed, timed out,
 The compile errors are C# errors in the changed code, for example an unreachable switch arm. They are not analyzer findings. Stryker removes these mutants. The ignored mutants are in blocks that other mutants already cover.
 
 The pull request for issue #29 lists the surviving mutants. There is no required score. A threshold is a later owner decision.
+
+## Accepted mutants
+
+The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason.
+
+| File and line | Mutant | Reason | Issue |
+| --- | --- | --- | --- |
+| `SqliteWorkoutStore.cs` line 117 | Remove `PRAGMA synchronous = FULL;` | Equivalent in this build. The bundled SQLite 3.53.4 already uses `synchronous = FULL` (2) by default, also in WAL mode. The pragma stays, so a SQLite build with another default cannot make a commit less durable. `StoreConnectionTests.AStoreConnectionWritesACommitDurably` checks the setting. | #33 |
