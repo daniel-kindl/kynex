@@ -23,7 +23,7 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 ## Contribute
 
 Open an issue for the change. Use a short-lived branch and open a pull request.
-Follow dkstack's [version control rules](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/version-control/index.md) and [review rules](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/workflow/review-and-merge.md).
+Follow the dkstack workflow in [AGENTS.md](AGENTS.md). The `dk-review` and `dk-pr` skills have the review and pull request rules.
 
-Kynex uses [semantic versioning](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/versioning/index.md).
+Kynex uses [semantic versioning](https://semver.org/).
 See the [changelog](CHANGELOG.md) for changes and the [security policy](SECURITY.md) for private vulnerability reporting.
