@@ -28,6 +28,38 @@ public sealed class WorkoutSessionCommandsTests
         Assert.Equal(0, repository.Calls);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ACustomExerciseWithoutANameIsRefusedBeforeTheStoreIsUsed(string name)
+    {
+        UnusedRepository repository = new();
+        ExerciseCatalogCommands catalog = new(repository);
+
+        void Create()
+        {
+            _ = catalog.CreateCustomAsync(Guid.NewGuid(), name, MeasurementForm.Reps, CancellationToken.None);
+        }
+
+        _ = Assert.IsType<ArgumentException>(Record.Exception(Create));
+        Assert.Equal(0, repository.Calls);
+    }
+
+    [Fact]
+    public void ACustomExerciseWithAnUndefinedFormIsRefusedBeforeTheStoreIsUsed()
+    {
+        UnusedRepository repository = new();
+        ExerciseCatalogCommands catalog = new(repository);
+
+        void Create()
+        {
+            _ = catalog.CreateCustomAsync(Guid.NewGuid(), "Sled push", (MeasurementForm)99, CancellationToken.None);
+        }
+
+        _ = Assert.IsType<ArgumentOutOfRangeException>(Record.Exception(Create));
+        Assert.Equal(0, repository.Calls);
+    }
+
     /// <summary>A repository that counts each call and does no work.</summary>
     private sealed class UnusedRepository : IWorkoutSessionRepository
     {

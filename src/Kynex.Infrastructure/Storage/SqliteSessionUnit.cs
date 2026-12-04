@@ -33,6 +33,37 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         return command.ExecuteScalar() is string id ? Find(Guid.Parse(id)) : null;
     }
 
+    public ExerciseDefinition? FindCustomExercise(Guid exerciseId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText = "SELECT name, measurement_form, archived FROM custom_exercise WHERE id = $id;";
+        _ = command.Parameters.AddWithValue("$id", ToText(exerciseId));
+        using SqliteDataReader reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        string name = reader.GetString(0);
+        return string.IsNullOrWhiteSpace(name)
+            ? throw new InvalidDataException("The store has a custom exercise without a name.")
+            : new ExerciseDefinition(exerciseId, name, StoredForm.ToForm(reader.GetString(1)), BuiltInKey: null, reader.GetInt64(2) == 1);
+    }
+
+    public void SaveCustomExercise(ExerciseDefinition exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "INSERT INTO custom_exercise (id, name, measurement_form, archived) VALUES ($id, $name, $form, $archived) "
+            + "ON CONFLICT (id) DO UPDATE SET name = excluded.name, measurement_form = excluded.measurement_form, archived = excluded.archived;";
+        _ = command.Parameters.AddWithValue("$id", ToText(exercise.Id));
+        _ = command.Parameters.AddWithValue("$name", exercise.Name);
+        _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
+        _ = command.Parameters.AddWithValue("$archived", exercise.IsArchived ? 1 : 0);
+        _ = command.ExecuteNonQuery();
+    }
+
     public void Save(WorkoutSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -104,41 +135,13 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         };
     }
 
-    private static string ToText(MeasurementForm form)
-    {
-        return form switch
-        {
-            MeasurementForm.WeightAndReps => "weight-and-reps",
-            MeasurementForm.Reps => "reps",
-            MeasurementForm.AssistedReps => "assisted-reps",
-            MeasurementForm.Duration => "duration",
-            MeasurementForm.WeightAndDuration => "weight-and-duration",
-            MeasurementForm.Bodyweight => "bodyweight",
-            _ => throw new ArgumentOutOfRangeException(nameof(form), form, message: null),
-        };
-    }
-
-    private static MeasurementForm ToForm(string text)
-    {
-        return text switch
-        {
-            "weight-and-reps" => MeasurementForm.WeightAndReps,
-            "reps" => MeasurementForm.Reps,
-            "assisted-reps" => MeasurementForm.AssistedReps,
-            "duration" => MeasurementForm.Duration,
-            "weight-and-duration" => MeasurementForm.WeightAndDuration,
-            "bodyweight" => MeasurementForm.Bodyweight,
-            _ => throw new InvalidDataException("The store has a measurement form that this build does not know."),
-        };
-    }
-
     /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
     /// <param name="reader">The reader on the set row.</param>
     /// <returns>The measurement.</returns>
     /// <exception cref="InvalidDataException">A value is not valid, or the values do not match the form.</exception>
     private static SetMeasurement ReadMeasurement(SqliteDataReader reader)
     {
-        MeasurementForm form = ToForm(reader.GetString(2));
+        MeasurementForm form = StoredForm.ToForm(reader.GetString(2));
         Weight? weight = null;
         Repetitions? repetitions = null;
         Duration? duration = null;
@@ -210,7 +213,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
                 throw new InvalidDataException("The store has an activity without an exercise name.");
             }
 
-            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, ToForm(reader.GetString(2)), sets.GetValueOrDefault(id, [])));
+            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, StoredForm.ToForm(reader.GetString(2)), sets.GetValueOrDefault(id, [])));
         }
 
         return activities;
@@ -272,7 +275,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
-        _ = command.Parameters.AddWithValue("$form", ToText(activity.Form));
+        _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(activity.Form));
         RequireOneRow(command);
     }
 
