@@ -68,10 +68,11 @@ The pull request for issue #29 lists the surviving mutants. There is no required
 
 ## Accepted mutants
 
-The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason.
+The issues that follow the baseline decide which surviving mutants need a test. This section records each mutant that stays alive on purpose, and the reason. The line numbers are those of the baseline source, commit `1b72cac`.
 
 | File and line | Mutant | Reason | Issue |
 | --- | --- | --- | --- |
 | `SqliteWorkoutStore.cs` line 117 | Remove `PRAGMA synchronous = FULL;` | Equivalent in this build. The bundled SQLite 3.53.4 already uses `synchronous = FULL` (2) by default, also in WAL mode. The pragma stays, so a SQLite build with another default cannot make a commit less durable. `StoreConnectionTests.AStoreConnectionWritesACommitDurably` checks the setting. | #33 |
+| `SqliteWorkoutStore.cs` lines 105 and 193 | `migrations.Count == 0 ? 0 : ...` changed to `false ? 0 : ...` | The mutant differs only for an empty list of schema steps. An empty list is not a case to support: `StoreSchema.Migrations` always has step 1, and a step is never removed. Only tests pass another list. `StoreMigrationTests.ANewStoreHasTheCurrentSchemaVersion` reads the last step of the list. | #34 |
 | `SessionActivity.cs` line 18, `WorkoutSession.cs` lines 66, 67 and 145, `WorkoutSessionCommands.cs` lines 29 and 30, `SqliteSessionUnit.cs` line 38, `SqliteWorkoutStore.cs` lines 44, 45 and 64 | Remove an `ArgumentNullException.ThrowIfNull` check | A null argument is a programming error, not a contract. The nullable annotations already refuse a null, and the build treats each warning as an error. The check only makes the failure early and clear. A test would test only the .NET check. | #35 |
 | `SqliteWorkoutStore.cs` line 63 | Remove the check for a blank operation name | The operation name is a constant of the caller, for the log. A blank name is a programming error, not a contract. | #35 |
