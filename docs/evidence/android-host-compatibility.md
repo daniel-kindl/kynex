@@ -75,6 +75,8 @@ Important transitive packages:
 | Xamarin.AndroidX.Core | 1.17.0.2 |
 | Xamarin.Kotlin.StdLib | 2.3.10.1 |
 
+Central package management sets the direct versions in `Directory.Packages.props`. On 2026-12-04 each direct package, the .NET SDK, the Android workload and the GitHub Actions pins were at their latest stable versions. Some transitive packages have newer releases, for example SkiaSharp 4.159 and Xamarin.Kotlin.StdLib 2.4.21. The owner decided to keep the transitive set that Avalonia 12.2.1 selects. The project does not pin transitive packages.
+
 The test project uses xunit.v3.mtp-off 4.0.3, xunit.runner.visualstudio 4.0.1 and Microsoft.NET.Test.Sdk 18.12.0. The `mtp-off` package keeps the VSTest runner, so the CI test command does not change.
 
 ### License audit
