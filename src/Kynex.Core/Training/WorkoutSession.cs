@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace Kynex.Core.Training;
@@ -53,6 +54,9 @@ public sealed class WorkoutSession
     /// <param name="activePeriods">The active periods, in order.</param>
     /// <param name="activities">The activities, in order.</param>
     /// <returns>The session.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The state does not match the active periods, or an activity or set identifier occurs more than once.
+    /// </exception>
     public static WorkoutSession Restore(
         Guid id,
         WorkoutSessionState state,
@@ -61,11 +65,13 @@ public sealed class WorkoutSession
     {
         ArgumentNullException.ThrowIfNull(activePeriods);
         ArgumentNullException.ThrowIfNull(activities);
-        return new WorkoutSession(
+        WorkoutSession session = new(
             id,
             state,
             activePeriods,
             activities.Select(static activity => new SessionActivity(activity.Id, activity.ExerciseName, activity.Sets)));
+        session.Validate();
+        return session;
     }
 
     /// <summary>Starts a draft session.</summary>
@@ -121,6 +127,11 @@ public sealed class WorkoutSession
             return SessionChange.InvalidState;
         }
 
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return SessionChange.DuplicateIdentifier;
+        }
+
         _activities.Add(new SessionActivity(activityId, exerciseName, []));
         return SessionChange.Applied;
     }
@@ -135,6 +146,11 @@ public sealed class WorkoutSession
         if (State != WorkoutSessionState.Active)
         {
             return SessionChange.InvalidState;
+        }
+
+        if (_activities.Exists(candidate => candidate.Sets.Any(existing => existing.Id == set.Id)))
+        {
+            return SessionChange.DuplicateIdentifier;
         }
 
         SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
@@ -159,6 +175,33 @@ public sealed class WorkoutSession
         }
 
         return total;
+    }
+
+    private void Validate()
+    {
+        int openPeriods = _activePeriods.Count(static period => period.End is null);
+        bool lastIsOpen = _activePeriods.Count > 0 && _activePeriods[^1].End is null;
+        bool valid = State switch
+        {
+            WorkoutSessionState.Draft => _activePeriods.Count == 0,
+            WorkoutSessionState.Active => openPeriods == 1 && lastIsOpen,
+            WorkoutSessionState.Paused => _activePeriods.Count > 0 && openPeriods == 0,
+            WorkoutSessionState.Completed or WorkoutSessionState.Discarded => openPeriods == 0,
+            _ => false,
+        };
+        if (!valid)
+        {
+            throw new InvalidDataException("The stored session state does not match its active periods.");
+        }
+
+        HashSet<Guid> activityIds = [];
+        HashSet<Guid> setIds = [];
+        bool unique = _activities.TrueForAll(activity =>
+            activityIds.Add(activity.Id) && activity.Sets.All(set => setIds.Add(set.Id)));
+        if (!unique)
+        {
+            throw new InvalidDataException("The stored session has an activity or set identifier more than once.");
+        }
     }
 
     private SessionChange Move(WorkoutSessionState from, WorkoutSessionState to, DateTimeOffset at)

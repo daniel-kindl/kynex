@@ -241,6 +241,73 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task ARetriedSetIsRejectedAndStoredOnce()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        Guid activityId = await AddActivityAsync(commands, sessionId, "Row");
+        Guid setId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, setId, 60m, 8, Cancel)).Outcome);
+
+        SessionCommandResult retry = await commands.RecordSetAsync(sessionId, activityId, setId, 60m, 8, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.DuplicateIdentifier, retry.Outcome);
+        _ = Assert.Single(retry.Session!.Activities.Single().Sets);
+        Assert.Equal(1, _database.Scalar("SELECT count(*) FROM working_set"));
+    }
+
+    [Fact]
+    public async Task ASetIdFromAnotherSessionIsRefusedAndChangesNothing()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid firstSession = await StartAsync(commands);
+        Guid firstActivity = await AddActivityAsync(commands, firstSession, "Squat");
+        Guid setId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(firstSession, firstActivity, setId, 100m, 5, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
+        Guid secondSession = await StartAsync(commands);
+        Guid secondActivity = await AddActivityAsync(commands, secondSession, "Squat");
+
+        SessionCommandResult result = await commands.RecordSetAsync(secondSession, secondActivity, setId, 50m, 5, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
+        Assert.Equal(100m, (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().Sets.Single().WeightKilograms);
+        Assert.Empty((await commands.FindAsync(secondSession, Cancel))!.Activities.Single().Sets);
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Contains(new System.Collections.Generic.KeyValuePair<string, object?>("Outcome", "constraint failed"), entry.Fields);
+    }
+
+    [Fact]
+    public async Task AnActivityIdFromAnotherSessionIsRefusedAndChangesNothing()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid firstSession = await StartAsync(commands);
+        Guid activityId = await AddActivityAsync(commands, firstSession, "Squat");
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
+        Guid secondSession = await StartAsync(commands);
+
+        SessionCommandResult result = await commands.AddActivityAsync(secondSession, activityId, "Lunge", Cancel);
+
+        Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
+        Assert.Equal("Squat", (await commands.FindAsync(firstSession, Cancel))!.Activities.Single().ExerciseName);
+        Assert.Empty((await commands.FindAsync(secondSession, Cancel))!.Activities);
+    }
+
+    [Fact]
+    public async Task AStoredStateThatDoesNotMatchItsPeriodsIsAStoreFailure()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        _database.Execute("UPDATE session_active_period SET ended_utc = started_utc;");
+
+        SessionCommandResult result = await commands.PauseAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Contains(new System.Collections.Generic.KeyValuePair<string, object?>("Outcome", "invalid stored data"), entry.Fields);
+    }
+
+    [Fact]
     public async Task AFailedWriteLogsOneErrorWithOperationAndOutcomeOnly()
     {
         WorkoutSessionCommands commands = Commands(_database);

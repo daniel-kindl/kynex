@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace Kynex.Infrastructure.Storage;
 
@@ -103,6 +104,20 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         };
     }
 
+    /// <summary>
+    /// Runs an upsert that updates only a row of the same owner. No changed row means that another
+    /// session or activity owns the identifier. That is a constraint failure, so the transaction rolls back.
+    /// </summary>
+    /// <param name="command">The upsert command.</param>
+    /// <exception cref="SqliteException">Another session or activity owns the identifier.</exception>
+    private static void RequireOneRow(SqliteCommand command)
+    {
+        if (command.ExecuteNonQuery() != 1)
+        {
+            throw new SqliteException("Another session or activity owns the identifier.", raw.SQLITE_CONSTRAINT);
+        }
+    }
+
     private SqliteCommand CreateCommand()
     {
         SqliteCommand command = connection.CreateCommand();
@@ -141,7 +156,13 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         while (reader.Read())
         {
             string id = reader.GetString(0);
-            activities.Add(new SessionActivity(Guid.Parse(id), reader.GetString(1), sets.GetValueOrDefault(id, [])));
+            string exerciseName = reader.GetString(1);
+            if (string.IsNullOrWhiteSpace(exerciseName))
+            {
+                throw new InvalidDataException("The store has an activity without an exercise name.");
+            }
+
+            activities.Add(new SessionActivity(Guid.Parse(id), exerciseName, sets.GetValueOrDefault(id, [])));
         }
 
         return activities;
@@ -197,12 +218,13 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         command.CommandText =
             "INSERT INTO session_activity (id, session_id, ordinal, exercise_name) "
             + "VALUES ($id, $session, $ordinal, $name) "
-            + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name;";
+            + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, exercise_name = excluded.exercise_name "
+            + "WHERE session_activity.session_id = excluded.session_id;";
         _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
-        _ = command.ExecuteNonQuery();
+        RequireOneRow(command);
     }
 
     private void SaveSet(string activityId, int ordinal, WorkingSet set)
@@ -215,13 +237,14 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             + "ordinal = excluded.ordinal, "
             + "weight_kilograms = excluded.weight_kilograms, "
             + "repetitions = excluded.repetitions, "
-            + "completed_utc = excluded.completed_utc;";
+            + "completed_utc = excluded.completed_utc "
+            + "WHERE working_set.activity_id = excluded.activity_id;";
         _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$weight", set.WeightKilograms.ToString(CultureInfo.InvariantCulture));
         _ = command.Parameters.AddWithValue("$repetitions", set.Repetitions);
         _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
-        _ = command.ExecuteNonQuery();
+        RequireOneRow(command);
     }
 }

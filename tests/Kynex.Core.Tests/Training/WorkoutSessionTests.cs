@@ -217,6 +217,62 @@ public sealed class WorkoutSessionTests
         Assert.Equal(SessionChange.Applied, restored.Resume(T0.AddMinutes(12)));
     }
 
+    [Fact]
+    public void AnActivityWithAnExistingIdIsRejected()
+    {
+        WorkoutSession session = StartedSession();
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, "Squat"));
+
+        SessionChange change = session.AddActivity(activityId, "Lunge");
+
+        Assert.Equal(SessionChange.DuplicateIdentifier, change);
+        Assert.Equal("Squat", Assert.Single(session.Activities).ExerciseName);
+    }
+
+    [Fact]
+    public void ASetWithAnExistingIdIsRejectedInAnyActivity()
+    {
+        WorkoutSession session = StartedSession();
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(firstId, "Squat"));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(secondId, "Press"));
+        WorkingSet set = new(Guid.NewGuid(), 100m, 5, T0.AddMinutes(2));
+        Assert.Equal(SessionChange.Applied, session.RecordSet(firstId, set));
+
+        Assert.Equal(SessionChange.DuplicateIdentifier, session.RecordSet(firstId, set));
+        Assert.Equal(SessionChange.DuplicateIdentifier, session.RecordSet(secondId, set with { WeightKilograms = 40m }));
+
+        _ = Assert.Single(session.Activities[0].Sets);
+        Assert.Empty(session.Activities[1].Sets);
+    }
+
+    [Theory]
+    [InlineData(WorkoutSessionState.Draft, true, false)]
+    [InlineData(WorkoutSessionState.Active, false, false)]
+    [InlineData(WorkoutSessionState.Active, true, false)]
+    [InlineData(WorkoutSessionState.Paused, true, true)]
+    [InlineData(WorkoutSessionState.Completed, true, true)]
+    [InlineData(WorkoutSessionState.Discarded, true, true)]
+    public void RestoreRejectsAStateThatDoesNotMatchTheActivePeriods(WorkoutSessionState state, bool hasPeriod, bool periodIsOpen)
+    {
+        ActivePeriod[] periods = hasPeriod ? [new ActivePeriod(T0, periodIsOpen ? null : T0.AddMinutes(5))] : [];
+
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(Guid.NewGuid(), state, periods, []));
+    }
+
+    [Fact]
+    public void RestoreRejectsARepeatedId()
+    {
+        Guid setId = Guid.NewGuid();
+        SessionActivity first = new(Guid.NewGuid(), "Squat", [new WorkingSet(setId, 100m, 5, T0)]);
+        SessionActivity second = new(Guid.NewGuid(), "Press", [new WorkingSet(setId, 40m, 5, T0)]);
+
+        _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Paused, [new ActivePeriod(T0, T0.AddMinutes(5))], [first, second]));
+    }
+
     private static WorkoutSession StartedSession()
     {
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.NewGuid());

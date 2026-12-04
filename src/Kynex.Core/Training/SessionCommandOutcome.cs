@@ -20,4 +20,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The store could not save the change. Nothing changed, and the store reported the failure.</summary>
     StoreFailed = 5,
+
+    /// <summary>The session already has an activity or a set with the given identifier, for example after a retry. Nothing changed.</summary>
+    DuplicateIdentifier = 6,
 }

@@ -9,6 +9,9 @@ namespace Kynex.Infrastructure.Storage;
 /// </summary>
 public sealed class StoreMigrationException : Exception
 {
+    /// <summary>Gets the value of <see cref="FromVersion"/> when the store could not read its schema version.</summary>
+    public static long UnknownVersion => -1;
+
     /// <summary>Creates the exception.</summary>
     public StoreMigrationException()
     {
@@ -42,7 +45,7 @@ public sealed class StoreMigrationException : Exception
         TargetVersion = targetVersion;
     }
 
-    /// <summary>Gets the schema version that the store keeps.</summary>
+    /// <summary>Gets the schema version that the store keeps, or <see cref="UnknownVersion"/> when the store could not read it.</summary>
     public long FromVersion { get; }
 
     /// <summary>Gets the schema version that the open could not reach.</summary>

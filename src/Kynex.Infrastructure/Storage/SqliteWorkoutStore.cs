@@ -51,12 +51,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             ForeignKeys = true,
         }.ToString();
         SqliteWorkoutStore store = new(connectionString, logger);
-        using SqliteConnection connection = store.OpenConnection();
-        using (SqliteCommand command = connection.CreateCommand())
-        {
-            command.CommandText = "PRAGMA journal_mode = WAL;";
-            _ = command.ExecuteNonQuery();
-        }
+        using SqliteConnection connection = store.OpenDatabase(migrations);
 
         store.Migrate(connection, migrations);
         return store;
@@ -80,6 +75,35 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     public Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken)
     {
         return Task.Run(() => Run(READ, deferred: true, static unit => unit.FindOpen()), cancellationToken);
+    }
+
+    /// <summary>Opens the database file and sets write-ahead logging. A file that SQLite cannot use is a migration failure.</summary>
+    /// <param name="migrations">The schema steps, for the target version in the failure.</param>
+    /// <returns>The open connection.</returns>
+    /// <exception cref="StoreMigrationException">SQLite cannot open or use the file. The file did not change.</exception>
+    private SqliteConnection OpenDatabase(IReadOnlyList<StoreMigration> migrations)
+    {
+        try
+        {
+            SqliteConnection connection = OpenConnection();
+            try
+            {
+                using SqliteCommand command = connection.CreateCommand();
+                command.CommandText = "PRAGMA journal_mode = WAL;";
+                _ = command.ExecuteNonQuery();
+                return connection;
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
+        }
+        catch (SqliteException exception)
+        {
+            StoreLog.OperationFailed(_logger, MIGRATE, StoreLog.Outcome(exception));
+            throw new StoreMigrationException(StoreMigrationException.UnknownVersion, migrations.Count == 0 ? 0 : migrations[^1].Version, exception);
+        }
     }
 
     /// <summary>Opens a connection. A commit returns only after SQLite wrote it durably.</summary>
@@ -132,7 +156,9 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// <param name="deferred">True for a read; false for a write.</param>
     /// <param name="work">The work.</param>
     /// <returns>The result of the work.</returns>
-    /// <exception cref="WorkoutStoreException">SQLite failed, or the stored data cannot be read. The transaction did not commit.</exception>
+    /// <exception cref="WorkoutStoreException">
+    /// SQLite failed, for example because another record owns an identifier, or the stored data cannot be read. The transaction did not commit.
+    /// </exception>
     private TResult Run<TResult>(string operation, bool deferred, Func<IWorkoutSessionUnit, TResult> work)
     {
         try

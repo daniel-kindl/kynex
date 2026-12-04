@@ -11,4 +11,7 @@ public enum SessionChange
 
     /// <summary>The session has no activity with the given identifier. The session did not change.</summary>
     UnknownActivity = 2,
+
+    /// <summary>The session already has an activity or a set with the given identifier. The session did not change.</summary>
+    DuplicateIdentifier = 3,
 }

@@ -151,6 +151,7 @@ public sealed class WorkoutSessionCommands
             SessionChange.Applied => SessionCommandOutcome.Applied,
             SessionChange.InvalidState => SessionCommandOutcome.InvalidState,
             SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
+            SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

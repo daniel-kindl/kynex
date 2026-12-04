@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Kynex.Infrastructure.Storage;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -104,6 +106,21 @@ public sealed class StoreMigrationTests : IDisposable
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Equal(LogLevel.Error, entry.Level);
         Assert.Contains(new KeyValuePair<string, object?>("Outcome", "unsupported schema version"), entry.Fields);
+    }
+
+    [Fact]
+    public void AFileThatIsNotADatabaseFailsAsAMigrationAndIsNotChanged()
+    {
+        byte[] content = System.Text.Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("not a database file. ", 200)));
+        File.WriteAllBytes(_database.Path, content);
+
+        StoreMigrationException failure = Assert.Throws<StoreMigrationException>(() => SqliteWorkoutStore.Open(_database.Path, _logger));
+
+        Assert.Equal(-1, failure.FromVersion);
+        Assert.Equal(content, File.ReadAllBytes(_database.Path));
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.Contains(new KeyValuePair<string, object?>("Operation", "migrate"), entry.Fields);
     }
 
     [Fact]
