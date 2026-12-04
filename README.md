@@ -36,7 +36,7 @@ dotnet tool restore
 dotnet stryker --output artifacts/mutation
 ```
 
-`stryker-config.json` sets the solution and the test runner. The run takes about 2 minutes. It writes the report to `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. Do not commit it. A low score does not fail the command, and it does not block a pull request. The [mutation testing evidence](docs/evidence/mutation-testing.md) gives the baseline score.
+`stryker-config.json` sets the solution and the test runner. The run takes about 2 minutes. It writes the report to `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. Do not commit it. A low score does not fail the command, and it does not block a pull request. The [mutation test workflow](.github/workflows/mutation.yml) runs the same command in CI on demand and uploads the report as the `mutation-report` artifact. The [mutation testing evidence](docs/evidence/mutation-testing.md) gives the baseline score.
 
 ## Android host
 
