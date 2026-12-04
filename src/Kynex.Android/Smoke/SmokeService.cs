@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Android.App;
@@ -16,14 +15,25 @@ namespace Kynex.Android.Smoke;
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice)]
 public sealed class SmokeService : Service
 {
-    public const string ACTION_PAUSE = "dev.danielkindl.kynex.action.PAUSE";
-    public const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
-    public const string ACTION_FINISH = "dev.danielkindl.kynex.action.FINISH";
+    private const string ACTION_PAUSE = "dev.danielkindl.kynex.action.PAUSE";
+    private const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
+    private const string ACTION_FINISH = "dev.danielkindl.kynex.action.FINISH";
 
     private bool _started;
 
-    public override IBinder? OnBind(Intent? intent) => null;
+    /// <summary>The service does not support binding.</summary>
+    /// <param name="intent">The bind intent.</param>
+    /// <returns>Always null.</returns>
+    public override IBinder? OnBind(Intent? intent)
+    {
+        return null;
+    }
 
+    /// <summary>Starts the foreground service once and runs the service checks.</summary>
+    /// <param name="intent">The start intent.</param>
+    /// <param name="flags">The start flags.</param>
+    /// <param name="startId">The start ID.</param>
+    /// <returns>Always <see cref="StartCommandResult.NotSticky"/>.</returns>
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         if (_started)
@@ -34,14 +44,14 @@ public sealed class SmokeService : Service
         _started = true;
         try
         {
-            Notification notification = BuildNotification();
+            using Notification notification = BuildNotification();
             StartForeground(SmokeRun.NOTIFICATION_ID, notification, ForegroundService.TypeConnectedDevice);
             SmokeReport.Pass("service.foreground", "type=connectedDevice");
         }
-        catch (Exception exception)
+        catch (Java.Lang.Exception exception)
         {
             SmokeReport.Fail("service.foreground", exception.GetType().Name);
-            SmokeRun.ServiceChecksCompleted.TrySetResult();
+            _ = SmokeRun.ServiceChecksCompleted.TrySetResult();
             return StartCommandResult.NotSticky;
         }
 
@@ -49,10 +59,11 @@ public sealed class SmokeService : Service
         return StartCommandResult.NotSticky;
     }
 
+    /// <summary>Removes the notification and reports that the service stopped.</summary>
     public override void OnDestroy()
     {
         StopForeground(StopForegroundFlags.Remove);
-        SmokeRun.ServiceDestroyed.TrySetResult();
+        _ = SmokeRun.ServiceDestroyed.TrySetResult();
         base.OnDestroy();
     }
 
@@ -65,7 +76,7 @@ public sealed class SmokeService : Service
         }
         finally
         {
-            SmokeRun.ServiceChecksCompleted.TrySetResult();
+            _ = SmokeRun.ServiceChecksCompleted.TrySetResult();
         }
     }
 
@@ -116,25 +127,33 @@ public sealed class SmokeService : Service
     private Notification BuildNotification()
     {
         NotificationManager manager = (NotificationManager)GetSystemService(NotificationService)!;
-        NotificationChannel channel = new(SmokeRun.CHANNEL_ID, GetString(Resource.String.smoke_channel_name), NotificationImportance.Low);
-        manager.CreateNotificationChannel(channel);
+        using (NotificationChannel channel = new(SmokeRun.CHANNEL_ID, GetString(Resource.String.smoke_channel_name), NotificationImportance.Low))
+        {
+            manager.CreateNotificationChannel(channel);
+        }
 
-        return new Notification.Builder(this, SmokeRun.CHANNEL_ID)
-            .SetContentTitle(GetString(Resource.String.smoke_notification_title))
-            .SetContentText(GetString(Resource.String.smoke_notification_text))
-            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)
-            .SetOngoing(true)
-            .SetForegroundServiceBehavior((int)NotificationForegroundService.Immediate)
-            .AddAction(BuildAction(ACTION_PAUSE, Resource.String.action_pause, 1))
-            .AddAction(BuildAction(ACTION_RESUME, Resource.String.action_resume, 2))
-            .AddAction(BuildAction(ACTION_FINISH, Resource.String.action_finish, 3))
-            .Build();
+        using Notification.Action pause = BuildAction(ACTION_PAUSE, Resource.String.action_pause, 1);
+        using Notification.Action resume = BuildAction(ACTION_RESUME, Resource.String.action_resume, 2);
+        using Notification.Action finish = BuildAction(ACTION_FINISH, Resource.String.action_finish, 3);
+        using Notification.Builder builder = new(this, SmokeRun.CHANNEL_ID);
+        _ = builder
+            .SetContentTitle(GetString(Resource.String.smoke_notification_title))!
+            .SetContentText(GetString(Resource.String.smoke_notification_text))!
+            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)!
+            .SetOngoing(true)!
+            .SetForegroundServiceBehavior((int)NotificationForegroundService.Immediate)!
+            .AddAction(pause)!
+            .AddAction(resume)!
+            .AddAction(finish);
+        return builder.Build();
     }
 
     private Notification.Action BuildAction(string action, int title, int requestCode)
     {
-        Intent intent = new Intent(this, typeof(SmokeService)).SetAction(action);
+        using Intent intent = new(this, typeof(SmokeService));
+        _ = intent.SetAction(action);
         PendingIntent pending = PendingIntent.GetService(this, requestCode, intent, PendingIntentFlags.Immutable)!;
-        return new Notification.Action.Builder(null, GetString(title), pending).Build();
+        using Notification.Action.Builder builder = new(null, GetString(title), pending);
+        return builder.Build();
     }
 }

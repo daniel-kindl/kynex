@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Android.Bluetooth;
 using Android.Bluetooth.LE;
@@ -15,7 +14,7 @@ namespace Kynex.Android.Smoke;
 /// Finds one standard BLE Heart Rate Service peripheral (0x180D), subscribes to the
 /// Heart Rate Measurement characteristic (0x2A37) and decodes notifications with Core.
 /// </summary>
-public sealed class HeartRateSensorProbe(Context context)
+internal sealed class HeartRateSensorProbe(Context context)
 {
     private const int REQUIRED_MEASUREMENTS = 5;
     private static readonly TimeSpan s_scanTimeout = TimeSpan.FromSeconds(60);
@@ -25,6 +24,8 @@ public sealed class HeartRateSensorProbe(Context context)
     private static readonly UUID s_heartRateService = UUID.FromString("0000180d-0000-1000-8000-00805f9b34fb")!;
     private static readonly UUID s_heartRateMeasurement = UUID.FromString("00002a37-0000-1000-8000-00805f9b34fb")!;
     private static readonly UUID s_clientConfiguration = UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
+
+    private static readonly string[] s_checkOrder = ["ble.scan", "ble.connect", "ble.subscribe", "ble.measurement"];
 
     private readonly Context _context = context;
 
@@ -48,7 +49,7 @@ public sealed class HeartRateSensorProbe(Context context)
         }
 
         SmokeReport.Pass("ble.scan", "found a 0x180D advertiser");
-        GattSession session = new();
+        using GattSession session = new();
         BluetoothGatt? gatt = Connect(device, session);
         try
         {
@@ -58,37 +59,20 @@ public sealed class HeartRateSensorProbe(Context context)
         {
             gatt?.Disconnect();
             gatt?.Close();
+            gatt?.Dispose();
         }
-    }
-
-    private BluetoothGatt? Connect(BluetoothDevice device, GattSession session)
-    {
-        // Android 17 (API 37) obsoletes the context-based overload. Android 16 (API 36) needs it.
-        if (OperatingSystem.IsAndroidVersionAtLeast(37))
-        {
-            BluetoothGattConnectionSettings settings = new BluetoothGattConnectionSettings.Builder()
-                .SetAutoConnectEnabled(false)!
-                .SetTransport((int)BluetoothTransports.Le)!
-                .Build()!;
-            return device.ConnectGatt(settings, _context.MainExecutor!, session);
-        }
-
-        return device.ConnectGatt(_context, false, session, BluetoothTransports.Le);
     }
 
     private static async Task RunGattAsync(BluetoothGatt? gatt, GattSession session)
     {
-        bool connected = gatt is not null
-            && await Completes(session.Connected.Task, s_stepTimeout).ConfigureAwait(false)
-            && session.Connected.Task.Result;
-        if (!connected)
+        if (gatt is null || !await CompletesWith(session.Connected.Task, s_stepTimeout).ConfigureAwait(false))
         {
             SmokeReport.Fail("ble.connect", "GATT connection did not complete");
             NotRunAfter("ble.connect");
             return;
         }
 
-        if (!gatt!.DiscoverServices() || !await Completes(session.ServicesDiscovered.Task, s_stepTimeout).ConfigureAwait(false))
+        if (!gatt.DiscoverServices() || !await Completes(session.ServicesDiscovered.Task, s_stepTimeout).ConfigureAwait(false))
         {
             SmokeReport.Fail("ble.connect", "service discovery did not complete");
             NotRunAfter("ble.connect");
@@ -105,7 +89,7 @@ public sealed class HeartRateSensorProbe(Context context)
             return;
         }
 
-        gatt.SetCharacteristicNotification(characteristic, true);
+        _ = gatt.SetCharacteristicNotification(characteristic, true);
         int status = gatt.WriteDescriptor(descriptor, [.. BluetoothGattDescriptor.EnableNotificationValue!]);
         if (status != (int)CurrentBluetoothStatusCodes.Success || !await Completes(session.DescriptorWritten.Task, s_stepTimeout).ConfigureAwait(false))
         {
@@ -127,9 +111,12 @@ public sealed class HeartRateSensorProbe(Context context)
 
     private static async Task<BluetoothDevice?> ScanAsync(BluetoothLeScanner scanner)
     {
-        ScanFinder finder = new();
-        ScanFilter filter = new ScanFilter.Builder().SetServiceUuid(new ParcelUuid(s_heartRateService))!.Build()!;
-        ScanSettings settings = new ScanSettings.Builder().SetScanMode(global::Android.Bluetooth.LE.ScanMode.LowLatency)!.Build()!;
+        using ScanFinder finder = new();
+        using ParcelUuid serviceUuid = new(s_heartRateService);
+        using ScanFilter.Builder filterBuilder = new();
+        using ScanFilter filter = filterBuilder.SetServiceUuid(serviceUuid)!.Build()!;
+        using ScanSettings.Builder settingsBuilder = new();
+        using ScanSettings settings = settingsBuilder.SetScanMode(global::Android.Bluetooth.LE.ScanMode.LowLatency)!.Build()!;
         scanner.StartScan([filter], settings, finder);
         try
         {
@@ -158,13 +145,40 @@ public sealed class HeartRateSensorProbe(Context context)
         }
     }
 
+    private static async Task<bool> CompletesWith(Task<bool> task, TimeSpan timeout)
+    {
+        try
+        {
+            return await task.WaitAsync(timeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
     private static void NotRunAfter(string failedCheck)
     {
-        string[] order = ["ble.scan", "ble.connect", "ble.subscribe", "ble.measurement"];
-        foreach (string check in order[(Array.IndexOf(order, failedCheck) + 1)..])
+        foreach (string check in s_checkOrder[(Array.IndexOf(s_checkOrder, failedCheck) + 1)..])
         {
             SmokeReport.NotRun(check, $"{failedCheck} failed");
         }
+    }
+
+    private BluetoothGatt? Connect(BluetoothDevice device, GattSession session)
+    {
+        // Android 17 (API 37) obsoletes the context-based overload. Android 16 (API 36) needs it.
+        if (OperatingSystem.IsAndroidVersionAtLeast(37))
+        {
+            using BluetoothGattConnectionSettings.Builder builder = new();
+            using BluetoothGattConnectionSettings settings = builder
+                .SetAutoConnectEnabled(false)!
+                .SetTransport((int)BluetoothTransports.Le)!
+                .Build()!;
+            return device.ConnectGatt(settings, _context.MainExecutor!, session);
+        }
+
+        return device.ConnectGatt(_context, false, session, BluetoothTransports.Le);
     }
 
     private sealed class ScanFinder : ScanCallback
@@ -175,16 +189,20 @@ public sealed class HeartRateSensorProbe(Context context)
         {
             if (result?.Device is not null)
             {
-                Found.TrySetResult(result.Device);
+                _ = Found.TrySetResult(result.Device);
             }
         }
 
-        public override void OnScanFailed(ScanFailure errorCode) => Found.TrySetResult(null);
+        public override void OnScanFailed(ScanFailure errorCode)
+        {
+            _ = Found.TrySetResult(null);
+        }
     }
 
     private sealed class GattSession : BluetoothGattCallback
     {
-        private readonly List<SensorContact> _contacts = [];
+        private readonly System.Threading.Lock _gate = new();
+        private readonly HashSet<SensorContact> _contacts = [];
         private int _valid;
         private int _invalid;
 
@@ -196,14 +214,16 @@ public sealed class HeartRateSensorProbe(Context context)
 
         public TaskCompletionSource EnoughMeasurements { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public override void OnConnectionStateChange(BluetoothGatt? gatt, GattStatus status, ProfileState newState) =>
-            Connected.TrySetResult(status == GattStatus.Success && newState == ProfileState.Connected);
+        public override void OnConnectionStateChange(BluetoothGatt? gatt, GattStatus status, ProfileState newState)
+        {
+            _ = Connected.TrySetResult(status == GattStatus.Success && newState == ProfileState.Connected);
+        }
 
         public override void OnServicesDiscovered(BluetoothGatt? gatt, GattStatus status)
         {
             if (status == GattStatus.Success)
             {
-                ServicesDiscovered.TrySetResult();
+                _ = ServicesDiscovered.TrySetResult();
             }
         }
 
@@ -211,18 +231,18 @@ public sealed class HeartRateSensorProbe(Context context)
         {
             if (status == GattStatus.Success)
             {
-                DescriptorWritten.TrySetResult();
+                _ = DescriptorWritten.TrySetResult();
             }
         }
 
         public override void OnCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, byte[] value)
         {
-            lock (_contacts)
+            lock (_gate)
             {
                 if (HeartRateMeasurement.TryParse(value, out HeartRateMeasurement? measurement))
                 {
                     _valid++;
-                    _contacts.Add(measurement.SensorContact);
+                    _ = _contacts.Add(measurement.SensorContact);
                 }
                 else
                 {
@@ -231,7 +251,7 @@ public sealed class HeartRateSensorProbe(Context context)
 
                 if (_valid >= REQUIRED_MEASUREMENTS)
                 {
-                    EnoughMeasurements.TrySetResult();
+                    _ = EnoughMeasurements.TrySetResult();
                 }
             }
         }
@@ -239,9 +259,9 @@ public sealed class HeartRateSensorProbe(Context context)
         // Reports counts and contact status only, never heart rate values (C-004).
         public string Summary()
         {
-            lock (_contacts)
+            lock (_gate)
             {
-                return $"valid={_valid} invalid={_invalid} contact={string.Join(',', new HashSet<SensorContact>(_contacts))}";
+                return $"valid={_valid} invalid={_invalid} contact={string.Join(',', _contacts)}";
             }
         }
     }

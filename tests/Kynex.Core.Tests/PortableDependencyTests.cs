@@ -33,7 +33,7 @@ public sealed class PortableDependencyTests
     ];
 
     [Fact]
-    public void Core_references_only_base_class_library_assemblies()
+    public void CoreReferencesOnlyBaseClassLibraryAssemblies()
     {
         Assembly core = Assembly.Load(new AssemblyName("Kynex.Core"));
 
@@ -45,7 +45,7 @@ public sealed class PortableDependencyTests
     }
 
     [Fact]
-    public void Core_lock_file_has_no_platform_or_database_packages()
+    public void CoreLockFileHasNoPlatformOrDatabasePackages()
     {
         string lockFile = Path.Combine(FindRepositoryRoot(), "src", "Kynex.Core", "packages.lock.json");
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(lockFile));
@@ -61,9 +61,11 @@ public sealed class PortableDependencyTests
         Assert.Empty(forbidden);
     }
 
-    private static bool IsPrefixOf(string prefix, string name) =>
-        name.Equals(prefix, StringComparison.Ordinal)
-        || name.StartsWith(prefix + ".", StringComparison.Ordinal);
+    private static bool IsPrefixOf(string prefix, string name)
+    {
+        return name.Equals(prefix, StringComparison.Ordinal)
+            || name.StartsWith(prefix + ".", StringComparison.Ordinal);
+    }
 
     private static string FindRepositoryRoot()
     {

@@ -11,6 +11,7 @@ using Kynex.Android.Smoke;
 
 namespace Kynex.Android;
 
+/// <summary>Hosts the Avalonia view and runs the smoke checks once per process.</summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
     Label = "@string/app_name",
@@ -43,6 +44,27 @@ public sealed class MainActivity : AvaloniaMainActivity
     private readonly TaskCompletionSource _devicePermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _healthPermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Reports the permission results to the running smoke checks.</summary>
+    /// <param name="requestCode">The request code of the permission request.</param>
+    /// <param name="permissions">The requested permissions.</param>
+    /// <param name="grantResults">The result for each requested permission.</param>
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == DEVICE_PERMISSIONS_REQUEST)
+        {
+            _ = ReportPermission("permission.notifications", permissions, grantResults, Manifest.Permission.PostNotifications);
+            _ = ReportPermission("permission.bluetooth", permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
+            _ = _devicePermissions.TrySetResult();
+        }
+        else if (requestCode == HEALTH_PERMISSIONS_REQUEST)
+        {
+            _ = _healthPermissions.TrySetResult(ReportPermission("permission.health", permissions, grantResults, s_healthPermissions));
+        }
+    }
+
+    /// <summary>Starts the smoke checks, unless the intent asks only for a cold start.</summary>
+    /// <param name="savedInstanceState">The saved state, if any.</param>
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
@@ -56,19 +78,26 @@ public sealed class MainActivity : AvaloniaMainActivity
         _ = RunAsync();
     }
 
-    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    private static bool ReportPermission(string check, string[] permissions, Permission[] grantResults, params string[] required)
     {
-        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == DEVICE_PERMISSIONS_REQUEST)
+        string[] denied = [.. required.Where(permission =>
         {
-            ReportPermission("permission.notifications", permissions, grantResults, Manifest.Permission.PostNotifications);
-            ReportPermission("permission.bluetooth", permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
-            _devicePermissions.TrySetResult();
-        }
-        else if (requestCode == HEALTH_PERMISSIONS_REQUEST)
+            int index = Array.IndexOf(permissions, permission);
+            return index < 0 || grantResults[index] != Permission.Granted;
+        })];
+        if (denied.Length == 0)
         {
-            _healthPermissions.TrySetResult(ReportPermission("permission.health", permissions, grantResults, s_healthPermissions));
+            SmokeReport.Pass(check, "granted");
+            return true;
         }
+
+        SmokeReport.Fail(check, $"denied: {string.Join(',', denied.Select(ShortName))}");
+        return false;
+    }
+
+    private static string ShortName(string permission)
+    {
+        return permission[(permission.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
     }
 
     private async Task RunAsync()
@@ -76,19 +105,26 @@ public sealed class MainActivity : AvaloniaMainActivity
         try
         {
             RequestPermissions(s_devicePermissions, DEVICE_PERMISSIONS_REQUEST);
-            await _devicePermissions.Task;
+            await _devicePermissions.Task.ConfigureAwait(true);
             RequestPermissions(s_healthPermissions, HEALTH_PERMISSIONS_REQUEST);
-            bool healthGranted = await _healthPermissions.Task;
+            bool healthGranted = await _healthPermissions.Task.ConfigureAwait(true);
 
-            StartForegroundService(new Intent(this, typeof(SmokeService)));
-            await SmokeRun.ServiceChecksCompleted.Task;
+            using (Intent start = new(this, typeof(SmokeService)))
+            {
+                _ = StartForegroundService(start);
+            }
 
-            await new HealthConnectProbe(this).RunAsync(healthGranted);
+            await SmokeRun.ServiceChecksCompleted.Task.ConfigureAwait(true);
+            await new HealthConnectProbe(this).RunAsync(healthGranted).ConfigureAwait(true);
 
-            StopService(new Intent(this, typeof(SmokeService)));
-            await CheckServiceStoppedAsync();
+            using (Intent stop = new(this, typeof(SmokeService)))
+            {
+                _ = StopService(stop);
+            }
+
+            await CheckServiceStoppedAsync().ConfigureAwait(true);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is Java.Lang.Exception or InvalidOperationException or TimeoutException)
         {
             SmokeReport.Fail("harness", exception.GetType().Name);
         }
@@ -103,7 +139,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         bool destroyed;
         try
         {
-            await SmokeRun.ServiceDestroyed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await SmokeRun.ServiceDestroyed.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
             destroyed = true;
         }
         catch (TimeoutException)
@@ -121,22 +157,5 @@ public sealed class MainActivity : AvaloniaMainActivity
         {
             SmokeReport.Fail("service.stop", $"destroyed={destroyed} notificationRemoved={notificationGone}");
         }
-    }
-
-    private static bool ReportPermission(string check, string[] permissions, Permission[] grantResults, params string[] required)
-    {
-        string[] denied = [.. required.Where(permission =>
-        {
-            int index = Array.IndexOf(permissions, permission);
-            return index < 0 || grantResults[index] != Permission.Granted;
-        })];
-        if (denied.Length == 0)
-        {
-            SmokeReport.Pass(check, "granted");
-            return true;
-        }
-
-        SmokeReport.Fail(check, $"denied: {string.Join(',', denied.Select(permission => permission[(permission.LastIndexOf('.') + 1)..]))}");
-        return false;
     }
 }

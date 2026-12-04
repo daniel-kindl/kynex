@@ -1,25 +1,25 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Styling;
-using Avalonia.Themes.Fluent;
+using Avalonia.Markup.Xaml;
 using Kynex.Android.Smoke;
 
 namespace Kynex.Android;
 
-public sealed class App : Application
+/// <summary>The Kynex Avalonia application.</summary>
+public sealed partial class KynexApp : Application
 {
+    /// <summary>Loads the application markup.</summary>
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Dark;
-        Styles.Add(new FluentTheme());
+        AvaloniaXamlLoader.Load(this);
     }
 
+    /// <summary>Shows the smoke check view.</summary>
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
-            singleView.MainView = new SmokeView();
+            singleView.MainView = new SmokeView { DataContext = new SmokeViewModel() };
         }
 
         base.OnFrameworkInitializationCompleted();

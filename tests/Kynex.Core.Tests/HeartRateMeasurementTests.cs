@@ -8,7 +8,7 @@ namespace Kynex.Core.Tests;
 public sealed class HeartRateMeasurementTests
 {
     [Fact]
-    public void Parses_an_eight_bit_heart_rate()
+    public void ParsesAnEightBitHeartRate()
     {
         bool parsed = HeartRateMeasurement.TryParse([0x00, 72], out HeartRateMeasurement? measurement);
 
@@ -20,7 +20,7 @@ public sealed class HeartRateMeasurementTests
     }
 
     [Fact]
-    public void Parses_a_sixteen_bit_heart_rate_in_little_endian_order()
+    public void ParsesASixteenBitHeartRateInLittleEndianOrder()
     {
         bool parsed = HeartRateMeasurement.TryParse([0x01, 0x2C, 0x01], out HeartRateMeasurement? measurement);
 
@@ -33,7 +33,7 @@ public sealed class HeartRateMeasurementTests
     [InlineData(0x02, SensorContact.NotSupported)]
     [InlineData(0x04, SensorContact.NotDetected)]
     [InlineData(0x06, SensorContact.Detected)]
-    public void Reads_the_sensor_contact_status(byte flags, SensorContact expected)
+    public void ReadsTheSensorContactStatus(byte flags, SensorContact expected)
     {
         bool parsed = HeartRateMeasurement.TryParse([flags, 60], out HeartRateMeasurement? measurement);
 
@@ -42,7 +42,7 @@ public sealed class HeartRateMeasurementTests
     }
 
     [Fact]
-    public void Reads_energy_expended_and_rr_intervals_after_the_heart_rate()
+    public void ReadsEnergyExpendedAndRrIntervalsAfterTheHeartRate()
     {
         // Flags: energy present (0x08) and RR present (0x10).
         // Energy 0x0102 = 258 kJ. RR 1024/1024 s and 512/1024 s.
@@ -62,7 +62,7 @@ public sealed class HeartRateMeasurementTests
     [InlineData(new byte[] { 0x01, 0x2C })]
     [InlineData(new byte[] { 0x08, 80, 0x02 })]
     [InlineData(new byte[] { 0x10, 80, 0x00, 0x04, 0x00 })]
-    public void Rejects_a_truncated_payload(byte[] payload)
+    public void RejectsATruncatedPayload(byte[] payload)
     {
         bool parsed = HeartRateMeasurement.TryParse(payload, out HeartRateMeasurement? measurement);
 

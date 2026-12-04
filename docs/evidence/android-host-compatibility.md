@@ -119,13 +119,13 @@ Run `scripts/android-smoke.sh`. The script builds a Release APK, does a clean in
 | `healthconnect.delete` | The app deletes its record. | PASS | PASS |
 | `service.stop` | The service stops and removes its notification. | PASS | PASS |
 
-The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used the final revision and the application ID `dev.danielkindl.kynex`.
+The owner answered the real permission prompts in a net10 run and in a net11 run. The last run of each framework used `--grant`, which grants the permissions with `pm grant`. The last net11 run used the final revision: the AXAML view, the strict analyzers and the application ID `dev.danielkindl.kynex`. Cold start in that run was 440 ms. A device screenshot showed the AXAML view with each result.
 
 The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps.
 
 | APK | Size | SHA-256 |
 | --- | --- | --- |
-| net11, last run | 40,828,161 bytes | `3e33bded26ed85ec9cb2e3e5b190a861fd62bba7effafa220bca43af0272c4a6` |
+| net11, last run | 40,897,793 bytes | `103ddcf7cb6358998f86f87139a86d4715b06dce5dfa17047222a81bff3485c4` |
 | net10, last run | 26,858,317 bytes | `6a6b5336813771eda46d908bb54740b2551c6249725cce29dd8754a6bafededb` |
 
 ## Portable core

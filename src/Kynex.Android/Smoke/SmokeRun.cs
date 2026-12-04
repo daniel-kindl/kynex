@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace Kynex.Android.Smoke;
 
 /// <summary>Connects the activity and the foreground service during one smoke run.</summary>
-public static class SmokeRun
+internal static class SmokeRun
 {
     public const int NOTIFICATION_ID = 1001;
     public const string CHANNEL_ID = "workout_recording";

@@ -79,10 +79,12 @@ public sealed record HeartRateMeasurement(
         return true;
     }
 
-    private static SensorContact ReadContact(byte flags) =>
-        (flags & CONTACT_SUPPORTED_FLAG) == 0 ? SensorContact.NotSupported
-        : (flags & CONTACT_DETECTED_FLAG) != 0 ? SensorContact.Detected
-        : SensorContact.NotDetected;
+    private static SensorContact ReadContact(byte flags)
+    {
+        return (flags & CONTACT_SUPPORTED_FLAG) == 0 ? SensorContact.NotSupported
+            : (flags & CONTACT_DETECTED_FLAG) != 0 ? SensorContact.Detected
+            : SensorContact.NotDetected;
+    }
 
     private static bool TryReadUInt16(ref ReadOnlySpan<byte> source, out int value)
     {

@@ -7,10 +7,10 @@ using Android.Health.Connect;
 using Android.Health.Connect.DataTypes;
 using Android.OS;
 using Android.Runtime;
-using Class = Java.Lang.Class;
-using Record = Android.Health.Connect.DataTypes.Record;
 using Java.Time;
 using Java.Util.Concurrent;
+using Class = Java.Lang.Class;
+using Record = Android.Health.Connect.DataTypes.Record;
 
 namespace Kynex.Android.Smoke;
 
@@ -18,7 +18,7 @@ namespace Kynex.Android.Smoke;
 /// Writes one synthetic heart rate record that this app owns, reads it back by its
 /// client record ID, then deletes it. It never reads records of other apps.
 /// </summary>
-public sealed class HealthConnectProbe(Context context)
+internal sealed class HealthConnectProbe(Context context)
 {
     private const long SYNTHETIC_BPM = 61;
     private static readonly TimeSpan s_callTimeout = TimeSpan.FromSeconds(20);
@@ -27,7 +27,8 @@ public sealed class HealthConnectProbe(Context context)
 
     public async Task RunAsync(bool permissionGranted)
     {
-        HealthConnectManager? manager = (HealthConnectManager?)_context.GetSystemService(Class.FromType(typeof(HealthConnectManager)));
+        using Class managerType = Class.FromType(typeof(HealthConnectManager));
+        HealthConnectManager? manager = (HealthConnectManager?)_context.GetSystemService(managerType);
         if (manager is null)
         {
             SmokeReport.Fail("healthconnect.available", "HealthConnectManager is not available");
@@ -44,14 +45,16 @@ public sealed class HealthConnectProbe(Context context)
 
         string clientRecordId = $"kynex-smoke-{Guid.NewGuid():N}";
         IExecutor executor = _context.MainExecutor!;
-        Class recordType = Class.FromType(typeof(HeartRateRecord));
+        using Class recordType = Class.FromType(typeof(HeartRateRecord));
 
         try
         {
-            await CallAsync<InsertRecordsResponse>(receiver => manager.InsertRecords([BuildRecord(clientRecordId)], executor, receiver)).ConfigureAwait(false);
+            using HeartRateRecord record = BuildRecord(clientRecordId);
+            using InsertRecordsResponse? inserted = await CallAsync<InsertRecordsResponse>(
+                receiver => manager.InsertRecords([record], executor, receiver)).ConfigureAwait(false);
             SmokeReport.Pass("healthconnect.insert", "one synthetic record");
         }
-        catch (System.Exception exception)
+        catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail("healthconnect.insert", Describe(exception));
             SmokeReport.NotRun("healthconnect.read", "insert failed");
@@ -76,14 +79,15 @@ public sealed class HealthConnectProbe(Context context)
                 SmokeReport.Fail("healthconnect.read", $"records={found.Count}; synthetic record did not match");
             }
         }
-        catch (System.Exception exception)
+        catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail("healthconnect.read", Describe(exception));
         }
 
         try
         {
-            await CallAsync<Java.Lang.Void>(receiver => manager.DeleteRecords([RecordIdFilter.FromClientRecordId(recordType, clientRecordId)], executor, receiver)).ConfigureAwait(false);
+            using RecordIdFilter filter = RecordIdFilter.FromClientRecordId(recordType, clientRecordId);
+            _ = await CallAsync<Java.Lang.Object>(receiver => manager.DeleteRecords([filter], executor, receiver)).ConfigureAwait(false);
             IList<Record> remaining = await ReadOwnAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
             if (remaining.Count == 0)
             {
@@ -94,7 +98,7 @@ public sealed class HealthConnectProbe(Context context)
                 SmokeReport.Fail("healthconnect.delete", $"records remaining={remaining.Count}");
             }
         }
-        catch (System.Exception exception)
+        catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail("healthconnect.delete", Describe(exception));
         }
@@ -102,35 +106,49 @@ public sealed class HealthConnectProbe(Context context)
 
     private static HeartRateRecord BuildRecord(string clientRecordId)
     {
-        Instant end = Instant.Now()!.Minus(Duration.OfMinutes(10))!;
-        Instant start = end.Minus(Duration.OfSeconds(1))!;
-        Metadata metadata = new Metadata.Builder()
+        using Instant now = Instant.Now()!;
+        using Duration tenMinutes = Duration.OfMinutes(10)!;
+        using Duration oneSecond = Duration.OfSeconds(1)!;
+        using Instant end = now.Minus(tenMinutes)!;
+        using Instant start = end.Minus(oneSecond)!;
+        using Metadata.Builder metadataBuilder = new();
+        using Metadata metadata = metadataBuilder
             .SetClientRecordId(clientRecordId)!
             .SetRecordingMethod(HealthRecordingMethod.ManualEntry)!
             .Build()!;
-        List<HeartRateRecord.HeartRateSample> samples = [new HeartRateRecord.HeartRateSample(SYNTHETIC_BPM, start)];
-        return new HeartRateRecord.Builder(metadata, start, end, samples).Build()!;
+        using HeartRateRecord.HeartRateSample sample = new(SYNTHETIC_BPM, start);
+        using HeartRateRecord.Builder recordBuilder = new(metadata, start, end, [sample]);
+        return recordBuilder.Build()!;
     }
 
     private static async Task<IList<Record>> ReadOwnAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
     {
-        ReadRecordsRequestUsingIds request = new ReadRecordsRequestUsingIds.Builder(recordType)
-            .AddClientRecordId(clientRecordId)!
-            .Build()!;
-        ReadRecordsResponse response = await CallAsync<ReadRecordsResponse>(receiver => manager.ReadRecords(request, executor, receiver)).ConfigureAwait(false);
-        return [.. response.Records.Cast<Record>()];
+        using ReadRecordsRequestUsingIds.Builder builder = new(recordType);
+        using ReadRecordsRequestUsingIds request = builder.AddClientRecordId(clientRecordId).Build();
+        using ReadRecordsResponse? response = await CallAsync<ReadRecordsResponse>(
+            receiver => manager.ReadRecords(request, executor, receiver)).ConfigureAwait(false);
+        return response is null
+            ? throw new InvalidOperationException("Health Connect returned no read response")
+            : [.. response.Records.Cast<Record>()];
     }
 
-    private static async Task<T> CallAsync<T>(Action<IOutcomeReceiver> call)
+    private static async Task<T?> CallAsync<T>(Action<IOutcomeReceiver> call)
         where T : Java.Lang.Object
     {
-        OutcomeReceiver<T> receiver = new();
+        using OutcomeReceiver<T> receiver = new();
         call(receiver);
         return await receiver.Result.Task.WaitAsync(s_callTimeout).ConfigureAwait(false);
     }
 
-    private static string Describe(System.Exception exception) =>
-        exception is HealthConnectCallException call ? $"HealthConnectException code={call.ErrorCode}" : exception.GetType().Name;
+    private static bool IsCallFailure(Exception exception)
+    {
+        return exception is InvalidOperationException or System.TimeoutException or InvalidCastException or Java.Lang.Exception;
+    }
+
+    private static string Describe(Exception exception)
+    {
+        return exception is InvalidOperationException ? exception.Message : exception.GetType().Name;
+    }
 
     private static void NotRunRest(string reason)
     {
@@ -139,46 +157,25 @@ public sealed class HealthConnectProbe(Context context)
         SmokeReport.NotRun("healthconnect.delete", reason);
     }
 
-    private sealed class HealthConnectCallException(HealthConnectExceptionErrorReason errorCode) : System.Exception($"Health Connect error {errorCode}")
-    {
-        public HealthConnectExceptionErrorReason ErrorCode { get; } = errorCode;
-    }
-
     private sealed class OutcomeReceiver<T> : Java.Lang.Object, IOutcomeReceiver
         where T : Java.Lang.Object
     {
-        public TaskCompletionSource<T> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<T?> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void OnResult(Java.Lang.Object? result)
         {
-            if (result is T typed)
-            {
-                Result.TrySetResult(typed);
-            }
-            else if (result is null && typeof(T) == typeof(Java.Lang.Void))
-            {
-                Result.TrySetResult(null!);
-            }
-            else
-            {
-                Result.TrySetException(new InvalidCastException(result?.GetType().Name ?? "null"));
-            }
+            _ = result is null or T
+                ? Result.TrySetResult(result as T)
+                : Result.TrySetException(new InvalidCastException(result.GetType().Name));
         }
 
         public void OnError(Java.Lang.Object error)
         {
-            HealthConnectException? health = null;
-            try
-            {
-                health = error.JavaCast<HealthConnectException>();
-            }
-            catch (InvalidCastException)
-            {
-            }
-
-            Result.TrySetException(health is null
-                ? new InvalidOperationException(error.Class.SimpleName)
-                : new HealthConnectCallException(health.ErrorCode));
+            HealthConnectException? health = error.JavaCast<HealthConnectException>();
+            string message = health is null
+                ? $"Health Connect error {error.Class.SimpleName}"
+                : $"HealthConnectException code={health.ErrorCode}";
+            _ = Result.TrySetException(new InvalidOperationException(message));
         }
     }
 }
