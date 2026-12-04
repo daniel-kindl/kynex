@@ -14,9 +14,6 @@ internal static class StoreSchema
         new StoreMigration(1, ReadStep("0001-workout-sessions.sql")),
     ];
 
-    /// <summary>Gets the schema version that this build writes.</summary>
-    public static int CurrentVersion => Migrations[^1].Version;
-
     private static string ReadStep(string fileName)
     {
         string name = "Kynex.Infrastructure.Storage.Schema." + fileName;

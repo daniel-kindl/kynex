@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
@@ -98,7 +99,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             "paused" => WorkoutSessionState.Paused,
             "completed" => WorkoutSessionState.Completed,
             "discarded" => WorkoutSessionState.Discarded,
-            _ => throw new InvalidOperationException("The store has a session state that this build does not know."),
+            _ => throw new InvalidDataException("The store has a session state that this build does not know."),
         };
     }
 

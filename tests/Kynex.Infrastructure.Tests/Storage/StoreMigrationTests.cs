@@ -23,7 +23,7 @@ public sealed class StoreMigrationTests : IDisposable
     {
         _ = SqliteWorkoutStore.Open(_database.Path, _logger);
 
-        Assert.Equal(StoreSchema.CurrentVersion, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         Assert.Equal(1, _database.Scalar("SELECT count(*) FROM sqlite_master WHERE name = 'workout_session'"));
         Assert.Empty(_logger.Entries);
     }
@@ -101,6 +101,9 @@ public sealed class StoreMigrationTests : IDisposable
 
         Assert.Equal(9, failure.FromVersion);
         Assert.Equal(9, _database.Scalar("PRAGMA user_version"));
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.Contains(new KeyValuePair<string, object?>("Outcome", "unsupported schema version"), entry.Fields);
     }
 
     [Fact]

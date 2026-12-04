@@ -6,10 +6,6 @@ using Microsoft.Data.Sqlite;
 namespace Kynex.Infrastructure.Tests;
 
 /// <summary>A database file in its own temporary folder. Dispose removes the folder.</summary>
-[SuppressMessage(
-    "Security",
-    "CA2100:Review SQL queries for security vulnerabilities",
-    Justification = "The tests pass only constant SQL text to inspect and prepare a test database.")]
 internal sealed class TemporaryDatabase : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("kynex-store-").FullName;
@@ -28,6 +24,10 @@ internal sealed class TemporaryDatabase : IDisposable
         return connection;
     }
 
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "Only test code calls this method, with SQL that the test wrote, to inspect or prepare a test database.")]
     public long Scalar(string sql)
     {
         using SqliteConnection connection = OpenRaw();
@@ -36,6 +36,10 @@ internal sealed class TemporaryDatabase : IDisposable
         return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    [SuppressMessage(
+        "Security",
+        "CA2100:Review SQL queries for security vulnerabilities",
+        Justification = "Only test code calls this method, with SQL that the test wrote, to inspect or prepare a test database.")]
     public void Execute(string sql)
     {
         using SqliteConnection connection = OpenRaw();

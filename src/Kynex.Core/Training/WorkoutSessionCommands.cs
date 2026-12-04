@@ -10,6 +10,14 @@ namespace Kynex.Core.Training;
 /// </summary>
 public sealed class WorkoutSessionCommands
 {
+    private const string START = "start";
+    private const string PAUSE = "pause";
+    private const string RESUME = "resume";
+    private const string COMPLETE = "complete";
+    private const string DISCARD = "discard";
+    private const string ADD_ACTIVITY = "add-activity";
+    private const string RECORD_SET = "record-set";
+
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
 
@@ -30,7 +38,7 @@ public sealed class WorkoutSessionCommands
     public Task<SessionCommandResult> StartAsync(CancellationToken cancellationToken)
     {
         return RunAsync(
-            "start",
+            START,
             unit =>
             {
                 WorkoutSession? open = unit.FindOpen();
@@ -54,7 +62,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> PauseAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync("pause", sessionId, (session, now) => session.Pause(now), cancellationToken);
+        return ChangeAsync(PAUSE, sessionId, (session, now) => session.Pause(now), cancellationToken);
     }
 
     /// <summary>Resumes a paused session.</summary>
@@ -63,7 +71,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> ResumeAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync("resume", sessionId, (session, now) => session.Resume(now), cancellationToken);
+        return ChangeAsync(RESUME, sessionId, (session, now) => session.Resume(now), cancellationToken);
     }
 
     /// <summary>Completes an active or paused session.</summary>
@@ -72,7 +80,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> CompleteAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync("complete", sessionId, (session, now) => session.Complete(now), cancellationToken);
+        return ChangeAsync(COMPLETE, sessionId, (session, now) => session.Complete(now), cancellationToken);
     }
 
     /// <summary>Discards a draft, active or paused session.</summary>
@@ -81,7 +89,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> DiscardAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync("discard", sessionId, (session, now) => session.Discard(now), cancellationToken);
+        return ChangeAsync(DISCARD, sessionId, (session, now) => session.Discard(now), cancellationToken);
     }
 
     /// <summary>Adds a strength activity to a draft or active session.</summary>
@@ -93,7 +101,7 @@ public sealed class WorkoutSessionCommands
     public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, string exerciseName, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
-        return ChangeAsync("add-activity", sessionId, (session, _) => session.AddActivity(activityId, exerciseName), cancellationToken);
+        return ChangeAsync(ADD_ACTIVITY, sessionId, (session, _) => session.AddActivity(activityId, exerciseName), cancellationToken);
     }
 
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
@@ -113,7 +121,7 @@ public sealed class WorkoutSessionCommands
         CancellationToken cancellationToken)
     {
         return ChangeAsync(
-            "record-set",
+            RECORD_SET,
             sessionId,
             (session, now) => session.RecordSet(activityId, new WorkingSet(setId, weightKilograms, repetitions, now)),
             cancellationToken);

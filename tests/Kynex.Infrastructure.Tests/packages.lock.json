@@ -99,11 +99,6 @@
           "SQLitePCLRaw.provider.e_sqlite3": "3.0.5"
         }
       },
-      "SQLitePCLRaw.core": {
-        "type": "Transitive",
-        "resolved": "3.0.5",
-        "contentHash": "k81AYXXRCw3Zj8rOhyBoCsx/U97KYDFI2CSKr/ijl5BwpsW/hX/4kBiDmerFaoust8nxBwa0IHQFw8MmSHRtnQ=="
-      },
       "SQLitePCLRaw.provider.e_sqlite3": {
         "type": "Transitive",
         "resolved": "3.0.5",
@@ -178,7 +173,8 @@
         "type": "Project",
         "dependencies": {
           "Kynex.Core": "[0.1.0, )",
-          "Microsoft.Data.Sqlite": "[11.0.0, )"
+          "Microsoft.Data.Sqlite": "[11.0.0, )",
+          "SQLitePCLRaw.core": "[3.0.5, )"
         }
       },
       "Microsoft.Data.Sqlite": {
@@ -191,6 +187,12 @@
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.5",
           "SQLitePCLRaw.core": "3.0.5"
         }
+      },
+      "SQLitePCLRaw.core": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.5, )",
+        "resolved": "3.0.5",
+        "contentHash": "k81AYXXRCw3Zj8rOhyBoCsx/U97KYDFI2CSKr/ijl5BwpsW/hX/4kBiDmerFaoust8nxBwa0IHQFw8MmSHRtnQ=="
       }
     }
   }

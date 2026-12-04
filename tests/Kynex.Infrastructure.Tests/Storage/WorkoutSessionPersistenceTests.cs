@@ -27,24 +27,32 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task AnAcknowledgedSetSurvivesAnInterruption()
+    public async Task AllAcknowledgedSetsSurviveAnInterruption()
     {
         WorkoutSessionCommands commands = Commands(_database);
         Guid sessionId = await StartAsync(commands);
-        Guid activityId = await AddActivityAsync(commands, sessionId, "Back squat");
-        Guid setId = Guid.NewGuid();
-        _clock.Advance(TimeSpan.FromMinutes(3));
+        Guid squatId = await AddActivityAsync(commands, sessionId, "Back squat");
+        Guid pressId = await AddActivityAsync(commands, sessionId, "Overhead press");
+        WorkingSet[] squatSets =
+        [
+            await RecordSetAsync(commands, sessionId, squatId, 100m, 5),
+            await RecordSetAsync(commands, sessionId, squatId, 102.5m, 5),
+        ];
+        WorkingSet[] pressSets =
+        [
+            await RecordSetAsync(commands, sessionId, pressId, 40.25m, 8),
+            await RecordSetAsync(commands, sessionId, pressId, 42.5m, 6),
+            await RecordSetAsync(commands, sessionId, pressId, 42.5m, 5),
+        ];
 
-        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, setId, 102.5m, 5, Cancel);
-
-        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
         using TemporaryDatabase interrupted = _database.CopyAsInterrupted();
         WorkoutSession? reopened = await Commands(interrupted).FindOpenAsync(Cancel);
+
         Assert.NotNull(reopened);
         Assert.Equal(sessionId, reopened.Id);
-        SessionActivity activity = Assert.Single(reopened.Activities);
-        Assert.Equal("Back squat", activity.ExerciseName);
-        Assert.Equal(new WorkingSet(setId, 102.5m, 5, T0.AddMinutes(3)), Assert.Single(activity.Sets));
+        Assert.Equal(["Back squat", "Overhead press"], reopened.Activities.Select(static activity => activity.ExerciseName), StringComparer.Ordinal);
+        Assert.Equal(squatSets, reopened.Activities[0].Sets);
+        Assert.Equal(pressSets, reopened.Activities[1].Sets);
     }
 
     [Fact]
@@ -63,14 +71,20 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
                 WorkoutSession session = unit.Find(sessionId)!;
                 _ = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), 80m, 8, T0));
                 unit.Save(session);
+                _ = Assert.Single(unit.Find(sessionId)!.Activities.Single().Sets);
                 interrupted = _database.CopyAsInterrupted();
                 return true;
             },
             Cancel);
 
-        using TemporaryDatabase copy = interrupted!;
+        Assert.NotNull(interrupted);
+        using TemporaryDatabase copy = interrupted;
         WorkoutSession? reopened = await Commands(copy).FindOpenAsync(Cancel);
-        Assert.Empty(reopened!.Activities.Single().Sets);
+        Assert.NotNull(reopened);
+        Assert.Empty(reopened.Activities.Single().Sets);
+        WorkoutSession? committed = await commands.FindOpenAsync(Cancel);
+        Assert.NotNull(committed);
+        _ = Assert.Single(committed.Activities.Single().Sets);
     }
 
     [Fact]
@@ -101,18 +115,19 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task AfterAReopenTheStoreHoldsOneOpenSessionAndRefusesASecond()
+    public async Task AfterAnInterruptionTheStoreHoldsOneOpenSessionAndRefusesASecond()
     {
         Guid sessionId = await StartAsync(Commands(_database));
-        SqliteConnection.ClearAllPools();
+        using TemporaryDatabase interrupted = _database.CopyAsInterrupted();
 
-        WorkoutSession? reopened = await Commands(_database).FindOpenAsync(Cancel);
+        WorkoutSession? reopened = await Commands(interrupted).FindOpenAsync(Cancel);
 
-        Assert.Equal(sessionId, reopened!.Id);
-        Assert.Equal(1, _database.Scalar("SELECT count(*) FROM workout_session WHERE state IN ('active', 'paused')"));
-        SqliteException active = Assert.Throws<SqliteException>(() => _database.Execute(
+        Assert.NotNull(reopened);
+        Assert.Equal(sessionId, reopened.Id);
+        Assert.Equal(1, interrupted.Scalar("SELECT count(*) FROM workout_session WHERE state IN ('active', 'paused')"));
+        SqliteException active = Assert.Throws<SqliteException>(() => interrupted.Execute(
             "INSERT INTO workout_session (id, state) VALUES ('second', 'active');"));
-        SqliteException paused = Assert.Throws<SqliteException>(() => _database.Execute(
+        SqliteException paused = Assert.Throws<SqliteException>(() => interrupted.Execute(
             "INSERT INTO workout_session (id, state) VALUES ('second', 'paused');"));
         Assert.Equal(19, active.SqliteErrorCode);
         Assert.Equal(19, paused.SqliteErrorCode);
@@ -205,6 +220,27 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task StoredDataThatCannotBeReadIsAStoreFailureLoggedOnce()
+    {
+        WorkoutSessionCommands commands = Commands(_database);
+        Guid sessionId = await StartAsync(commands);
+        Guid activityId = await AddActivityAsync(commands, sessionId, MARKER_EXERCISE);
+        _ = await RecordSetAsync(commands, sessionId, activityId, 50m, 5);
+        _database.Execute("UPDATE working_set SET weight_kilograms = 'not-a-number';");
+
+        SessionCommandResult result = await commands.PauseAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.StoreFailed, result.Outcome);
+        _ = await Assert.ThrowsAsync<WorkoutStoreException>(() => commands.FindAsync(sessionId, Cancel));
+        Assert.Equal(2, _logger.Entries.Count);
+        Assert.All(_logger.Entries, static entry => Assert.Equal(LogLevel.Error, entry.Level));
+        Assert.Equal(["pause", "read"], _logger.Entries.Select(static entry => entry.Fields.Single(static field => string.Equals(field.Key, "Operation", StringComparison.Ordinal)).Value));
+        Assert.All(_logger.Entries, static entry => Assert.Contains(new System.Collections.Generic.KeyValuePair<string, object?>("Outcome", "invalid stored data"), entry.Fields));
+        Assert.All(_logger.Entries, static entry => Assert.DoesNotContain("not-a-number", entry.AllText, StringComparison.Ordinal));
+        Assert.Equal(1, _database.Scalar("SELECT count(*) FROM workout_session WHERE state = 'active'"));
+    }
+
+    [Fact]
     public async Task AFailedWriteLogsOneErrorWithOperationAndOutcomeOnly()
     {
         WorkoutSessionCommands commands = Commands(_database);
@@ -241,6 +277,15 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         SessionCommandResult result = await commands.StartAsync(Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
         return result.Session!.Id;
+    }
+
+    private async Task<WorkingSet> RecordSetAsync(WorkoutSessionCommands commands, Guid sessionId, Guid activityId, decimal weight, int repetitions)
+    {
+        _clock.Advance(TimeSpan.FromMinutes(2));
+        Guid setId = Guid.NewGuid();
+        SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, setId, weight, repetitions, Cancel).ConfigureAwait(false);
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        return new WorkingSet(setId, weight, repetitions, _clock.GetUtcNow());
     }
 
     private static async Task<Guid> AddActivityAsync(WorkoutSessionCommands commands, Guid sessionId, string exerciseName)

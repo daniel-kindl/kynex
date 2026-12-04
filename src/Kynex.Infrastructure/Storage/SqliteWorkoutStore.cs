@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -103,7 +104,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     [SuppressMessage(
         "Security",
         "CA2100:Review SQL queries for security vulnerabilities",
-        Justification = "A migration runs the SQL of an embedded schema step, which has no user input. SQLite cannot bind a parameter in a PRAGMA.")]
+        Justification = "The SQL comes only from the embedded schema files, or from a test migration list. It has no user input. The version is an int, and SQLite cannot bind a parameter in a PRAGMA.")]
     private static void ExecuteSchemaStep(SqliteConnection connection, SqliteTransaction transaction, StoreMigration migration)
     {
         using SqliteCommand command = connection.CreateCommand();
@@ -114,9 +115,10 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         _ = command.ExecuteNonQuery();
     }
 
-    private static long ReadSchemaVersion(SqliteConnection connection)
+    private static long ReadSchemaVersion(SqliteConnection connection, SqliteTransaction transaction)
     {
         using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
         return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
@@ -130,7 +132,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// <param name="deferred">True for a read; false for a write.</param>
     /// <param name="work">The work.</param>
     /// <returns>The result of the work.</returns>
-    /// <exception cref="WorkoutStoreException">SQLite failed. The transaction did not commit.</exception>
+    /// <exception cref="WorkoutStoreException">SQLite failed, or the stored data cannot be read. The transaction did not commit.</exception>
     private TResult Run<TResult>(string operation, bool deferred, Func<IWorkoutSessionUnit, TResult> work)
     {
         try
@@ -146,38 +148,64 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             StoreLog.OperationFailed(_logger, operation, StoreLog.Outcome(exception));
             throw new WorkoutStoreException("The workout store could not complete the operation " + operation + ".", exception);
         }
+        catch (Exception exception) when (exception is FormatException or OverflowException or InvalidDataException)
+        {
+            StoreLog.OperationFailed(_logger, operation, StoreLog.INVALID_STORED_DATA);
+            throw new WorkoutStoreException("The workout store has data that it cannot read, in the operation " + operation + ".", exception);
+        }
     }
 
+    /// <summary>
+    /// Runs the schema steps above the stored version. Each step reads the version and runs in one
+    /// BEGIN IMMEDIATE transaction, so two opens of one file cannot run the same step.
+    /// </summary>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="migrations">The schema steps, in order.</param>
+    /// <exception cref="StoreMigrationException">A step failed, or the stored version is newer than this build. The file keeps its version and data.</exception>
     private void Migrate(SqliteConnection connection, IReadOnlyList<StoreMigration> migrations)
     {
-        long current = ReadSchemaVersion(connection);
         long target = migrations.Count == 0 ? 0 : migrations[^1].Version;
-        if (current > target)
+        while (true)
         {
-            StoreLog.OperationFailed(_logger, MIGRATE, "unsupported schema version");
-            throw new StoreMigrationException(current, target, innerException: null);
-        }
-
-        foreach (StoreMigration migration in migrations)
-        {
-            if (migration.Version <= current)
-            {
-                continue;
-            }
-
+            long current = 0;
+            StoreMigration? next = null;
             try
             {
                 using SqliteTransaction transaction = connection.BeginTransaction();
-                ExecuteSchemaStep(connection, transaction, migration);
+                current = ReadSchemaVersion(connection, transaction);
+                if (current > target)
+                {
+                    StoreLog.OperationFailed(_logger, MIGRATE, "unsupported schema version");
+                    throw new StoreMigrationException(current, target, innerException: null);
+                }
+
+                next = FindNextStep(migrations, current);
+                if (next is null)
+                {
+                    return;
+                }
+
+                ExecuteSchemaStep(connection, transaction, next);
                 transaction.Commit();
             }
             catch (SqliteException exception)
             {
                 StoreLog.OperationFailed(_logger, MIGRATE, StoreLog.Outcome(exception));
-                throw new StoreMigrationException(current, migration.Version, exception);
+                throw new StoreMigrationException(current, next?.Version ?? target, exception);
             }
-
-            current = migration.Version;
         }
+    }
+
+    private static StoreMigration? FindNextStep(IReadOnlyList<StoreMigration> migrations, long current)
+    {
+        foreach (StoreMigration migration in migrations)
+        {
+            if (migration.Version > current)
+            {
+                return migration;
+            }
+        }
+
+        return null;
     }
 }
