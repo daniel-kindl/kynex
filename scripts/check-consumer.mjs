@@ -2,8 +2,8 @@
 // Check that a repository is a correct dkstack consumer. It checks the setup of
 // setup-dkstack, setup-editorconfig and the supply chain rules of
 // coding/dependencies.md. The check is offline.
-//   1. AGENTS.md has a dkstack URL on v1 or on a vX.Y.Z tag, and an Exceptions
-//      section. CLAUDE.md, if present, has the line @AGENTS.md.
+//   1. AGENTS.md has a "## Hard limits" section. CLAUDE.md, if present, has
+//      the line @AGENTS.md.
 //   2. .editorconfig has the keys of setup-editorconfig. .gitattributes has
 //      "* text=auto eol=lf".
 //   3. A package.json with dependencies has a lockfile, and the CI workflows run
@@ -35,7 +35,6 @@ import { readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const URL_PATTERN = /https:\/\/raw\.githubusercontent\.com\/daniel-kindl\/dkstack\/(v1|v\d+\.\d+\.\d+)\/AGENTS\.md/;
 const TAG_PATTERN = /\/dkstack\/(v\d+\.\d+\.\d+)\/AGENTS\.md/;
 const EDITORCONFIG_KEYS = [
   ["root", "true"], ["charset", "utf-8"], ["end_of_line", "lf"], ["indent_style", "space"],
@@ -70,8 +69,7 @@ function checkAgents(agents, claude, errors) {
   if (agents === null) {
     errors.push("AGENTS.md: the file is missing");
   } else {
-    if (!URL_PATTERN.test(agents)) errors.push("AGENTS.md: no dkstack URL on v1 or on a vX.Y.Z tag");
-    if (!/^## Exceptions\s*$/m.test(agents)) errors.push('AGENTS.md: no "## Exceptions" section');
+    if (!/^## Hard limits\s*$/m.test(agents)) errors.push('AGENTS.md: no "## Hard limits" section');
   }
   if (claude !== null && !/^@AGENTS\.md\s*$/m.test(claude)) {
     errors.push("CLAUDE.md: the file has no @AGENTS.md line");

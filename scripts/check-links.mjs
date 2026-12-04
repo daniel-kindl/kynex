@@ -10,8 +10,7 @@
 // rules for the anchor text and the "-1" suffix of a duplicate heading. An
 // HTML id or name attribute is an anchor too. An HTML <a href> is a link, and
 // links in an indented code block are ignored. Setext headings are not read. In a skill folder, a relative link must
-// stay in that folder, and a link to another dkstack file must be a raw URL on
-// the ref v1. The check still maps each such URL to a file at HEAD.
+// stay in that folder. The check maps each dkstack URL to a file at HEAD.
 // In another repository, a dkstack URL is skipped. Pass "--dkstack-root <dir>",
 // a clone of the dkstack branch, to check each dkstack URL and anchor there.
 
@@ -43,7 +42,6 @@ export const REPO_URL_PATTERN =
 // a raw URL on the release ref (ADR 0001).
 const REF_WITH_SLASH = /\/dkstack\/(?:(?:blob|tree)\/)?(?:release|feat|fix|docs|chore|ci|test|refactor|prototype)\//;
 const SKILL_FILE_PATTERN = /^skills\/[^/]+\//;
-const SKILL_URL_PREFIX = "https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/";
 
 const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
 const INDENTED = /^(?: {4}|\t)/;
@@ -190,7 +188,7 @@ export async function checkLinks(root, { dkstackRoot = root } = {}) {
         continue;
       }
       let full = resolve(repoUrl ? base : dirname(file), path);
-      // A ref with a slash, such as release/v1.5.0, puts its second part in
+      // A ref with a slash, such as release/x.y.z, puts its second part in
       // the path. Drop it when the ref starts with a branch type.
       if (repoUrl && REF_WITH_SLASH.test(target) && !(await exists(full))) {
         const shorter = resolve(base, path.split("/").slice(1).join("/"));
@@ -199,9 +197,7 @@ export async function checkLinks(root, { dkstackRoot = root } = {}) {
       const resolved = relative(base, full).split(sep).join("/");
       links.push({ file: relFile, line, target, resolved });
       const skillDir = SKILL_FILE_PATTERN.exec(relFile)?.[0];
-      if (skillDir && repoUrl && !target.startsWith(SKILL_URL_PREFIX)) {
-        errors.push(`${relFile}:${line}: skill link must use ${SKILL_URL_PREFIX}<path>: ${target}`);
-      } else if (skillDir && !repoUrl && !`${resolved}/`.startsWith(skillDir)) {
+      if (skillDir && !repoUrl && !`${resolved}/`.startsWith(skillDir)) {
         errors.push(`${relFile}:${line}: relative link leaves the skill folder ${target}`);
         continue;
       }

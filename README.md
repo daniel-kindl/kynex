@@ -23,7 +23,8 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 ## Contribute
 
 Open an issue for the change. Use a short-lived branch and open a pull request.
-Follow dkstack's [version control rules](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/version-control/index.md) and [review rules](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/workflow/review-and-merge.md).
+The pull request title must use the format `type(scope): description`. GitHub merges with squash merge only, and the title becomes the commit title.
+The `Verify` CI check must pass before the merge.
 
-Kynex uses [semantic versioning](https://raw.githubusercontent.com/daniel-kindl/dkstack/v1/versioning/index.md).
+Kynex uses [semantic versioning](https://semver.org/).
 See the [changelog](CHANGELOG.md) for changes and the [security policy](SECURITY.md) for private vulnerability reporting.
