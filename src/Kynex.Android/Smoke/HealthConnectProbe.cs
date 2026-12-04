@@ -23,8 +23,8 @@ namespace Kynex.Android.Smoke;
 internal sealed class HealthConnectProbe(Context context)
 {
     private const long SYNTHETIC_BPM = 61;
-    private const string PREFERENCES = "kynex_smoke";
-    private const string PENDING_RECORD_KEY = "pending_client_record_id";
+    private const string CLIENT_ID_PREFIX = "kynex-smoke-";
+    private const int LEFTOVER_PAGE_SIZE = 1000;
     private static readonly TimeSpan s_callTimeout = TimeSpan.FromSeconds(20);
 
     private readonly Context _context = context;
@@ -49,65 +49,90 @@ internal sealed class HealthConnectProbe(Context context)
 
         IExecutor executor = _context.MainExecutor!;
         using Class recordType = Class.FromType(typeof(HeartRateRecord));
-        using ISharedPreferences preferences = _context.GetSharedPreferences(PREFERENCES, FileCreationMode.Private)!;
 
-        // A crash in an earlier run can leave its synthetic record. Remove it first.
-        string? stale = preferences.GetString(PENDING_RECORD_KEY, defValue: null);
-        if (stale is not null && await TryDeleteAsync(manager, executor, recordType, stale).ConfigureAwait(false))
-        {
-            SetPending(preferences, clientRecordId: null);
-        }
+        // A crash or a failed delete in an earlier run can leave a synthetic record.
+        // Health Connect keeps the records of an uninstalled app, so find them in Health Connect.
+        int leftovers = await RemoveLeftoversAsync(manager, executor, recordType).ConfigureAwait(false);
 
-        string clientRecordId = $"kynex-smoke-{Guid.NewGuid():N}";
-        SetPending(preferences, clientRecordId);
-        if (!await InsertAsync(manager, executor, clientRecordId).ConfigureAwait(false))
+        string clientRecordId = CLIENT_ID_PREFIX + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+        if (!await InsertAsync(manager, executor, clientRecordId, leftovers).ConfigureAwait(false))
         {
             // The insert can fail after Health Connect stored the record, for example on a timeout.
-            if (await TryDeleteAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false))
-            {
-                SetPending(preferences, clientRecordId: null);
-            }
-
+            _ = await RemoveLeftoversAsync(manager, executor, recordType).ConfigureAwait(false);
             return;
         }
 
         await ReadAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
-        if (await DeleteAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false))
-        {
-            SetPending(preferences, clientRecordId: null);
-        }
+        await DeleteAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
     }
 
-    private static void SetPending(ISharedPreferences preferences, string? clientRecordId)
-    {
-        using ISharedPreferencesEditor editor = preferences.Edit()!;
-        _ = clientRecordId is null ? editor.Remove(PENDING_RECORD_KEY) : editor.PutString(PENDING_RECORD_KEY, clientRecordId);
-        _ = editor.Commit();
-    }
-
-    private static async Task<bool> TryDeleteAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
+    /// <summary>
+    /// Deletes each synthetic record that this app wrote earlier. The read uses this app as the
+    /// only data origin, so it never returns records of other apps.
+    /// </summary>
+    /// <param name="manager">The Health Connect manager.</param>
+    /// <param name="executor">The executor for the callbacks.</param>
+    /// <param name="recordType">The heart rate record class.</param>
+    /// <returns>The number of records deleted, or -1 when the cleanup failed.</returns>
+    private async Task<int> RemoveLeftoversAsync(HealthConnectManager manager, IExecutor executor, Class recordType)
     {
         try
         {
-            using RecordIdFilter filter = RecordIdFilter.FromClientRecordId(recordType, clientRecordId);
-            _ = await CallAsync<Java.Lang.Object>(receiver => manager.DeleteRecords([filter], executor, receiver)).ConfigureAwait(false);
-            IList<Record> remaining = await ReadOwnAsync(manager, executor, recordType, clientRecordId).ConfigureAwait(false);
-            return remaining.Count == 0;
+            using DataOrigin.Builder originBuilder = new();
+            using DataOrigin origin = originBuilder.SetPackageName(_context.PackageName!)!.Build()!;
+            using Instant now = Instant.Now()!;
+            using Duration window = Duration.OfDays(30)!;
+            using Instant from = now.Minus(window)!;
+            using TimeInstantRangeFilter.Builder rangeBuilder = new();
+            using TimeInstantRangeFilter range = rangeBuilder.SetStartTime(from)!.SetEndTime(now)!.Build()!;
+            using ReadRecordsRequestUsingFilters.Builder requestBuilder = new(recordType);
+            using ReadRecordsRequestUsingFilters request = requestBuilder
+                .AddDataOrigins(origin)!
+                .SetTimeRangeFilter(range)!
+                .SetPageSize(LEFTOVER_PAGE_SIZE)!
+                .Build()!;
+            using ReadRecordsResponse? response = await CallAsync<ReadRecordsResponse>(
+                receiver => manager.ReadRecords(request, executor, receiver)).ConfigureAwait(false);
+            string[] ids = response is null ? [] : [.. response.Records.Cast<Record>()
+                .Where(record => string.Equals(record.Metadata.DataOrigin.PackageName, _context.PackageName, StringComparison.Ordinal))
+                .Select(record => record.Metadata.ClientRecordId)
+                .OfType<string>()
+                .Where(id => id.StartsWith(CLIENT_ID_PREFIX, StringComparison.Ordinal))];
+            if (ids.Length == 0)
+            {
+                return 0;
+            }
+
+            RecordIdFilter[] filters = [.. ids.Select(id => RecordIdFilter.FromClientRecordId(recordType, id))];
+            try
+            {
+                _ = await CallAsync<Java.Lang.Object>(receiver => manager.DeleteRecords(filters, executor, receiver)).ConfigureAwait(false);
+            }
+            finally
+            {
+                foreach (RecordIdFilter filter in filters)
+                {
+                    filter.Dispose();
+                }
+            }
+
+            return ids.Length;
         }
         catch (Exception exception) when (IsCallFailure(exception))
         {
-            return false;
+            return -1;
         }
     }
 
-    private static async Task<bool> InsertAsync(HealthConnectManager manager, IExecutor executor, string clientRecordId)
+    private static async Task<bool> InsertAsync(HealthConnectManager manager, IExecutor executor, string clientRecordId, int leftovers)
     {
         try
         {
             using HeartRateRecord record = BuildRecord(clientRecordId);
             using InsertRecordsResponse? inserted = await CallAsync<InsertRecordsResponse>(
                 receiver => manager.InsertRecords([record], executor, receiver)).ConfigureAwait(false);
-            SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_INSERT, "one synthetic record");
+            string cleanup = leftovers < 0 ? "failed" : leftovers.ToString(CultureInfo.InvariantCulture);
+            SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_INSERT, $"one synthetic record; earlier records removed={cleanup}");
             return true;
         }
         catch (Exception exception) when (IsCallFailure(exception))
@@ -144,7 +169,7 @@ internal sealed class HealthConnectProbe(Context context)
         }
     }
 
-    private static async Task<bool> DeleteAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
+    private static async Task DeleteAsync(HealthConnectManager manager, IExecutor executor, Class recordType, string clientRecordId)
     {
         try
         {
@@ -154,16 +179,14 @@ internal sealed class HealthConnectProbe(Context context)
             if (remaining.Count == 0)
             {
                 SmokeReport.Pass(SmokeChecks.HEALTH_CONNECT_DELETE, "synthetic record removed");
-                return true;
+                return;
             }
 
             SmokeReport.Fail(SmokeChecks.HEALTH_CONNECT_DELETE, string.Create(CultureInfo.InvariantCulture, $"records remaining={remaining.Count}"));
-            return false;
         }
         catch (Exception exception) when (IsCallFailure(exception))
         {
             SmokeReport.Fail(SmokeChecks.HEALTH_CONNECT_DELETE, Describe(exception));
-            return false;
         }
     }
 

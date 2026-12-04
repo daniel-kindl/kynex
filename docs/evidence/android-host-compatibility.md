@@ -43,6 +43,25 @@ D-019 asked for Android 16 evidence before the move to `net11.0-android`. That e
 
 On the reference device, net11 started in about half the time of net10. The net11 APK is about 52% larger. The fallback runs below show the comparison. The repository no longer builds the net10 host.
 
+## Owner decisions
+
+The owner made these decisions in the session for issue #6 on 2026-12-04.
+
+| Decision | Result |
+| --- | --- |
+| Reference device | Pixel 9a on Android 17 (API 37). Android 16 evidence is NOT RUN and accepted. |
+| Heart rate source | WHOOP 5.0 heart rate broadcast. |
+| Health Connect scope | Write, read by own ID and delete one synthetic record only. |
+| Emulator | Do not use it. It makes the workstation slow. |
+| Runtime | .NET 11 for all projects. |
+| Application ID | `dev.danielkindl.kynex`, the pattern of Folium and Ocho. |
+| Avalonia telemetry | Opt out in CI and in the smoke script. |
+| Package versions | Update everything to the latest stable version. This includes Node.js 26.14.0 LTS for the repository checks. Keep the transitive set that Avalonia selects. |
+| Package management | Central package management in `Directory.Packages.props`. |
+| UI and code style | Write each UI in AXAML. Use a strict `.editorconfig`, as in Folium. |
+| Analyzers | Add Meziantou.Analyzer and Roslynator. A build has 0 warnings and 0 format findings. |
+| Dependabot | Group the updates. |
+
 ## Toolchain
 
 | Component | Selected (.NET 11) | Fallback (.NET 10), compared only |
@@ -128,7 +147,7 @@ The cold start value is one smoke sample on one device. It is not the D-022 meas
 
 Smoke builds use the application ID `dev.danielkindl.kynex.smoke`. The clean install of the script can then never remove the data of a real install.
 
-The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps. The probe saves the client ID before the insert. It deletes the record after an insert failure, and it removes a record that a crashed earlier run left.
+The Health Connect check writes only a synthetic record with a `kynex-smoke-` client ID. It reads only that record and deletes it. It does not read records of other apps. Before the insert, the probe removes each earlier `kynex-smoke-` record of the smoke app. It also does this after an insert failure. Health Connect keeps the records of an uninstalled app, so the probe finds them in Health Connect, not in app storage. The read uses the smoke app as its only data origin, so it returns no records of other apps. It covers the last 30 days.
 
 | APK | Size | SHA-256 |
 | --- | --- | --- |
