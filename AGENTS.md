@@ -1,21 +1,5 @@
 # AGENTS.md
 
-This project uses the dkstack skills. Install them with `npx skills add daniel-kindl/dkstack`. Then use the `dk-setup` skill once.
-
-## Workflow
-
-This is the full order. Each skill also works alone. Use only the steps that the task needs.
-
-1. `dk-grill`: clarify the intent and the terms.
-2. `dk-spec`: write the specification.
-3. `dk-plan`: plan small increments.
-4. `dk-build`: write a failing test first, then the code.
-5. `dk-review`: review the change and give one verdict.
-6. `dk-docs`: update the docs for each affected audience.
-7. `dk-pr`: write the pull request body.
-
-Use `dk-plain` for all text. Use `dk-delegate` when you start a subagent.
-
 ## Hard limits
 
 These limits apply to every task. A project rule cannot remove them.

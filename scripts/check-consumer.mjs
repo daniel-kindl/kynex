@@ -2,8 +2,8 @@
 // Check that a repository is a correct dkstack consumer. It checks the setup of
 // setup-dkstack, setup-editorconfig and the supply chain rules of
 // coding/dependencies.md. The check is offline.
-//   1. AGENTS.md has the "## Workflow" and "## Hard limits" sections of the
-//      dkstack skills. CLAUDE.md, if present, has the line @AGENTS.md.
+//   1. AGENTS.md has a "## Hard limits" section. CLAUDE.md, if present, has
+//      the line @AGENTS.md.
 //   2. .editorconfig has the keys of setup-editorconfig. .gitattributes has
 //      "* text=auto eol=lf".
 //   3. A package.json with dependencies has a lockfile, and the CI workflows run
@@ -69,7 +69,6 @@ function checkAgents(agents, claude, errors) {
   if (agents === null) {
     errors.push("AGENTS.md: the file is missing");
   } else {
-    if (!/^## Workflow\s*$/m.test(agents)) errors.push('AGENTS.md: no "## Workflow" section');
     if (!/^## Hard limits\s*$/m.test(agents)) errors.push('AGENTS.md: no "## Hard limits" section');
   }
   if (claude !== null && !/^@AGENTS\.md\s*$/m.test(claude)) {

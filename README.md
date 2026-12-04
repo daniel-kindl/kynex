@@ -23,7 +23,8 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 ## Contribute
 
 Open an issue for the change. Use a short-lived branch and open a pull request.
-Follow the dkstack workflow in [AGENTS.md](AGENTS.md). The `dk-review` and `dk-pr` skills have the review and pull request rules.
+The pull request title must use the format `type(scope): description`. GitHub merges with squash merge only, and the title becomes the commit title.
+The `Verify` CI check must pass before the merge.
 
 Kynex uses [semantic versioning](https://semver.org/).
 See the [changelog](CHANGELOG.md) for changes and the [security policy](SECURITY.md) for private vulnerability reporting.
