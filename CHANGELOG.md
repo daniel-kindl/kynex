@@ -10,3 +10,6 @@
 - Group Dependabot updates for NuGet, the .NET SDK and GitHub Actions, with a 7-day cooldown.
 - Add the heart rate measurement decoder and the portable dependency check to the core.
 - Add the workout session lifecycle and save working sets in a local SQLite store with versioned migrations. The Android host builds with the store.
+- Run the tests on Microsoft.Testing.Platform with the `xunit.v3` package. The test command is now `dotnet test --solution Kynex.slnx`.
+- Add mutation tests for the core and the store with Stryker.NET 5.2.0. Run `dotnet stryker --output artifacts/mutation`.
+- Add the `Mutation tests` CI workflow. It runs only on demand and is not a required check.

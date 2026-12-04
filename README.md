@@ -11,11 +11,12 @@ Install the .NET SDK specified in [global.json](global.json). Run these commands
 ```sh
 dotnet restore Kynex.slnx --locked-mode
 dotnet build Kynex.slnx --configuration Release --no-restore -warnaserror
-dotnet test Kynex.slnx --configuration Release --no-build --no-restore
+dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restore
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
 `Kynex.slnx` contains the portable core, the SQLite store and their tests. It does not need the Android SDK.
+The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
 - `src/Kynex.Core` has the workout session lifecycle and the session commands. It has no database or platform package.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
@@ -23,6 +24,19 @@ dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
 The writing check reports the approved v0.5 specification's existing findings separately.
 This allowance applies only to the approved text with the bootstrap's dash normalization.
+
+## Mutation tests
+
+Mutation tests measure how well the tests find defects. Stryker.NET changes the code of `Kynex.Core` and `Kynex.Infrastructure`, one change at a time, and runs the tests on each change. A change that no test finds is a surviving mutant. The Android host is not in the mutation tests.
+
+Run these commands from the repository root:
+
+```sh
+dotnet tool restore
+dotnet stryker --output artifacts/mutation
+```
+
+`stryker-config.json` sets the solution and the test runner. The run takes about 2 minutes. It writes the report to `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. Do not commit it. A low score does not fail the command, and it does not block a pull request. The [mutation test workflow](.github/workflows/mutation.yml) runs the same command in CI on demand and uploads the report as the `mutation-report` artifact. The [mutation testing evidence](docs/evidence/mutation-testing.md) gives the baseline score.
 
 ## Android host
 
