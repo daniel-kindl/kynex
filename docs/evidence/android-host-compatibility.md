@@ -174,7 +174,7 @@ Core now contains `HeartRateMeasurement`. It decodes the Heart Rate Measurement 
 
 1. Android 17 (API 37) makes `BluetoothDevice.ConnectGatt(Context, bool, BluetoothGattCallback, BluetoothTransports)` obsolete. The net11 build failed with CA1422. The host now uses `ConnectGatt(BluetoothGattConnectionSettings, IExecutor, BluetoothGattCallback)` on API 37 and later. It keeps the old overload for API 36. The API 36 branch did not run on a device.
 2. `Avalonia.BuildServices` sends anonymous build telemetry to Avalonia on each build. It runs only at build time and is not in the APK. A build without an Avalonia license can opt out with the environment variable `AVALONIA_TELEMETRY_OPTOUT=1`. The owner selected the opt-out. CI and `scripts/android-smoke.sh` set it. The README tells developers to set it. Builds in this session before the opt-out sent telemetry.
-3. `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 has a high severity advisory, GHSA-2m69-gcr7-jv3q. The current `Microsoft.Data.Sqlite` 10.0.0 package brings it in. Issue #7 (increment 2) must select a SQLite package set without this advisory.
+3. `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 has a high severity advisory, GHSA-2m69-gcr7-jv3q. The current `Microsoft.Data.Sqlite` 10.0.0 package brings it in. Issue #7 (increment 2) must select a SQLite package set without this advisory. Resolved in #7: `Microsoft.Data.Sqlite` 11.0.0 brings SQLite 3.53.4 through `SQLitePCLRaw` 3.0.5, outside the advisory range. The vulnerability check reports no advisory.
 4. The sensor reported `SensorContact.NotSupported`. The persistence work must not require a contact flag.
 
 ## Not run

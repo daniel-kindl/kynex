@@ -2,7 +2,7 @@
 
 Kynex is a local-first Android workout logger for people who track strength and cardio training.
 The [product specification](docs/specifications/kynex-v0.5.md) describes the planned app.
-The current project builds a portable .NET library and an Android host that runs device smoke checks. An Android app for users is not available yet.
+The current project builds a portable .NET library, a local SQLite store and an Android host that runs device smoke checks. An Android app for users is not available yet.
 
 ## Build and check
 
@@ -15,7 +15,11 @@ dotnet test Kynex.slnx --configuration Release --no-build --no-restore
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
-`Kynex.slnx` contains the portable core and its tests. It does not need the Android SDK. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
+`Kynex.slnx` contains the portable core, the SQLite store and their tests. It does not need the Android SDK.
+
+- `src/Kynex.Core` has the workout session lifecycle and the session commands. It has no database or platform package.
+- `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
+- [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
 The writing check reports the approved v0.5 specification's existing findings separately.
 This allowance applies only to the approved text with the bootstrap's dash normalization.
