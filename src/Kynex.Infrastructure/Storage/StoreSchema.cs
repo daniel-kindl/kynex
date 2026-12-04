@@ -1,0 +1,28 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+
+namespace Kynex.Infrastructure.Storage;
+
+/// <summary>The schema steps of the workout store, in order. Each step is an embedded SQL file.</summary>
+internal static class StoreSchema
+{
+    /// <summary>Gets the schema steps, in order.</summary>
+    public static IReadOnlyList<StoreMigration> Migrations { get; } =
+    [
+        new StoreMigration(1, ReadStep("0001-workout-sessions.sql")),
+    ];
+
+    /// <summary>Gets the schema version that this build writes.</summary>
+    public static int CurrentVersion => Migrations[^1].Version;
+
+    private static string ReadStep(string fileName)
+    {
+        string name = "Kynex.Infrastructure.Storage.Schema." + fileName;
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException("The schema step " + fileName + " is not embedded.");
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd();
+    }
+}

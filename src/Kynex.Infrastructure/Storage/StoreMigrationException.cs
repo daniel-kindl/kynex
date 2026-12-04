@@ -1,0 +1,50 @@
+using System;
+using System.Globalization;
+
+namespace Kynex.Infrastructure.Storage;
+
+/// <summary>
+/// The workout store could not move its schema to the current version.
+/// The store keeps the schema version and the data that it had before the open.
+/// </summary>
+public sealed class StoreMigrationException : Exception
+{
+    /// <summary>Creates the exception.</summary>
+    public StoreMigrationException()
+    {
+    }
+
+    /// <summary>Creates the exception.</summary>
+    /// <param name="message">The message.</param>
+    public StoreMigrationException(string message)
+        : base(message)
+    {
+    }
+
+    /// <summary>Creates the exception.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="innerException">The cause.</param>
+    public StoreMigrationException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// <summary>Creates the exception.</summary>
+    /// <param name="fromVersion">The schema version that the store keeps.</param>
+    /// <param name="targetVersion">The schema version that the open could not reach.</param>
+    /// <param name="innerException">The cause, or null.</param>
+    internal StoreMigrationException(long fromVersion, long targetVersion, Exception? innerException)
+        : base(
+            string.Create(CultureInfo.InvariantCulture, $"The workout store could not migrate from schema version {fromVersion} to {targetVersion}."),
+            innerException)
+    {
+        FromVersion = fromVersion;
+        TargetVersion = targetVersion;
+    }
+
+    /// <summary>Gets the schema version that the store keeps.</summary>
+    public long FromVersion { get; }
+
+    /// <summary>Gets the schema version that the open could not reach.</summary>
+    public long TargetVersion { get; }
+}
