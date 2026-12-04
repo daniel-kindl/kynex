@@ -28,11 +28,11 @@ public sealed class StoredSetTests : IDisposable
         WorkoutSessionCommands commands = new(Open(), _clock);
         Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, "Squat", Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, activityId, await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps), Cancel)).Outcome);
         Guid firstId = Guid.NewGuid();
         Guid secondId = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, firstId, 100m, 5, Cancel)).Outcome);
-        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, secondId, 102.5m, 5, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, firstId, Measurements.Lift(100m, 5), Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, secondId, Measurements.Lift(102.5m, 5), Cancel)).Outcome);
 
         // A position is unique in an activity, and the store cannot save two sets in a new order yet (issue #41).
         // Move the stored rows to free positions first, to work around that defect.
@@ -41,12 +41,12 @@ public sealed class StoredSetTests : IDisposable
         {
             WorkoutSession stored = unit.Find(sessionId)!;
             SessionActivity activity = stored.Activities.Single();
-            WorkingSet changed = activity.Sets[0] with { WeightKilograms = 105.25m, Repetitions = 3 };
+            WorkingSet changed = activity.Sets[0] with { Measurement = Measurements.Lift(105.25m, 3) };
             unit.Save(WorkoutSession.Restore(
                 stored.Id,
                 stored.State,
                 stored.ActivePeriods,
-                [new SessionActivity(activity.Id, activity.ExerciseName, [activity.Sets[1], changed])]));
+                [new SessionActivity(activity.Id, activity.Exercise, [activity.Sets[1], changed])]));
             return true;
         }, Cancel);
 
@@ -55,9 +55,9 @@ public sealed class StoredSetTests : IDisposable
         Assert.NotNull(reopened);
         WorkingSet[] sets = [.. reopened.Activities.Single().Sets];
         Assert.Equal([secondId, firstId], sets.Select(static set => set.Id));
-        Assert.Equal(102.5m, sets[0].WeightKilograms);
-        Assert.Equal(105.25m, sets[1].WeightKilograms);
-        Assert.Equal(3, sets[1].Repetitions);
+        Assert.Equal(102.5m, sets[0].Measurement.Weight!.Kilograms);
+        Assert.Equal(105.25m, sets[1].Measurement.Weight!.Kilograms);
+        Assert.Equal(3, sets[1].Measurement.Repetitions!.Count);
         Assert.Equal(0, _database.Scalar($"SELECT ordinal FROM working_set WHERE id = '{secondId}'"));
         Assert.Equal(1, _database.Scalar($"SELECT ordinal FROM working_set WHERE id = '{firstId}'"));
         Assert.Empty(_logger.Entries);
@@ -75,10 +75,10 @@ public sealed class StoredSetTests : IDisposable
         _database.Execute(
             $"INSERT INTO workout_session (id, state) VALUES ('{sessionId}', 'completed');"
             + $"INSERT INTO session_active_period VALUES ('{sessionId}', 0, '{Text(T0)}', '{Text(T0.AddHours(1))}');"
-            + $"INSERT INTO session_activity VALUES ('{secondActivity}', '{sessionId}', 1, 'Second');"
-            + $"INSERT INTO session_activity VALUES ('{firstActivity}', '{sessionId}', 0, 'First');"
-            + $"INSERT INTO working_set VALUES ('{secondSet}', '{firstActivity}', 1, '60', 8, '{Text(T0.AddMinutes(20))}');"
-            + $"INSERT INTO working_set VALUES ('{firstSet}', '{firstActivity}', 0, '50', 10, '{Text(T0.AddMinutes(10))}');");
+            + $"INSERT INTO session_activity (id, session_id, ordinal, exercise_name, measurement_form) VALUES ('{secondActivity}', '{sessionId}', 1, 'Second', 'weight-and-reps');"
+            + $"INSERT INTO session_activity (id, session_id, ordinal, exercise_name, measurement_form) VALUES ('{firstActivity}', '{sessionId}', 0, 'First', 'weight-and-reps');"
+            + $"INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, completed_utc) VALUES ('{secondSet}', '{firstActivity}', 1, '60', 8, '{Text(T0.AddMinutes(20))}');"
+            + $"INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, completed_utc) VALUES ('{firstSet}', '{firstActivity}', 0, '50', 10, '{Text(T0.AddMinutes(10))}');");
 
         WorkoutSession? session = await Open().FindAsync(sessionId, Cancel);
 

@@ -11,20 +11,32 @@ public sealed class WorkoutSessionCommandsTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void AnActivityWithoutAnExerciseNameIsRefusedBeforeTheStoreIsUsed(string exerciseName)
+    public void ACustomExerciseWithoutANameIsRefusedBeforeTheStoreIsUsed(string name)
     {
         UnusedRepository repository = new();
-        WorkoutSessionCommands commands = new(repository, TimeProvider.System);
+        ExerciseCatalogCommands catalog = new(repository);
 
-        // The call must throw before it returns a task, so the store never runs.
-        void AddActivity()
+        void Create()
         {
-            _ = commands.AddActivityAsync(Guid.NewGuid(), Guid.NewGuid(), exerciseName, CancellationToken.None);
+            _ = catalog.CreateCustomAsync(Guid.NewGuid(), name, MeasurementForm.Reps, CancellationToken.None);
         }
 
-        Exception? failure = Record.Exception(AddActivity);
+        _ = Assert.IsType<ArgumentException>(Record.Exception(Create));
+        Assert.Equal(0, repository.Calls);
+    }
 
-        _ = Assert.IsType<ArgumentException>(failure);
+    [Fact]
+    public void ACustomExerciseWithAnUndefinedFormIsRefusedBeforeTheStoreIsUsed()
+    {
+        UnusedRepository repository = new();
+        ExerciseCatalogCommands catalog = new(repository);
+
+        void Create()
+        {
+            _ = catalog.CreateCustomAsync(Guid.NewGuid(), "Sled push", (MeasurementForm)99, CancellationToken.None);
+        }
+
+        _ = Assert.IsType<ArgumentOutOfRangeException>(Record.Exception(Create));
         Assert.Equal(0, repository.Calls);
     }
 

@@ -92,38 +92,68 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(DISCARD, sessionId, (session, now) => session.Discard(now), cancellationToken);
     }
 
-    /// <summary>Adds a strength activity to a draft or active session.</summary>
+    /// <summary>
+    /// Adds a strength activity to a draft or active session. The command reads the exercise from the catalog
+    /// in the same transaction, and the activity keeps a snapshot of it.
+    /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The stable identifier of the new activity.</param>
-    /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="exerciseId">The identifier of a built-in or custom exercise.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
-    public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, string exerciseName, CancellationToken cancellationToken)
+    public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, Guid exerciseId, CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
-        return ChangeAsync(ADD_ACTIVITY, sessionId, (session, _) => session.AddActivity(activityId, exerciseName), cancellationToken);
+        return RunAsync(
+            ADD_ACTIVITY,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                if (session is null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+                }
+
+                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
+                if (exercise is null)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.UnknownExercise, session);
+                }
+
+                if (exercise.IsArchived)
+                {
+                    return new SessionCommandResult(SessionCommandOutcome.ArchivedExercise, session);
+                }
+
+                SessionChange change = session.AddActivity(activityId, exercise);
+                if (change == SessionChange.Applied)
+                {
+                    unit.Save(session);
+                }
+
+                return new SessionCommandResult(ToOutcome(change), session);
+            },
+            cancellationToken);
     }
 
     /// <summary>Records a working set in an active session. The set is acknowledged when the outcome is applied.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="setId">The stable identifier of the new set.</param>
-    /// <param name="weightKilograms">The weight in kilograms.</param>
-    /// <param name="repetitions">The number of repetitions.</param>
+    /// <param name="measurement">The values of the set, in the measurement form of the activity.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> RecordSetAsync(
         Guid sessionId,
         Guid activityId,
         Guid setId,
-        decimal weightKilograms,
-        int repetitions,
+        SetMeasurement measurement,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(measurement);
         return ChangeAsync(
             RECORD_SET,
             sessionId,
-            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, weightKilograms, repetitions, now)),
+            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, measurement, now)),
             cancellationToken);
     }
 
@@ -152,6 +182,7 @@ public sealed class WorkoutSessionCommands
             SessionChange.InvalidState => SessionCommandOutcome.InvalidState,
             SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
             SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
+            SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

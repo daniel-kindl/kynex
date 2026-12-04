@@ -13,3 +13,7 @@
 - Run the tests on Microsoft.Testing.Platform with the `xunit.v3` package. The test command is now `dotnet test --solution Kynex.slnx`.
 - Add mutation tests for the core and the store with Stryker.NET 5.2.0. Run `dotnet stryker --output artifacts/mutation`.
 - Add the `Mutation tests` CI workflow. It runs only on demand and is not a required check.
+- Record a set in each measurement form: weight and reps, reps, assisted reps, duration, weight and duration, and bodyweight. Kynex stores weights in kilograms and durations in whole seconds, and converts pounds exactly.
+- Add the exercise catalog: 36 built-in exercises, custom exercises, archive, favorites, recent exercises and search.
+- Keep a snapshot of the exercise on each activity, so that a catalog change does not change history.
+- Add schema steps 2 to 5. Existing sets move to the weight and reps form. When an existing set is outside the limits of that form, the migration stops and the store keeps schema 1 and its data.

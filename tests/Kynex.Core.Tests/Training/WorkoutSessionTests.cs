@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -146,8 +147,8 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession session = StartedSession();
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, "Back squat"));
-        WorkingSet set = new(Guid.NewGuid(), 100.5m, 5, T0.AddMinutes(3));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Custom("Back squat", MeasurementForm.WeightAndReps)));
+        WorkingSet set = new(Guid.NewGuid(), Measurements.Lift(100.5m, 5), T0.AddMinutes(3));
 
         SessionChange change = session.RecordSet(activityId, set);
 
@@ -155,6 +156,62 @@ public sealed class WorkoutSessionTests
         SessionActivity activity = Assert.Single(session.Activities);
         Assert.Equal("Back squat", activity.ExerciseName);
         Assert.Equal(set, Assert.Single(activity.Sets));
+    }
+
+    [Theory]
+    [InlineData(MeasurementForm.WeightAndReps, 60, 8, null)]
+    [InlineData(MeasurementForm.Reps, null, 20, null)]
+    [InlineData(MeasurementForm.AssistedReps, 25, 8, null)]
+    [InlineData(MeasurementForm.Duration, null, null, 60)]
+    [InlineData(MeasurementForm.WeightAndDuration, 32, null, 45)]
+    [InlineData(MeasurementForm.Bodyweight, null, 12, null)]
+    public void AnActivityRecordsASetInItsForm(MeasurementForm form, int? kilograms, int? repetitions, int? seconds)
+    {
+        WorkoutSession session = StartedSession();
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Custom("Exercise", form)));
+        WorkingSet set = new(Guid.NewGuid(), Measurements.Of(form, kilograms, repetitions, seconds), T0.AddMinutes(3));
+
+        SessionChange change = session.RecordSet(activityId, set);
+
+        Assert.Equal(SessionChange.Applied, change);
+        SessionActivity activity = Assert.Single(session.Activities);
+        Assert.Equal(form, activity.Form);
+        Assert.Equal(set, Assert.Single(activity.Sets));
+    }
+
+    [Fact]
+    public void AnActivityCannotBeCreatedWithAnUndefinedForm()
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new SessionActivity(Guid.NewGuid(), Exercises.Snapshot("Squat", (MeasurementForm)99), []));
+    }
+
+    [Fact]
+    public void AnActivityKeepsASnapshotOfItsExercise()
+    {
+        WorkoutSession session = StartedSession();
+        ExerciseDefinition plank = BuiltInExercises.All.Single(static exercise => string.Equals(exercise.BuiltInKey, "plank", StringComparison.Ordinal));
+
+        Assert.Equal(SessionChange.Applied, session.AddActivity(Guid.NewGuid(), plank));
+
+        ExerciseSnapshot snapshot = Assert.Single(session.Activities).Exercise;
+        Assert.Equal(plank.Id, snapshot.ExerciseId);
+        Assert.Equal("plank", snapshot.BuiltInKey);
+        Assert.Equal("Plank", snapshot.Name);
+        Assert.Equal(MeasurementForm.Duration, snapshot.Form);
+    }
+
+    [Fact]
+    public void ASetInAnotherFormThanItsActivityIsRejected()
+    {
+        WorkoutSession session = StartedSession();
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Custom("Plank", MeasurementForm.Duration)));
+
+        SessionChange change = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(3)));
+
+        Assert.Equal(SessionChange.FormMismatch, change);
+        Assert.Empty(Assert.Single(session.Activities).Sets);
     }
 
     [Theory]
@@ -166,10 +223,10 @@ public sealed class WorkoutSessionTests
     {
         Guid activityId = Guid.NewGuid();
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.NewGuid());
-        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, "Bench press"));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Custom("Bench press", MeasurementForm.WeightAndReps)));
         MoveTo(session, state);
 
-        SessionChange change = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), 60m, 8, T0.AddMinutes(30)));
+        SessionChange change = session.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(30)));
 
         Assert.Equal(SessionChange.InvalidState, change);
         Assert.Empty(session.Activities[0].Sets);
@@ -180,7 +237,7 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession session = StartedSession();
 
-        SessionChange change = session.RecordSet(Guid.NewGuid(), new WorkingSet(Guid.NewGuid(), 60m, 8, T0.AddMinutes(3)));
+        SessionChange change = session.RecordSet(Guid.NewGuid(), new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(3)));
 
         Assert.Equal(SessionChange.UnknownActivity, change);
     }
@@ -193,7 +250,7 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession session = SessionIn(state);
 
-        SessionChange change = session.AddActivity(Guid.NewGuid(), "Deadlift");
+        SessionChange change = session.AddActivity(Guid.NewGuid(), Exercises.Custom("Deadlift", MeasurementForm.WeightAndReps));
 
         Assert.Equal(SessionChange.InvalidState, change);
         Assert.Empty(session.Activities);
@@ -206,7 +263,7 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession session = StartedSession();
 
-        _ = Assert.Throws<ArgumentException>(() => session.AddActivity(Guid.NewGuid(), exerciseName));
+        _ = Assert.Throws<ArgumentException>(() => session.AddActivity(Guid.NewGuid(), Exercises.Custom(exerciseName, MeasurementForm.WeightAndReps)));
 
         Assert.Empty(session.Activities);
     }
@@ -216,7 +273,7 @@ public sealed class WorkoutSessionTests
     [InlineData("   ")]
     public void AnActivityCannotBeCreatedWithoutAnExerciseName(string exerciseName)
     {
-        _ = Assert.Throws<ArgumentException>(() => new SessionActivity(Guid.NewGuid(), exerciseName, []));
+        _ = Assert.Throws<ArgumentException>(() => new SessionActivity(Guid.NewGuid(), Exercises.Snapshot(exerciseName, MeasurementForm.WeightAndReps), []));
     }
 
     [Fact]
@@ -224,8 +281,8 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession original = StartedSession();
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionChange.Applied, original.AddActivity(activityId, "Row"));
-        Assert.Equal(SessionChange.Applied, original.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), 40m, 10, T0.AddMinutes(2))));
+        Assert.Equal(SessionChange.Applied, original.AddActivity(activityId, Exercises.Custom("Row", MeasurementForm.WeightAndReps)));
+        Assert.Equal(SessionChange.Applied, original.RecordSet(activityId, new WorkingSet(Guid.NewGuid(), Measurements.Lift(40m, 10), T0.AddMinutes(2))));
         Assert.Equal(SessionChange.Applied, original.Pause(T0.AddMinutes(10)));
 
         WorkoutSession restored = WorkoutSession.Restore(
@@ -242,9 +299,9 @@ public sealed class WorkoutSessionTests
     {
         WorkoutSession session = StartedSession();
         Guid activityId = Guid.NewGuid();
-        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, "Squat"));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(activityId, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
 
-        SessionChange change = session.AddActivity(activityId, "Lunge");
+        SessionChange change = session.AddActivity(activityId, Exercises.Custom("Lunge", MeasurementForm.WeightAndReps));
 
         Assert.Equal(SessionChange.DuplicateIdentifier, change);
         Assert.Equal("Squat", Assert.Single(session.Activities).ExerciseName);
@@ -256,13 +313,13 @@ public sealed class WorkoutSessionTests
         WorkoutSession session = StartedSession();
         Guid firstId = Guid.NewGuid();
         Guid secondId = Guid.NewGuid();
-        Assert.Equal(SessionChange.Applied, session.AddActivity(firstId, "Squat"));
-        Assert.Equal(SessionChange.Applied, session.AddActivity(secondId, "Press"));
-        WorkingSet set = new(Guid.NewGuid(), 100m, 5, T0.AddMinutes(2));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(firstId, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(SessionChange.Applied, session.AddActivity(secondId, Exercises.Custom("Press", MeasurementForm.WeightAndReps)));
+        WorkingSet set = new(Guid.NewGuid(), Measurements.Lift(100m, 5), T0.AddMinutes(2));
         Assert.Equal(SessionChange.Applied, session.RecordSet(firstId, set));
 
         Assert.Equal(SessionChange.DuplicateIdentifier, session.RecordSet(firstId, set));
-        Assert.Equal(SessionChange.DuplicateIdentifier, session.RecordSet(secondId, set with { WeightKilograms = 40m }));
+        Assert.Equal(SessionChange.DuplicateIdentifier, session.RecordSet(secondId, set with { Measurement = Measurements.Lift(40m, 5) }));
 
         _ = Assert.Single(session.Activities[0].Sets);
         Assert.Empty(session.Activities[1].Sets);
@@ -311,8 +368,8 @@ public sealed class WorkoutSessionTests
     public void RestoreRejectsARepeatedActivityId()
     {
         Guid activityId = Guid.NewGuid();
-        SessionActivity first = new(activityId, "Squat", []);
-        SessionActivity second = new(activityId, "Press", []);
+        SessionActivity first = new(activityId, Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps), []);
+        SessionActivity second = new(activityId, Exercises.Snapshot("Press", MeasurementForm.WeightAndReps), []);
 
         _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
             Guid.NewGuid(), WorkoutSessionState.Draft, [], [first, second]));
@@ -322,8 +379,8 @@ public sealed class WorkoutSessionTests
     public void RestoreRejectsARepeatedId()
     {
         Guid setId = Guid.NewGuid();
-        SessionActivity first = new(Guid.NewGuid(), "Squat", [new WorkingSet(setId, 100m, 5, T0)]);
-        SessionActivity second = new(Guid.NewGuid(), "Press", [new WorkingSet(setId, 40m, 5, T0)]);
+        SessionActivity first = new(Guid.NewGuid(), Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps), [new WorkingSet(setId, Measurements.Lift(100m, 5), T0)]);
+        SessionActivity second = new(Guid.NewGuid(), Exercises.Snapshot("Press", MeasurementForm.WeightAndReps), [new WorkingSet(setId, Measurements.Lift(40m, 5), T0)]);
 
         _ = Assert.Throws<System.IO.InvalidDataException>(() => WorkoutSession.Restore(
             Guid.NewGuid(), WorkoutSessionState.Paused, [new ActivePeriod(T0, T0.AddMinutes(5))], [first, second]));

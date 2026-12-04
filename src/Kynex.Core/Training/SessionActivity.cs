@@ -10,22 +10,28 @@ public sealed class SessionActivity
 
     /// <summary>Creates an activity.</summary>
     /// <param name="id">The stable identifier of the activity.</param>
-    /// <param name="exerciseName">The name of the exercise.</param>
+    /// <param name="exercise">The snapshot of the exercise when the user added it.</param>
     /// <param name="sets">The recorded sets, in order.</param>
-    public SessionActivity(Guid id, string exerciseName, IEnumerable<WorkingSet> sets)
+    public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(exerciseName);
+        ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(sets);
         Id = id;
-        ExerciseName = exerciseName;
+        Exercise = exercise;
         _sets = [.. sets];
     }
 
     /// <summary>Gets the stable identifier of the activity.</summary>
     public Guid Id { get; }
 
-    /// <summary>Gets the name of the exercise.</summary>
-    public string ExerciseName { get; }
+    /// <summary>Gets the snapshot of the exercise when the user added it.</summary>
+    public ExerciseSnapshot Exercise { get; }
+
+    /// <summary>Gets the name of the exercise, as the user saw it.</summary>
+    public string ExerciseName => Exercise.Name;
+
+    /// <summary>Gets the measurement form of each set of the activity.</summary>
+    public MeasurementForm Form => Exercise.Form;
 
     /// <summary>Gets the recorded sets, in order.</summary>
     public IReadOnlyList<WorkingSet> Sets => _sets;

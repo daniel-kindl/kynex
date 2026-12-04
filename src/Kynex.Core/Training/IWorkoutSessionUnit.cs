@@ -2,8 +2,11 @@ using System;
 
 namespace Kynex.Core.Training;
 
-/// <summary>The workout sessions inside one store transaction.</summary>
-public interface IWorkoutSessionUnit
+/// <summary>
+/// The workout sessions and the custom exercises inside one store transaction. One transaction can read an
+/// exercise and record it in a session.
+/// </summary>
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>

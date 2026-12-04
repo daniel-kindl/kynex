@@ -12,6 +12,10 @@ internal static class StoreSchema
     public static IReadOnlyList<StoreMigration> Migrations { get; } =
     [
         new StoreMigration(1, ReadStep("0001-workout-sessions.sql")),
+        new StoreMigration(2, ReadStep("0002-measurement-forms.sql")),
+        new StoreMigration(3, ReadStep("0003-custom-exercises.sql")),
+        new StoreMigration(4, ReadStep("0004-exercise-snapshots.sql")),
+        new StoreMigration(5, ReadStep("0005-favorite-exercises.sql")),
     ];
 
     private static string ReadStep(string fileName)

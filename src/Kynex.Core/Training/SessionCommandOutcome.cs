@@ -23,4 +23,13 @@ public enum SessionCommandOutcome
 
     /// <summary>The session already has an activity or a set with the given identifier, for example after a retry. Nothing changed.</summary>
     DuplicateIdentifier = 6,
+
+    /// <summary>The measurement form of the set is not the form of its activity. Nothing changed.</summary>
+    FormMismatch = 7,
+
+    /// <summary>The catalog has no exercise with the given identifier. Nothing changed.</summary>
+    UnknownExercise = 8,
+
+    /// <summary>The user archived the exercise, so it cannot start a new activity. Nothing changed.</summary>
+    ArchivedExercise = 9,
 }
