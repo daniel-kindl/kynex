@@ -34,9 +34,6 @@ public sealed class StoredSetTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, firstId, Measurements.Lift(100m, 5), Cancel)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, activityId, secondId, Measurements.Lift(102.5m, 5), Cancel)).Outcome);
 
-        // A position is unique in an activity, and the store cannot save two sets in a new order yet (issue #41).
-        // Move the stored rows to free positions first, to work around that defect.
-        _database.Execute("UPDATE working_set SET ordinal = ordinal + 10;");
         _ = await Open().UpdateAsync("edit-set", unit =>
         {
             WorkoutSession stored = unit.Find(sessionId)!;
@@ -61,6 +58,44 @@ public sealed class StoredSetTests : IDisposable
         Assert.Equal(0, _database.Scalar($"SELECT ordinal FROM working_set WHERE id = '{secondId}'"));
         Assert.Equal(1, _database.Scalar($"SELECT ordinal FROM working_set WHERE id = '{firstId}'"));
         Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public async Task ASavedSwapOfTwoActivitiesStoresTheNewOrder()
+    {
+        (Guid sessionId, Guid squatId, Guid pressId) = await StartWithTwoActivitiesAsync();
+
+        bool saved = await SaveAsync(sessionId, static stored => Reordered(stored, [stored.Activities[1], stored.Activities[0]]));
+
+        Assert.True(saved);
+        WorkoutSession? reopened = await Open().FindAsync(sessionId, Cancel);
+        Assert.NotNull(reopened);
+        Assert.Equal([pressId, squatId], reopened.Activities.Select(static activity => activity.Id));
+        Assert.Equal([102.5m, 100m], reopened.Activities[0].Sets.Select(static set => set.Measurement.Weight!.Kilograms));
+        Assert.Equal([100m, 102.5m], reopened.Activities[1].Sets.Select(static set => set.Measurement.Weight!.Kilograms));
+        Assert.Equal(0, _database.Scalar($"SELECT ordinal FROM session_activity WHERE id = '{pressId}'"));
+        Assert.Equal(1, _database.Scalar($"SELECT ordinal FROM session_activity WHERE id = '{squatId}'"));
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public async Task AFailedReorderKeepsTheOldOrderAndValues()
+    {
+        (Guid sessionId, Guid squatId, Guid pressId) = await StartWithTwoActivitiesAsync();
+        _database.Execute("CREATE TRIGGER fail_set AFTER UPDATE OF weight_kilograms ON working_set BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
+
+        _ = await Assert.ThrowsAsync<WorkoutStoreException>(() => SaveAsync(sessionId, static stored =>
+        {
+            SessionActivity squat = stored.Activities[0];
+            SessionActivity changed = new(squat.Id, squat.Exercise, [squat.Sets[1], squat.Sets[0] with { Measurement = Measurements.Lift(110m, 3) }]);
+            return Reordered(stored, [stored.Activities[1], changed]);
+        }));
+
+        _database.Execute("DROP TRIGGER fail_set;");
+        WorkoutSession? reopened = await Open().FindAsync(sessionId, Cancel);
+        Assert.NotNull(reopened);
+        Assert.Equal([squatId, pressId], reopened.Activities.Select(static activity => activity.Id));
+        Assert.Equal([100m, 102.5m], reopened.Activities[0].Sets.Select(static set => set.Measurement.Weight!.Kilograms));
     }
 
     [Fact]
@@ -93,6 +128,35 @@ public sealed class StoredSetTests : IDisposable
     private static string Text(DateTimeOffset instant)
     {
         return instant.ToString("O", CultureInfo.InvariantCulture);
+    }
+
+    private static WorkoutSession Reordered(WorkoutSession stored, SessionActivity[] activities)
+    {
+        return WorkoutSession.Restore(stored.Id, stored.State, stored.ActivePeriods, activities);
+    }
+
+    private Task<bool> SaveAsync(Guid sessionId, Func<WorkoutSession, WorkoutSession> change)
+    {
+        return Open().UpdateAsync("reorder", unit =>
+        {
+            unit.Save(change(unit.Find(sessionId)!));
+            return true;
+        }, Cancel);
+    }
+
+    private async Task<(Guid SessionId, Guid SquatId, Guid PressId)> StartWithTwoActivitiesAsync()
+    {
+        WorkoutSessionCommands commands = new(Open(), _clock);
+        Guid sessionId = (await commands.StartAsync(Cancel).ConfigureAwait(false)).Session!.Id;
+        Guid squatId = Guid.NewGuid();
+        Guid pressId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, squatId, await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps).ConfigureAwait(false), Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.AddActivityAsync(sessionId, pressId, await Exercises.CreateAsync(_database, "Press", MeasurementForm.WeightAndReps).ConfigureAwait(false), Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, squatId, Guid.NewGuid(), Measurements.Lift(100m, 5), Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, squatId, Guid.NewGuid(), Measurements.Lift(102.5m, 5), Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, pressId, Guid.NewGuid(), Measurements.Lift(102.5m, 5), Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RecordSetAsync(sessionId, pressId, Guid.NewGuid(), Measurements.Lift(100m, 5), Cancel).ConfigureAwait(false)).Outcome);
+        return (sessionId, squatId, pressId);
     }
 
     private SqliteWorkoutStore Open()
