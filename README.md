@@ -18,7 +18,7 @@ dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 `Kynex.slnx` contains the portable core, the SQLite store and their tests. It does not need the Android SDK.
 The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
-- `src/Kynex.Core` has the workout session lifecycle and the session commands. It has no database or platform package.
+- `src/Kynex.Core` has the workout session lifecycle, the exercise catalog, routines and their commands. It has no database or platform package.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
 - [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
