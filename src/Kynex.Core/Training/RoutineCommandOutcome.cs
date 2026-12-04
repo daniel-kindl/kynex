@@ -1,0 +1,32 @@
+namespace Kynex.Core.Training;
+
+/// <summary>The outcome of a routine command.</summary>
+public enum RoutineCommandOutcome
+{
+    /// <summary>The store committed the change.</summary>
+    Applied = 0,
+
+    /// <summary>The store has no routine with the given identifier. Nothing changed.</summary>
+    NotFound = 1,
+
+    /// <summary>The routine has no activity with the given identifier. Nothing changed.</summary>
+    UnknownActivity = 2,
+
+    /// <summary>A routine or an activity with the given identifier already exists. Nothing changed.</summary>
+    DuplicateIdentifier = 3,
+
+    /// <summary>The measurement form of a target is not the form of its activity. Nothing changed.</summary>
+    FormMismatch = 4,
+
+    /// <summary>The position is outside the activities of the routine. Nothing changed.</summary>
+    InvalidPosition = 5,
+
+    /// <summary>The catalog has no exercise with the given identifier. Nothing changed.</summary>
+    UnknownExercise = 6,
+
+    /// <summary>The user archived the exercise, so it cannot start a new activity. Nothing changed.</summary>
+    ArchivedExercise = 7,
+
+    /// <summary>The store could not save the change. Nothing changed, and the store reported the failure.</summary>
+    StoreFailed = 8,
+}

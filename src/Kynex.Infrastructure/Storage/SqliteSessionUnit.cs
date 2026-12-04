@@ -12,7 +12,7 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
-internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
 {
     private const string INSTANT_FORMAT = "O";
 
@@ -236,6 +236,18 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
             : throw new InvalidDataException("The store has a set whose values do not match its measurement form.");
     }
 
+    /// <summary>Adds the values of a measurement as the parameters $weight, $repetitions and $duration. An absent value is null.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="measurement">The measurement.</param>
+    private static void AddMeasurement(SqliteCommand command, SetMeasurement measurement)
+    {
+        _ = command.Parameters.AddWithValue(
+            "$weight",
+            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
+    }
+
     /// <summary>
     /// Runs an upsert that updates only a row of the same owner. No changed row means that another
     /// session or activity owns the identifier. That is a constraint failure, so the transaction rolls back.
@@ -453,12 +465,7 @@ internal sealed class SqliteSessionUnit(SqliteConnection connection, SqliteTrans
         _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        SetMeasurement measurement = set.Measurement;
-        _ = command.Parameters.AddWithValue(
-            "$weight",
-            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
+        AddMeasurement(command, set.Measurement);
         _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
         RequireOneRow(command);
     }

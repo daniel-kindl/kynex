@@ -20,3 +20,4 @@
 - Save activities and sets in a new order. Before, a save that swapped two stored items failed.
 - Remove an activity with its sets, and move an activity to a new position, in a draft or active workout.
 - Correct the values of a recorded set, and remove a recorded set, in an active workout. A corrected set keeps its identifier and its completion time.
+- Add routines: create an empty routine with a name, rename it, add, remove and move its activities, and set the targets of each activity. Schema step 6 adds the routine tables.

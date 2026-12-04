@@ -3,10 +3,10 @@ using System;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The workout sessions and the custom exercises inside one store transaction. One transaction can read an
-/// exercise and record it in a session.
+/// The workout sessions, the routines and the custom exercises inside one store transaction. One transaction can
+/// read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>

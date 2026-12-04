@@ -40,6 +40,29 @@ public sealed class WorkoutSessionCommandsTests
         Assert.Equal(0, repository.Calls);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ARoutineWithoutANameIsRefusedBeforeTheStoreIsUsed(string name)
+    {
+        UnusedRepository repository = new();
+        RoutineCommands routines = new(repository);
+
+        void Create()
+        {
+            _ = routines.CreateAsync(Guid.NewGuid(), name, CancellationToken.None);
+        }
+
+        void Rename()
+        {
+            _ = routines.RenameAsync(Guid.NewGuid(), name, CancellationToken.None);
+        }
+
+        _ = Assert.IsType<ArgumentException>(Record.Exception(Create));
+        _ = Assert.IsType<ArgumentException>(Record.Exception(Rename));
+        Assert.Equal(0, repository.Calls);
+    }
+
     /// <summary>A repository that counts each call and does no work.</summary>
     private sealed class UnusedRepository : IWorkoutSessionRepository
     {

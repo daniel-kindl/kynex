@@ -45,3 +45,13 @@ _Avoid_: deleted exercise
 **Recent exercise**: An exercise of an activity in a session that was not discarded. The newest use comes first.
 
 **Exercise snapshot**: The identifier, the built-in key, the name and the measurement form of an exercise when the user added it to a session. History shows the snapshot, so a later catalog change does not change a recorded workout.
+
+### Routines
+
+**Routine**: A reusable workout definition. It has a name and ordered routine activities. A routine is separate from each workout session: a change to one never changes the other.
+_Avoid_: plan, program
+
+**Routine activity**: An exercise in a routine, with an exercise snapshot and targets.
+
+**Target**: A proposed set of a routine activity. It has the values of the measurement form of its activity. A workout offers the target as a starting value, and the user can change it.
+_Avoid_: goal, planned set
