@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:smoke="using:Kynex.Android.Smoke"
+             x:Class="Kynex.Android.Smoke.SmokeView"
+             x:DataType="smoke:SmokeViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="8">
+            <TextBlock Text="{StaticResource SmokeTitle}" FontSize="22" FontWeight="SemiBold" />
+            <ItemsControl ItemsSource="{Binding Results}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="smoke:SmokeResult">
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Text="{Binding Outcome}" FontWeight="SemiBold" />
+                            <Run Text="{Binding Check}" />
+                            <Run Text="{Binding Detail}" />
+                        </TextBlock>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

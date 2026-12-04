@@ -1,0 +1,5 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- English UI text (C-010). Add a dictionary per locale to translate it. -->
+    <x:String x:Key="SmokeTitle">Kynex host smoke checks</x:String>
+</ResourceDictionary>

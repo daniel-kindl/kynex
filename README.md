@@ -2,7 +2,7 @@
 
 Kynex is a local-first Android workout logger for people who track strength and cardio training.
 The [product specification](docs/specifications/kynex-v0.5.md) describes the planned app.
-The current project builds a portable .NET library. An Android app is not available yet.
+The current project builds a portable .NET library and an Android host that runs device smoke checks. An Android app for users is not available yet.
 
 ## Build and check
 
@@ -15,10 +15,27 @@ dotnet test Kynex.slnx --configuration Release --no-build --no-restore
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
-The solution has no test projects yet. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
+`Kynex.slnx` contains the portable core and its tests. It does not need the Android SDK. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
 The writing check reports the approved v0.5 specification's existing findings separately.
 This allowance applies only to the approved text with the bootstrap's dash normalization.
+
+## Android host
+
+The Android host is in `src/Kynex.Android`. It is not in `Kynex.slnx`, so CI can build the core without the Android SDK.
+To build the host, install the .NET `android` workload, the Android SDK platform 37 and JDK 21.
+Avalonia sends anonymous build telemetry by default. Set `AVALONIA_TELEMETRY_OPTOUT=1` in your shell to stop it. CI and the smoke script set it.
+
+Connect an Android device with USB debugging on. Then run the smoke checks:
+
+```sh
+scripts/android-smoke.sh
+```
+
+Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.
+The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
+Use `--grant` to grant the permissions without prompts.
+The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results.
 
 ## Contribute
 

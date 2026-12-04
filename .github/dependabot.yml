@@ -1,14 +1,94 @@
 version: 2
+
+# Every update belongs to a group. A group title such as
+# "build: bump the avalonia group with 3 updates" stays within the 50-character
+# limit of scripts/check-title.mjs. A single-package title can be longer.
+# Do not add `include: scope`: "(deps)" makes the titles too long.
+#
+# The cooldown waits 7 days after a release before it proposes the release, so a
+# compromised or withdrawn version has time to be found first.
+#
+# Dependabot does not update .node-version or the Android workload set pinned in
+# .github/workflows/verify.yml. Update those by hand.
+
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    commit-message:
-      prefix: ci
+  # Directory.Packages.props holds every NuGet version (central package management).
+  # Dependabot also updates the packages.lock.json files.
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+      day: monday
     commit-message:
       prefix: build
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      # The Avalonia packages must have the same version. Majors are included
+      # because a major version must move all of them together.
+      avalonia:
+        patterns:
+          - "Avalonia*"
+        update-types:
+          - major
+          - minor
+          - patch
+      # Analyzer updates can add diagnostics, and each diagnostic is a build error.
+      # One PR keeps those fixes together.
+      analyzers:
+        patterns:
+          - "Meziantou.Analyzer"
+          - "Roslynator.*"
+        update-types:
+          - major
+          - minor
+          - patch
+      test:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+        update-types:
+          - major
+          - minor
+          - patch
+      # One PR a week for other routine updates.
+      nuget-minor:
+        update-types:
+          - minor
+          - patch
+      # Majors of other packages get their own PR, because they need reading.
+      nuget-major:
+        update-types:
+          - major
+
+  # The .NET SDK pinned in global.json.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+    cooldown:
+      default-days: 7
+    groups:
+      dotnet-sdk:
+        patterns:
+          - "*"
+
+  # The SHA-pinned actions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
