@@ -43,6 +43,28 @@ public sealed class StoredActivityEditTests : IDisposable
     }
 
     [Fact]
+    public async Task ARemoveInOneSessionKeepsTheRowsOfAnotherSession()
+    {
+        WorkoutSessionCommands commands = Commands();
+        Guid firstSession = (await commands.StartAsync(Cancel)).Session!.Id;
+        Guid[] firstIds = await AddActivitiesAsync(commands, firstSession, 2);
+        Guid[] firstSets = await RecordSetsAsync(commands, firstSession, firstIds[0], 2);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.CompleteAsync(firstSession, Cancel)).Outcome);
+        Guid secondSession = (await commands.StartAsync(Cancel)).Session!.Id;
+        Guid[] secondIds = await AddActivitiesAsync(commands, secondSession, 2);
+        _ = await RecordSetsAsync(commands, secondSession, secondIds[0], 1);
+
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.RemoveActivityAsync(secondSession, secondIds[0], Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await commands.MoveActivityAsync(secondSession, secondIds[1], 0, Cancel)).Outcome);
+
+        WorkoutSession? first = await Commands().FindAsync(firstSession, Cancel);
+        Assert.Equal(firstIds, first!.Activities.Select(static activity => activity.Id));
+        Assert.Equal(firstSets, first.Activities[0].Sets.Select(static set => set.Id));
+        Assert.Equal(3, _database.Scalar("SELECT count(*) FROM session_activity"));
+        Assert.Equal(2, _database.Scalar("SELECT count(*) FROM working_set"));
+    }
+
+    [Fact]
     public async Task AMovedActivityKeepsItsNewPositionAfterAReopen()
     {
         WorkoutSessionCommands commands = Commands();
