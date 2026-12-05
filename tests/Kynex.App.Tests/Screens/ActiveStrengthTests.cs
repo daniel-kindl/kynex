@@ -29,8 +29,8 @@ public sealed class ActiveStrengthTests : IDisposable
 
         await active.OpenPickerCommand.ExecuteAsync();
         Assert.True(active.IsPickerOpen);
-        await active.SearchAsync("squat");
-        ExerciseChoice choice = active.PickerResults.Single(static item => string.Equals(item.Name, "Back squat", StringComparison.Ordinal));
+        await active.Picker.SearchAsync("squat");
+        ExerciseChoice choice = active.Picker.Results.Single(static item => string.Equals(item.Name, "Back squat", StringComparison.Ordinal));
         await choice.PickCommand.ExecuteAsync();
 
         Assert.False(active.IsPickerOpen);
@@ -47,15 +47,15 @@ public sealed class ActiveStrengthTests : IDisposable
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
         await active.OpenPickerCommand.ExecuteAsync();
-        Assert.True(active.HasRecentChoices);
-        Assert.True(active.HasCardioChoices);
+        Assert.True(active.Picker.HasRecentChoices);
+        Assert.True(active.Picker.HasCardioChoices);
 
-        active.SearchText = "squat";
-        await active.SearchAsync("squat");
+        active.Picker.SearchText = "squat";
+        await active.Picker.SearchAsync("squat");
 
-        Assert.False(active.HasRecentChoices);
-        Assert.False(active.HasCardioChoices);
-        Assert.Contains(active.PickerResults, static choice => string.Equals(choice.Name, "Back squat", StringComparison.Ordinal));
+        Assert.False(active.Picker.HasRecentChoices);
+        Assert.False(active.Picker.HasCardioChoices);
+        Assert.Contains(active.Picker.Results, static choice => string.Equals(choice.Name, "Back squat", StringComparison.Ordinal));
     }
 
     [Fact]

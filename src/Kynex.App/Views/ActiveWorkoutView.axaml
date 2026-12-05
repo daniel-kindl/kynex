@@ -284,11 +284,11 @@
     </Grid>
 
         <!-- The exercise picker. -->
-        <Border Background="{StaticResource CanvasBrush}" IsVisible="{Binding IsPickerOpen}">
+        <Border Background="{StaticResource CanvasBrush}" IsVisible="{Binding IsOpen}" DataContext="{Binding Picker}" x:DataType="screens:ExercisePicker">
             <Grid RowDefinitions="Auto,Auto,*">
                 <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
                     <TextBlock Classes="heading" Text="{StaticResource PickerTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
-                    <Button Grid.Column="1" Classes="icon" Command="{Binding ClosePickerCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
+                    <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
                         <Path Classes="icon" Data="{StaticResource IconClose}" />
                     </Button>
                 </Grid>
@@ -317,7 +317,7 @@
                         </StackPanel>
                         <StackPanel Spacing="{StaticResource Space2}">
                             <TextBlock Classes="label" Text="{StaticResource AllExercisesTitle}" />
-                            <ItemsControl ItemsSource="{Binding PickerResults}" ItemTemplate="{StaticResource ChoiceTemplate}">
+                            <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource ChoiceTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Spacing="{StaticResource Space2}" />

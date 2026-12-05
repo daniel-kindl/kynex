@@ -138,6 +138,11 @@ public sealed class ShellViewTests : System.IDisposable
         Point center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
         window.MouseDown(center, MouseButton.Left);
         window.MouseUp(center, MouseButton.Left);
+        for (int attempt = 0; attempt < 200 && !control.IsEffectivelyEnabled; attempt++)
+        {
+            await UiTree.WaitAsync().ConfigureAwait(true);
+        }
+
         await UiTree.WaitAsync().ConfigureAwait(true);
     }
 }

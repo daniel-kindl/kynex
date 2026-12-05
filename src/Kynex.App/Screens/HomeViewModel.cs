@@ -11,6 +11,7 @@ internal sealed class HomeViewModel : Screen
 {
     private Guid? _openSessionId;
     private DisplayUnits _units = DisplayUnits.Default;
+    private bool _isSavingUnits;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -20,10 +21,10 @@ internal sealed class HomeViewModel : Screen
         StartFreeCommand = CreateStartFreeCommand(() => _openSessionId is null);
         ResumeCommand = new AsyncCommand(ResumeAsync, () => _openSessionId is not null);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
-        UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }));
-        UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }));
-        UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }));
-        UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }));
+        UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
+        UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
+        UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
+        UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }), CanSaveUnits);
     }
 
     /// <inheritdoc/>
@@ -90,8 +91,17 @@ internal sealed class HomeViewModel : Screen
         }
     }
 
+    private bool CanSaveUnits()
+    {
+        return !_isSavingUnits;
+    }
+
+    /// <summary>Saves a unit choice. One choice saves at a time, so a fast second tap cannot store an older choice last.</summary>
+    /// <param name="units">The new display units.</param>
+    /// <returns>A task that completes when the store has the choice.</returns>
     private async Task SaveUnitsAsync(DisplayUnits units)
     {
+        SetSavingUnits(saving: true);
         try
         {
             await Context.Services.Settings.SetDisplayUnitsAsync(units, ScreenContext.NoCancel).ConfigureAwait(true);
@@ -103,6 +113,19 @@ internal sealed class HomeViewModel : Screen
             SetUnits(_units);
             Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
         }
+        finally
+        {
+            SetSavingUnits(saving: false);
+        }
+    }
+
+    private void SetSavingUnits(bool saving)
+    {
+        _isSavingUnits = saving;
+        UseKilogramsCommand.RaiseCanExecuteChanged();
+        UsePoundsCommand.RaiseCanExecuteChanged();
+        UseKilometresCommand.RaiseCanExecuteChanged();
+        UseMilesCommand.RaiseCanExecuteChanged();
     }
 
     private void SetUnits(DisplayUnits units)

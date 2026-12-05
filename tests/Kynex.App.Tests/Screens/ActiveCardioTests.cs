@@ -27,8 +27,8 @@ public sealed class ActiveCardioTests : IDisposable
         ActiveWorkoutViewModel active = await StartFreeAsync();
         await active.OpenPickerCommand.ExecuteAsync();
 
-        Assert.Equal(4, active.CardioChoices.Count);
-        await active.CardioChoices.Single(static choice => string.Equals(choice.Name, "[CardioRunning]", StringComparison.Ordinal)).PickCommand.ExecuteAsync();
+        Assert.Equal(4, active.Picker.CardioChoices.Count);
+        await active.Picker.CardioChoices.Single(static choice => string.Equals(choice.Name, "[CardioRunning]", StringComparison.Ordinal)).PickCommand.ExecuteAsync();
 
         Assert.False(active.IsPickerOpen);
         ActivityItem item = Assert.Single(active.Activities);

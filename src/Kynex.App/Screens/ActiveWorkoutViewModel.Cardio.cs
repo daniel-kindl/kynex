@@ -32,7 +32,7 @@ internal sealed partial class ActiveWorkoutViewModel
         if (await RunAsync(() => Context.Services.Sessions.AddCardioActivityAsync(SessionId, activityId, type, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
             _selectedId = activityId;
-            IsPickerOpen = false;
+            _ = Picker.Close();
             await ReloadAsync(prefill: true).ConfigureAwait(true);
         }
     }

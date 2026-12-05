@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using Kynex.App.Presentation;
+using Kynex.Core.Training;
+
+namespace Kynex.App.Screens;
+
+/// <summary>
+/// The exercise picker of the active workout: the recent exercises, the cardio kinds and a search. Only the result of
+/// the latest search shows, also when an older search ends later.
+/// </summary>
+/// <param name="search">Finds the exercises for a text.</param>
+/// <param name="recent">Gives the exercises that the user recorded last.</param>
+/// <param name="toChoice">Makes the choice that adds an exercise.</param>
+/// <param name="cardioOptions">Makes the choices that add a cardio block.</param>
+/// <param name="readFailed">Tells the screen that a read failed.</param>
+/// <param name="openChanged">Tells the screen that the picker shows or hides.</param>
+internal sealed class ExercisePicker(
+    Func<string, Task<IReadOnlyList<ExerciseDefinition>>> search,
+    Func<Task<IReadOnlyList<ExerciseDefinition>>> recent,
+    Func<ExerciseDefinition, ExerciseChoice> toChoice,
+    Func<IEnumerable<ExerciseChoice>> cardioOptions,
+    Action readFailed,
+    Action openChanged) : ObservableObject
+{
+    private const int RECENT_COUNT = 5;
+
+    private int _searchCount;
+
+    /// <summary>Gets the command that hides the picker.</summary>
+    public RelayCommand CloseCommand => field ??= new RelayCommand(() => _ = Close());
+
+    /// <summary>Creates a picker that reads the exercise catalog of the store.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="toChoice">Makes the choice that adds an exercise.</param>
+    /// <param name="cardioOptions">Makes the choices that add a cardio block.</param>
+    /// <param name="readFailed">Tells the screen that a read failed.</param>
+    /// <param name="openChanged">Tells the screen that the picker shows or hides.</param>
+    /// <returns>The picker.</returns>
+    public static ExercisePicker ForCatalog(
+        ScreenContext context,
+        Func<ExerciseDefinition, ExerciseChoice> toChoice,
+        Func<IEnumerable<ExerciseChoice>> cardioOptions,
+        Action readFailed,
+        Action openChanged)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return new ExercisePicker(
+            text => context.Services.Catalog.SearchAsync(text, ScreenContext.NoCancel),
+            () => context.Services.Catalog.RecentAsync(RECENT_COUNT, ScreenContext.NoCancel),
+            toChoice,
+            cardioOptions,
+            readFailed,
+            openChanged);
+    }
+
+    /// <summary>Gets a value indicating whether the picker shows.</summary>
+    public bool IsOpen
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                openChanged();
+            }
+        }
+    }
+
+    /// <summary>Gets or sets the search text. A change searches again.</summary>
+    public string SearchText
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasRecentChoices));
+                OnPropertyChanged(nameof(HasCardioChoices));
+                Detached.Run(SearchAsync(value));
+            }
+        }
+    } = string.Empty;
+
+    /// <summary>Gets the exercises that the latest search found, in name order.</summary>
+    public ObservableCollection<ExerciseChoice> Results { get; } = [];
+
+    /// <summary>Gets the exercises that the user recorded last.</summary>
+    public ObservableCollection<ExerciseChoice> RecentChoices { get; } = [];
+
+    /// <summary>Gets the cardio kinds that the user can add.</summary>
+    public ObservableCollection<ExerciseChoice> CardioChoices { get; } = [];
+
+    /// <summary>Gets a value indicating whether the picker shows recent exercises: it has some, and no search runs.</summary>
+    public bool HasRecentChoices => RecentChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>Gets a value indicating whether the picker shows the cardio kinds: no search runs.</summary>
+    public bool HasCardioChoices => CardioChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>Shows the picker with an empty search, and reads its choices.</summary>
+    /// <returns>A task that completes when the choices show.</returns>
+    public async Task OpenAsync()
+    {
+        SearchText = string.Empty;
+        IsOpen = true;
+        try
+        {
+            IReadOnlyList<ExerciseDefinition> found = await recent().ConfigureAwait(true);
+            Replace(RecentChoices, found.Select(toChoice));
+            OnPropertyChanged(nameof(HasRecentChoices));
+        }
+        catch (WorkoutStoreException)
+        {
+            readFailed();
+        }
+
+        Replace(CardioChoices, cardioOptions());
+        OnPropertyChanged(nameof(HasCardioChoices));
+        await SearchAsync(string.Empty).ConfigureAwait(true);
+    }
+
+    /// <summary>Hides the picker.</summary>
+    /// <returns>True when the picker showed and now hides.</returns>
+    public bool Close()
+    {
+        bool wasOpen = IsOpen;
+        IsOpen = false;
+        return wasOpen;
+    }
+
+    /// <summary>Searches the exercises. A newer search makes the result of this one obsolete.</summary>
+    /// <param name="text">The text to find.</param>
+    /// <returns>A task that completes when the search ends.</returns>
+    public async Task SearchAsync(string text)
+    {
+        int number = ++_searchCount;
+        try
+        {
+            IReadOnlyList<ExerciseDefinition> found = await search(text ?? string.Empty).ConfigureAwait(true);
+            if (number == _searchCount)
+            {
+                Replace(Results, found.Select(toChoice));
+            }
+        }
+        catch (WorkoutStoreException)
+        {
+            readFailed();
+        }
+    }
+
+    private static void Replace(ObservableCollection<ExerciseChoice> collection, IEnumerable<ExerciseChoice> items)
+    {
+        collection.Clear();
+        foreach (ExerciseChoice item in items)
+        {
+            collection.Add(item);
+        }
+    }
+}

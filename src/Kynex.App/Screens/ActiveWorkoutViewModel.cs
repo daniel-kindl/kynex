@@ -41,13 +41,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
         FinishCommand = new AsyncCommand(AskFinishAsync);
         DiscardCommand = new AsyncCommand(AskDiscardAsync);
-        OpenPickerCommand = new AsyncCommand(OpenPickerAsync);
+        Picker = ExercisePicker.ForCatalog(
+            Context,
+            ToChoice,
+            CardioOptions,
+            () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
+            OnPickerOpenChanged);
+        OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
         BackCommand = CreateBackCommand();
-        ClosePickerCommand = new AsyncCommand(() =>
-        {
-            IsPickerOpen = false;
-            return Task.CompletedTask;
-        });
     }
 
     /// <summary>Gets the session.</summary>
@@ -164,51 +165,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether a question shows.</summary>
     public bool HasConfirmation => Confirmation is not null;
 
+    /// <summary>Gets the exercise picker.</summary>
+    public ExercisePicker Picker { get; }
+
     /// <summary>Gets a value indicating whether the exercise picker shows.</summary>
-    public bool IsPickerOpen
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(ShowsWorkout));
-            }
-        }
-    }
+    public bool IsPickerOpen => Picker.IsOpen;
 
     /// <summary>Gets a value indicating whether the workout shows: no question and no picker covers it.</summary>
     public bool ShowsWorkout => Confirmation is null && !IsPickerOpen;
-
-    /// <summary>Gets or sets the search text of the exercise picker. A change searches again.</summary>
-    public string SearchText
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(HasRecentChoices));
-                OnPropertyChanged(nameof(HasCardioChoices));
-                Detached.Run(SearchAsync(value));
-            }
-        }
-    } = string.Empty;
-
-    /// <summary>Gets the exercises that the search found, in name order.</summary>
-    public ObservableCollection<ExerciseChoice> PickerResults { get; } = [];
-
-    /// <summary>Gets the exercises that the user recorded last.</summary>
-    public ObservableCollection<ExerciseChoice> RecentChoices { get; } = [];
-
-    /// <summary>Gets the cardio kinds that the user can add.</summary>
-    public ObservableCollection<ExerciseChoice> CardioChoices { get; } = [];
-
-    /// <summary>Gets a value indicating whether the picker shows recent exercises: it has some, and no search runs.</summary>
-    public bool HasRecentChoices => RecentChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
-
-    /// <summary>Gets a value indicating whether the picker shows the cardio kinds: no search runs.</summary>
-    public bool HasCardioChoices => CardioChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
 
     /// <summary>Gets a value indicating whether the current strength exercise has no set yet.</summary>
     public bool HasNoSets => Selected is { IsCardio: false, Sets.Count: 0 };
@@ -245,9 +209,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     /// <summary>Gets the command that opens the exercise picker.</summary>
     public AsyncCommand OpenPickerCommand { get; }
-
-    /// <summary>Gets the command that closes the exercise picker.</summary>
-    public AsyncCommand ClosePickerCommand { get; }
 
     private MeasurementForm? CurrentForm => Selected is { } selected ? _session?.Activities.FirstOrDefault(activity => activity.Id == selected.ActivityId)?.Form : null;
 
@@ -294,13 +255,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return true;
         }
 
-        if (IsPickerOpen)
-        {
-            IsPickerOpen = false;
-            return true;
-        }
-
-        return false;
+        return Picker.Close();
     }
 
     /// <summary>Adds a strength exercise as the last activity and makes it the current one.</summary>
@@ -312,24 +267,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         if (await RunAsync(() => Context.Services.Sessions.AddActivityAsync(SessionId, activityId, exerciseId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
             _selectedId = activityId;
-            IsPickerOpen = false;
+            _ = Picker.Close();
             await ReloadAsync(prefill: true).ConfigureAwait(true);
-        }
-    }
-
-    /// <summary>Searches the exercises for the picker.</summary>
-    /// <param name="text">The text to find.</param>
-    /// <returns>A task that completes when the results show.</returns>
-    public async Task SearchAsync(string text)
-    {
-        try
-        {
-            IReadOnlyList<ExerciseDefinition> found = await Context.Services.Catalog.SearchAsync(text ?? string.Empty, ScreenContext.NoCancel).ConfigureAwait(true);
-            Replace(PickerResults, found.Select(ToChoice));
-        }
-        catch (WorkoutStoreException)
-        {
-            Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
     }
 
@@ -357,24 +296,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             new AsyncCommand(() => AddExerciseAsync(exerciseId)));
     }
 
-    private async Task OpenPickerAsync()
+    private void OnPickerOpenChanged()
     {
-        SearchText = string.Empty;
-        IsPickerOpen = true;
-        try
-        {
-            IReadOnlyList<ExerciseDefinition> recent = await Context.Services.Catalog.RecentAsync(5, ScreenContext.NoCancel).ConfigureAwait(true);
-            Replace(RecentChoices, recent.Select(ToChoice));
-            OnPropertyChanged(nameof(HasRecentChoices));
-        }
-        catch (WorkoutStoreException)
-        {
-            Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
-        }
-
-        Replace(CardioChoices, CardioOptions());
-        OnPropertyChanged(nameof(HasCardioChoices));
-        await SearchAsync(string.Empty).ConfigureAwait(true);
+        OnPropertyChanged(nameof(IsPickerOpen));
+        OnPropertyChanged(nameof(ShowsWorkout));
     }
 
     private async Task CompleteSetAsync()
