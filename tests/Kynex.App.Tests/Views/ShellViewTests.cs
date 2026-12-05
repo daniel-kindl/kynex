@@ -1,8 +1,12 @@
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.Core.Training;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -47,6 +51,28 @@ public sealed class ShellViewTests : System.IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
             _ = Assert.IsType<HistoryViewModel>(navigator.Current);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HistoryEmpty"));
+        });
+    }
+
+    [Fact]
+    public Task TheUnitButtonsOnHomeSaveTheChoiceAndShowTheStoredUnit()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+
+            await UiTree.ClickAsync(UiTree.Find<RadioButton>(window, UiTree.Text("UnitPounds"))).ConfigureAwait(true);
+            await TapAsync(window, UiTree.Find<RadioButton>(window, UiTree.Text("UnitMiles"))).ConfigureAwait(true);
+            await TapAsync(window, UiTree.Find<RadioButton>(window, UiTree.Text("UnitKilometres"))).ConfigureAwait(true);
+            await TapAsync(window, UiTree.Find<RadioButton>(window, UiTree.Text("UnitMiles"))).ConfigureAwait(true);
+
+            Assert.Equal(
+                new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles),
+                await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel).ConfigureAwait(true));
+            (Window again, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitPounds")).IsChecked);
+            Assert.False(UiTree.Find<RadioButton>(again, UiTree.Text("UnitKilograms")).IsChecked);
+            Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitMiles")).IsChecked);
         });
     }
 
@@ -103,5 +129,15 @@ public sealed class ShellViewTests : System.IDisposable
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, $"{tab}-320");
         });
+    }
+
+    private static async Task TapAsync(Window window, Control control)
+    {
+        control.BringIntoView();
+        UiTree.Settle();
+        Point center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        await UiTree.WaitAsync().ConfigureAwait(true);
     }
 }

@@ -31,11 +31,11 @@
                 <TextBlock Classes="heading" Text="{StaticResource UnitsTitle}" AutomationProperties.HeadingLevel="2" />
                 <TextBlock Classes="secondary" Text="{StaticResource UnitsHint}" />
                 <TextBlock Classes="label" Text="{StaticResource WeightUnitLabel}" />
-                <RadioButton GroupName="Weight" Content="{StaticResource UnitKilograms}" IsChecked="{Binding !UsePounds, Mode=OneWay}" IsCheckedChanged="OnKilogramsChecked" />
-                <RadioButton GroupName="Weight" Content="{StaticResource UnitPounds}" IsChecked="{Binding UsePounds, Mode=OneWay}" IsCheckedChanged="OnPoundsChecked" />
+                <RadioButton GroupName="Weight" Content="{StaticResource UnitKilograms}" IsChecked="{Binding UseKilograms, Mode=OneWay}" Command="{Binding UseKilogramsCommand}" />
+                <RadioButton GroupName="Weight" Content="{StaticResource UnitPounds}" IsChecked="{Binding UsePounds, Mode=OneWay}" Command="{Binding UsePoundsCommand}" />
                 <TextBlock Classes="label" Text="{StaticResource DistanceUnitLabel}" />
-                <RadioButton GroupName="Distance" Content="{StaticResource UnitKilometres}" IsChecked="{Binding !UseMiles, Mode=OneWay}" IsCheckedChanged="OnKilometresChecked" />
-                <RadioButton GroupName="Distance" Content="{StaticResource UnitMiles}" IsChecked="{Binding UseMiles, Mode=OneWay}" IsCheckedChanged="OnMilesChecked" />
+                <RadioButton GroupName="Distance" Content="{StaticResource UnitKilometres}" IsChecked="{Binding UseKilometres, Mode=OneWay}" Command="{Binding UseKilometresCommand}" />
+                <RadioButton GroupName="Distance" Content="{StaticResource UnitMiles}" IsChecked="{Binding UseMiles, Mode=OneWay}" Command="{Binding UseMilesCommand}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

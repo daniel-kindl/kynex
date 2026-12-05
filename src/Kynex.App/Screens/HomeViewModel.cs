@@ -20,6 +20,10 @@ internal sealed class HomeViewModel : Screen
         StartFreeCommand = new AsyncCommand(StartFreeAsync, () => _openSessionId is null);
         ResumeCommand = new AsyncCommand(ResumeAsync, () => _openSessionId is not null);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
+        UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }));
+        UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }));
+        UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }));
+        UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }));
     }
 
     /// <inheritdoc/>
@@ -41,8 +45,26 @@ internal sealed class HomeViewModel : Screen
     /// <summary>Gets a value indicating whether weights show in pounds.</summary>
     public bool UsePounds => _units.Weight == WeightUnit.Pounds;
 
+    /// <summary>Gets a value indicating whether weights show in kilograms.</summary>
+    public bool UseKilograms => !UsePounds;
+
     /// <summary>Gets a value indicating whether distances show in miles.</summary>
     public bool UseMiles => _units.Distance == DistanceUnit.Miles;
+
+    /// <summary>Gets a value indicating whether distances show in kilometres.</summary>
+    public bool UseKilometres => !UseMiles;
+
+    /// <summary>Gets the command that shows weights in kilograms.</summary>
+    public AsyncCommand UseKilogramsCommand { get; }
+
+    /// <summary>Gets the command that shows weights in pounds.</summary>
+    public AsyncCommand UsePoundsCommand { get; }
+
+    /// <summary>Gets the command that shows distances in kilometres.</summary>
+    public AsyncCommand UseKilometresCommand { get; }
+
+    /// <summary>Gets the command that shows distances in miles.</summary>
+    public AsyncCommand UseMilesCommand { get; }
 
     /// <summary>Gets the command that starts a free workout.</summary>
     public AsyncCommand StartFreeCommand { get; }
@@ -68,22 +90,6 @@ internal sealed class HomeViewModel : Screen
         }
     }
 
-    /// <summary>Shows weights in pounds or in kilograms.</summary>
-    /// <param name="usePounds">True for pounds.</param>
-    /// <returns>A task that completes when the store has the choice.</returns>
-    public Task SetUsePoundsAsync(bool usePounds)
-    {
-        return SaveUnitsAsync(_units with { Weight = usePounds ? WeightUnit.Pounds : WeightUnit.Kilograms });
-    }
-
-    /// <summary>Shows distances in miles or in kilometres.</summary>
-    /// <param name="useMiles">True for miles.</param>
-    /// <returns>A task that completes when the store has the choice.</returns>
-    public Task SetUseMilesAsync(bool useMiles)
-    {
-        return SaveUnitsAsync(_units with { Distance = useMiles ? DistanceUnit.Miles : DistanceUnit.Kilometres });
-    }
-
     private async Task SaveUnitsAsync(DisplayUnits units)
     {
         try
@@ -103,7 +109,9 @@ internal sealed class HomeViewModel : Screen
     {
         _units = units;
         OnPropertyChanged(nameof(UsePounds));
+        OnPropertyChanged(nameof(UseKilograms));
         OnPropertyChanged(nameof(UseMiles));
+        OnPropertyChanged(nameof(UseKilometres));
     }
 
     private void SetOpen(WorkoutSession? open)

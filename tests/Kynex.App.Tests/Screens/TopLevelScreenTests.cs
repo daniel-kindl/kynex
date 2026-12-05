@@ -77,12 +77,19 @@ public sealed class TopLevelScreenTests : IDisposable
         Navigator navigator = await StartAsync();
         HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
 
-        await home.SetUsePoundsAsync(usePounds: true);
-        await home.SetUseMilesAsync(useMiles: true);
+        await home.UsePoundsCommand.ExecuteAsync();
+        await home.UseMilesCommand.ExecuteAsync();
 
         Assert.Equal(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
         Assert.True(home.UsePounds);
         Assert.True(home.UseMiles);
+
+        await home.UseKilogramsCommand.ExecuteAsync();
+        await home.UseKilometresCommand.ExecuteAsync();
+
+        Assert.Equal(DisplayUnits.Default, await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
+        Assert.False(home.UsePounds);
+        Assert.False(home.UseMiles);
     }
 
     [Fact]
