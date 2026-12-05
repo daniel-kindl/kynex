@@ -1,0 +1,203 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Kynex.Core.HeartRate;
+using Kynex.Core.Training;
+
+namespace Kynex.Core.Recording;
+
+/// <summary>
+/// The recording of the open session (R-018 to R-020). The UI and the Android recording service share one instance
+/// per process. It keeps the heart rate capture and the workout notification in step with the open session: after
+/// each committed session change it reads the open session again, so a change from either surface shows on both.
+/// Finish and discard stop the capture first, so the heart rate ledger ends inside the workout.
+/// </summary>
+public sealed class WorkoutRecording : IDisposable
+{
+    private readonly WorkoutSessionCommands _sessions;
+    private readonly HeartRateCapture _capture;
+    private readonly IWorkoutNotificationController _notifications;
+    private readonly Lock _gate = new();
+    private Task _tail = Task.CompletedTask;
+    private bool _shown;
+
+    /// <summary>Creates the recording. It records nothing until a session changes or <see cref="SyncAsync"/> runs.</summary>
+    /// <param name="sessions">The session commands of the process.</param>
+    /// <param name="capture">The heart rate capture of the process.</param>
+    /// <param name="notifications">The workout notification of the platform.</param>
+    public WorkoutRecording(WorkoutSessionCommands sessions, HeartRateCapture capture, IWorkoutNotificationController notifications)
+    {
+        _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
+        _capture = capture ?? throw new ArgumentNullException(nameof(capture));
+        _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+        _sessions.Changed += OnSessionChanged;
+    }
+
+    /// <summary>Gets the session that records, or null when none records.</summary>
+    public Guid? SessionId
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return field;
+            }
+        }
+
+        private set
+        {
+            lock (_gate)
+            {
+                field = value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Records the open session, or stops when no session is open. A session that records already goes on. The first
+    /// start after the process ended writes an interruption in the heart rate ledger.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when the capture and the notification follow the open session.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read the open session.</exception>
+    public Task SyncAsync(CancellationToken cancellationToken)
+    {
+        return Enqueue(SyncCoreAsync).WaitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Completes a session. The capture stops first. When the session does not complete, the open session records
+    /// again. Only the UI calls it, after the user confirmed (AC-019).
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The result of the complete command.</returns>
+    public Task<SessionCommandResult> FinishAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return EndAsync(() => _sessions.CompleteAsync(sessionId, CancellationToken.None), cancellationToken);
+    }
+
+    /// <summary>
+    /// Discards a session. The capture stops first. When the session is not discarded, the open session records again.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The result of the discard command.</returns>
+    public Task<SessionCommandResult> DiscardAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return EndAsync(() => _sessions.DiscardAsync(sessionId, CancellationToken.None), cancellationToken);
+    }
+
+    /// <summary>Waits until the recording handled each change that it received before.</summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when the recording reached this point.</returns>
+    public Task WhenIdleAsync(CancellationToken cancellationToken)
+    {
+        return Enqueue(static () => Task.CompletedTask).WaitAsync(cancellationToken);
+    }
+
+    /// <summary>Stops following the session changes. It does not stop the capture: the process owns it.</summary>
+    public void Dispose()
+    {
+        _sessions.Changed -= OnSessionChanged;
+    }
+
+    private Task<SessionCommandResult> EndAsync(Func<Task<SessionCommandResult>> command, CancellationToken cancellationToken)
+    {
+        Task<SessionCommandResult> work = Enqueue(async () =>
+        {
+            await _capture.StopAsync(CancellationToken.None).ConfigureAwait(false);
+            SessionId = null;
+            SessionCommandResult result = await command().ConfigureAwait(false);
+            await SyncQuietlyAsync().ConfigureAwait(false);
+            return result;
+        });
+        return work.WaitAsync(cancellationToken);
+    }
+
+    private void OnSessionChanged(object? sender, SessionChangedEventArgs e)
+    {
+        _ = Enqueue(SyncQuietlyAsync);
+    }
+
+    /// <summary>Syncs, and leaves the state as it is when the store cannot read. The next change syncs again.</summary>
+    /// <returns>A task that never faults for a store failure.</returns>
+    private async Task SyncQuietlyAsync()
+    {
+        try
+        {
+            await SyncCoreAsync().ConfigureAwait(false);
+        }
+        catch (WorkoutStoreException)
+        {
+            // The store reported the failure. The capture and the notification keep their state.
+        }
+    }
+
+    private async Task SyncCoreAsync()
+    {
+        WorkoutSession? open = await _sessions.FindOpenAsync(CancellationToken.None).ConfigureAwait(false);
+        if (open is null)
+        {
+            if (SessionId is not null)
+            {
+                await _capture.StopAsync(CancellationToken.None).ConfigureAwait(false);
+                SessionId = null;
+            }
+
+            if (_shown)
+            {
+                _shown = false;
+                _notifications.Hide();
+            }
+
+            return;
+        }
+
+        if (SessionId != open.Id)
+        {
+            try
+            {
+                await _capture.StartAsync(open.Id, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (WorkoutStoreException)
+            {
+                // The capture shows no sensor. The workout records without heart rate.
+            }
+
+            SessionId = open.Id;
+        }
+
+        _shown = true;
+        _notifications.Show(open);
+    }
+
+    private Task<bool> Enqueue(Func<Task> work)
+    {
+        return Enqueue(async () =>
+        {
+            await work().ConfigureAwait(false);
+            return true;
+        });
+    }
+
+    /// <summary>Runs work after the work before it, one at a time, in the order of the calls.</summary>
+    /// <typeparam name="TResult">The result type.</typeparam>
+    /// <param name="work">The work.</param>
+    /// <returns>The task of the work.</returns>
+    private Task<TResult> Enqueue<TResult>(Func<Task<TResult>> work)
+    {
+        lock (_gate)
+        {
+            Task<TResult> next = RunAfterAsync(_tail, work);
+            _tail = next;
+            return next;
+        }
+    }
+
+    private static async Task<TResult> RunAfterAsync<TResult>(Task before, Func<Task<TResult>> work)
+    {
+        await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return await work().ConfigureAwait(false);
+    }
+}

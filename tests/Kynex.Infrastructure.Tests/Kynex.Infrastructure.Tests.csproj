@@ -13,6 +13,7 @@
   <!-- The fake clock is shared by both test projects. -->
   <ItemGroup>
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
+    <Compile Include="../Shared/Recording/*.cs" Link="Recording/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <ItemGroup>

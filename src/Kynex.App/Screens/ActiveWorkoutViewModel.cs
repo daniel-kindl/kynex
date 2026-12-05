@@ -227,7 +227,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
-        await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
+        await SyncRecordingAsync().ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -351,14 +351,15 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
-                await HeartRate.StopAsync().ConfigureAwait(true);
-                if (await RunAsync(() => Context.Services.Sessions.CompleteAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Context.Services.Recording.FinishAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowSummaryAsync(SessionId).ConfigureAwait(true);
                 }
                 else
                 {
-                    await ResumeHeartRateAsync().ConfigureAwait(true);
+                    // The recording records the open session again. Show the session as it is.
+                    await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    HeartRate.Refresh();
                 }
             });
         return Task.CompletedTask;
@@ -373,27 +374,36 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
-                await HeartRate.StopAsync().ConfigureAwait(true);
-                if (await RunAsync(() => Context.Services.Sessions.DiscardAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Context.Services.Recording.DiscardAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
                 }
                 else
                 {
-                    await ResumeHeartRateAsync().ConfigureAwait(true);
+                    // The recording records the open session again. Show the session as it is.
+                    await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    HeartRate.Refresh();
                 }
             });
         return Task.CompletedTask;
     }
 
-    /// <summary>Starts the capture again when the workout is still open, for example after the store refused a finish.</summary>
-    private async Task ResumeHeartRateAsync()
+    /// <summary>
+    /// Records the open session: the heart rate capture and the workout notification follow it. A store failure here
+    /// never stops the workout: the panel then shows why the heart rate is unavailable.
+    /// </summary>
+    private async Task SyncRecordingAsync()
     {
-        await ReloadAsync(prefill: false).ConfigureAwait(true);
-        if (IsActive || IsPaused)
+        try
         {
-            await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
+            await Context.Services.Recording.SyncAsync(ScreenContext.NoCancel).ConfigureAwait(true);
         }
+        catch (WorkoutStoreException)
+        {
+            // The workout goes on. The next session change syncs again.
+        }
+
+        HeartRate.Refresh();
     }
 
     private Confirmation Ask(string titleKey, string messageKey, string confirmKey, bool isDestructive, Func<Task> action, params object[] values)
