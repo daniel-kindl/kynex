@@ -112,7 +112,25 @@ The review of pull request #52 found these problems. The fixes came after the de
 - Finish or Discard on the recovery card started the recording before the answer. The recording now starts only when the user cancels the question. A confirmed finish writes the interruption and the stop with no new link.
 - Pause or Resume in the notification during a finish could stop the service. The actions now run through the recording queue.
 
-The automated tests cover the portable part of each fix. The device checks on the new head are in the next section.
+The automated tests cover the portable part of each fix.
+
+### Device checks of the fixes
+
+Device: Pixel 9a, Android 17 (API 37), on USB power. App: a Release build of commit `94e8efe` with the app ID `dev.danielkindl.kynex.smoke`, installed over the earlier smoke install. The agent drove the app through `adb`. The owner unlocked the phone.
+
+| Step | Result |
+| --- | --- |
+| Start a free workout. The service starts in the foreground with the type connectedDevice, and the capture goes `Live`. | PASS |
+| Pause in the notification. The notification changes to "Workout paused", and the log has the state `Paused`. Resume changes it back to `Active`. | PASS |
+| Force-stop, launch and select Discard on the recovery card. While the question shows, no service runs, and the log has no interruption and no capture status. | PASS |
+| Cancel. The log has `HeartRateRecordingInterrupted`, then `Connecting`, `Connected` and `Live`. The service runs in the foreground. | PASS |
+| Force-stop, launch, select Finish on the recovery card and confirm. The log has the interruption and no capture status, and no service starts. | PASS |
+| The ledger of that completed session has the events `connected`, `interrupted`, `connected`, `interrupted`, `stopped`. It ends with `sample`, `interrupted`, `stopped`. | PASS |
+| Revoke `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN`, launch and start a free workout. The workout runs, the app does not crash, no service starts, and the status is `PermissionDenied`. | PASS |
+| Allow Bluetooth on the sensor screen. The service starts in the foreground, and the capture goes from `PermissionDenied` to `Live`. | PASS |
+| Finish through the confirmation. The service stops with `expected=True`. | PASS |
+
+Not run on the device: a Pause from the notification during a finish, and a service that Android starts after the session ended. The timing of both is too short to make by hand. `WorkoutRecordingTests` covers the first. The second is reasoned from the Android rule that a service from `StartForegroundService` must call `StartForeground`.
 
 ## Known limits
 
