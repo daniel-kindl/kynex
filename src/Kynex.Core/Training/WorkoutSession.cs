@@ -68,6 +68,12 @@ public sealed class WorkoutSession
     /// </summary>
     public TimeSpan? UtcOffset { get; private set; }
 
+    /// <summary>Gets the first start, or null for a draft.</summary>
+    public DateTimeOffset? StartedAt => _activePeriods.Count > 0 ? _activePeriods[0].Start : null;
+
+    /// <summary>Gets the end of the last active period of a completed or discarded session, or null for a session that did not end.</summary>
+    public DateTimeOffset? EndedAt => IsOpen || _activePeriods.Count == 0 ? null : _activePeriods[^1].End;
+
     /// <summary>Gets the largest number of characters of the notes.</summary>
     public static int MaxNotesLength => MAX_NOTES_LENGTH;
 
@@ -756,6 +762,14 @@ public sealed class WorkoutSession
         }
 
         return total;
+    }
+
+    /// <summary>Gets the paused time: the time from the start to the end, or to an instant, that is not active time.</summary>
+    /// <param name="at">The instant now, for a session that did not end.</param>
+    /// <returns>The paused time, never negative. A draft has none.</returns>
+    public TimeSpan GetPausedDuration(DateTimeOffset at)
+    {
+        return StartedAt is { } start ? ActiveTime.Positive((EndedAt ?? at) - start - GetActiveDuration(at)) : TimeSpan.Zero;
     }
 
     private static bool IsValid(SessionMetadata metadata)
