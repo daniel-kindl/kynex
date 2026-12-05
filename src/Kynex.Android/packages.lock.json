@@ -43,16 +43,6 @@
         "resolved": "5.0.1",
         "contentHash": "sCZ0Di4B937wKa9pwKbdsE6Njr8A/FdCLw28+yDKyMaDZ/f8JWxcFn6NOCukzKhCG/eA6M2DbXlKkrPi0g0lIA=="
       },
-      "Avalonia": {
-        "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "3OeS94XuqNelXFQSQ4Sl/0P7QMdrTQtjINvoddPF8AEDCeNlN8M9Mu3q0KSPSc6xev51xv6g+HlrHfc3hp4ArA==",
-        "dependencies": {
-          "Avalonia.BuildServices": "12.0.0",
-          "Avalonia.Remote.Protocol": "12.2.1",
-          "MicroCom.Runtime": "0.11.7"
-        }
-      },
       "Avalonia.BuildServices": {
         "type": "Transitive",
         "resolved": "12.0.0",
@@ -73,17 +63,6 @@
         "type": "Transitive",
         "resolved": "12.2.1",
         "contentHash": "WhPe2SUMWr04Pn8DSalcrPbU7dUDEckoTA5tzrylL9rzj0Dn+gpVyD5t5jUqpcwn1f4mRtwlHzx1S1sg9+gTjQ=="
-      },
-      "Avalonia.Skia": {
-        "type": "Transitive",
-        "resolved": "12.2.1",
-        "contentHash": "Nc7Ur/r4ILIT1/r4lRcV6kxDxBuv+sByM1Q1JK7buEZYk6C+9QaBPNjGXMvmX1ENgucfWU67F1ab/AYiE78JaA==",
-        "dependencies": {
-          "Avalonia": "12.2.1",
-          "SkiaSharp": "3.119.4",
-          "SkiaSharp.NativeAssets.Linux": "3.119.4",
-          "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
-        }
       },
       "HarfBuzzSharp": {
         "type": "Transitive",
@@ -825,6 +804,14 @@
           "Xamarin.Kotlin.StdLib": "2.3.10.1"
         }
       },
+      "kynex.app": {
+        "type": "Project",
+        "dependencies": {
+          "Avalonia": "[12.2.1, )",
+          "Avalonia.Themes.Fluent": "[12.2.1, )",
+          "Kynex.Core": "[0.1.0, )"
+        }
+      },
       "kynex.core": {
         "type": "Project"
       },
@@ -834,6 +821,29 @@
           "Kynex.Core": "[0.1.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "SQLitePCLRaw.core": "[3.0.5, )"
+        }
+      },
+      "Avalonia": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "3OeS94XuqNelXFQSQ4Sl/0P7QMdrTQtjINvoddPF8AEDCeNlN8M9Mu3q0KSPSc6xev51xv6g+HlrHfc3hp4ArA==",
+        "dependencies": {
+          "Avalonia.BuildServices": "12.0.0",
+          "Avalonia.Remote.Protocol": "12.2.1",
+          "MicroCom.Runtime": "0.11.7"
+        }
+      },
+      "Avalonia.Skia": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "Nc7Ur/r4ILIT1/r4lRcV6kxDxBuv+sByM1Q1JK7buEZYk6C+9QaBPNjGXMvmX1ENgucfWU67F1ab/AYiE78JaA==",
+        "dependencies": {
+          "Avalonia": "12.2.1",
+          "SkiaSharp": "3.119.4",
+          "SkiaSharp.NativeAssets.Linux": "3.119.4",
+          "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
         }
       },
       "Microsoft.Data.Sqlite": {

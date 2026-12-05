@@ -1,0 +1,219 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Kynex.App.Text;
+using Kynex.Core.Training;
+
+namespace Kynex.App.Formatting;
+
+/// <summary>
+/// Shows values in the display units with the number format of the locale, and reads typed values back to the
+/// canonical units (R-040, P-001). The store keeps the canonical value, so a unit change never changes data.
+/// </summary>
+/// <param name="text">The visible text.</param>
+/// <param name="culture">The locale for numbers and times.</param>
+internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
+{
+    private const decimal METRES_PER_KILOMETRE = 1000m;
+    private const decimal METRES_PER_MILE = 1609.344m;
+    private const string NUMBER = "0.##";
+    private const NumberStyles TYPED_NUMBER = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
+
+    /// <summary>Shows a weight with its unit.</summary>
+    /// <param name="weight">The weight, or null when it was not recorded.</param>
+    /// <param name="unit">The display unit.</param>
+    /// <returns>For example "102.5 kg", or the absent text.</returns>
+    public string Weight(Weight? weight, WeightUnit unit)
+    {
+        return weight is null
+            ? text.Get(TextKey.VALUE_ABSENT)
+            : Format(unit == WeightUnit.Pounds ? TextKey.WEIGHT_POUNDS : TextKey.WEIGHT_KILOGRAMS, WeightNumber(weight, unit));
+    }
+
+    /// <summary>Shows the number of a weight in a unit, for an input field.</summary>
+    /// <param name="weight">The weight.</param>
+    /// <param name="unit">The display unit.</param>
+    /// <returns>For example "102.5".</returns>
+    public string WeightNumber(Weight weight, WeightUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(weight);
+        return Number(unit == WeightUnit.Pounds ? weight.Pounds : weight.Kilograms);
+    }
+
+    /// <summary>Reads a typed weight in a unit.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="unit">The display unit of the text.</param>
+    /// <param name="weight">The weight in the canonical unit, or null when the text is not a valid weight.</param>
+    /// <returns>True when the text is a valid weight.</returns>
+    public bool TryParseWeight(string? typed, WeightUnit unit, [NotNullWhen(true)] out Weight? weight)
+    {
+        weight = null;
+        return decimal.TryParse(typed, TYPED_NUMBER, culture, out decimal value)
+            && (unit == WeightUnit.Pounds
+                ? Core.Training.Weight.TryFromPounds(value, out weight)
+                : Core.Training.Weight.TryFromKilograms(value, out weight));
+    }
+
+    /// <summary>Shows a distance with its unit.</summary>
+    /// <param name="distance">The distance, or null when it was not recorded.</param>
+    /// <param name="unit">The display unit.</param>
+    /// <returns>For example "5.23 km", or the absent text.</returns>
+    public string Distance(Distance? distance, DistanceUnit unit)
+    {
+        return distance is null
+            ? text.Get(TextKey.VALUE_ABSENT)
+            : Format(unit == DistanceUnit.Miles ? TextKey.DISTANCE_MILES : TextKey.DISTANCE_KILOMETRES, DistanceNumber(distance, unit));
+    }
+
+    /// <summary>Shows the number of a distance in a unit, for an input field.</summary>
+    /// <param name="distance">The distance.</param>
+    /// <param name="unit">The display unit.</param>
+    /// <returns>For example "5.23".</returns>
+    public string DistanceNumber(Distance distance, DistanceUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(distance);
+        return Number(distance.Metres / MetresPer(unit));
+    }
+
+    /// <summary>Reads a typed distance in a unit and rounds it to whole metres.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="unit">The display unit of the text.</param>
+    /// <param name="distance">The distance, or null when the text is not a valid distance.</param>
+    /// <returns>True when the text is a valid distance.</returns>
+    public bool TryParseDistance(string? typed, DistanceUnit unit, [NotNullWhen(true)] out Distance? distance)
+    {
+        distance = null;
+        return decimal.TryParse(typed, TYPED_NUMBER, culture, out decimal value)
+            && value <= int.MaxValue / METRES_PER_MILE
+            && Core.Training.Distance.TryFromMetres((int)decimal.Round(value * MetresPer(unit), MidpointRounding.AwayFromZero), out distance);
+    }
+
+    /// <summary>Reads a typed whole number, such as repetitions or a resistance level.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="value">The number.</param>
+    /// <returns>True when the text is a whole number of zero or more.</returns>
+    public bool TryParseCount(string? typed, out int value)
+    {
+        return int.TryParse(typed, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, culture, out value) && value >= 0;
+    }
+
+    /// <summary>Shows a duration as m:ss, or h:mm:ss from one hour. A negative duration shows as zero.</summary>
+    /// <param name="duration">The duration.</param>
+    /// <returns>For example "1:05" or "1:02:05".</returns>
+    public string Duration(TimeSpan duration)
+    {
+        TimeSpan value = duration < TimeSpan.Zero ? TimeSpan.Zero : duration;
+        return value.TotalHours >= 1
+            ? string.Create(culture, $"{(int)value.TotalHours}:{value.Minutes:00}:{value.Seconds:00}")
+            : string.Create(culture, $"{value.Minutes}:{value.Seconds:00}");
+    }
+
+    /// <summary>Reads a typed duration: whole seconds, m:ss or h:mm:ss.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="duration">The duration.</param>
+    /// <returns>True when the text is a valid duration of zero or more.</returns>
+    public bool TryParseDuration(string? typed, out TimeSpan duration)
+    {
+        duration = TimeSpan.Zero;
+        string[] parts = (typed ?? string.Empty).Trim().Split(':');
+        if (parts.Length > 3)
+        {
+            return false;
+        }
+
+        int total = 0;
+        for (int index = 0; index < parts.Length; index++)
+        {
+            if (!int.TryParse(parts[index], NumberStyles.None, culture, out int value) || (index > 0 && value > 59) || total > 86_400)
+            {
+                return false;
+            }
+
+            total = (total * 60) + value;
+        }
+
+        duration = TimeSpan.FromSeconds(total);
+        return true;
+    }
+
+    /// <summary>Reads a typed decimal number of zero or more.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="value">The number.</param>
+    /// <returns>True when the text is a number.</returns>
+    public bool TryParseNumber(string? typed, out decimal value)
+    {
+        return decimal.TryParse(typed, TYPED_NUMBER, culture, out value);
+    }
+
+    /// <summary>Shows a decimal number with at most two decimals, for an input field.</summary>
+    /// <param name="value">The number.</param>
+    /// <returns>For example "102.5".</returns>
+    public string Number(decimal value)
+    {
+        return decimal.Round(value, 2, MidpointRounding.AwayFromZero).ToString(NUMBER, culture);
+    }
+
+    /// <summary>Shows the values of a set in the form of its exercise.</summary>
+    /// <param name="measurement">The values.</param>
+    /// <param name="unit">The weight unit.</param>
+    /// <returns>For example "100 kg × 5".</returns>
+    public string SetValues(SetMeasurement measurement, WeightUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        string reps = measurement.Repetitions is { } repetitions ? Count(repetitions.Count) : string.Empty;
+        string time = measurement.Duration is { } duration ? Duration(duration.ToTimeSpan()) : string.Empty;
+        string weight = Weight(measurement.Weight, unit);
+        return measurement.Form switch
+        {
+            MeasurementForm.WeightAndReps => Format(TextKey.SET_WEIGHT_REPS, weight, reps),
+            MeasurementForm.AssistedReps => Format(TextKey.SET_ASSISTED, weight, reps),
+            MeasurementForm.Bodyweight when measurement.Weight is { Kilograms: > 0m } => Format(TextKey.SET_BODYWEIGHT_LOAD, weight, reps),
+            MeasurementForm.Bodyweight => Format(TextKey.SET_BODYWEIGHT, reps),
+            MeasurementForm.Reps => Format(TextKey.SET_REPS, reps),
+            MeasurementForm.Duration => Format(TextKey.SET_DURATION, time),
+            MeasurementForm.WeightAndDuration => Format(TextKey.SET_WEIGHT_DURATION, weight, time),
+            _ => Format(TextKey.VALUE_ABSENT),
+        };
+    }
+
+    /// <summary>Shows a whole number with the group separator of the locale.</summary>
+    /// <param name="count">The number.</param>
+    /// <returns>For example "1,200".</returns>
+    public string Count(int count)
+    {
+        return count.ToString("N0", culture);
+    }
+
+    /// <summary>Shows the time of day of an instant in 24-hour time (P-001).</summary>
+    /// <param name="instant">The instant.</param>
+    /// <param name="zone">The local time zone.</param>
+    /// <returns>For example "18:07".</returns>
+    public string TimeOfDay(DateTimeOffset instant, TimeZoneInfo zone)
+    {
+        return TimeZoneInfo.ConvertTime(instant, zone).ToString("HH:mm", culture);
+    }
+
+    /// <summary>Shows the date of an instant in the short date format of the locale.</summary>
+    /// <param name="instant">The instant.</param>
+    /// <param name="zone">The local time zone.</param>
+    /// <returns>For example "12/5/2026".</returns>
+    public string Date(DateTimeOffset instant, TimeZoneInfo zone)
+    {
+        return TimeZoneInfo.ConvertTime(instant, zone).ToString("d", culture);
+    }
+
+    /// <summary>Formats the text of a key with values in the locale.</summary>
+    /// <param name="key">A <see cref="TextKey"/> value with placeholders.</param>
+    /// <param name="values">The values.</param>
+    /// <returns>The text.</returns>
+    public string Format(string key, params object[] values)
+    {
+        return string.Format(culture, text.Get(key), values);
+    }
+
+    private static decimal MetresPer(DistanceUnit unit)
+    {
+        return unit == DistanceUnit.Miles ? METRES_PER_MILE : METRES_PER_KILOMETRE;
+    }
+
+}

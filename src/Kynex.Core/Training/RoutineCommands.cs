@@ -12,6 +12,7 @@ namespace Kynex.Core.Training;
 public sealed class RoutineCommands
 {
     private const string CREATE_ROUTINE = "create-routine";
+    private const string LIST = "list-routines";
     private const string RENAME_ROUTINE = "rename-routine";
     private const string ADD_ROUTINE_ACTIVITY = "add-routine-activity";
     private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
@@ -217,6 +218,15 @@ public sealed class RoutineCommands
     public Task<Routine?> FindAsync(Guid routineId, CancellationToken cancellationToken)
     {
         return _repository.FindRoutineAsync(routineId, cancellationToken);
+    }
+
+    /// <summary>Reads each routine, in name order without regard to case.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The routines.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<Routine>> ListAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(LIST, static unit => unit.ListRoutines(), cancellationToken);
     }
 
     private static RoutineCommandResult Apply(IRoutineUnit unit, Routine routine, RoutineChange change)

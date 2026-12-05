@@ -6,27 +6,41 @@ using Android;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
+using Android.Util;
+using Android.Views;
 using Avalonia.Android;
+using Kynex.Android.Platform;
 using Kynex.Android.Smoke;
+using Kynex.App;
+using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android;
 
-/// <summary>Hosts the Avalonia view and runs the smoke checks once per process.</summary>
+/// <summary>
+/// Hosts the workout app. In a smoke build (application ID suffix ".smoke") with the intent extra "smoke", it shows the
+/// smoke harness and runs the smoke checks once per process in place of the app (scripts/android-smoke.sh). Another
+/// app cannot start the harness in the real app.
+/// </summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
     Label = "@string/app_name",
     Theme = "@style/KynexTheme.NoActionBar",
     MainLauncher = true,
     Exported = true,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.FontScale,
+    WindowSoftInputMode = SoftInput.AdjustResize)]
 public sealed class MainActivity : AvaloniaMainActivity
 {
     private const int DEVICE_PERMISSIONS_REQUEST = 1;
     private const int HEALTH_PERMISSIONS_REQUEST = 2;
 
-    /// <summary>Intent extra that starts the app without the harness, to measure cold start.</summary>
-    private const string MEASURE_ONLY_EXTRA = "measure_only";
+    /// <summary>Intent extra that starts the smoke harness in place of the app.</summary>
+    private const string SMOKE_EXTRA = "smoke";
+
+    /// <summary>The application ID suffix of a smoke build. Only a smoke build runs the harness.</summary>
+    private const string SMOKE_SUFFIX = ".smoke";
 
     private static readonly string[] s_devicePermissions =
     [
@@ -44,6 +58,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     private static bool s_started;
     private readonly TaskCompletionSource _devicePermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _healthPermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private WorkoutApp? _app;
 
     /// <summary>Reports the permission results to the running smoke checks.</summary>
     /// <param name="requestCode">The request code of the permission request.</param>
@@ -64,19 +79,83 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
     }
 
-    /// <summary>Starts the smoke checks, unless the intent asks only for a cold start.</summary>
+    /// <summary>Shows the workout app, or the smoke harness when the intent asks for it.</summary>
     /// <param name="savedInstanceState">The saved state, if any.</param>
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        if (s_started || Intent?.GetBooleanExtra(MEASURE_ONLY_EXTRA, defaultValue: false) == true)
+        bool smokeBuild = PackageName?.EndsWith(SMOKE_SUFFIX, StringComparison.Ordinal) == true;
+        if (smokeBuild && Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true)
+        {
+            Content = new SmokeView { DataContext = new SmokeViewModel() };
+            StartSmokeChecks();
+            return;
+        }
+
+        AppServices services;
+        try
+        {
+            services = AppHost.Services;
+        }
+        catch (StoreMigrationException)
+        {
+            // The store logged the failure. Show what to do in place of a crash on each launch.
+            Content = WorkoutApp.CreateStoreErrorView();
+            return;
+        }
+
+        WorkoutApp app = new(services);
+        _app = app;
+        app.SetTextScale(ToFontSize);
+        app.Launch();
+        Content = app.CreateView();
+        BackRequested += OnBackRequested;
+    }
+
+    /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>
+    /// <param name="newConfig">The new configuration.</param>
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        _app?.SetTextScale(ToFontSize);
+    }
+
+    /// <summary>Stops listening for back.</summary>
+    protected override void OnDestroy()
+    {
+        BackRequested -= OnBackRequested;
+        base.OnDestroy();
+    }
+
+    private void StartSmokeChecks()
+    {
+        if (s_started)
         {
             return;
         }
 
         s_started = true;
         SmokeReport.Pass(SmokeChecks.LAUNCH_ACTIVITY, string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
+        ClockProbe.Run();
         _ = RunAsync();
+    }
+
+    /// <summary>
+    /// Converts a font token in dp to the size for the OS font setting. Android converts sp to pixels with its
+    /// non-linear font scale, and Avalonia counts in dp, so the result is divided by the density again.
+    /// </summary>
+    /// <param name="size">The font token in dp.</param>
+    /// <returns>The font size in dp for the OS font setting.</returns>
+    /// <exception cref="InvalidOperationException">The display metrics are not available.</exception>
+    private double ToFontSize(double size)
+    {
+        DisplayMetrics metrics = Resources?.DisplayMetrics ?? throw new InvalidOperationException("The display metrics are not available.");
+        return TypedValue.ApplyDimension(ComplexUnitType.Sp, (float)size, metrics) / metrics.Density;
+    }
+
+    private void OnBackRequested(object? sender, AndroidBackRequestedEventArgs e)
+    {
+        e.Handled = _app?.HandleBack() == true;
     }
 
     private static bool ReportPermission(string check, string[] permissions, Permission[] grantResults, params string[] required)

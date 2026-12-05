@@ -10,6 +10,7 @@
         </ResourceDictionary>
     </Application.Resources>
     <Application.Styles>
-        <FluentTheme />
+        <!-- The Kynex theme holds the Fluent theme, the tokens, the icons and the app strings. -->
+        <StyleInclude Source="avares://Kynex.App/Theme/KynexTheme.axaml" />
     </Application.Styles>
 </Application>

@@ -1,0 +1,6 @@
+# Code metrics thresholds for the shared Avalonia UI. See ../../CodeMetricsConfig.txt.
+# Each view suppresses CA1501 for its Avalonia base classes. Kynex types keep the gate of 5.
+CA1501: 5
+CA1502: 15
+CA1505: 10
+CA1506: 60

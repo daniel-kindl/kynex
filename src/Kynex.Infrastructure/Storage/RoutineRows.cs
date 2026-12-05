@@ -21,6 +21,22 @@ internal sealed class RoutineRows(Func<SqliteCommand> createCommand)
             : null;
     }
 
+    public IReadOnlyList<Routine> List()
+    {
+        List<Guid> ids = [];
+        using (SqliteCommand command = createCommand())
+        {
+            command.CommandText = "SELECT id FROM routine ORDER BY name COLLATE NOCASE, id;";
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                ids.Add(Guid.Parse(reader.GetString(0)));
+            }
+        }
+
+        return [.. ids.Select(id => Find(id)!)];
+    }
+
     public void Save(Routine routine)
     {
         ArgumentNullException.ThrowIfNull(routine);

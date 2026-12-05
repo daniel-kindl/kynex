@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.HistoryView"
+             x:DataType="screens:HistoryViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
+            <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" AutomationProperties.HeadingLevel="1" />
+
+            <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                </Grid>
+            </Border>
+
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsEmpty}">
+                <TextBlock Classes="secondary" Text="{StaticResource HistoryEmpty}" />
+                <Button Classes="primary" Command="{Binding StartFreeCommand}" Content="{StaticResource StartFreeWorkout}" />
+            </StackPanel>
+
+            <ItemsControl ItemsSource="{Binding Workouts}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{StaticResource Space2}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="screens:HistoryItem">
+                        <Button Classes="row"
+                                Command="{Binding OpenCommand}"
+                                AutomationProperties.Name="{Binding AccessibleName}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                <StackPanel>
+                                    <TextBlock Classes="heading tabular" Text="{Binding Date}" />
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                    <TextBlock Classes="tabular" Text="{Binding StartTime}" HorizontalAlignment="Right" />
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

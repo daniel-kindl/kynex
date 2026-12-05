@@ -4,11 +4,13 @@ using System.Threading.Tasks;
 
 namespace Kynex.Core.Training;
 
-/// <summary>Reads and changes the training settings: the global rest default.</summary>
+/// <summary>Reads and changes the training settings: the global rest default and the display units.</summary>
 public sealed class TrainingSettingsCommands
 {
     private const string READ_REST_DEFAULT = "read-rest-default";
     private const string SET_REST_DEFAULT = "set-rest-default";
+    private const string READ_DISPLAY_UNITS = "read-display-units";
+    private const string SET_DISPLAY_UNITS = "set-display-units";
 
     private readonly IWorkoutSessionRepository _repository;
 
@@ -49,5 +51,36 @@ public sealed class TrainingSettingsCommands
                 return true;
             },
             cancellationToken);
+    }
+
+    /// <summary>Reads the display units.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The units that the user set, or <see cref="DisplayUnits.Default"/>.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<DisplayUnits> GetDisplayUnitsAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(READ_DISPLAY_UNITS, static unit => unit.FindDisplayUnits() ?? DisplayUnits.Default, cancellationToken);
+    }
+
+    /// <summary>Changes the display units. Stored values do not change.</summary>
+    /// <param name="units">The new units.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>A task that completes when the store committed the change.</returns>
+    /// <exception cref="ArgumentNullException">The units are null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A unit is not a defined value.</exception>
+    /// <exception cref="WorkoutStoreException">The store could not write.</exception>
+    public Task SetDisplayUnitsAsync(DisplayUnits units, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(units);
+        return !Enum.IsDefined(units.Weight) || !Enum.IsDefined(units.Distance)
+            ? throw new ArgumentOutOfRangeException(nameof(units), units, "A display unit is not a defined value.")
+            : _repository.UpdateAsync(
+                SET_DISPLAY_UNITS,
+                unit =>
+                {
+                    unit.SaveDisplayUnits(units);
+                    return true;
+                },
+                cancellationToken);
     }
 }

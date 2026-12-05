@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Kynex.Core.Training;
 
@@ -6,7 +7,7 @@ namespace Kynex.Core.Training;
 /// The workout sessions, the routines and the custom exercises inside one store transaction. One transaction can
 /// read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
@@ -16,6 +17,10 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <summary>Finds the session that is active or paused.</summary>
     /// <returns>The open session, or null when no session is open.</returns>
     WorkoutSession? FindOpen();
+
+    /// <summary>Reads each completed session, the newest start first.</summary>
+    /// <returns>The completed sessions.</returns>
+    IReadOnlyList<WorkoutSession> ListCompleted();
 
     /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The

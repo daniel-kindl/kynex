@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Kynex semantic tokens (R-055, spec visual appendix). This is the only file with color values.
+        Each other file refers to a brush below. TokenContrastTests measures each pair that a style uses.
+        ControlBorder, the pressed and the disabled variants are not in the spec. They meet the contrast
+        thresholds that the spec sets. Border fails 3:1 on Canvas, so it only separates rows.
+    -->
+    <Color x:Key="CanvasColor">#0B0D11</Color>
+    <Color x:Key="SurfaceColor">#171C22</Color>
+    <Color x:Key="SurfaceRaisedColor">#252D36</Color>
+    <Color x:Key="SurfacePressedColor">#2F3945</Color>
+    <Color x:Key="BorderColor">#475361</Color>
+    <Color x:Key="ControlBorderColor">#738093</Color>
+    <Color x:Key="TextPrimaryColor">#F2F5F8</Color>
+    <Color x:Key="TextSecondaryColor">#AEB8C4</Color>
+    <Color x:Key="TextDisabledColor">#738093</Color>
+    <Color x:Key="ActionColor">#6FA8FF</Color>
+    <Color x:Key="ActionPressedColor">#5A97F5</Color>
+    <Color x:Key="OnActionColor">#0B0D11</Color>
+    <Color x:Key="FocusColor">#6FA8FF</Color>
+    <Color x:Key="SuccessColor">#22C55E</Color>
+    <Color x:Key="WarningColor">#F59E0B</Color>
+    <Color x:Key="DangerColor">#EF4444</Color>
+    <Color x:Key="OnDangerColor">#0B0D11</Color>
+    <Color x:Key="TransparentColor">#00000000</Color>
+
+    <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="{StaticResource SurfaceRaisedColor}" />
+    <SolidColorBrush x:Key="SurfacePressedBrush" Color="{StaticResource SurfacePressedColor}" />
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorderColor}" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="{StaticResource TextDisabledColor}" />
+    <SolidColorBrush x:Key="ActionBrush" Color="{StaticResource ActionColor}" />
+    <SolidColorBrush x:Key="ActionPressedBrush" Color="{StaticResource ActionPressedColor}" />
+    <SolidColorBrush x:Key="OnActionBrush" Color="{StaticResource OnActionColor}" />
+    <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="OnDangerBrush" Color="{StaticResource OnDangerColor}" />
+    <SolidColorBrush x:Key="TransparentBrush" Color="{StaticResource TransparentColor}" />
+
+    <!-- The 4 dp spacing scale: 4, 8, 12, 16, 24, 32, 48. -->
+    <x:Double x:Key="Space1">4</x:Double>
+    <x:Double x:Key="Space2">8</x:Double>
+    <x:Double x:Key="Space3">12</x:Double>
+    <x:Double x:Key="Space4">16</x:Double>
+    <x:Double x:Key="Space6">24</x:Double>
+    <x:Double x:Key="Space8">32</x:Double>
+    <x:Double x:Key="Space12">48</x:Double>
+    <Thickness x:Key="ScreenPadding">16</Thickness>
+    <Thickness x:Key="RowPadding">16,12</Thickness>
+    <CornerRadius x:Key="ControlRadius">12</CornerRadius>
+
+    <!-- Touch targets (AC-027, AC-056). -->
+    <x:Double x:Key="TargetSize">48</x:Double>
+    <x:Double x:Key="PrimaryTargetHeight">56</x:Double>
+    <x:Double x:Key="IconSize">24</x:Double>
+
+    <!-- Type ramp. Text follows the OS font scale. -->
+    <x:Double x:Key="BodyFontSize">16</x:Double>
+    <x:Double x:Key="LabelFontSize">14</x:Double>
+    <x:Double x:Key="HeadingFontSize">20</x:Double>
+    <x:Double x:Key="TitleFontSize">28</x:Double>
+    <x:Double x:Key="MetricFontSize">36</x:Double>
+</ResourceDictionary>

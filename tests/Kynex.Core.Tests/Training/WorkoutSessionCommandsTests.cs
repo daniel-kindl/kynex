@@ -80,6 +80,12 @@ public sealed class WorkoutSessionCommandsTests
             return Task.FromException<TResult>(new InvalidOperationException("The test does not expect a store call."));
         }
 
+        public Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromException<TResult>(new InvalidOperationException("The test does not expect a store call."));
+        }
+
         public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
         {
             Calls++;

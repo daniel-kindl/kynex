@@ -26,6 +26,8 @@ _Avoid_: tracking type, set type
 
 **Canonical unit**: The unit in which Kynex stores a value: kilograms for a weight and whole seconds for a duration. The display unit does not change the stored value.
 
+**Display unit**: The unit in which Kynex shows and reads a value: kilograms or pounds for a weight, and kilometres or miles for a distance. The user selects it. The default is kilograms and kilometres. Kynex converts a typed value to the canonical unit before it stores it.
+
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
 
 **Cardio entry**: The values of one cardio block: its cardio type, and an optional distance, resistance, average heart rate and peak heart rate. A value that the user did not give stays absent. Kynex never stores it as zero.

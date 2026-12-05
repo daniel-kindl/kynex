@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Kynex.Core.Training;
 
@@ -9,6 +10,10 @@ public interface IRoutineUnit
     /// <param name="routineId">The routine identifier.</param>
     /// <returns>The routine, or null when the store has no such routine.</returns>
     Routine? FindRoutine(Guid routineId);
+
+    /// <summary>Reads each routine, in name order without regard to case.</summary>
+    /// <returns>The routines.</returns>
+    IReadOnlyList<Routine> ListRoutines();
 
     /// <summary>Writes a routine in this transaction, with its activities and targets.</summary>
     /// <param name="routine">The routine.</param>

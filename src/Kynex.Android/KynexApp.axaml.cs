@@ -1,7 +1,5 @@
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Kynex.Android.Smoke;
 
 namespace Kynex.Android;
 
@@ -14,14 +12,9 @@ public sealed class KynexApp : Application
         AvaloniaXamlLoader.Load(this);
     }
 
-    /// <summary>Shows the smoke check view.</summary>
+    /// <summary>Completes the start. The activity sets its view: the workout app, or the smoke harness.</summary>
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
-        {
-            singleView.MainView = new SmokeView { DataContext = new SmokeViewModel() };
-        }
-
         base.OnFrameworkInitializationCompleted();
     }
 }

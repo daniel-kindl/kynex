@@ -1,0 +1,291 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        The Kynex theme: Fluent controls with the Kynex tokens. The Fluent resources below point to the tokens,
+        so each Fluent control state (pointer over, pressed, focus, disabled) uses a measured color pair.
+    -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Kynex.App/Theme/Tokens.axaml" />
+                <ResourceInclude Source="avares://Kynex.App/Theme/Icons.axaml" />
+                <ResourceInclude Source="avares://Kynex.App/Text/Strings.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <StaticResource x:Key="SystemAccentColor" ResourceKey="ActionColor" />
+            <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="FocusBrush" />
+            <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="CanvasBrush" />
+
+            <StaticResource x:Key="ButtonBackground" ResourceKey="SurfaceRaisedBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="SurfaceBrush" />
+            <StaticResource x:Key="ButtonForeground" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="TextDisabledBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="BorderBrush" />
+
+            <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SurfaceRaisedBrush" />
+            <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ActionPressedBrush" />
+            <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ActionPressedBrush" />
+            <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="OnActionBrush" />
+            <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="OnActionBrush" />
+            <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="OnActionBrush" />
+            <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ActionBrush" />
+
+            <StaticResource x:Key="TextControlBackground" ResourceKey="SurfaceRaisedBrush" />
+            <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="SurfaceRaisedBrush" />
+            <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="SurfaceRaisedBrush" />
+            <StaticResource x:Key="TextControlForeground" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="FocusBrush" />
+            <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="ActionBrush" />
+
+            <StaticResource x:Key="TabItemHeaderForegroundUnselected" ResourceKey="TextSecondaryBrush" />
+            <StaticResource x:Key="TabItemHeaderForegroundUnselectedPointerOver" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="TabItemHeaderForegroundUnselectedPressed" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="TabItemHeaderForegroundSelected" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="TabItemHeaderForegroundSelectedPointerOver" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="TabItemHeaderForegroundSelectedPressed" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundUnselected" ResourceKey="TransparentBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPointerOver" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPressed" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundSelected" ResourceKey="TransparentBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundSelectedPointerOver" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="TabItemHeaderBackgroundSelectedPressed" ResourceKey="SurfacePressedBrush" />
+            <StaticResource x:Key="TabItemHeaderSelectedPipeFill" ResourceKey="ActionBrush" />
+
+            <StaticResource x:Key="RadioButtonForeground" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPointerOver" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="RadioButtonForegroundPressed" ResourceKey="TextPrimaryBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStroke" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePointerOver" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseStrokePressed" ResourceKey="ControlBorderBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseFill" ResourceKey="TransparentBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStroke" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedStrokePressed" ResourceKey="ActionPressedBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFill" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" ResourceKey="ActionBrush" />
+            <StaticResource x:Key="RadioButtonOuterEllipseCheckedFillPressed" ResourceKey="ActionPressedBrush" />
+            <StaticResource x:Key="RadioButtonCheckGlyphFill" ResourceKey="OnActionBrush" />
+            <StaticResource x:Key="RadioButtonCheckGlyphFillPointerOver" ResourceKey="OnActionBrush" />
+            <StaticResource x:Key="RadioButtonCheckGlyphFillPressed" ResourceKey="OnActionBrush" />
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <FluentTheme />
+
+    <Style Selector="TopLevel">
+        <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
+    </Style>
+    <Style Selector="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontSize" Value="{DynamicResource HeadingFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.metric">
+        <Setter Property="FontSize" Value="{DynamicResource MetricFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBlock.tabular">
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+
+    <!-- Each control is a touch target of at least 48 x 48 dp. -->
+    <Style Selector="Button, ToggleButton, RepeatButton">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- A text label wraps on words with the largest font setting, so it is never cut off (AC-060). -->
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- The Fluent glyph is 32 dp high at the top of the control. The top padding puts the label on its center line. -->
+    <Style Selector="RadioButton">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="8,5,0,0" />
+    </Style>
+
+    <!-- The bottom navigation: one item per top-level screen, with an icon and a label. -->
+    <Style Selector="TabStrip.navigation">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem">
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+        <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
+        <Setter Property="Padding" Value="4,6" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem:selected">
+        <Setter Property="Foreground" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <!-- The selected item has a line at its top edge, so the line never covers the label. -->
+    <Style Selector="TabStrip.navigation TabStripItem /template/ Border#PART_SelectedPipe">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="12,0" />
+        <Setter Property="Background" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem:selected Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource ActionBrush}" />
+    </Style>
+
+    <Style Selector="TextBox">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+
+    <!-- The primary workout action: full width, at least 56 dp high, action color (AC-056). -->
+    <Style Selector="Button.primary">
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{StaticResource ActionBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnActionBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource ActionPressedBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnActionBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionPressedBrush}" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextDisabledBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+    </Style>
+
+    <!-- A destructive action after a named confirmation. Never the ordinary Finish. -->
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnDangerBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnDangerBrush}" />
+    </Style>
+
+    <!-- A list row that opens a detail. -->
+    <Style Selector="Button.row">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{StaticResource RowPadding}" />
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <!-- An icon-only action. It needs AutomationProperties.Name. -->
+    <Style Selector="Button.icon">
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Path.icon">
+        <Setter Property="Width" Value="{StaticResource IconSize}" />
+        <Setter Property="Height" Value="{StaticResource IconSize}" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="Stroke" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="Button.primary Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource OnActionBrush}" />
+    </Style>
+    <Style Selector="Button:disabled Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource TextDisabledBrush}" />
+    </Style>
+
+    <!-- A quiet text action, such as Discard. It asks a named question before it does anything. -->
+    <Style Selector="Button.quiet">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+
+    <!-- A stepper next to a numeric input. -->
+    <Style Selector="Button.stepper">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+        <Setter Property="MinWidth" Value="{StaticResource PrimaryTargetHeight}" />
+    </Style>
+    <Style Selector="TextBox.metric">
+        <Setter Property="FontSize" Value="{DynamicResource HeadingFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+    </Style>
+
+    <!-- An activity of the workout. The current one has an action border. -->
+    <Style Selector="Border.activity">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="Border.activity.selected">
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
+    <!-- A question over the screen. -->
+    <Style Selector="Border.dialog">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="Padding" Value="24" />
+    </Style>
+
+    <!-- A grouped section on the canvas. -->
+    <Style Selector="Border.surface">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="Padding" Value="{StaticResource RowPadding}" />
+    </Style>
+</Styles>

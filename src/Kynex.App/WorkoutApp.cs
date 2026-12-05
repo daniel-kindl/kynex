@@ -1,0 +1,115 @@
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Kynex.App.Formatting;
+using Kynex.App.Presentation;
+using Kynex.App.Screens;
+using Kynex.App.Text;
+using Kynex.App.Views;
+
+namespace Kynex.App;
+
+/// <summary>
+/// The workout app: its screens, its navigation and its view. The Android host creates one instance, calls
+/// <see cref="Launch"/>, shows <see cref="CreateView"/> and sends the Android back action to <see cref="HandleBack"/>.
+/// </summary>
+public sealed class WorkoutApp
+{
+    private readonly ShellViewModel _shell;
+    private readonly ScreenContext _context;
+    private Func<double, double> _textScale = static size => size;
+    private Control? _view;
+    private bool _started;
+
+    /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture and the clock's time zone.</summary>
+    /// <param name="services">The commands on the store.</param>
+    public WorkoutApp(AppServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        Navigator navigator = new();
+        _context = new ScreenContext(
+            services,
+            navigator,
+            new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture),
+            services.Clock.LocalTimeZone);
+        _shell = new ShellViewModel(navigator);
+    }
+
+    /// <summary>
+    /// Shows Home at once and reads its data in the background. An unexpected failure goes to the UI thread.
+    /// </summary>
+    public void Launch()
+    {
+        Detached.Run(StartAsync());
+    }
+
+    /// <summary>Shows Home and reads its data.</summary>
+    /// <returns>A task that completes when Home has its data.</returns>
+    public Task StartAsync()
+    {
+        _started = true;
+        return _shell.Navigator.StartAsync(_context);
+    }
+
+    /// <summary>Creates the view of the app.</summary>
+    /// <returns>The view.</returns>
+    /// <exception cref="InvalidOperationException">The app has not started, so it has no screen to show.</exception>
+    public Control CreateView()
+    {
+        if (!_started)
+        {
+            throw new InvalidOperationException("Start the app before it creates its view.");
+        }
+
+        ShellView view = new() { DataContext = _shell };
+        Theme.TextScale.Apply(view, _textScale);
+        _view = view;
+        return view;
+    }
+
+    /// <summary>Creates the view that shows when the store does not open, for example after a downgrade.</summary>
+    /// <returns>The view.</returns>
+    public static Control CreateStoreErrorView()
+    {
+        return new StoreErrorView();
+    }
+
+    /// <summary>
+    /// Sets the text scale of the OS font setting (AC-060). Avalonia does not apply it. The view gets the scale now,
+    /// and a view that is created later gets it too.
+    /// </summary>
+    /// <param name="scale">Converts a base font size in dp to the size for the OS font setting.</param>
+    public void SetTextScale(Func<double, double> scale)
+    {
+        ArgumentNullException.ThrowIfNull(scale);
+        _textScale = scale;
+        if (_view is not null)
+        {
+            Theme.TextScale.Apply(_view, scale);
+        }
+    }
+
+    /// <summary>
+    /// Handles the Android back action at once: it starts to go back and returns true, or returns false on Home with
+    /// nothing open, so that Android leaves the app. Back never ends or discards a workout.
+    /// </summary>
+    /// <returns>True when the app handles back.</returns>
+    public bool HandleBack()
+    {
+        if (!_shell.Navigator.CanGoBack)
+        {
+            return false;
+        }
+
+        Detached.Run(GoBackAsync());
+        return true;
+    }
+
+    /// <summary>Goes back one step. Back never ends or discards a workout.</summary>
+    /// <returns>False on Home, so the host lets Android leave the app.</returns>
+    public Task<bool> GoBackAsync()
+    {
+        return _shell.Navigator.GoBackAsync();
+    }
+}
