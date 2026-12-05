@@ -14,7 +14,7 @@
     <!-- Status -->
     <x:String x:Key="StatusReadFailed">Kynex could not read your workouts. Close the app and open it again.</x:String>
     <x:String x:Key="StoreErrorTitle">Kynex cannot open your workouts</x:String>
-    <x:String x:Key="StoreErrorText">Your workouts stay on this phone. This version of Kynex cannot open them. Install the newest version of Kynex, then open the app again.</x:String>
+    <x:String x:Key="StoreErrorText">Your workouts stay on this phone. Kynex cannot open them now. Make sure that you have the newest version of Kynex, then open the app again.</x:String>
     <x:String x:Key="StatusSaveFailed">Kynex could not save this change. Your values are still here. Try again.</x:String>
 
     <!-- Navigation -->

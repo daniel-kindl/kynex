@@ -66,6 +66,20 @@ public sealed class StoreConnectionTests : IDisposable
         Assert.Empty(_logger.Entries);
     }
 
+    [Fact]
+    public async Task AReadOnlyUnitDoesNotWaitForAWriteThatIsInProgress()
+    {
+        SqliteWorkoutStore store = Open();
+        WorkoutSessionCommands commands = new(store, new ManualTimeProvider(T0));
+        Guid sessionId = (await commands.StartAsync(Cancel)).Session!.Id;
+        await using SqliteConnection writer = StartWrite();
+
+        WorkoutSession? found = await store.ReadAsync("read", unit => unit.Find(sessionId), Cancel).WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+
+        Assert.Equal(WorkoutSessionState.Active, found!.State);
+        Assert.Empty(_logger.Entries);
+    }
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     /// <summary>Starts a write transaction that changes the session and does not commit while the connection is open.</summary>
