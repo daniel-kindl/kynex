@@ -2,7 +2,7 @@
 
 Kynex is a local-first Android workout logger for people who track strength and cardio training.
 The [product specification](docs/specifications/kynex-v0.5.md) describes the planned app.
-The current project builds a portable .NET library, a local SQLite store and an Android host that runs device smoke checks. An Android app for users is not available yet.
+The current project builds a portable .NET library, a local SQLite store, the workout UI and an Android host. The host shows the workout flow and runs device smoke checks. An Android app for users is not available yet.
 
 ## Build and check
 
@@ -15,10 +15,11 @@ dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restor
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
-`Kynex.slnx` contains the portable core, the SQLite store and their tests. It does not need the Android SDK.
+`Kynex.slnx` contains the portable core, the SQLite store, the workout UI and their tests. It does not need the Android SDK.
 The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
 - `src/Kynex.Core` has the workout session lifecycle, the exercise catalog, routines and their commands. It has no database or platform package.
+- `src/Kynex.App` has the workout UI in AXAML: Home, Workouts, History, the active workout, the summary and the detail. Its tests render each screen with Avalonia.Headless and write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
 - [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
@@ -27,7 +28,7 @@ This allowance applies only to the approved text with the bootstrap's dash norma
 
 ## Mutation tests
 
-Mutation tests measure how well the tests find defects. Stryker.NET changes the code of `Kynex.Core` and `Kynex.Infrastructure`, one change at a time, and runs the tests on each change. A change that no test finds is a surviving mutant. The Android host is not in the mutation tests.
+Mutation tests measure how well the tests find defects. Stryker.NET changes the code of `Kynex.Core`, `Kynex.Infrastructure` and `Kynex.App`, one change at a time, and runs the tests on each change. A change that no test finds is a surviving mutant. The Android host is not in the mutation tests.
 
 Run these commands from the repository root:
 
@@ -44,6 +45,8 @@ The Android host is in `src/Kynex.Android`. It is not in `Kynex.slnx`, so CI can
 To build the host, install the .NET `android` workload, the Android SDK platform 37 and JDK 21.
 Avalonia sends anonymous build telemetry by default. Set `AVALONIA_TELEMETRY_OPTOUT=1` in your shell to stop it. CI and the smoke script set it.
 
+The host shows the workout app. It opens the store in the app files folder. Its clock counts the time in which the device sleeps.
+
 Connect an Android device with USB debugging on. Then run the smoke checks:
 
 ```sh
@@ -51,9 +54,9 @@ scripts/android-smoke.sh
 ```
 
 Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.
-The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
+The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. It starts the harness with the intent extra `smoke`. Without the extra, the app shows the workout flow. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
 Use `--grant` to grant the permissions without prompts.
-The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results.
+The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results. The [workout UI evidence](docs/evidence/workout-ui.md) gives the UI and device checks.
 
 ## Contribute
 

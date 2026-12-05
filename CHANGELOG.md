@@ -28,3 +28,7 @@
 - Start and stop a cardio activity. Kynex calculates its elapsed and active time from the stored start and stop instants and the session pauses. It writes only at the start and the stop.
 - Start a rest timer after each acknowledged set, with a 90 s default. Add or take away time, skip it, or end it early with the next set. A pause freezes it, and it survives a restart. A change of the device clock while the app runs does not move it. Schema step 9 adds the `session_rest` table. Kynex does not write while the rest counts down.
 - Set the rest for a routine activity, for an exercise and as the global default. A new rest uses them in this order. Schema step 10 adds the override columns and tables.
+- Add the display unit: kilograms or pounds, and kilometres or miles. Kynex still stores kilograms and metres. Schema step 11 adds the `display_setting` table.
+- Add the workout UI in AXAML: Home, Workouts, History, the active strength and cardio workout, the summary and the detail. It uses semantic color tokens, 48 dp targets, a 56 dp Complete set, named confirmations before a remove, finish or discard, and standard Android back.
+- The Android host now shows the workout app. Its clock uses the time since boot with the sleep time (CLOCK_BOOTTIME). The smoke harness starts only with the intent extra `smoke`, and the new `clock.boottime` check proves the clock.
+- The text follows the Android font setting, and the numeric keyboard leaves Complete set in view.
