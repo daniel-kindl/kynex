@@ -28,6 +28,29 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return Routines.Find(routineId);
     }
 
+    public IReadOnlyList<Routine> ListRoutines()
+    {
+        return Routines.List();
+    }
+
+    public IReadOnlyList<WorkoutSession> ListCompleted()
+    {
+        List<Guid> ids = [];
+        using (SqliteCommand command = CreateCommand())
+        {
+            command.CommandText =
+                "SELECT s.id FROM workout_session AS s WHERE s.state = 'completed' "
+                + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) DESC, s.id;";
+            using SqliteDataReader reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                ids.Add(Guid.Parse(reader.GetString(0)));
+            }
+        }
+
+        return [.. ids.Select(id => Find(id)!)];
+    }
+
     public void SaveRoutine(Routine routine)
     {
         Routines.Save(routine);
