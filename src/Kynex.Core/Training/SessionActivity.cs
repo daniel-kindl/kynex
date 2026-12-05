@@ -29,7 +29,20 @@ public sealed class SessionActivity
     /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
     /// <exception cref="ArgumentException">A target is in another measurement form.</exception>
     public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets, IEnumerable<SetMeasurement> targets)
+        : this(id, exercise, sets, targets, routineRest: null)
     {
+    }
+
+    /// <summary>Creates an activity with the rest override of its routine activity.</summary>
+    /// <param name="id">The stable identifier of the activity.</param>
+    /// <param name="exercise">The snapshot of the exercise when the user added it.</param>
+    /// <param name="sets">The recorded sets, in order.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <param name="routineRest">The rest override of the routine activity, or null when it has none.</param>
+    /// <exception cref="ArgumentException">A target is in another measurement form.</exception>
+    public SessionActivity(Guid id, ExerciseSnapshot exercise, IEnumerable<WorkingSet> sets, IEnumerable<SetMeasurement> targets, TimeSpan? routineRest)
+    {
+        RoutineRest = routineRest;
         ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(sets);
         ArgumentNullException.ThrowIfNull(targets);
@@ -79,6 +92,12 @@ public sealed class SessionActivity
     /// has not started. The end is null while the cardio activity runs.
     /// </summary>
     public ActivePeriod? CardioPeriod { get; private set; }
+
+    /// <summary>
+    /// Gets the rest override that the activity copied from its routine activity, or null. It comes first when Kynex picks
+    /// the rest after a set.
+    /// </summary>
+    public TimeSpan? RoutineRest { get; }
 
     /// <summary>Gets a value indicating whether the activity is a cardio block.</summary>
     [MemberNotNullWhen(true, nameof(Cardio))]

@@ -16,6 +16,7 @@ public sealed class ExerciseCatalogCommands
     private const string ARCHIVE_EXERCISE = "archive-exercise";
     private const string FIND_EXERCISE = "find-exercise";
     private const string SET_FAVORITE = "set-favorite";
+    private const string SET_EXERCISE_REST = "set-exercise-rest";
     private const string READ_FAVORITES = "read-favorites";
     private const string READ_RECENT = "read-recent";
     private const string SEARCH_EXERCISES = "search-exercises";
@@ -118,6 +119,38 @@ public sealed class ExerciseCatalogCommands
                 }
 
                 unit.SetFavorite(exerciseId, isFavorite);
+                return new CatalogCommandResult(CatalogCommandOutcome.Applied, exercise);
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the rest after each set of a built-in or custom exercise. It comes after a routine activity override and before
+    /// the global default.
+    /// </summary>
+    /// <param name="exerciseId">The exercise identifier.</param>
+    /// <param name="rest">The rest, or null to use the global default.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
+    public Task<CatalogCommandResult> SetRestAsync(Guid exerciseId, TimeSpan? rest, CancellationToken cancellationToken)
+    {
+        if (rest is { } value)
+        {
+            RestTimer.RequireValid(value, nameof(rest));
+        }
+
+        return RunAsync(
+            SET_EXERCISE_REST,
+            unit =>
+            {
+                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
+                if (exercise is null)
+                {
+                    return new CatalogCommandResult(CatalogCommandOutcome.NotFound, Exercise: null);
+                }
+
+                unit.SaveExerciseRest(exerciseId, rest);
                 return new CatalogCommandResult(CatalogCommandOutcome.Applied, exercise);
             },
             cancellationToken);

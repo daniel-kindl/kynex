@@ -11,7 +11,7 @@ internal sealed partial class SqliteSessionUnit
     /// <summary>Reads target rows: the activity in column 0, the form in column 2 and the values in columns 3 to 5.</summary>
     /// <param name="command">The query.</param>
     /// <returns>The targets of each activity, in order.</returns>
-    private static Dictionary<string, List<SetMeasurement>> ReadTargets(SqliteCommand command)
+    internal static Dictionary<string, List<SetMeasurement>> ReadTargets(SqliteCommand command)
     {
         using SqliteDataReader reader = command.ExecuteReader();
         Dictionary<string, List<SetMeasurement>> targets = [with(StringComparer.Ordinal)];

@@ -37,6 +37,8 @@ _Avoid_: tracking type, set type
 **Rest timer**: The countdown after an acknowledged set. It keeps the activity, the start and the duration. The remaining time is the duration minus the active session time since the start, so a pause freezes it. The user can add or take away time, which changes only the current rest, or skip it. The next set ends it and starts a new one. Kynex writes it only at these changes, never while it counts down.
 _Avoid_: rest countdown, interval
 
+**Rest default**: The duration of a new rest timer. Kynex takes the override of the routine activity first, then the override of the exercise, then the global default. The global default is 90 seconds until the user changes it. A workout from a routine keeps a copy of the routine activity override.
+
 **Cardio type**: The kind of cardio: indoor cycling, running, walking or generic cardio.
 
 **Distance**: A cardio distance in whole metres. The display unit does not change the stored value.

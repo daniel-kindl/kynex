@@ -11,8 +11,6 @@ namespace Kynex.Core.Training;
 /// </summary>
 public sealed class WorkoutSession
 {
-    private static readonly TimeSpan MaximumRest = TimeSpan.FromDays(1);
-
     private readonly List<ActivePeriod> _activePeriods;
     private readonly List<SessionActivity> _activities;
 
@@ -100,7 +98,7 @@ public sealed class WorkoutSession
             activePeriods,
             activities.Select(static activity => activity.IsCardio
                 ? new SessionActivity(activity.Id, activity.Cardio, activity.CardioPeriod)
-                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)))
+                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets, activity.RoutineRest)))
         {
             Rest = rest,
         };
@@ -181,6 +179,23 @@ public sealed class WorkoutSession
     /// <returns>The result of the change.</returns>
     public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets)
     {
+        return AddActivity(activityId, exercise, targets, routineRest: null);
+    }
+
+    /// <summary>Adds an activity with targets and the rest override of its routine activity.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exercise">The snapshot of the exercise.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <param name="routineRest">The rest override of the routine activity, or null when it has none.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest override is not whole seconds from zero to one day.</exception>
+    public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets, TimeSpan? routineRest)
+    {
+        if (routineRest is { } rest)
+        {
+            RestTimer.RequireValid(rest, nameof(routineRest));
+        }
+
         ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(targets);
         SetMeasurement[] values = [.. targets];
@@ -199,7 +214,7 @@ public sealed class WorkoutSession
             return SessionChange.FormMismatch;
         }
 
-        _activities.Add(new SessionActivity(activityId, exercise, [], values));
+        _activities.Add(new SessionActivity(activityId, exercise, [], values, routineRest));
         return SessionChange.Applied;
     }
 
@@ -482,11 +497,10 @@ public sealed class WorkoutSession
     /// <param name="at">The start instant.</param>
     /// <param name="duration">The duration: whole seconds from zero to one day.</param>
     /// <returns>The result of the change.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The duration is negative or longer than one day.</exception>
-    /// <exception cref="ArgumentException">The duration is not whole seconds.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The duration is not whole seconds from zero to one day.</exception>
     public SessionChange StartRest(Guid activityId, DateTimeOffset at, TimeSpan duration)
     {
-        RequireRestDuration(duration);
+        RestTimer.RequireValid(duration, nameof(duration));
         if (State != WorkoutSessionState.Active)
         {
             return SessionChange.InvalidState;
@@ -528,7 +542,7 @@ public sealed class WorkoutSession
             return SessionChange.NoRest;
         }
 
-        Rest = Rest with { Duration = Clamp(Rest.Duration + change, TimeSpan.Zero, MaximumRest) };
+        Rest = Rest with { Duration = Clamp(Rest.Duration + change, TimeSpan.Zero, RestTimer.Maximum) };
         return SessionChange.Applied;
     }
 
@@ -609,19 +623,6 @@ public sealed class WorkoutSession
         if (Rest is { } rest && (!IsOpen || !_activities.Exists(activity => activity.Id == rest.ActivityId && !activity.IsCardio)))
         {
             throw new InvalidDataException("The stored rest is not in an open session or has no strength activity.");
-        }
-    }
-
-    private static void RequireRestDuration(TimeSpan duration)
-    {
-        if (duration < TimeSpan.Zero || duration > MaximumRest)
-        {
-            throw new ArgumentOutOfRangeException(nameof(duration), duration, "A rest is from zero to one day.");
-        }
-
-        if (duration.Ticks % TimeSpan.TicksPerSecond != 0)
-        {
-            throw new ArgumentException("A rest duration is whole seconds.", nameof(duration));
         }
     }
 

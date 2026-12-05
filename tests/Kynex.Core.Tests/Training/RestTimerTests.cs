@@ -157,7 +157,7 @@ public sealed class RestTimerTests
 
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => session.StartRest(squat, T0, TimeSpan.FromSeconds(-1)));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => session.StartRest(squat, T0, TimeSpan.FromDays(1).Add(TimeSpan.FromSeconds(1))));
-        _ = Assert.Throws<ArgumentException>(() => session.StartRest(squat, T0, TimeSpan.FromMilliseconds(1500)));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => session.StartRest(squat, T0, TimeSpan.FromMilliseconds(1500)));
     }
 
     [Fact]

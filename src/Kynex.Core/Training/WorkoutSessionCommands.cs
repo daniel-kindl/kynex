@@ -32,9 +32,6 @@ public sealed class WorkoutSessionCommands
     private const string ADJUST_REST = "adjust-rest";
     private const string SKIP_REST = "skip-rest";
 
-    /// <summary>The rest after a set when no other default applies (P-003).</summary>
-    private static readonly TimeSpan GlobalRestDefault = TimeSpan.FromSeconds(90);
-
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
 
@@ -96,7 +93,7 @@ public sealed class WorkoutSessionCommands
                 Routine? routine = unit.FindRoutine(routineId);
                 return routine is null
                     ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
-                    : StartWithActivities(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
+                    : StartWithActivities(unit, routine.Activities);
             },
             cancellationToken);
     }
@@ -345,10 +342,9 @@ public sealed class WorkoutSessionCommands
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(measurement);
-        return ChangeAsync(
+        return RunAsync(
             RECORD_SET,
-            sessionId,
-            (session, now) => RecordSetAndStartRest(session, activityId, new WorkingSet(setId, measurement, now)),
+            unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now))),
             cancellationToken);
     }
 
@@ -373,15 +369,13 @@ public sealed class WorkoutSessionCommands
     /// <param name="unit">The store unit.</param>
     /// <param name="activities">The exercise snapshot and the targets of each activity, in order.</param>
     /// <returns>The result.</returns>
-    private SessionCommandResult StartWithActivities(
-        IWorkoutSessionUnit unit,
-        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> activities)
+    private SessionCommandResult StartWithActivities(IWorkoutSessionUnit unit, IEnumerable<RoutineActivity> activities)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
-        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in activities)
+        foreach (RoutineActivity activity in activities)
         {
-            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), exercise, targets));
+            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
         }
 
         RequireApplied(session.Start(now));
@@ -412,25 +406,31 @@ public sealed class WorkoutSessionCommands
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
 
-    /// <summary>Records a set and starts the rest after it. The new rest ends a rest that still runs.</summary>
+    /// <summary>
+    /// Records a set and starts the rest after it. The new rest ends a rest that still runs. The rest is the override of the
+    /// routine activity, else the override of the exercise, else the global default (P-003).
+    /// </summary>
+    /// <param name="unit">The store unit, for the rest defaults.</param>
     /// <param name="session">The session.</param>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="set">The set, with the instant of the acknowledgment.</param>
     /// <returns>The result of the change.</returns>
-    private static SessionChange RecordSetAndStartRest(WorkoutSession session, Guid activityId, WorkingSet set)
+    private static SessionChange RecordSetAndStartRest(IRestDefaultsUnit unit, WorkoutSession session, Guid activityId, WorkingSet set)
     {
         SessionChange change = session.RecordSet(activityId, set);
         if (change == SessionChange.Applied)
         {
-            RequireApplied(session.StartRest(activityId, set.CompletedAt, GlobalRestDefault));
+            SessionActivity activity = session.Activities.First(candidate => candidate.Id == activityId);
+            TimeSpan rest = activity.RoutineRest
+                ?? (activity.Exercise?.ExerciseId is { } exerciseId ? unit.FindExerciseRest(exerciseId) : null)
+                ?? unit.FindGlobalRest()
+                ?? TrainingSettingsCommands.ShippedRestDefault;
+            RequireApplied(session.StartRest(activityId, set.CompletedAt, rest));
         }
 
         return change;
     }
 
-    /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>
-    /// <param name="change">The result of the change.</param>
-    /// <exception cref="InvalidOperationException">The change did not apply.</exception>
     private static void RequireApplied(SessionChange change)
     {
         if (change != SessionChange.Applied)
@@ -462,25 +462,24 @@ public sealed class WorkoutSessionCommands
         Func<WorkoutSession, DateTimeOffset, SessionChange> change,
         CancellationToken cancellationToken)
     {
-        return RunAsync(
-            operation,
-            unit =>
-            {
-                WorkoutSession? session = unit.Find(sessionId);
-                if (session is null)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
-                }
+        return RunAsync(operation, unit => Apply(unit, sessionId, change), cancellationToken);
+    }
 
-                SessionChange result = change(session, _timeProvider.GetUtcNow());
-                if (result == SessionChange.Applied)
-                {
-                    unit.Save(session);
-                }
+    private SessionCommandResult Apply(IWorkoutSessionUnit unit, Guid sessionId, Func<WorkoutSession, DateTimeOffset, SessionChange> change)
+    {
+        WorkoutSession? session = unit.Find(sessionId);
+        if (session is null)
+        {
+            return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+        }
 
-                return new SessionCommandResult(ToOutcome(result), session);
-            },
-            cancellationToken);
+        SessionChange result = change(session, _timeProvider.GetUtcNow());
+        if (result == SessionChange.Applied)
+        {
+            unit.Save(session);
+        }
+
+        return new SessionCommandResult(ToOutcome(result), session);
     }
 
     private async Task<SessionCommandResult> RunAsync(

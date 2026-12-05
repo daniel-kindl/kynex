@@ -17,6 +17,7 @@ public sealed class RoutineCommands
     private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
     private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
     private const string SET_TARGETS = "set-targets";
+    private const string SET_ACTIVITY_REST = "set-routine-activity-rest";
     private const string SAVE_SESSION_AS_ROUTINE = "save-session-as-routine";
 
     private readonly IWorkoutSessionRepository _repository;
@@ -189,6 +190,26 @@ public sealed class RoutineCommands
     {
         ArgumentNullException.ThrowIfNull(targets);
         return ChangeAsync(SET_TARGETS, routineId, routine => routine.SetTargets(activityId, targets), cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the rest after each set of a routine activity. A workout from the routine uses it before the exercise and
+    /// global defaults.
+    /// </summary>
+    /// <param name="routineId">The routine.</param>
+    /// <param name="activityId">The routine activity.</param>
+    /// <param name="rest">The rest, or null to use the exercise or global default.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
+    public Task<RoutineCommandResult> SetActivityRestAsync(Guid routineId, Guid activityId, TimeSpan? rest, CancellationToken cancellationToken)
+    {
+        if (rest is { } value)
+        {
+            RestTimer.RequireValid(value, nameof(rest));
+        }
+
+        return ChangeAsync(SET_ACTIVITY_REST, routineId, routine => routine.SetActivityRest(activityId, rest), cancellationToken);
     }
 
     /// <summary>Reads a routine.</summary>
