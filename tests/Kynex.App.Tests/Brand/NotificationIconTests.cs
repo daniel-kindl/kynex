@@ -60,8 +60,9 @@ public sealed class NotificationIconTests
         (int X, int Y)[] gaps = [(12, 5), (12, 19), (19, 12)];
         Assert.All(ink, point => Assert.True(render.GetPixel(point.X, point.Y).Alpha > 230, $"ink at {point}"));
         Assert.All(gaps, point => Assert.True(render.GetPixel(point.X, point.Y).Alpha < 25, $"gap at {point}"));
-        BrandFiles.Save(render, "notification-24");
-        using SKBitmap enlarged = BrandFiles.Enlarge(render, 16);
+        using SKBitmap onStatusBar = icon.Render(SMALL_ICON_SIZE, background: BrandFiles.ResolveColor("@color/kynex_canvas"));
+        BrandFiles.Save(onStatusBar, "notification-24");
+        using SKBitmap enlarged = BrandFiles.Enlarge(onStatusBar, 16);
         BrandFiles.Save(enlarged, "notification-24-x16");
     }
 
@@ -76,7 +77,8 @@ public sealed class NotificationIconTests
         Assert.True(render.GetPixel(34, 38).Alpha > 230);
         Assert.True(render.GetPixel(24, 10).Alpha < 25);
         Assert.True(render.GetPixel(38, 24).Alpha < 25);
-        BrandFiles.Save(render, "notification-48");
+        using SKBitmap onStatusBar = icon.Render(48, background: BrandFiles.ResolveColor("@color/kynex_canvas"));
+        BrandFiles.Save(onStatusBar, "notification-48");
     }
 
     [Fact]
