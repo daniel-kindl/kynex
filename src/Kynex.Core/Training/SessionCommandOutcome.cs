@@ -47,4 +47,7 @@ public enum SessionCommandOutcome
 
     /// <summary>The cardio activity is not in a state that allows the command: it already started, it did not start, or it stopped.</summary>
     InvalidActivityState = 13,
+
+    /// <summary>The session has no rest timer.</summary>
+    NoRest = 14,
 }

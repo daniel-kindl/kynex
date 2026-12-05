@@ -11,6 +11,8 @@ namespace Kynex.Core.Training;
 /// </summary>
 public sealed class WorkoutSession
 {
+    private static readonly TimeSpan MaximumRest = TimeSpan.FromDays(1);
+
     private readonly List<ActivePeriod> _activePeriods;
     private readonly List<SessionActivity> _activities;
 
@@ -37,6 +39,9 @@ public sealed class WorkoutSession
 
     /// <summary>Gets the activities, in order.</summary>
     public IReadOnlyList<SessionActivity> Activities => _activities;
+
+    /// <summary>Gets the rest timer after the last recorded set, or null when the session has none.</summary>
+    public RestTimer? Rest { get; private set; }
 
     /// <summary>Gets a value indicating whether the session is active or paused.</summary>
     public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
@@ -66,6 +71,27 @@ public sealed class WorkoutSession
         IEnumerable<ActivePeriod> activePeriods,
         IEnumerable<SessionActivity> activities)
     {
+        return Restore(id, state, activePeriods, activities, rest: null);
+    }
+
+    /// <summary>Restores a stored session with its rest timer.</summary>
+    /// <param name="id">The stable identifier of the session.</param>
+    /// <param name="state">The lifecycle state.</param>
+    /// <param name="activePeriods">The active periods, in order.</param>
+    /// <param name="activities">The activities, in order.</param>
+    /// <param name="rest">The rest timer, or null when the session has none.</param>
+    /// <returns>The session.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The state does not match the active periods, an identifier occurs more than once, or the rest timer does not match
+    /// the session.
+    /// </exception>
+    public static WorkoutSession Restore(
+        Guid id,
+        WorkoutSessionState state,
+        IEnumerable<ActivePeriod> activePeriods,
+        IEnumerable<SessionActivity> activities,
+        RestTimer? rest)
+    {
         ArgumentNullException.ThrowIfNull(activePeriods);
         ArgumentNullException.ThrowIfNull(activities);
         WorkoutSession session = new(
@@ -74,7 +100,10 @@ public sealed class WorkoutSession
             activePeriods,
             activities.Select(static activity => activity.IsCardio
                 ? new SessionActivity(activity.Id, activity.Cardio, activity.CardioPeriod)
-                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
+                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)))
+        {
+            Rest = rest,
+        };
         session.Validate();
         return session;
     }
@@ -243,6 +272,11 @@ public sealed class WorkoutSession
         }
 
         _activities.RemoveAt(index);
+        if (Rest?.ActivityId == activityId)
+        {
+            Rest = null;
+        }
+
         return SessionChange.Applied;
     }
 
@@ -438,21 +472,93 @@ public sealed class WorkoutSession
     /// <returns>The active time, never negative, or null when the activity is not a cardio activity that started.</returns>
     public TimeSpan? GetCardioActiveDuration(Guid activityId, DateTimeOffset at)
     {
-        if (FindCardioPeriod(activityId) is not { } period)
+        return FindCardioPeriod(activityId) is { } period ? GetActiveTimeBetween(period.Start, period.End ?? at, at) : null;
+    }
+
+    /// <summary>
+    /// Starts the rest after a set of a strength activity in an active session. The new rest replaces the rest before.
+    /// </summary>
+    /// <param name="activityId">The strength activity of the set.</param>
+    /// <param name="at">The start instant.</param>
+    /// <param name="duration">The duration: whole seconds from zero to one day.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The duration is negative or longer than one day.</exception>
+    /// <exception cref="ArgumentException">The duration is not whole seconds.</exception>
+    public SessionChange StartRest(Guid activityId, DateTimeOffset at, TimeSpan duration)
+    {
+        RequireRestDuration(duration);
+        if (State != WorkoutSessionState.Active)
         {
-            return null;
+            return SessionChange.InvalidState;
         }
 
-        DateTimeOffset end = period.End ?? at;
-        TimeSpan total = TimeSpan.Zero;
-        foreach (ActivePeriod active in _activePeriods)
+        SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
         {
-            DateTimeOffset from = Later(active.Start, period.Start);
-            DateTimeOffset to = Earlier(active.End ?? at, end);
-            total += Positive(to - from);
+            return SessionChange.UnknownActivity;
         }
 
-        return total;
+        if (activity.IsCardio)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        Rest = new RestTimer(activityId, at, duration);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Adds time to the current rest, or takes time away. The duration stays from zero to one day.</summary>
+    /// <param name="change">The change in whole seconds. A negative change takes time away.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
+    public SessionChange AdjustRest(TimeSpan change)
+    {
+        if (change.Ticks % TimeSpan.TicksPerSecond != 0)
+        {
+            throw new ArgumentException("A rest adjustment is whole seconds.", nameof(change));
+        }
+
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (Rest is null)
+        {
+            return SessionChange.NoRest;
+        }
+
+        Rest = Rest with { Duration = Clamp(Rest.Duration + change, TimeSpan.Zero, MaximumRest) };
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Ends the current rest before it finishes.</summary>
+    /// <returns>The result of the change.</returns>
+    public SessionChange SkipRest()
+    {
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (Rest is null)
+        {
+            return SessionChange.NoRest;
+        }
+
+        Rest = null;
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Gets the remaining rest time: the duration minus the active session time since the start. A pause freezes it. It is
+    /// never negative and never more than the duration.
+    /// </summary>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The remaining time, or null when the session has no rest.</returns>
+    public TimeSpan? GetRestRemaining(DateTimeOffset at)
+    {
+        return Rest is { } rest ? Positive(rest.Duration - GetActiveTimeBetween(rest.StartedAt, at, at)) : null;
     }
 
     /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
@@ -499,6 +605,34 @@ public sealed class WorkoutSession
         {
             throw new InvalidDataException("The stored session has a cardio activity that stops before it starts.");
         }
+
+        if (Rest is { } rest && (!IsOpen || !_activities.Exists(activity => activity.Id == rest.ActivityId && !activity.IsCardio)))
+        {
+            throw new InvalidDataException("The stored rest is not in an open session or has no strength activity.");
+        }
+    }
+
+    private static void RequireRestDuration(TimeSpan duration)
+    {
+        if (duration < TimeSpan.Zero || duration > MaximumRest)
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration), duration, "A rest is from zero to one day.");
+        }
+
+        if (duration.Ticks % TimeSpan.TicksPerSecond != 0)
+        {
+            throw new ArgumentException("A rest duration is whole seconds.", nameof(duration));
+        }
+    }
+
+    private static TimeSpan Clamp(TimeSpan value, TimeSpan minimum, TimeSpan maximum)
+    {
+        return value < minimum ? minimum : Earlier(value, maximum);
+    }
+
+    private static TimeSpan Earlier(TimeSpan first, TimeSpan second)
+    {
+        return first < second ? first : second;
     }
 
     private static TimeSpan Positive(TimeSpan value)
@@ -514,6 +648,22 @@ public sealed class WorkoutSession
     private static DateTimeOffset Earlier(DateTimeOffset first, DateTimeOffset second)
     {
         return first < second ? first : second;
+    }
+
+    /// <summary>Gets the part of the time from start to end in which the session was active.</summary>
+    /// <param name="start">The start of the time.</param>
+    /// <param name="end">The end of the time.</param>
+    /// <param name="at">The instant now: the end of an active period that is still open.</param>
+    /// <returns>The active time, never negative.</returns>
+    private TimeSpan GetActiveTimeBetween(DateTimeOffset start, DateTimeOffset end, DateTimeOffset at)
+    {
+        TimeSpan total = TimeSpan.Zero;
+        foreach (ActivePeriod active in _activePeriods)
+        {
+            total += Positive(Earlier(active.End ?? at, end) - Later(active.Start, start));
+        }
+
+        return total;
     }
 
     private ActivePeriod? FindCardioPeriod(Guid activityId)
@@ -589,6 +739,7 @@ public sealed class WorkoutSession
         }
 
         StopRunningCardio(at);
+        Rest = null;
 
         State = to;
         return SessionChange.Applied;

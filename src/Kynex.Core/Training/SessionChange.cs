@@ -26,4 +26,7 @@ public enum SessionChange
 
     /// <summary>The cardio activity is not in a state that allows the change: it already started, it did not start, or it stopped.</summary>
     InvalidActivityState = 7,
+
+    /// <summary>The session has no rest timer.</summary>
+    NoRest = 8,
 }
