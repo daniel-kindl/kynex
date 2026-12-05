@@ -48,6 +48,15 @@ public sealed class RecordingService : Service
         _ = Interlocked.Exchange(ref s_session, session);
     }
 
+    /// <summary>
+    /// Clears the open session because it ended. A service that Android starts after this, for a show that came
+    /// before the end, stops at once and shows no notification.
+    /// </summary>
+    internal static void ClearSession()
+    {
+        _ = Interlocked.Exchange(ref s_session, value: null);
+    }
+
     /// <summary>The service does not support binding.</summary>
     /// <param name="intent">The bind intent.</param>
     /// <returns>Always null.</returns>

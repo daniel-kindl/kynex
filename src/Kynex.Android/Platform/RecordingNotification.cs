@@ -39,6 +39,7 @@ internal sealed class RecordingNotification(Context context, ActivityNotificatio
     /// <inheritdoc/>
     public void Hide()
     {
+        RecordingService.ClearSession();
         RecordingService.Running?.StopForSessionEnd();
     }
 }
