@@ -24,3 +24,4 @@
 - Start a workout from a routine. The workout gets the activities of the routine in order, with a copy of their targets. A later change to the routine or to the workout does not change the other. Schema step 7 stores the targets of a session activity.
 - Save a completed workout as a new routine, with no network. The routine gets the activities in order, and the values of the recorded sets as targets. The workout does not change, and a later change to the routine does not change it.
 - Repeat a completed workout. The new workout gets the activities in order, and the values of the recorded sets as targets. The completed workout does not change.
+- Add cardio activities: indoor cycling, running, walking and generic cardio, with an optional distance in metres and resistance level. An absent value stays absent. Schema step 8 adds the `session_cardio` table. A repeat copies a cardio activity with no values. Save as routine leaves cardio out.

@@ -147,12 +147,20 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         DeleteRemovedSessionTargets(sessionId, keptActivityIds);
         DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
         DeleteRemovedActivities(sessionId, keptActivityIds);
+        DeleteRemovedCardio(sessionId, keptActivityIds);
         ParkSetOrdinals(sessionId);
         ParkActivityOrdinals(sessionId);
+        ParkCardioOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
         {
             SessionActivity activity = session.Activities[ordinal];
-            SaveActivity(sessionId, ordinal, activity);
+            if (activity.IsCardio)
+            {
+                SaveCardio(sessionId, ordinal, activity.Id, activity.Cardio);
+                continue;
+            }
+
+            SaveActivity(sessionId, ordinal, activity, activity.Exercise);
             for (int setOrdinal = 0; setOrdinal < activity.Sets.Count; setOrdinal++)
             {
                 SaveSet(ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
@@ -332,19 +340,19 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         Dictionary<string, List<SetMeasurement>> targets = ReadSessionTargets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "SELECT id, exercise_name, measurement_form, exercise_id, builtin_key FROM session_activity "
+            "SELECT id, exercise_name, measurement_form, exercise_id, builtin_key, ordinal FROM session_activity "
             + "WHERE session_id = $id ORDER BY ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
         using SqliteDataReader reader = command.ExecuteReader();
-        List<SessionActivity> activities = [];
+        List<(long Ordinal, SessionActivity Activity)> activities = ReadCardioActivities(sessionId);
         while (reader.Read())
         {
             string id = reader.GetString(0);
             ExerciseSnapshot exercise = ReadSnapshot(reader);
-            activities.Add(new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, [])));
+            activities.Add((reader.GetInt64(5), new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, []))));
         }
 
-        return activities;
+        return [.. activities.OrderBy(static item => item.Ordinal).Select(static item => item.Activity)];
     }
 
     private Dictionary<string, List<WorkingSet>> ReadSets(string sessionId)
@@ -462,7 +470,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         _ = command.ExecuteNonQuery();
     }
 
-    private void SaveActivity(string sessionId, int ordinal, SessionActivity activity)
+    private void SaveActivity(string sessionId, int ordinal, SessionActivity activity, ExerciseSnapshot exercise)
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
@@ -474,10 +482,10 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        _ = command.Parameters.AddWithValue("$name", activity.ExerciseName);
-        _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(activity.Form));
-        _ = command.Parameters.AddWithValue("$exercise", activity.Exercise.ExerciseId is { } exerciseId ? ToText(exerciseId) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$key", activity.Exercise.BuiltInKey is { } key ? key : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$name", exercise.Name);
+        _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
+        _ = command.Parameters.AddWithValue("$exercise", exercise.ExerciseId is { } exerciseId ? ToText(exerciseId) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$key", exercise.BuiltInKey is { } key ? key : DBNull.Value);
         RequireOneRow(command);
     }
 

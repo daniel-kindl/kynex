@@ -43,7 +43,7 @@ public sealed class StoredSetTests : IDisposable
                 stored.Id,
                 stored.State,
                 stored.ActivePeriods,
-                [new SessionActivity(activity.Id, activity.Exercise, [activity.Sets[1], changed])]));
+                [new SessionActivity(activity.Id, activity.Exercise!, [activity.Sets[1], changed])]));
             return true;
         }, Cancel);
 
@@ -92,7 +92,7 @@ public sealed class StoredSetTests : IDisposable
             SessionActivity squat = stored.Activities[0];
             SessionActivity changed = new(
                 squat.Id,
-                squat.Exercise,
+                squat.Exercise!,
                 [squat.Sets[1] with { Measurement = Measurements.Lift(105m, 5) }, squat.Sets[0] with { Measurement = Measurements.Lift(110m, 3) }]);
             return Reordered(stored, [stored.Activities[1], changed]);
         }));

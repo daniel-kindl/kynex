@@ -28,6 +28,16 @@ _Avoid_: tracking type, set type
 
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
 
+**Cardio entry**: The values of one cardio block: its cardio type, and an optional distance and resistance. A value that the user did not give stays absent. Kynex never stores it as zero.
+
+**Cardio activity**: An activity with a cardio entry. It has no exercise, no sets and no targets. It shares the activity order with the strength activities. A repeat copies its cardio type with no values. A routine has no cardio activities, so a saved routine leaves them out.
+
+**Cardio type**: The kind of cardio: indoor cycling, running, walking or generic cardio.
+
+**Distance**: A cardio distance in whole metres. The display unit does not change the stored value.
+
+**Resistance**: A cardio resistance level as the machine shows it. It has no unit.
+
 ### Exercise catalog
 
 **Exercise**: A catalog definition with a name and a measurement form. An activity starts from an exercise.

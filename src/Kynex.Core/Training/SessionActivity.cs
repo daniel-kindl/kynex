@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// A strength exercise in a workout session, with its sets in the order of completion. An activity from a routine
-/// or a repeat also has targets: the proposed starting values of its sets.
+/// A strength exercise or a cardio block in a workout session. A strength activity has an exercise snapshot and its
+/// sets in the order of completion. An activity from a routine or a repeat also has targets: the proposed starting
+/// values of its sets. A cardio activity has a cardio entry, and no exercise, sets or targets.
 /// </summary>
 public sealed class SessionActivity
 {
@@ -41,17 +43,37 @@ public sealed class SessionActivity
         }
     }
 
+    /// <summary>Creates a cardio activity.</summary>
+    /// <param name="id">The stable identifier of the activity.</param>
+    /// <param name="cardio">The cardio values.</param>
+    public SessionActivity(Guid id, CardioEntry cardio)
+    {
+        ArgumentNullException.ThrowIfNull(cardio);
+        Id = id;
+        Cardio = cardio;
+        _sets = [];
+        Targets = [];
+    }
+
     /// <summary>Gets the stable identifier of the activity.</summary>
     public Guid Id { get; }
 
-    /// <summary>Gets the snapshot of the exercise when the user added it.</summary>
-    public ExerciseSnapshot Exercise { get; }
+    /// <summary>Gets the snapshot of the exercise when the user added it, or null for a cardio activity.</summary>
+    public ExerciseSnapshot? Exercise { get; }
 
-    /// <summary>Gets the name of the exercise, as the user saw it.</summary>
-    public string ExerciseName => Exercise.Name;
+    /// <summary>Gets the cardio values, or null for a strength activity.</summary>
+    public CardioEntry? Cardio { get; private set; }
 
-    /// <summary>Gets the measurement form of each set of the activity.</summary>
-    public MeasurementForm Form => Exercise.Form;
+    /// <summary>Gets a value indicating whether the activity is a cardio block.</summary>
+    [MemberNotNullWhen(true, nameof(Cardio))]
+    [MemberNotNullWhen(false, nameof(Exercise), nameof(ExerciseName), nameof(Form))]
+    public bool IsCardio => Cardio is not null;
+
+    /// <summary>Gets the name of the exercise, as the user saw it, or null for a cardio activity.</summary>
+    public string? ExerciseName => Exercise?.Name;
+
+    /// <summary>Gets the measurement form of each set of the activity, or null for a cardio activity.</summary>
+    public MeasurementForm? Form => Exercise?.Form;
 
     /// <summary>Gets the recorded sets, in order.</summary>
     public IReadOnlyList<WorkingSet> Sets => _sets;
@@ -77,5 +99,10 @@ public sealed class SessionActivity
     internal void RemoveAt(int index)
     {
         _sets.RemoveAt(index);
+    }
+
+    internal void ReplaceCardio(CardioEntry cardio)
+    {
+        Cardio = cardio;
     }
 }

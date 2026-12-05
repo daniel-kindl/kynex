@@ -25,6 +25,8 @@ public sealed class WorkoutSessionCommands
     private const string MOVE_ACTIVITY = "move-activity";
     private const string CORRECT_SET = "correct-set";
     private const string REMOVE_SET = "remove-set";
+    private const string ADD_CARDIO_ACTIVITY = "add-cardio-activity";
+    private const string RECORD_CARDIO = "record-cardio";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -117,7 +119,7 @@ public sealed class WorkoutSessionCommands
                 {
                     null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
                     { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
-                    _ => StartWithActivities(unit, previous.RecordedSetsAsTargets()),
+                    _ => StartAsRepeat(unit, previous),
                 };
             },
             cancellationToken);
@@ -200,6 +202,40 @@ public sealed class WorkoutSessionCommands
                 return new SessionCommandResult(ToOutcome(change), session);
             },
             cancellationToken);
+    }
+
+    /// <summary>Adds a cardio activity at the end of a draft or active session. All its values start absent.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public Task<SessionCommandResult> AddCardioActivityAsync(Guid sessionId, Guid activityId, CardioType type, CancellationToken cancellationToken)
+    {
+        return Enum.IsDefined(type)
+            ? ChangeAsync(ADD_CARDIO_ACTIVITY, sessionId, (session, _) => session.AddCardioActivity(activityId, type), cancellationToken)
+            : throw new ArgumentOutOfRangeException(nameof(type), type, "The cardio type is not defined.");
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session. The values replace the values before. A null value
+    /// is absent. A strength activity gives <see cref="SessionCommandOutcome.FormMismatch"/>.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> RecordCardioAsync(
+        Guid sessionId,
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        CancellationToken cancellationToken)
+    {
+        return ChangeAsync(RECORD_CARDIO, sessionId, (session, _) => session.RecordCardio(activityId, distance, resistance), cancellationToken);
     }
 
     /// <summary>Removes an activity and its sets from a draft or active session.</summary>
@@ -297,6 +333,29 @@ public sealed class WorkoutSessionCommands
         foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in activities)
         {
             RequireApplied(session.AddActivity(Guid.CreateVersion7(now), exercise, targets));
+        }
+
+        RequireApplied(session.Start(now));
+        unit.Save(session);
+        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>
+    /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
+    /// its recorded sets as targets. A cardio activity gets the same cardio type and no values.
+    /// </summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="previous">The completed session.</param>
+    /// <returns>The result with the new session.</returns>
+    private SessionCommandResult StartAsRepeat(IWorkoutSessionUnit unit, WorkoutSession previous)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
+        foreach (SessionActivity activity in previous.Activities)
+        {
+            RequireApplied(activity.IsCardio
+                ? session.AddCardioActivity(Guid.CreateVersion7(now), activity.Cardio.Type)
+                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
         }
 
         RequireApplied(session.Start(now));

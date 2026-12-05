@@ -72,7 +72,9 @@ public sealed class WorkoutSession
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
+            activities.Select(static activity => activity.IsCardio
+                ? new SessionActivity(activity.Id, activity.Cardio)
+                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
         session.Validate();
         return session;
     }
@@ -172,6 +174,58 @@ public sealed class WorkoutSession
         return SessionChange.Applied;
     }
 
+    /// <summary>Adds a cardio activity at the end. All its values start absent.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public SessionChange AddCardioActivity(Guid activityId, CardioType type)
+    {
+        CardioEntry entry = new(type, distance: null, resistance: null);
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return SessionChange.DuplicateIdentifier;
+        }
+
+        _activities.Add(new SessionActivity(activityId, entry));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session. The values replace the values before. A null
+    /// value is absent.
+    /// </summary>
+    /// <param name="activityId">The identifier of the cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <returns>The result of the change. A strength activity gives <see cref="SessionChange.FormMismatch"/>.</returns>
+    public SessionChange RecordCardio(Guid activityId, Distance? distance, Resistance? resistance)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        if (!activity.IsCardio)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        activity.ReplaceCardio(new CardioEntry(activity.Cardio.Type, distance, resistance));
+        return SessionChange.Applied;
+    }
+
     /// <summary>Removes an activity and its sets from a draft or active session.</summary>
     /// <param name="activityId">The activity to remove.</param>
     /// <returns>The result of the change.</returns>
@@ -267,12 +321,19 @@ public sealed class WorkoutSession
 
     /// <summary>
     /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
-    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets.
+    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets. A cardio activity
+    /// is left out: a routine has no cardio.
     /// </summary>
     /// <returns>The exercise and the targets of each activity, in order.</returns>
     internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
     {
-        return _activities.Select(static activity => (activity.Exercise, (IReadOnlyList<SetMeasurement>)[.. activity.Sets.Select(static set => set.Measurement)]));
+        foreach (SessionActivity activity in _activities)
+        {
+            if (activity.Exercise is { } exercise)
+            {
+                yield return (exercise, [.. activity.Sets.Select(static set => set.Measurement)]);
+            }
+        }
     }
 
     /// <summary>Records a working set. Only an active session records a set.</summary>
