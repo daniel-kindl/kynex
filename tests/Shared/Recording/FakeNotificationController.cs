@@ -10,6 +10,8 @@ internal sealed class FakeNotificationController : IWorkoutNotificationControlle
     private readonly System.Threading.Lock _gate = new();
     private readonly List<WorkoutSessionState?> _shown = [];
 
+    public bool IsBlocked { get; set; }
+
     public IReadOnlyList<WorkoutSessionState?> Shown
     {
         get

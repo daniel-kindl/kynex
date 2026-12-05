@@ -11,6 +11,9 @@ internal sealed class RecordingNotification(Context context) : IWorkoutNotificat
     private readonly Context _context = context;
 
     /// <inheritdoc/>
+    public bool IsBlocked => false;
+
+    /// <inheritdoc/>
     public void Show(WorkoutSession session)
     {
         _ = _context;

@@ -281,4 +281,13 @@ internal static class TextKey
 
     /// <summary>The status when the store did not save or forget the sensor.</summary>
     internal const string STATUS_SENSOR_SAVE_FAILED = "StatusSensorSaveFailed";
+
+    /// <summary>The unfinished workout on Home after the process ended. {0} is the time of the last stored entry.</summary>
+    internal const string RECOVERY_STOPPED_AT = "RecoveryStoppedAt";
+
+    /// <summary>The unfinished workout on Home after the process ended, when no entry gives the time.</summary>
+    internal const string RECOVERY_STOPPED = "RecoveryStopped";
+
+    /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
+    internal const string HEART_RATE_GAP = "HeartRateGap";
 }

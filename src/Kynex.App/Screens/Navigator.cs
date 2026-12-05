@@ -66,6 +66,20 @@ internal sealed class Navigator : ObservableObject
         return ResetAsync(new ActiveWorkoutViewModel(Context, sessionId));
     }
 
+    /// <summary>
+    /// Shows the active workout on Home with the question to finish or to discard it. Only the confirmation ends the
+    /// workout (AC-019).
+    /// </summary>
+    /// <param name="sessionId">The open session.</param>
+    /// <param name="end">What the question ends.</param>
+    /// <returns>A task that completes when the question shows.</returns>
+    public async Task ShowActiveAsync(Guid sessionId, WorkoutEnd end)
+    {
+        ActiveWorkoutViewModel active = new(Context, sessionId);
+        await ResetAsync(active).ConfigureAwait(true);
+        await (end == WorkoutEnd.Discard ? active.AskDiscardAsync() : active.AskFinishAsync()).ConfigureAwait(true);
+    }
+
     /// <summary>Shows the summary of a finished workout on Home.</summary>
     /// <param name="sessionId">The finished session.</param>
     /// <returns>A task that completes when the screen has its data.</returns>

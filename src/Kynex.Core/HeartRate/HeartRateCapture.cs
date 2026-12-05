@@ -139,6 +139,16 @@ public sealed class HeartRateCapture : IAsyncDisposable
         return EnqueueAsync(static () => Task.CompletedTask, cancellationToken);
     }
 
+    /// <summary>Reads the ledger of a session in the order of receipt, for example to show its gaps.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The entries.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<HeartRateEntry>> ReadLedgerAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return _store.ReadAsync(sessionId, cancellationToken);
+    }
+
     /// <summary>Gets whether the phone can use a sensor now.</summary>
     public HeartRateAvailability Availability => _source.Availability;
 

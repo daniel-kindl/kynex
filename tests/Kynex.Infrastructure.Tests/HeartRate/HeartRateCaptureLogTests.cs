@@ -150,6 +150,11 @@ public sealed class HeartRateCaptureLogTests
             return Task.CompletedTask;
         }
 
+        public Task<System.Collections.Generic.IReadOnlyList<HeartRateEntry>> ReadAsync(Guid sessionId, CancellationToken cancellationToken)
+        {
+            return Task.FromResult<System.Collections.Generic.IReadOnlyList<HeartRateEntry>>([]);
+        }
+
         public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
         {
             HeartRateReceipt receipt = new(DateTimeOffset.UnixEpoch, TimeSpan.Zero);

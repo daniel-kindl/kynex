@@ -34,6 +34,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Entry = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
+        Recording = new RecordingPanel(context);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
@@ -41,8 +42,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
         PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
-        FinishCommand = new AsyncCommand(AskFinishAsync);
-        DiscardCommand = new AsyncCommand(AskDiscardAsync);
+        FinishCommand = new AsyncCommand(AskFinishCoreAsync);
+        DiscardCommand = new AsyncCommand(AskDiscardCoreAsync);
         Picker = ExercisePicker.ForCatalog(
             Context,
             ToChoice,
@@ -234,6 +235,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public override void Tick()
     {
         HeartRate.Refresh();
+        Recording.ApplyOutsideChange(ApplyOutsideChangeAsync);
+
         if (_session is not { } session)
         {
             return;
@@ -342,7 +345,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return Task.CompletedTask;
     }
 
-    private Task AskFinishAsync()
+    private Task AskFinishCoreAsync()
     {
         Confirmation = Ask(
             TextKey.FINISH_TITLE,
@@ -351,7 +354,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
-                if (await RunAsync(() => Context.Services.Recording.FinishAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Recording.FinishAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowSummaryAsync(SessionId).ConfigureAwait(true);
                 }
@@ -365,7 +368,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return Task.CompletedTask;
     }
 
-    private Task AskDiscardAsync()
+    private Task AskDiscardCoreAsync()
     {
         Confirmation = Ask(
             TextKey.DISCARD_TITLE,
@@ -374,7 +377,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
-                if (await RunAsync(() => Context.Services.Recording.DiscardAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
                 }
@@ -386,24 +389,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 }
             });
         return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Records the open session: the heart rate capture and the workout notification follow it. A store failure here
-    /// never stops the workout: the panel then shows why the heart rate is unavailable.
-    /// </summary>
-    private async Task SyncRecordingAsync()
-    {
-        try
-        {
-            await Context.Services.Recording.SyncAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-        }
-        catch (WorkoutStoreException)
-        {
-            // The workout goes on. The next session change syncs again.
-        }
-
-        HeartRate.Refresh();
     }
 
     private Confirmation Ask(string titleKey, string messageKey, string confirmKey, bool isDestructive, Func<Task> action, params object[] values)
@@ -465,6 +450,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task ReloadAsync(bool prefill)
     {
+        Recording.SeeRevision();
         try
         {
             _session = await Context.Services.Sessions.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);

@@ -8,6 +8,12 @@ namespace Kynex.Core.Recording;
 /// </summary>
 public interface IWorkoutNotificationController
 {
+    /// <summary>
+    /// Gets a value indicating whether the user blocked the notifications of Kynex. The recording goes on, but the
+    /// notification does not show, so pause and resume work only in the app.
+    /// </summary>
+    bool IsBlocked { get; }
+
     /// <summary>Shows the notification for an open session, or changes it to the state of the session.</summary>
     /// <param name="session">The open session.</param>
     void Show(WorkoutSession session);

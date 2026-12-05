@@ -44,4 +44,39 @@ public sealed class WorkoutAppTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
         });
     }
+
+    [Fact]
+    public Task TheFinishOfTheNotificationOpensTheWorkoutWithTheFinishQuestion()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            Guid sessionId = (await _workspace.Services.Sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
+            WorkoutApp app = new(_workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Control view = app.CreateView();
+
+            await app.ShowFinishAsync().ConfigureAwait(true);
+
+            ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+            Assert.Equal(sessionId, active.SessionId);
+            Assert.NotNull(active.Confirmation);
+            Assert.False(active.Confirmation.IsDestructive);
+            Assert.True(active.IsActive);
+        });
+    }
+
+    [Fact]
+    public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsHome()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            WorkoutApp app = new(_workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Control view = app.CreateView();
+
+            await app.ShowFinishAsync().ConfigureAwait(true);
+
+            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+        });
+    }
 }

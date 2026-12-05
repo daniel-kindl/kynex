@@ -7,6 +7,7 @@ using Kynex.App.Presentation;
 using Kynex.App.Screens;
 using Kynex.App.Text;
 using Kynex.App.Views;
+using Kynex.Core.Training;
 
 namespace Kynex.App;
 
@@ -50,6 +51,28 @@ public sealed class WorkoutApp
     {
         _started = true;
         return _shell.Navigator.StartAsync(_context);
+    }
+
+    /// <summary>
+    /// Shows the open workout with the question to finish it. The Finish action of the workout notification calls it,
+    /// so a finish always needs a confirmation in the app (AC-019). With no open workout, Home shows.
+    /// </summary>
+    /// <returns>A task that completes when the question or Home shows.</returns>
+    public async Task ShowFinishAsync()
+    {
+        WorkoutSession? open = null;
+        try
+        {
+            open = await _context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            // Home shows the read failure.
+        }
+
+        await (open is not null
+            ? _shell.Navigator.ShowActiveAsync(open.Id, WorkoutEnd.Finish)
+            : _shell.Navigator.ShowHomeAsync()).ConfigureAwait(true);
     }
 
     /// <summary>Creates the view of the app.</summary>

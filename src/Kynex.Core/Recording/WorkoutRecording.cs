@@ -53,6 +53,9 @@ public sealed class WorkoutRecording : IDisposable
         }
     }
 
+    /// <summary>Gets a value indicating whether the user blocked the workout notification.</summary>
+    public bool IsNotificationBlocked => _notifications.IsBlocked;
+
     /// <summary>
     /// Records the open session, or stops when no session is open. A session that records already goes on. The first
     /// start after the process ended writes an interruption in the heart rate ledger.

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
@@ -20,6 +22,8 @@ internal sealed class HomeViewModel : Screen
     {
         StartFreeCommand = CreateStartFreeCommand(() => _openSessionId is null);
         ResumeCommand = new AsyncCommand(ResumeAsync, () => _openSessionId is not null);
+        FinishCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Finish), () => IsRecovering);
+        DiscardCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Discard), () => IsRecovering);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
@@ -36,6 +40,29 @@ internal sealed class HomeViewModel : Screen
 
     /// <summary>Gets a value indicating whether no workout is open, so a new one can start.</summary>
     public bool CanStart => _openSessionId is null;
+
+    /// <summary>
+    /// Gets a value indicating whether the open workout does not record, because the process ended (AC-020). Home then
+    /// offers Resume, Finish and Discard.
+    /// </summary>
+    public bool IsRecovering
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets when Kynex stopped recording the unfinished workout.</summary>
+    public string RecoveryText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the command that asks to finish the unfinished workout.</summary>
+    public AsyncCommand FinishCommand { get; }
+
+    /// <summary>Gets the command that asks to discard the unfinished workout.</summary>
+    public AsyncCommand DiscardCommand { get; }
 
     /// <summary>Gets the start time and the size of the open workout.</summary>
     public string OpenWorkoutText
@@ -87,6 +114,7 @@ internal sealed class HomeViewModel : Screen
         {
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             SetOpen(open);
+            await SetRecoveryAsync(open).ConfigureAwait(true);
             SetUnits(await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true));
         }
         catch (WorkoutStoreException)
@@ -154,6 +182,33 @@ internal sealed class HomeViewModel : Screen
         OnPropertyChanged(nameof(CanStart));
         StartFreeCommand.RaiseCanExecuteChanged();
         ResumeCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>Shows recovery when the open workout does not record, with the time of its last ledger entry.</summary>
+    /// <param name="open">The open session, or null.</param>
+    /// <returns>A task that completes when Home shows it.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read the ledger.</exception>
+    private async Task SetRecoveryAsync(WorkoutSession? open)
+    {
+        bool recovering = open is not null && Context.Services.Recording.SessionId != open.Id;
+        string text = string.Empty;
+        if (recovering)
+        {
+            IReadOnlyList<HeartRateEntry> ledger = await Context.Services.HeartRate.ReadLedgerAsync(open!.Id, ScreenContext.NoCancel).ConfigureAwait(true);
+            text = ledger.Count > 0
+                ? Context.Formatter.Format(TextKey.RECOVERY_STOPPED_AT, Context.Formatter.TimeOfDay(ledger[^1].Receipt.Utc, Context.TimeZone))
+                : Context.Formatter.Format(TextKey.RECOVERY_STOPPED);
+        }
+
+        RecoveryText = text;
+        IsRecovering = recovering;
+        FinishCommand.RaiseCanExecuteChanged();
+        DiscardCommand.RaiseCanExecuteChanged();
+    }
+
+    private Task EndAsync(WorkoutEnd end)
+    {
+        return _openSessionId is { } sessionId ? Context.Navigator.ShowActiveAsync(sessionId, end) : Task.CompletedTask;
     }
 
     private Task ResumeAsync()
