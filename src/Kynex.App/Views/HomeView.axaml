@@ -27,6 +27,8 @@
                 </Grid>
             </Border>
 
+            <Button HorizontalAlignment="Stretch" Command="{Binding OpenSensorsCommand}" Content="{StaticResource OpenSensors}" />
+
             <StackPanel Spacing="{StaticResource Space3}">
                 <TextBlock Classes="heading" Text="{StaticResource UnitsTitle}" AutomationProperties.HeadingLevel="2" />
                 <TextBlock Classes="secondary" Text="{StaticResource UnitsHint}" />

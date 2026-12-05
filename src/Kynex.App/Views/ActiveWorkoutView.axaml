@@ -128,6 +128,24 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- The heart rate of a strength workout is a secondary value, after the sets (AC-057). -->
+                <Border Classes="surface" IsVisible="{Binding IsStrengthSelected}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}">
+                        <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1">
+                            <WrapPanel>
+                                <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource HeartRateLabel}" />
+                                <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="Medium" />
+                            </WrapPanel>
+                            <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
+                            <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
                 <!-- The current cardio block: time and heart rate first, then the values that the user types. -->
                 <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsCardioSelected}">
                     <StackPanel>
@@ -144,14 +162,22 @@
                             </WrapPanel>
                         </StackPanel>
                     </Border>
+                    <!-- Only a live value shows a number. Each other state shows Unavailable and why (AC-017). -->
                     <Border Classes="surface">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}">
                             <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
                             <StackPanel Grid.Column="1">
                                 <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
-                                <TextBlock Classes="heading" Text="{Binding Cardio.HeartRateText}" />
-                                <TextBlock Classes="secondary" Text="{Binding Cardio.HeartRateStatus}" TextWrapping="Wrap" />
+                                <!-- The value shrinks to fit. A word is never broken. -->
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                    <TextBlock Classes="metric" Text="{Binding HeartRate.ValueText}" TextWrapping="NoWrap" />
+                                </Viewbox>
+                                <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
                             </StackPanel>
+                            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
+                                <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                            </Button>
                         </Grid>
                     </Border>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Space3}">

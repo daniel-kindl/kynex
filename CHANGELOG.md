@@ -33,3 +33,4 @@
 - The Android host now shows the workout app. Its clock uses the time since boot with the sleep time (CLOCK_BOOTTIME). The smoke harness starts only in a smoke build with the intent extra `smoke`. The new `clock.boottime` check reads the clock of the process and reports when the device did not sleep, because the two clocks are then equal.
 - The text follows the Android font setting, and the numeric keyboard leaves Complete set in view.
 - A store that does not open, for example after a downgrade, shows a named error and what to do. History, Workouts and the display units read without the write lock.
+- Record heart rate from one standard Bluetooth heart rate sensor during a workout. Kynex stores each raw value with the phone receipt time and the sensor, marks each gap, and shows a value only when it is live. The sensor screen finds, selects and forgets the preferred sensor. Schema step 12 adds the heart rate ledger.

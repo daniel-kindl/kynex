@@ -1,17 +1,22 @@
 using System;
 using System.IO;
+using System.Threading;
 using Kynex.App;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
+using Kynex.Infrastructure.HeartRate;
 using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android.Platform;
 
 /// <summary>
-/// The composition root: one store in the app files folder and one monotonic clock per process. The clock counts the
-/// time that the device sleeps, so a rest or a workout time stays right on a locked phone.
+/// The composition root: one store in the app files folder, one monotonic clock and one heart rate capture per process.
+/// The clock counts the time that the device sleeps, so a rest or a workout time stays right on a locked phone. A timer
+/// checks the capture once a second, so a stale value and a reconnect do not wait for the UI.
 /// </summary>
 internal static class AppHost
 {
+    private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
     private static readonly Lazy<AppServices> s_services = new(Create);
 
     /// <summary>Gets the services of the process.</summary>
@@ -20,15 +25,35 @@ internal static class AppHost
     /// <summary>Gets the clock of the process.</summary>
     public static MonotonicClock Clock { get; } = new(new BootTimeProvider());
 
+    /// <summary>Gets the heart rate capture of the process. The process owns it until the process ends.</summary>
+    public static HeartRateCapture? HeartRate { get; private set; }
+
+    /// <summary>Gets the timer that checks the heart rate capture once a second. The reference keeps the timer alive.</summary>
+    public static Timer? HeartRateTimer { get; private set; }
+
+    /// <summary>Gets the Bluetooth permission request of the process. The activity attaches itself.</summary>
+    public static ActivityBluetoothAccess BluetoothAccess { get; } = new();
+
     private static AppServices Create()
     {
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
+        HeartRateCapture heartRate = new(
+            new BleHeartRateSource(global::Android.App.Application.Context, new AndroidLogger<BleHeartRateSource>()),
+            new HeartRateStore(store),
+            Clock,
+            new HeartRateCaptureLog(new AndroidLogger<HeartRateCaptureLog>()));
+        HeartRate = heartRate;
+
+        // The check sends each fault to the capture log, so the task of the timer never faults.
+        HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         return new AppServices(
             new WorkoutSessionCommands(store, Clock),
             new RoutineCommands(store),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
+            heartRate,
+            BluetoothAccess,
             Clock);
     }
 }

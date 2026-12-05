@@ -33,6 +33,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         CancelEditCommand = new AsyncCommand(CancelEditAsync, () => IsCorrecting);
         Entry = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
+        HeartRate = HeartRatePanel.For(context);
+        OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SubtractRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, -s_restStep, ScreenContext.NoCancel)), () => HasRest);
@@ -225,11 +227,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
+        await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public override void Tick()
     {
+        HeartRate.Refresh();
         if (_session is not { } session)
         {
             return;
@@ -347,9 +351,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
+                await HeartRate.StopAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Context.Services.Sessions.CompleteAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowSummaryAsync(SessionId).ConfigureAwait(true);
+                }
+                else
+                {
+                    await ResumeHeartRateAsync().ConfigureAwait(true);
                 }
             });
         return Task.CompletedTask;
@@ -364,12 +373,27 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
+                await HeartRate.StopAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Context.Services.Sessions.DiscardAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
                 }
+                else
+                {
+                    await ResumeHeartRateAsync().ConfigureAwait(true);
+                }
             });
         return Task.CompletedTask;
+    }
+
+    /// <summary>Starts the capture again when the workout is still open, for example after the store refused a finish.</summary>
+    private async Task ResumeHeartRateAsync()
+    {
+        await ReloadAsync(prefill: false).ConfigureAwait(true);
+        if (IsActive || IsPaused)
+        {
+            await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
+        }
     }
 
     private Confirmation Ask(string titleKey, string messageKey, string confirmKey, bool isDestructive, Func<Task> action, params object[] values)

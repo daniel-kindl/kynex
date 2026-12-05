@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
@@ -9,8 +10,8 @@ namespace Kynex.App.Screens;
 
 /// <summary>
 /// The current cardio block: its state, its times from the session times, its typed values in the display unit and its
-/// heart rate. A value that the user did not record shows as absent, never as 0. Kynex has no sensor in this version,
-/// so the heart rate is unavailable and shows no number.
+/// heart rate. A value that the user did not record shows as absent, never as 0. The workout shows the live heart rate
+/// in its own panel.
 /// </summary>
 /// <param name="formatter">The value formatter.</param>
 internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
@@ -91,12 +92,6 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets the heart rate: unavailable, because no sensor is connected. It never shows a number without data.</summary>
-    public string HeartRateText => formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
-
-    /// <summary>Gets why the heart rate is unavailable.</summary>
-    public string HeartRateStatus => formatter.Format(TextKey.NO_SENSOR);
-
     /// <summary>Gets the state text of a cardio block, for the activity list.</summary>
     /// <param name="formatter">The value formatter.</param>
     /// <param name="activity">The cardio activity.</param>
@@ -169,6 +164,19 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         bool distanceValid = string.IsNullOrWhiteSpace(DistanceText) || formatter.TryParseDistance(DistanceText, _unit, out distance);
         bool resistanceValid = string.IsNullOrWhiteSpace(ResistanceText) || TryParseResistance(ResistanceText, out resistance);
         return distanceValid && resistanceValid;
+    }
+
+    /// <summary>Creates the command that saves the typed values of a cardio block.</summary>
+    /// <param name="sessions">The session commands.</param>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <returns>The save, or null when an input is not valid.</returns>
+    public Func<Task<SessionCommandResult>>? CreateSave(WorkoutSessionCommands sessions, Guid sessionId, Guid activityId)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        return TryRead(out Distance? distance, out Resistance? resistance)
+            ? () => sessions.RecordCardioAsync(sessionId, activityId, distance, resistance, System.Threading.CancellationToken.None)
+            : null;
     }
 
     private bool TryParseResistance(string text, [NotNullWhen(true)] out Resistance? resistance)

@@ -83,3 +83,17 @@ _Avoid_: copy, clone
 
 **Target**: A proposed set of a routine activity or a session activity. It has the values of the measurement form of its activity. A workout from a routine gets a copy of the routine targets. A repeat, or a routine saved from a workout, gets the values of the recorded sets as targets. A workout offers each target as a starting value. The user can record other values, and the target stays.
 _Avoid_: goal, planned set
+
+### Heart rate
+
+**Heart rate sensor**: A peripheral that sends heart rate through the standard Bluetooth Heart Rate Service. Kynex knows it by its address and its advertised name.
+
+**Preferred sensor**: The heart rate sensor that a workout connects to when it starts. The user selects it. A selection during a workout also changes the preferred sensor.
+
+**Heart rate ledger**: The ordered heart rate entries of one workout session. Each entry has the phone receipt time. Kynex only adds entries. It never changes or removes one, and a set edit does not change the ledger.
+
+**Heart rate sample**: A ledger entry with the raw value of one Heart Rate Measurement notification, the sensor contact and the sensor.
+
+**Sensor event**: A ledger entry that marks a change of the capture: connected, disconnected, reconnecting, stale, permission denied, Bluetooth off, source changed or stopped. A gap in the samples always has a sensor event before it.
+
+**Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.

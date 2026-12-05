@@ -1,4 +1,5 @@
 using System;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 
 namespace Kynex.App;
@@ -11,12 +12,16 @@ namespace Kynex.App;
 /// <param name="routines">The routine commands.</param>
 /// <param name="catalog">The exercise catalog commands.</param>
 /// <param name="settings">The training settings commands.</param>
+/// <param name="heartRate">The heart rate capture of the process.</param>
+/// <param name="permission">Asks for the Bluetooth permissions.</param>
 /// <param name="clock">The process clock: a <see cref="MonotonicClock"/> in the app.</param>
 public sealed class AppServices(
     WorkoutSessionCommands sessions,
     RoutineCommands routines,
     ExerciseCatalogCommands catalog,
     TrainingSettingsCommands settings,
+    HeartRateCapture heartRate,
+    IBluetoothAccess permission,
     TimeProvider clock)
 {
     /// <summary>Gets the workout session commands.</summary>
@@ -30,6 +35,12 @@ public sealed class AppServices(
 
     /// <summary>Gets the training settings commands.</summary>
     public TrainingSettingsCommands Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    /// <summary>Gets the heart rate capture.</summary>
+    public HeartRateCapture HeartRate { get; } = heartRate ?? throw new ArgumentNullException(nameof(heartRate));
+
+    /// <summary>Gets the permission request for Bluetooth.</summary>
+    public IBluetoothAccess Permission { get; } = permission ?? throw new ArgumentNullException(nameof(permission));
 
     /// <summary>Gets the process clock.</summary>
     public TimeProvider Clock { get; } = clock ?? throw new ArgumentNullException(nameof(clock));

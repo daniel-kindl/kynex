@@ -60,14 +60,18 @@ public sealed class MainActivity : AvaloniaMainActivity
     private readonly TaskCompletionSource<bool> _healthPermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private WorkoutApp? _app;
 
-    /// <summary>Reports the permission results to the running smoke checks.</summary>
+    /// <summary>Reports the permission results to the Bluetooth request of the app or to the running smoke checks.</summary>
     /// <param name="requestCode">The request code of the permission request.</param>
     /// <param name="permissions">The requested permissions.</param>
     /// <param name="grantResults">The result for each requested permission.</param>
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == DEVICE_PERMISSIONS_REQUEST)
+        if (requestCode == ActivityBluetoothAccess.REQUEST_CODE)
+        {
+            AppHost.BluetoothAccess.Answered();
+        }
+        else if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
             _ = ReportPermission(SmokeChecks.PERMISSION_NOTIFICATIONS, permissions, grantResults, Manifest.Permission.PostNotifications);
             _ = ReportPermission(SmokeChecks.PERMISSION_BLUETOOTH, permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
@@ -104,6 +108,7 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
+        AppHost.BluetoothAccess.Attach(this);
         WorkoutApp app = new(services);
         _app = app;
         app.SetTextScale(ToFontSize);

@@ -242,4 +242,43 @@ internal static class TextKey
 
     /// <summary>A heart rate. {0} is the number of beats per minute.</summary>
     internal const string HEART_RATE_BPM = "HeartRateBpm";
+
+    /// <summary>Why the heart rate is unavailable: no workout records. Kynex records heart rate during a workout.</summary>
+    internal const string HEART_RATE_IDLE = "HeartRateIdle";
+
+    /// <summary>The source of a live heart rate. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_FROM = "HeartRateFrom";
+
+    /// <summary>Kynex connects to the sensor. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_CONNECTING = "HeartRateConnecting";
+
+    /// <summary>The sensor is connected and sent no value yet. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_WAITING = "HeartRateWaiting";
+
+    /// <summary>The last value had no skin contact or was not a heart rate. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_NO_CONTACT = "HeartRateNoContact";
+
+    /// <summary>The sensor sent no value for 5 seconds. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_STALE = "HeartRateStale";
+
+    /// <summary>The sensor disconnected and Kynex connects again. {0} is the sensor name.</summary>
+    internal const string HEART_RATE_RECONNECTING = "HeartRateReconnecting";
+
+    /// <summary>Why the heart rate is unavailable: the Bluetooth permission is off.</summary>
+    internal const string HEART_RATE_PERMISSION = "HeartRatePermission";
+
+    /// <summary>Why the heart rate is unavailable: Bluetooth is off.</summary>
+    internal const string HEART_RATE_BLUETOOTH_OFF = "HeartRateBluetoothOff";
+
+    /// <summary>The name of a sensor that advertises no name.</summary>
+    internal const string SENSOR_UNNAMED = "SensorUnnamed";
+
+    /// <summary>The preferred sensor when the user has not selected one.</summary>
+    internal const string SENSOR_NONE = "SensorNone";
+
+    /// <summary>The accessible name of the button that selects a sensor. {0} is the sensor name.</summary>
+    internal const string SENSOR_USE = "SensorUse";
+
+    /// <summary>The status when the store did not save or forget the sensor.</summary>
+    internal const string STATUS_SENSOR_SAVE_FAILED = "StatusSensorSaveFailed";
 }

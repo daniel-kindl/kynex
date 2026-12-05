@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
@@ -74,6 +75,31 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     public void SaveGlobalRest(TimeSpan rest)
     {
         Rests.SaveGlobal(rest);
+    }
+
+    public void AppendHeartRate(Guid sessionId, HeartRateEntry entry)
+    {
+        HeartRates.Append(StoredValue.ToText(sessionId), entry);
+    }
+
+    public IReadOnlyList<HeartRateEntry> ReadHeartRate(Guid sessionId)
+    {
+        return HeartRates.Read(StoredValue.ToText(sessionId));
+    }
+
+    public HeartRateSensor? FindPreferredSensor()
+    {
+        return HeartRates.FindPreferred();
+    }
+
+    public void SavePreferredSensor(HeartRateSensor sensor)
+    {
+        HeartRates.SavePreferred(sensor);
+    }
+
+    public void ForgetPreferredSensor()
+    {
+        HeartRates.ForgetPreferred();
     }
 
     public DisplayUnits? FindDisplayUnits()
@@ -278,6 +304,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     private SessionRestRows Rests => field ??= new(CreateCommand);
 
     private RoutineRows Routines => field ??= new(CreateCommand);
+
+    private HeartRateRows HeartRates => field ??= new(CreateCommand);
 
     private SqliteCommand CreateCommand()
     {
