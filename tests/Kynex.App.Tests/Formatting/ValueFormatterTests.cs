@@ -137,6 +137,50 @@ public sealed class ValueFormatterTests
         Assert.Equal("18:07", Formatter(English).TimeOfDay(instant, TimeZoneInfo.Utc));
     }
 
+    [Theory]
+    [InlineData("90", 90)]
+    [InlineData("1:30", 90)]
+    [InlineData(" 0:05 ", 5)]
+    [InlineData("1:02:05", 3725)]
+    public void ATypedDurationIsSecondsOrMinutesAndSeconds(string text, int seconds)
+    {
+        Assert.True(Formatter(English).TryParseDuration(text, out TimeSpan duration));
+
+        Assert.Equal(TimeSpan.FromSeconds(seconds), duration);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1:60")]
+    [InlineData("-5")]
+    [InlineData("a:10")]
+    public void AnInvalidTypedDurationIsRefused(string text)
+    {
+        Assert.False(Formatter(English).TryParseDuration(text, out _));
+    }
+
+    [Fact]
+    public void ASetShowsItsValuesInTheFormOfItsExercise()
+    {
+        ValueFormatter formatter = Formatter(English);
+
+        Assert.Equal("100 kg × 5", formatter.SetValues(Set(MeasurementForm.WeightAndReps, 100m, 5, seconds: null), WeightUnit.Kilograms));
+        Assert.Equal("[SetReps]", formatter.SetValues(Set(MeasurementForm.Reps, weight: null, 12, seconds: null), WeightUnit.Kilograms));
+        Assert.Equal("[SetDuration]", formatter.SetValues(Set(MeasurementForm.Duration, weight: null, reps: null, 60), WeightUnit.Kilograms));
+    }
+
+    private static SetMeasurement Set(MeasurementForm form, decimal? weight, int? reps, int? seconds)
+    {
+        Weight? w = null;
+        Repetitions? r = null;
+        Duration? d = null;
+        Assert.True(weight is null || Weight.TryFromKilograms(weight.Value, out w));
+        Assert.True(reps is null || Repetitions.TryFromCount(reps.Value, out r));
+        Assert.True(seconds is null || Duration.TryFromSeconds(seconds.Value, out d));
+        Assert.True(SetMeasurement.TryCreate(form, w, r, d, out SetMeasurement? measurement));
+        return measurement;
+    }
+
     private static ValueFormatter Formatter(CultureInfo culture)
     {
         return new ValueFormatter(new FakeText(), culture);

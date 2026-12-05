@@ -1,0 +1,149 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using Kynex.App.Screens;
+using Kynex.App.Tests.Support;
+using Xunit;
+
+namespace Kynex.App.Tests.Views;
+
+/// <summary>AC-027, AC-056, AC-057 and AC-063: the active workout screen in a headless window.</summary>
+public sealed class ActiveWorkoutViewTests : System.IDisposable
+{
+    private const double PRIMARY = 56;
+    private readonly TestWorkspace _workspace = new();
+
+    public void Dispose()
+    {
+        _workspace.Dispose();
+    }
+
+    [Theory]
+    [InlineData(UiTree.NARROW, 640)]
+    [InlineData(UiTree.WIDE, 914)]
+    [InlineData(914, UiTree.WIDE)]
+    public Task TheActiveWorkoutMeetsTheTargetRules(double width, double height)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(width, height).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+
+            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.NotEmpty(active.Activities[0].Sets);
+            UiTree.Capture(window, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Active-{width:F0}x{height:F0}"));
+        });
+    }
+
+    [Fact]
+    public Task CompleteSetIsAtLeast56DpHighAndOutsideTheScrollArea()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            Button button = CompleteSet(window);
+
+            Assert.True(button.Bounds.Height >= PRIMARY, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Complete set is {button.Bounds.Height} dp high."));
+            Assert.Null(button.FindAncestorOfType<ScrollViewer>());
+        });
+    }
+
+    [Fact]
+    public Task CompleteSetStaysInTheWindowWhenTheNumericKeyboardTakesHalfTheScreen()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            // With soft input AdjustResize, the keyboard makes the window shorter. 300 dp is a tall numeric keyboard.
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640 - 300).ConfigureAwait(true);
+            Button button = CompleteSet(window);
+            Point? origin = button.TranslatePoint(new Point(0, 0), window);
+
+            _ = Assert.NotNull(origin);
+            Assert.True(origin.Value.Y + button.Bounds.Height <= window.Bounds.Height, "Complete set is below the window.");
+            Assert.True(button.Bounds.Height >= PRIMARY);
+            UiTree.Capture(window, "Active-keyboard");
+        });
+    }
+
+    [Fact]
+    public Task CompleteSetFromTheScreenRecordsTheSet()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+
+            TextBlock values = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, "100 kg × 5", System.StringComparison.Ordinal));
+            Assert.True(values.IsEffectivelyVisible);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RestTitle"));
+        });
+    }
+
+    [Fact]
+    public Task DiscardAsksANamedQuestionThatMeetsTheTargetRules()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Discard"))).ConfigureAwait(true);
+
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DiscardTitle"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("ConfirmDiscard"));
+            Button cancel = UiTree.Find<Button>(window, UiTree.Text("Cancel"));
+            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("CompleteSet")));
+            Assert.Same(cancel, window.FocusManager?.GetFocusedElement());
+            UiTree.Capture(window, "Active-discard");
+        });
+    }
+
+    [Fact]
+    public Task ThePickerMeetsTheTargetRules()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("AddExercise"))).ConfigureAwait(true);
+
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("PickerTitle"));
+            Assert.True(UiTree.Has<Button>(window, "Add Bench press"));
+            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Same(UiTree.Find<TextBox>(window, UiTree.Text("SearchExercises")), window.FocusManager?.GetFocusedElement());
+            UiTree.Capture(window, "Active-picker");
+        });
+    }
+
+    [Fact]
+    public Task AnEmptyWorkoutFocusesAddExercise()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("AddExercise")), window.FocusManager?.GetFocusedElement());
+            Assert.Empty(UiTree.AuditTargets(window));
+        });
+    }
+
+    private static Button CompleteSet(Window window)
+    {
+        return UiTree.Find<Button>(window, UiTree.Text("CompleteSet"));
+    }
+
+    private async Task<(Window Window, ActiveWorkoutViewModel Active)> ShowWorkoutAsync(double width, double height)
+    {
+        (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height).ConfigureAwait(true);
+        await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
+        await UiTree.WaitAsync().ConfigureAwait(true);
+        return (window, active);
+    }
+}

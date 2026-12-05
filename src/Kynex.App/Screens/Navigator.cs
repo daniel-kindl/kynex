@@ -86,10 +86,15 @@ internal sealed class Navigator : ObservableObject
         return ShowTabAsync(Tab.Home);
     }
 
-    /// <summary>Goes back one screen, as the Android back action does.</summary>
+    /// <summary>Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.</summary>
     /// <returns>False when Home shows, so the app leaves. True when the navigator went back.</returns>
     public async Task<bool> GoBackAsync()
     {
+        if (Current.TryCloseOverlay())
+        {
+            return true;
+        }
+
         if (_stack.Count <= 1)
         {
             return false;

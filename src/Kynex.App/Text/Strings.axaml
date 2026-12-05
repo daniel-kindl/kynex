@@ -49,4 +49,94 @@
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
     <x:String x:Key="HistoryRow">{0}, {1}. Duration {2}. {3}</x:String>
+    <!-- Sets -->
+    <x:String x:Key="SetWeightReps">{0} × {1}</x:String>
+    <x:String x:Key="SetAssisted">{0} assistance × {1}</x:String>
+    <x:String x:Key="SetBodyweight">Bodyweight × {0}</x:String>
+    <x:String x:Key="SetBodyweightLoad">Bodyweight + {0} × {1}</x:String>
+    <x:String x:Key="SetReps">{0} reps</x:String>
+    <x:String x:Key="SetDuration">{0}</x:String>
+    <x:String x:Key="SetWeightDuration">{0} for {1}</x:String>
+    <x:String x:Key="SetNumber">Set {0}</x:String>
+    <x:String x:Key="FormWeightReps">Weight and reps</x:String>
+    <x:String x:Key="FormReps">Reps</x:String>
+    <x:String x:Key="FormAssisted">Assistance and reps</x:String>
+    <x:String x:Key="FormDuration">Time</x:String>
+    <x:String x:Key="FormWeightDuration">Weight and time</x:String>
+    <x:String x:Key="FormBodyweight">Bodyweight reps</x:String>
+    <x:String x:Key="UnitSymbolKilograms">kg</x:String>
+    <x:String x:Key="UnitSymbolPounds">lb</x:String>
+    <x:String x:Key="LabelWeight">Weight ({0})</x:String>
+    <x:String x:Key="LabelAssistance">Assistance ({0})</x:String>
+    <x:String x:Key="LabelAddedLoad">Added load ({0}), optional</x:String>
+    <x:String x:Key="LabelReps">Reps</x:String>
+    <x:String x:Key="LabelDuration">Time (m:ss)</x:String>
+    <x:String x:Key="IncreaseWeight">Add one weight step</x:String>
+    <x:String x:Key="DecreaseWeight">Take away one weight step</x:String>
+    <x:String x:Key="IncreaseReps">Add one rep</x:String>
+    <x:String x:Key="DecreaseReps">Take away one rep</x:String>
+    <x:String x:Key="IncreaseDuration">Add 5 seconds</x:String>
+    <x:String x:Key="DecreaseDuration">Take away 5 seconds</x:String>
+
+    <!-- Active workout -->
+    <x:String x:Key="ActiveTitle">Workout</x:String>
+    <x:String x:Key="StateActive">Active</x:String>
+    <x:String x:Key="StatePaused">Paused</x:String>
+    <x:String x:Key="ElapsedLabel">Active time</x:String>
+    <x:String x:Key="Pause">Pause</x:String>
+    <x:String x:Key="Resume">Resume</x:String>
+    <x:String x:Key="CompleteSet">Complete set</x:String>
+    <x:String x:Key="SaveCorrection">Save correction</x:String>
+    <x:String x:Key="CorrectingSet">Correct {0}</x:String>
+    <x:String x:Key="CancelCorrection">Cancel correction</x:String>
+    <x:String x:Key="SetsTitle">Sets</x:String>
+    <x:String x:Key="NoSetsYet">No sets yet.</x:String>
+    <x:String x:Key="ActivitiesTitle">Exercises</x:String>
+    <x:String x:Key="ActivitySets">Sets: {0}</x:String>
+    <x:String x:Key="ActiveEmpty">Add the first exercise of this workout.</x:String>
+    <x:String x:Key="AddExercise">Add exercise</x:String>
+    <x:String x:Key="Finish">Finish workout</x:String>
+    <x:String x:Key="Discard">Discard workout</x:String>
+    <x:String x:Key="RestTitle">Rest</x:String>
+    <x:String x:Key="RestOver">Rest is over</x:String>
+    <x:String x:Key="AddRest">Add 15 seconds of rest</x:String>
+    <x:String x:Key="SubtractRest">Take away 15 seconds of rest</x:String>
+    <x:String x:Key="SkipRest">Skip rest</x:String>
+    <x:String x:Key="SelectActivityName">Show {0}</x:String>
+    <x:String x:Key="MoveUpName">Move {0} up</x:String>
+    <x:String x:Key="MoveDownName">Move {0} down</x:String>
+    <x:String x:Key="RemoveActivityName">Remove {0}</x:String>
+    <x:String x:Key="CorrectSetName">Correct {0}</x:String>
+    <x:String x:Key="RemoveSetName">Remove {0}</x:String>
+    <x:String x:Key="StatusInvalidSet">Check the values. Weight is from 0 to 1000 kg. Reps and time are whole numbers.</x:String>
+    <x:String x:Key="StatusPaused">The workout is paused. Resume it to record a set.</x:String>
+    <x:String x:Key="StatusNotApplied">Kynex could not apply this change. Your workout did not change.</x:String>
+
+    <!-- Questions -->
+    <x:String x:Key="Cancel">Cancel</x:String>
+    <x:String x:Key="FinishTitle">Finish this workout?</x:String>
+    <x:String x:Key="FinishMessage">Kynex saves the workout to History. You can still see it there.</x:String>
+    <x:String x:Key="ConfirmFinish">Finish workout</x:String>
+    <x:String x:Key="DiscardTitle">Discard this workout?</x:String>
+    <x:String x:Key="DiscardMessage">Kynex removes the workout and its sets. It does not go to History.</x:String>
+    <x:String x:Key="ConfirmDiscard">Discard workout</x:String>
+    <x:String x:Key="RemoveSetTitle">Remove {0}?</x:String>
+    <x:String x:Key="RemoveSetMessage">Kynex removes this set from the workout.</x:String>
+    <x:String x:Key="ConfirmRemoveSet">Remove set</x:String>
+    <x:String x:Key="RemoveActivityTitle">Remove {0}?</x:String>
+    <x:String x:Key="RemoveActivityMessage">Kynex removes this exercise and its sets from the workout.</x:String>
+    <x:String x:Key="ConfirmRemoveActivity">Remove exercise</x:String>
+
+    <!-- Exercise picker -->
+    <x:String x:Key="PickerTitle">Add an exercise</x:String>
+    <x:String x:Key="SearchExercises">Search exercises</x:String>
+    <x:String x:Key="RecentTitle">Recent</x:String>
+    <x:String x:Key="AllExercisesTitle">All exercises</x:String>
+    <x:String x:Key="CardioTitle">Cardio</x:String>
+    <x:String x:Key="ClosePicker">Close</x:String>
+    <x:String x:Key="AddActivityName">Add {0}</x:String>
+    <x:String x:Key="CardioIndoorCycling">Indoor cycling</x:String>
+    <x:String x:Key="CardioRunning">Running</x:String>
+    <x:String x:Key="CardioWalking">Walking</x:String>
+    <x:String x:Key="CardioGeneric">Other cardio</x:String>
 </ResourceDictionary>

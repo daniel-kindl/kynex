@@ -33,6 +33,13 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
     /// <returns>A task that completes when the screen has its data.</returns>
     public abstract Task ActivateAsync();
 
+    /// <summary>Closes a question or a picker that shows over the screen. Android back calls it first.</summary>
+    /// <returns>True when something closed, so back stays on the screen.</returns>
+    public virtual bool TryCloseOverlay()
+    {
+        return false;
+    }
+
     /// <summary>Reads the value that the clock changes, such as a rest countdown. It never writes.</summary>
     public virtual void Tick()
     {

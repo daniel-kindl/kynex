@@ -108,6 +108,74 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
             : string.Create(culture, $"{value.Minutes}:{value.Seconds:00}");
     }
 
+    /// <summary>Reads a typed duration: whole seconds, m:ss or h:mm:ss.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="duration">The duration.</param>
+    /// <returns>True when the text is a valid duration of zero or more.</returns>
+    public bool TryParseDuration(string? typed, out TimeSpan duration)
+    {
+        duration = TimeSpan.Zero;
+        string[] parts = (typed ?? string.Empty).Trim().Split(':');
+        if (parts.Length > 3)
+        {
+            return false;
+        }
+
+        int total = 0;
+        for (int index = 0; index < parts.Length; index++)
+        {
+            if (!int.TryParse(parts[index], NumberStyles.None, culture, out int value) || (index > 0 && value > 59) || total > 86_400)
+            {
+                return false;
+            }
+
+            total = (total * 60) + value;
+        }
+
+        duration = TimeSpan.FromSeconds(total);
+        return true;
+    }
+
+    /// <summary>Reads a typed decimal number of zero or more.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="value">The number.</param>
+    /// <returns>True when the text is a number.</returns>
+    public bool TryParseNumber(string? typed, out decimal value)
+    {
+        return decimal.TryParse(typed, TYPED_NUMBER, culture, out value);
+    }
+
+    /// <summary>Shows a decimal number with at most two decimals, for an input field.</summary>
+    /// <param name="value">The number.</param>
+    /// <returns>For example "102.5".</returns>
+    public string Number(decimal value)
+    {
+        return decimal.Round(value, 2, MidpointRounding.AwayFromZero).ToString(NUMBER, culture);
+    }
+
+    /// <summary>Shows the values of a set in the form of its exercise.</summary>
+    /// <param name="measurement">The values.</param>
+    /// <param name="unit">The weight unit.</param>
+    /// <returns>For example "100 kg × 5".</returns>
+    public string SetValues(SetMeasurement measurement, WeightUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        string reps = measurement.Repetitions is { } repetitions ? Count(repetitions.Count) : string.Empty;
+        string time = measurement.Duration is { } duration ? Duration(duration.ToTimeSpan()) : string.Empty;
+        string weight = Weight(measurement.Weight, unit);
+        return measurement.Form switch
+        {
+            MeasurementForm.WeightAndReps => Format(TextKey.SET_WEIGHT_REPS, weight, reps),
+            MeasurementForm.AssistedReps => Format(TextKey.SET_ASSISTED, weight, reps),
+            MeasurementForm.Bodyweight when measurement.Weight is { Kilograms: > 0m } => Format(TextKey.SET_BODYWEIGHT_LOAD, weight, reps),
+            MeasurementForm.Bodyweight => Format(TextKey.SET_BODYWEIGHT, reps),
+            MeasurementForm.Reps => Format(TextKey.SET_REPS, reps),
+            MeasurementForm.Duration => Format(TextKey.SET_DURATION, time),
+            MeasurementForm.WeightAndDuration => Format(TextKey.SET_WEIGHT_DURATION, weight, time),
+            _ => Format(TextKey.VALUE_ABSENT),
+        };
+    }
+
     /// <summary>Shows a whole number with the group separator of the locale.</summary>
     /// <param name="count">The number.</param>
     /// <returns>For example "1,200".</returns>
@@ -148,8 +216,4 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return unit == DistanceUnit.Miles ? METRES_PER_MILE : METRES_PER_KILOMETRE;
     }
 
-    private string Number(decimal value)
-    {
-        return decimal.Round(value, 2, MidpointRounding.AwayFromZero).ToString(NUMBER, culture);
-    }
 }

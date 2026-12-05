@@ -13,6 +13,8 @@ internal sealed class FakeText : ITextSource
         [TextKey.DISTANCE_KILOMETRES] = "{0} km",
         [TextKey.DISTANCE_MILES] = "{0} mi",
         [TextKey.VALUE_ABSENT] = "Not recorded",
+        [TextKey.SET_WEIGHT_REPS] = "{0} × {1}",
+        [TextKey.SET_NUMBER] = "Set {0}",
     };
 
     public string Get(string key)

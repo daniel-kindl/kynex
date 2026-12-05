@@ -1,0 +1,186 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Kynex.App.Formatting;
+using Kynex.App.Presentation;
+using Kynex.App.Text;
+using Kynex.Core.Training;
+
+namespace Kynex.App.Screens;
+
+/// <summary>
+/// The inputs of a strength set: the typed values in the display unit, their steppers and their labels. The form of
+/// the current exercise sets which inputs show (AC-056: each stepper is a 48 x 48 dp target).
+/// </summary>
+internal sealed class SetEntry : ObservableObject
+{
+    private static readonly TimeSpan s_durationStep = TimeSpan.FromSeconds(5);
+    private readonly ValueFormatter _formatter;
+
+    /// <summary>Initializes a new instance of the <see cref="SetEntry"/> class.</summary>
+    /// <param name="formatter">The value formatter.</param>
+    public SetEntry(ValueFormatter formatter)
+    {
+        _formatter = formatter;
+        IncreaseWeightCommand = new RelayCommand(() => StepWeight(+1));
+        DecreaseWeightCommand = new RelayCommand(() => StepWeight(-1));
+        IncreaseRepsCommand = new RelayCommand(() => RepsText = StepCount(RepsText, +1));
+        DecreaseRepsCommand = new RelayCommand(() => RepsText = StepCount(RepsText, -1));
+        IncreaseDurationCommand = new RelayCommand(() => StepDuration(+1));
+        DecreaseDurationCommand = new RelayCommand(() => StepDuration(-1));
+    }
+
+    /// <summary>Gets the measurement form of the current exercise, or null when no strength exercise is current.</summary>
+    public MeasurementForm? Form
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowWeight));
+                OnPropertyChanged(nameof(ShowReps));
+                OnPropertyChanged(nameof(ShowDuration));
+                OnPropertyChanged(nameof(WeightLabel));
+            }
+        }
+    }
+
+    /// <summary>Gets the weight unit of the inputs.</summary>
+    public WeightUnit Unit
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(WeightLabel));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the current exercise records a weight.</summary>
+    public bool ShowWeight => Form is MeasurementForm.WeightAndReps or MeasurementForm.AssistedReps or MeasurementForm.WeightAndDuration or MeasurementForm.Bodyweight;
+
+    /// <summary>Gets a value indicating whether the current exercise records repetitions.</summary>
+    public bool ShowReps => Form is MeasurementForm.WeightAndReps or MeasurementForm.AssistedReps or MeasurementForm.Reps or MeasurementForm.Bodyweight;
+
+    /// <summary>Gets a value indicating whether the current exercise records a duration.</summary>
+    public bool ShowDuration => Form is MeasurementForm.Duration or MeasurementForm.WeightAndDuration;
+
+    /// <summary>Gets the label of the weight input with its unit: weight, assistance or added load.</summary>
+    public string WeightLabel
+    {
+        get
+        {
+            string unit = _formatter.Format(Unit == WeightUnit.Pounds ? TextKey.UNIT_POUNDS : TextKey.UNIT_KILOGRAMS);
+            string key = Form switch
+            {
+                MeasurementForm.AssistedReps => TextKey.LABEL_ASSISTANCE,
+                MeasurementForm.Bodyweight => TextKey.LABEL_ADDED_LOAD,
+                MeasurementForm.WeightAndReps or MeasurementForm.Reps or MeasurementForm.Duration or MeasurementForm.WeightAndDuration or null => TextKey.LABEL_WEIGHT,
+                _ => TextKey.LABEL_WEIGHT,
+            };
+            return _formatter.Format(key, unit);
+        }
+    }
+
+    /// <summary>Gets or sets the typed weight in the display unit.</summary>
+    public string WeightText
+    {
+        get;
+        set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the typed repetitions.</summary>
+    public string RepsText
+    {
+        get;
+        set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets or sets the typed duration: seconds or m:ss.</summary>
+    public string DurationText
+    {
+        get;
+        set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the command that adds one weight step: 2.5 kg or 5 lb.</summary>
+    public RelayCommand IncreaseWeightCommand { get; }
+
+    /// <summary>Gets the command that takes away one weight step.</summary>
+    public RelayCommand DecreaseWeightCommand { get; }
+
+    /// <summary>Gets the command that adds one repetition.</summary>
+    public RelayCommand IncreaseRepsCommand { get; }
+
+    /// <summary>Gets the command that takes away one repetition.</summary>
+    public RelayCommand DecreaseRepsCommand { get; }
+
+    /// <summary>Gets the command that adds five seconds.</summary>
+    public RelayCommand IncreaseDurationCommand { get; }
+
+    /// <summary>Gets the command that takes away five seconds.</summary>
+    public RelayCommand DecreaseDurationCommand { get; }
+
+    /// <summary>Sets the exercise form and the unit of the inputs.</summary>
+    /// <param name="form">The form, or null when no strength exercise is current.</param>
+    /// <param name="unit">The weight unit.</param>
+    public void Configure(MeasurementForm? form, WeightUnit unit)
+    {
+        Form = form;
+        Unit = unit;
+    }
+
+    /// <summary>Fills the inputs from a set or a target. Null clears them.</summary>
+    /// <param name="source">The values.</param>
+    public void Fill(SetMeasurement? source)
+    {
+        WeightText = source?.Weight is { } weight ? _formatter.WeightNumber(weight, Unit) : string.Empty;
+        RepsText = source?.Repetitions is { } reps ? reps.Count.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        DurationText = source?.Duration is { } duration ? _formatter.Duration(duration.ToTimeSpan()) : string.Empty;
+    }
+
+    /// <summary>Reads the typed values in the form of the current exercise.</summary>
+    /// <param name="measurement">The values in the canonical units.</param>
+    /// <returns>True when the typed values are a valid set.</returns>
+    public bool TryRead([NotNullWhen(true)] out SetMeasurement? measurement)
+    {
+        measurement = null;
+        if (Form is not { } form)
+        {
+            return false;
+        }
+
+        Weight? weight = null;
+        Repetitions? reps = null;
+        Duration? duration = null;
+        bool readWeight = form is MeasurementForm.WeightAndReps or MeasurementForm.AssistedReps or MeasurementForm.WeightAndDuration
+            || (form is MeasurementForm.Bodyweight && !string.IsNullOrWhiteSpace(WeightText));
+        bool weightValid = !readWeight || _formatter.TryParseWeight(WeightText, Unit, out weight);
+        bool repsValid = !ShowReps || (_formatter.TryParseCount(RepsText, out int count) && Repetitions.TryFromCount(count, out reps));
+        bool durationValid = !ShowDuration || (_formatter.TryParseDuration(DurationText, out TimeSpan time) && Duration.TryFromSeconds((int)time.TotalSeconds, out duration));
+        return weightValid && repsValid && durationValid && SetMeasurement.TryCreate(form, weight, reps, duration, out measurement);
+    }
+
+    private string StepCount(string text, int direction)
+    {
+        int value = _formatter.TryParseCount(text, out int count) ? count : 0;
+        return Math.Max(0, value + direction).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void StepWeight(int direction)
+    {
+        decimal step = Unit == WeightUnit.Pounds ? 5m : 2.5m;
+        decimal value = _formatter.TryParseNumber(WeightText, out decimal typed) ? typed : 0m;
+        WeightText = _formatter.Number(Math.Max(0m, value + (direction * step)));
+    }
+
+    private void StepDuration(int direction)
+    {
+        TimeSpan value = _formatter.TryParseDuration(DurationText, out TimeSpan typed) ? typed : TimeSpan.Zero;
+        TimeSpan next = value + (direction * s_durationStep);
+        DurationText = _formatter.Duration(next < TimeSpan.Zero ? TimeSpan.Zero : next);
+    }
+}

@@ -231,6 +231,44 @@
         <Setter Property="Stroke" Value="{StaticResource TextDisabledBrush}" />
     </Style>
 
+    <!-- A quiet text action, such as Discard. It asks a named question before it does anything. -->
+    <Style Selector="Button.quiet">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+
+    <!-- A stepper next to a numeric input. -->
+    <Style Selector="Button.stepper">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+        <Setter Property="MinWidth" Value="{StaticResource PrimaryTargetHeight}" />
+    </Style>
+    <Style Selector="TextBox.metric">
+        <Setter Property="FontSize" Value="{StaticResource HeadingFontSize}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
+    </Style>
+
+    <!-- An activity of the workout. The current one has an action border. -->
+    <Style Selector="Border.activity">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="Border.activity.selected">
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
+    <!-- A question over the screen. -->
+    <Style Selector="Border.dialog">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="Padding" Value="24" />
+    </Style>
+
     <!-- A grouped section on the canvas. -->
     <Style Selector="Border.surface">
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />

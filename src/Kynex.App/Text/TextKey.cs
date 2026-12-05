@@ -35,4 +35,160 @@ internal static class TextKey
 
     /// <summary>The status when the store could not save a change. The typed values stay.</summary>
     internal const string STATUS_SAVE_FAILED = "StatusSaveFailed";
+
+    /// <summary>A set with a weight and repetitions. {0} is the weight with its unit, {1} is the repetitions.</summary>
+    internal const string SET_WEIGHT_REPS = "SetWeightReps";
+
+    /// <summary>A set with an assistance weight. {0} is the weight with its unit, {1} is the repetitions.</summary>
+    internal const string SET_ASSISTED = "SetAssisted";
+
+    /// <summary>A bodyweight set. {0} is the repetitions.</summary>
+    internal const string SET_BODYWEIGHT = "SetBodyweight";
+
+    /// <summary>A bodyweight set with an added load. {0} is the load with its unit, {1} is the repetitions.</summary>
+    internal const string SET_BODYWEIGHT_LOAD = "SetBodyweightLoad";
+
+    /// <summary>A set with repetitions only. {0} is the repetitions.</summary>
+    internal const string SET_REPS = "SetReps";
+
+    /// <summary>A set with a duration only. {0} is the duration.</summary>
+    internal const string SET_DURATION = "SetDuration";
+
+    /// <summary>A set with a weight and a duration. {0} is the weight with its unit, {1} is the duration.</summary>
+    internal const string SET_WEIGHT_DURATION = "SetWeightDuration";
+
+    /// <summary>The number of a set. {0} is the number.</summary>
+    internal const string SET_NUMBER = "SetNumber";
+
+    /// <summary>The state text of an active workout.</summary>
+    internal const string STATE_ACTIVE = "StateActive";
+
+    /// <summary>The state text of a paused workout.</summary>
+    internal const string STATE_PAUSED = "StatePaused";
+
+    /// <summary>The primary action that records a set.</summary>
+    internal const string COMPLETE_SET = "CompleteSet";
+
+    /// <summary>The primary action that saves a corrected set.</summary>
+    internal const string SAVE_CORRECTION = "SaveCorrection";
+
+    /// <summary>The title of the inputs while they correct a set. {0} is the set number text.</summary>
+    internal const string CORRECTING_SET = "CorrectingSet";
+
+    /// <summary>The status when a typed value is not valid.</summary>
+    internal const string STATUS_INVALID_SET = "StatusInvalidSet";
+
+    /// <summary>The status when a command needs an active workout.</summary>
+    internal const string STATUS_PAUSED = "StatusPaused";
+
+    /// <summary>The status when the store refused a command.</summary>
+    internal const string STATUS_NOT_APPLIED = "StatusNotApplied";
+
+    /// <summary>The question before Finish.</summary>
+    internal const string FINISH_TITLE = "FinishTitle";
+
+    /// <summary>What Finish does.</summary>
+    internal const string FINISH_MESSAGE = "FinishMessage";
+
+    /// <summary>The confirm button of Finish.</summary>
+    internal const string CONFIRM_FINISH = "ConfirmFinish";
+
+    /// <summary>The question before Discard.</summary>
+    internal const string DISCARD_TITLE = "DiscardTitle";
+
+    /// <summary>What Discard does.</summary>
+    internal const string DISCARD_MESSAGE = "DiscardMessage";
+
+    /// <summary>The confirm button of Discard.</summary>
+    internal const string CONFIRM_DISCARD = "ConfirmDiscard";
+
+    /// <summary>The question before a set is removed. {0} is the set number text.</summary>
+    internal const string REMOVE_SET_TITLE = "RemoveSetTitle";
+
+    /// <summary>What removing a set does.</summary>
+    internal const string REMOVE_SET_MESSAGE = "RemoveSetMessage";
+
+    /// <summary>The confirm button of removing a set.</summary>
+    internal const string CONFIRM_REMOVE_SET = "ConfirmRemoveSet";
+
+    /// <summary>The question before an activity is removed. {0} is its name.</summary>
+    internal const string REMOVE_ACTIVITY_TITLE = "RemoveActivityTitle";
+
+    /// <summary>What removing an activity does.</summary>
+    internal const string REMOVE_ACTIVITY_MESSAGE = "RemoveActivityMessage";
+
+    /// <summary>The confirm button of removing an activity.</summary>
+    internal const string CONFIRM_REMOVE_ACTIVITY = "ConfirmRemoveActivity";
+
+    /// <summary>The cancel button of a question.</summary>
+    internal const string CANCEL = "Cancel";
+
+    /// <summary>The symbol of kilograms.</summary>
+    internal const string UNIT_KILOGRAMS = "UnitSymbolKilograms";
+
+    /// <summary>The symbol of pounds.</summary>
+    internal const string UNIT_POUNDS = "UnitSymbolPounds";
+
+    /// <summary>The label of the weight input. {0} is the unit symbol.</summary>
+    internal const string LABEL_WEIGHT = "LabelWeight";
+
+    /// <summary>The label of the assistance input. {0} is the unit symbol.</summary>
+    internal const string LABEL_ASSISTANCE = "LabelAssistance";
+
+    /// <summary>The label of the added load input. {0} is the unit symbol.</summary>
+    internal const string LABEL_ADDED_LOAD = "LabelAddedLoad";
+
+    /// <summary>The accessible name of a picker choice. {0} is the name.</summary>
+    internal const string ADD_ACTIVITY_NAME = "AddActivityName";
+
+    /// <summary>The number of sets of an activity. {0} is the number.</summary>
+    internal const string ACTIVITY_SETS = "ActivitySets";
+
+    /// <summary>The accessible name of the select action. {0} is the name.</summary>
+    internal const string SELECT_ACTIVITY_NAME = "SelectActivityName";
+
+    /// <summary>The accessible name of the move up action. {0} is the name.</summary>
+    internal const string MOVE_UP_NAME = "MoveUpName";
+
+    /// <summary>The accessible name of the move down action. {0} is the name.</summary>
+    internal const string MOVE_DOWN_NAME = "MoveDownName";
+
+    /// <summary>The accessible name of the remove action. {0} is the name.</summary>
+    internal const string REMOVE_ACTIVITY_NAME = "RemoveActivityName";
+
+    /// <summary>The accessible name of the correct action of a set. {0} is the set number text.</summary>
+    internal const string CORRECT_SET_NAME = "CorrectSetName";
+
+    /// <summary>The accessible name of the remove action of a set. {0} is the set number text.</summary>
+    internal const string REMOVE_SET_NAME = "RemoveSetName";
+
+    /// <summary>What a set of the weight and reps form records.</summary>
+    internal const string FORM_WEIGHT_REPS = "FormWeightReps";
+
+    /// <summary>What a set of the reps form records.</summary>
+    internal const string FORM_REPS = "FormReps";
+
+    /// <summary>What a set of the assisted form records.</summary>
+    internal const string FORM_ASSISTED = "FormAssisted";
+
+    /// <summary>What a set of the duration form records.</summary>
+    internal const string FORM_DURATION = "FormDuration";
+
+    /// <summary>What a set of the weight and duration form records.</summary>
+    internal const string FORM_WEIGHT_DURATION = "FormWeightDuration";
+
+    /// <summary>What a set of the bodyweight form records.</summary>
+    internal const string FORM_BODYWEIGHT = "FormBodyweight";
+
+    /// <summary>The name of indoor cycling.</summary>
+    internal const string CARDIO_INDOOR_CYCLING = "CardioIndoorCycling";
+
+    /// <summary>The name of running.</summary>
+    internal const string CARDIO_RUNNING = "CardioRunning";
+
+    /// <summary>The name of walking.</summary>
+    internal const string CARDIO_WALKING = "CardioWalking";
+
+    /// <summary>The name of generic cardio.</summary>
+    internal const string CARDIO_GENERIC = "CardioGeneric";
 }
