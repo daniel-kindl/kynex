@@ -28,6 +28,27 @@ _Avoid_: tracking type, set type
 
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
 
+**Cardio entry**: The values of one cardio block: its cardio type, and an optional distance, resistance, average heart rate and peak heart rate. A value that the user did not give stays absent. Kynex never stores it as zero.
+
+**Cardio activity**: An activity with a cardio entry. It has no exercise, no sets and no targets. It shares the activity order with the strength activities. A repeat copies its cardio type with no values. A routine has no cardio activities, so a saved routine leaves them out.
+
+**Cardio period**: The own start and stop of a cardio activity in its session. The user starts it once and stops it once. Completing or discarding the session stops a cardio activity that runs. Its elapsed time includes paused session time. Its active time is only the part in which the session was active.
+
+**Rest timer**: The countdown after an acknowledged set. It keeps the activity, the start and the duration. The remaining time is the duration minus the active session time since the start, so a pause freezes it. The user can add or take away time, which changes only the current rest, or skip it. The next set ends it and starts a new one. Kynex writes it only at these changes, never while it counts down.
+_Avoid_: rest countdown, interval
+
+**Rest default**: The duration of a new rest timer. Kynex takes the override of the routine activity first, then the override of the exercise, then the global default. The global default is 90 seconds until the user changes it. A workout from a routine keeps a copy of the routine activity override.
+
+**Cardio type**: The kind of cardio: indoor cycling, running, walking or generic cardio.
+
+**Distance**: A cardio distance in whole metres. The display unit does not change the stored value.
+
+**Resistance**: A cardio resistance level as the machine shows it. It has no unit.
+
+**Heart rate summary**: The average and peak heart rate of a cardio activity, in whole bpm from 20 to 300. The user enters them. They need no sensor.
+
+**Monotonic clock**: The clock of one process. It reads the device clock once. Then it moves only with the monotonic time. A change of the device clock while the app runs does not move a timer. Kynex never stores its anchor. Its monotonic time must also count the time in which the device sleeps.
+
 ### Exercise catalog
 
 **Exercise**: A catalog definition with a name and a measurement form. An activity starts from an exercise.

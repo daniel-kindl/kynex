@@ -38,6 +38,9 @@ public sealed class WorkoutSession
     /// <summary>Gets the activities, in order.</summary>
     public IReadOnlyList<SessionActivity> Activities => _activities;
 
+    /// <summary>Gets the rest timer after the last recorded set, or null when the session has none.</summary>
+    public RestTimer? Rest { get; private set; }
+
     /// <summary>Gets a value indicating whether the session is active or paused.</summary>
     public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
 
@@ -66,13 +69,39 @@ public sealed class WorkoutSession
         IEnumerable<ActivePeriod> activePeriods,
         IEnumerable<SessionActivity> activities)
     {
+        return Restore(id, state, activePeriods, activities, rest: null);
+    }
+
+    /// <summary>Restores a stored session with its rest timer.</summary>
+    /// <param name="id">The stable identifier of the session.</param>
+    /// <param name="state">The lifecycle state.</param>
+    /// <param name="activePeriods">The active periods, in order.</param>
+    /// <param name="activities">The activities, in order.</param>
+    /// <param name="rest">The rest timer, or null when the session has none.</param>
+    /// <returns>The session.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The state does not match the active periods, an identifier occurs more than once, or the rest timer does not match
+    /// the session.
+    /// </exception>
+    public static WorkoutSession Restore(
+        Guid id,
+        WorkoutSessionState state,
+        IEnumerable<ActivePeriod> activePeriods,
+        IEnumerable<SessionActivity> activities,
+        RestTimer? rest)
+    {
         ArgumentNullException.ThrowIfNull(activePeriods);
         ArgumentNullException.ThrowIfNull(activities);
         WorkoutSession session = new(
             id,
             state,
             activePeriods,
-            activities.Select(static activity => new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
+            activities.Select(static activity => activity.IsCardio
+                ? new SessionActivity(activity.Id, activity.Cardio, activity.CardioPeriod)
+                : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets, activity.RoutineRest)))
+        {
+            Rest = rest,
+        };
         session.Validate();
         return session;
     }
@@ -150,6 +179,20 @@ public sealed class WorkoutSession
     /// <returns>The result of the change.</returns>
     public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets)
     {
+        return AddActivity(activityId, exercise, targets, routineRest: null);
+    }
+
+    /// <summary>Adds an activity with targets and the rest override of its routine activity.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="exercise">The snapshot of the exercise.</param>
+    /// <param name="targets">The targets, in order, in the measurement form of the exercise.</param>
+    /// <param name="routineRest">The rest override of the routine activity, or null when it has none.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest override is not whole seconds from zero to one day.</exception>
+    public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets, TimeSpan? routineRest)
+    {
+        RestTimer.RequireValidOrNone(routineRest, nameof(routineRest));
+
         ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(targets);
         SetMeasurement[] values = [.. targets];
@@ -168,7 +211,79 @@ public sealed class WorkoutSession
             return SessionChange.FormMismatch;
         }
 
-        _activities.Add(new SessionActivity(activityId, exercise, [], values));
+        _activities.Add(new SessionActivity(activityId, exercise, [], values, routineRest));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Adds a cardio activity at the end. All its values start absent.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public SessionChange AddCardioActivity(Guid activityId, CardioType type)
+    {
+        CardioEntry entry = new(type, distance: null, resistance: null);
+        if (!AcceptsActivityChanges)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (_activities.Exists(activity => activity.Id == activityId))
+        {
+            return SessionChange.DuplicateIdentifier;
+        }
+
+        _activities.Add(new SessionActivity(activityId, entry));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session. The values replace the values before. A null
+    /// value is absent.
+    /// </summary>
+    /// <param name="activityId">The identifier of the cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <returns>The result of the change. A strength activity gives <see cref="SessionChange.FormMismatch"/>.</returns>
+    public SessionChange RecordCardio(Guid activityId, Distance? distance, Resistance? resistance)
+    {
+        return RecordCardio(activityId, distance, resistance, averageHeartRate: null, peakHeartRate: null);
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session, with an optional heart rate summary. The values
+    /// replace the values before. A null value is absent. No sensor or permission is needed.
+    /// </summary>
+    /// <param name="activityId">The identifier of the cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="averageHeartRate">The average heart rate, or null when absent.</param>
+    /// <param name="peakHeartRate">The peak heart rate, or null when absent.</param>
+    /// <returns>The result of the change. A strength activity gives <see cref="SessionChange.FormMismatch"/>.</returns>
+    public SessionChange RecordCardio(
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        HeartRateBpm? averageHeartRate,
+        HeartRateBpm? peakHeartRate)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        if (!activity.IsCardio)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        activity.ReplaceCardio(new CardioEntry(activity.Cardio.Type, distance, resistance, averageHeartRate, peakHeartRate));
         return SessionChange.Applied;
     }
 
@@ -189,6 +304,11 @@ public sealed class WorkoutSession
         }
 
         _activities.RemoveAt(index);
+        if (Rest?.ActivityId == activityId)
+        {
+            Rest = null;
+        }
+
         return SessionChange.Applied;
     }
 
@@ -267,12 +387,19 @@ public sealed class WorkoutSession
 
     /// <summary>
     /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
-    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets.
+    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets. A cardio activity
+    /// is left out: a routine has no cardio.
     /// </summary>
     /// <returns>The exercise and the targets of each activity, in order.</returns>
     internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
     {
-        return _activities.Select(static activity => (activity.Exercise, (IReadOnlyList<SetMeasurement>)[.. activity.Sets.Select(static set => set.Measurement)]));
+        foreach (SessionActivity activity in _activities)
+        {
+            if (activity.Exercise is { } exercise)
+            {
+                yield return (exercise, [.. activity.Sets.Select(static set => set.Measurement)]);
+            }
+        }
     }
 
     /// <summary>Records a working set. Only an active session records a set.</summary>
@@ -305,6 +432,159 @@ public sealed class WorkoutSession
 
         activity.Add(set);
         return SessionChange.Applied;
+    }
+
+    /// <summary>Starts a cardio activity in an active session. A cardio activity starts once.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The start instant.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange StartCardio(Guid activityId, DateTimeOffset at)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindCardio(activityId, out SessionActivity? activity, out SessionChange failure))
+        {
+            return failure;
+        }
+
+        if (activity.CardioPeriod is not null)
+        {
+            return SessionChange.InvalidActivityState;
+        }
+
+        activity.ReplaceCardioPeriod(new ActivePeriod(at, End: null));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Stops a running cardio activity in an active or paused session.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The stop instant. It is not before the start.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange StopCardio(Guid activityId, DateTimeOffset at)
+    {
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (!TryFindCardio(activityId, out SessionActivity? activity, out SessionChange failure))
+        {
+            return failure;
+        }
+
+        if (activity.CardioPeriod is not { End: null } period || at < period.Start)
+        {
+            return SessionChange.InvalidActivityState;
+        }
+
+        activity.ReplaceCardioPeriod(period with { End = at });
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Gets the time from the start of a cardio activity to its stop, or to the given instant while it runs.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The elapsed time, never negative, or null when the activity is not a cardio activity that started.</returns>
+    public TimeSpan? GetCardioElapsed(Guid activityId, DateTimeOffset at)
+    {
+        return FindCardioPeriod(activityId) is { } period ? ActiveTime.Positive((period.End ?? at) - period.Start) : null;
+    }
+
+    /// <summary>
+    /// Gets the active time of a cardio activity: the part of its period in which the session was active. Paused time is
+    /// not active time.
+    /// </summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The active time, never negative, or null when the activity is not a cardio activity that started.</returns>
+    public TimeSpan? GetCardioActiveDuration(Guid activityId, DateTimeOffset at)
+    {
+        return FindCardioPeriod(activityId) is { } period ? ActiveTime.Between(_activePeriods, period.Start, period.End ?? at, at) : null;
+    }
+
+    /// <summary>
+    /// Starts the rest after a set of a strength activity in an active session. The new rest replaces the rest before.
+    /// </summary>
+    /// <param name="activityId">The strength activity of the set.</param>
+    /// <param name="at">The start instant.</param>
+    /// <param name="duration">The duration: whole seconds from zero to one day.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The duration is not whole seconds from zero to one day.</exception>
+    public SessionChange StartRest(Guid activityId, DateTimeOffset at, TimeSpan duration)
+    {
+        RestTimer.RequireValid(duration, nameof(duration));
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
+        {
+            return SessionChange.UnknownActivity;
+        }
+
+        if (activity.IsCardio)
+        {
+            return SessionChange.FormMismatch;
+        }
+
+        Rest = new RestTimer(activityId, at, duration);
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Adds time to the current rest, or takes time away. The duration stays from zero to one day.</summary>
+    /// <param name="change">The change in whole seconds. A negative change takes time away.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
+    public SessionChange AdjustRest(TimeSpan change)
+    {
+        RestTimer.RequireWholeSeconds(change, nameof(change));
+
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (Rest is null)
+        {
+            return SessionChange.NoRest;
+        }
+
+        Rest = Rest with { Duration = TimeSpan.FromTicks(Math.Clamp((Rest.Duration + change).Ticks, 0, RestTimer.Maximum.Ticks)) };
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Ends the current rest before it finishes.</summary>
+    /// <returns>The result of the change.</returns>
+    public SessionChange SkipRest()
+    {
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        if (Rest is null)
+        {
+            return SessionChange.NoRest;
+        }
+
+        Rest = null;
+        return SessionChange.Applied;
+    }
+
+    /// <summary>
+    /// Gets the remaining rest time: the duration minus the active session time since the start. A pause freezes it. It is
+    /// never negative and never more than the duration.
+    /// </summary>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The remaining time, or null when the session has no rest.</returns>
+    public TimeSpan? GetRestRemaining(DateTimeOffset at)
+    {
+        return Rest is { } rest ? ActiveTime.Positive(rest.Duration - ActiveTime.Between(_activePeriods, rest.StartedAt, at, at)) : null;
     }
 
     /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
@@ -345,6 +625,49 @@ public sealed class WorkoutSession
         if (!unique)
         {
             throw new InvalidDataException("The stored session has an activity or set identifier more than once.");
+        }
+
+        if (_activities.Exists(static activity => activity.CardioPeriod is { End: { } end } period && end < period.Start))
+        {
+            throw new InvalidDataException("The stored session has a cardio activity that stops before it starts.");
+        }
+
+        if (Rest is { } rest && (!IsOpen || !_activities.Exists(activity => activity.Id == rest.ActivityId && !activity.IsCardio)))
+        {
+            throw new InvalidDataException("The stored rest is not in an open session or has no strength activity.");
+        }
+    }
+
+    private ActivePeriod? FindCardioPeriod(Guid activityId)
+    {
+        return _activities.Find(candidate => candidate.Id == activityId)?.CardioPeriod;
+    }
+
+    private bool TryFindCardio(Guid activityId, [NotNullWhen(true)] out SessionActivity? activity, out SessionChange failure)
+    {
+        activity = _activities.Find(candidate => candidate.Id == activityId);
+        failure = activity switch
+        {
+            null => SessionChange.UnknownActivity,
+            { IsCardio: false } => SessionChange.FormMismatch,
+            _ => SessionChange.Applied,
+        };
+        if (failure != SessionChange.Applied)
+        {
+            activity = null;
+        }
+
+        return activity is not null;
+    }
+
+    private void StopRunningCardio(DateTimeOffset at)
+    {
+        foreach (SessionActivity activity in _activities)
+        {
+            if (activity.CardioPeriod is { End: null } period)
+            {
+                activity.ReplaceCardioPeriod(period with { End = at < period.Start ? period.Start : at });
+            }
         }
     }
 
@@ -392,6 +715,9 @@ public sealed class WorkoutSession
         {
             CloseActivePeriod(at);
         }
+
+        StopRunningCardio(at);
+        Rest = null;
 
         State = to;
         return SessionChange.Applied;

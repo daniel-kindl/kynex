@@ -54,7 +54,7 @@ public sealed class Routine
             throw new InvalidDataException("The stored routine has no name.");
         }
 
-        Routine routine = new(id, name, activities.Select(static activity => new RoutineActivity(activity.Id, activity.Exercise, activity.Targets)));
+        Routine routine = new(id, name, activities.Select(static activity => new RoutineActivity(activity.Id, activity.Exercise, activity.Targets, activity.Rest)));
         HashSet<Guid> ids = [];
         return routine._activities.TrueForAll(activity => ids.Add(activity.Id))
             ? routine
@@ -166,6 +166,25 @@ public sealed class Routine
         }
 
         activity.ReplaceTargets(values);
+        return RoutineChange.Applied;
+    }
+
+    /// <summary>Sets the rest after each set of an activity. It comes before the exercise and global defaults.</summary>
+    /// <param name="activityId">The activity.</param>
+    /// <param name="rest">The rest, or null to use the exercise or global default.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
+    public RoutineChange SetActivityRest(Guid activityId, TimeSpan? rest)
+    {
+        RestTimer.RequireValidOrNone(rest, nameof(rest));
+
+        RoutineActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
+        if (activity is null)
+        {
+            return RoutineChange.UnknownActivity;
+        }
+
+        activity.ReplaceRest(rest);
         return RoutineChange.Applied;
     }
 }

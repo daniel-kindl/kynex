@@ -194,7 +194,8 @@ public sealed class WorkoutSessionTests
 
         Assert.Equal(SessionChange.Applied, session.AddActivity(Guid.NewGuid(), plank));
 
-        ExerciseSnapshot snapshot = Assert.Single(session.Activities).Exercise;
+        ExerciseSnapshot? snapshot = Assert.Single(session.Activities).Exercise;
+        Assert.NotNull(snapshot);
         Assert.Equal(plank.Id, snapshot.ExerciseId);
         Assert.Equal("plank", snapshot.BuiltInKey);
         Assert.Equal("Plank", snapshot.Name);

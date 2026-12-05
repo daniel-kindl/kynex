@@ -44,4 +44,10 @@ public enum SessionCommandOutcome
 
     /// <summary>The store has no routine with the given identifier. Nothing changed.</summary>
     UnknownRoutine = 12,
+
+    /// <summary>The cardio activity is not in a state that allows the command: it already started, it did not start, or it stopped.</summary>
+    InvalidActivityState = 13,
+
+    /// <summary>The session has no rest timer.</summary>
+    NoRest = 14,
 }

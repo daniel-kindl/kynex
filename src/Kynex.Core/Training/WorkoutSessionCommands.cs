@@ -25,6 +25,12 @@ public sealed class WorkoutSessionCommands
     private const string MOVE_ACTIVITY = "move-activity";
     private const string CORRECT_SET = "correct-set";
     private const string REMOVE_SET = "remove-set";
+    private const string ADD_CARDIO_ACTIVITY = "add-cardio-activity";
+    private const string RECORD_CARDIO = "record-cardio";
+    private const string START_CARDIO = "start-cardio";
+    private const string STOP_CARDIO = "stop-cardio";
+    private const string ADJUST_REST = "adjust-rest";
+    private const string SKIP_REST = "skip-rest";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -87,7 +93,7 @@ public sealed class WorkoutSessionCommands
                 Routine? routine = unit.FindRoutine(routineId);
                 return routine is null
                     ? new SessionCommandResult(SessionCommandOutcome.UnknownRoutine, Session: null)
-                    : StartWithActivities(unit, routine.Activities.Select(static activity => (activity.Exercise, activity.Targets)));
+                    : StartWithActivities(unit, routine.Activities);
             },
             cancellationToken);
     }
@@ -117,7 +123,7 @@ public sealed class WorkoutSessionCommands
                 {
                     null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
                     { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
-                    _ => StartWithActivities(unit, previous.RecordedSetsAsTargets()),
+                    _ => StartAsRepeat(unit, previous),
                 };
             },
             cancellationToken);
@@ -202,6 +208,110 @@ public sealed class WorkoutSessionCommands
             cancellationToken);
     }
 
+    /// <summary>Adds a cardio activity at the end of a draft or active session. All its values start absent.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public Task<SessionCommandResult> AddCardioActivityAsync(Guid sessionId, Guid activityId, CardioType type, CancellationToken cancellationToken)
+    {
+        return Enum.IsDefined(type)
+            ? ChangeAsync(ADD_CARDIO_ACTIVITY, sessionId, (session, _) => session.AddCardioActivity(activityId, type), cancellationToken)
+            : throw new ArgumentOutOfRangeException(nameof(type), type, "The cardio type is not defined.");
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session. The values replace the values before. A null value
+    /// is absent. A strength activity gives <see cref="SessionCommandOutcome.FormMismatch"/>.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> RecordCardioAsync(
+        Guid sessionId,
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        CancellationToken cancellationToken)
+    {
+        return RecordCardioAsync(sessionId, activityId, distance, resistance, averageHeartRate: null, peakHeartRate: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session, with an optional heart rate summary that needs no
+    /// sensor. The values replace the values before. A null value is absent. A strength activity gives
+    /// <see cref="SessionCommandOutcome.FormMismatch"/>.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="averageHeartRate">The average heart rate, or null when absent.</param>
+    /// <param name="peakHeartRate">The peak heart rate, or null when absent.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> RecordCardioAsync(
+        Guid sessionId,
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        HeartRateBpm? averageHeartRate,
+        HeartRateBpm? peakHeartRate,
+        CancellationToken cancellationToken)
+    {
+        return ChangeAsync(
+            RECORD_CARDIO,
+            sessionId,
+            (session, _) => session.RecordCardio(activityId, distance, resistance, averageHeartRate, peakHeartRate),
+            cancellationToken);
+    }
+
+    /// <summary>Starts a cardio activity now, in an active session. A cardio activity starts once.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> StartCardioAsync(Guid sessionId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(START_CARDIO, sessionId, (session, now) => session.StartCardio(activityId, now), cancellationToken);
+    }
+
+    /// <summary>Stops a running cardio activity now, in an active or paused session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> StopCardioAsync(Guid sessionId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(STOP_CARDIO, sessionId, (session, now) => session.StopCardio(activityId, now), cancellationToken);
+    }
+
+    /// <summary>Adds time to the current rest, or takes time away. The change affects only the current rest.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="change">The change in whole seconds. A negative change takes time away.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
+    public Task<SessionCommandResult> AdjustRestAsync(Guid sessionId, TimeSpan change, CancellationToken cancellationToken)
+    {
+        RestTimer.RequireWholeSeconds(change, nameof(change));
+        return ChangeAsync(ADJUST_REST, sessionId, (session, _) => session.AdjustRest(change), cancellationToken);
+    }
+
+    /// <summary>Ends the current rest before it finishes.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> SkipRestAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(SKIP_REST, sessionId, (session, _) => session.SkipRest(), cancellationToken);
+    }
+
     /// <summary>Removes an activity and its sets from a draft or active session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity to remove.</param>
@@ -260,10 +370,9 @@ public sealed class WorkoutSessionCommands
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(measurement);
-        return ChangeAsync(
+        return RunAsync(
             RECORD_SET,
-            sessionId,
-            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, measurement, now)),
+            unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now))),
             cancellationToken);
     }
 
@@ -286,22 +395,68 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>
     /// <param name="unit">The store unit.</param>
-    /// <param name="activities">The exercise snapshot and the targets of each activity, in order.</param>
+    /// <param name="activities">The routine activities, in order: each with its exercise snapshot, targets and rest override.</param>
     /// <returns>The result.</returns>
-    private SessionCommandResult StartWithActivities(
-        IWorkoutSessionUnit unit,
-        IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> activities)
+    private SessionCommandResult StartWithActivities(IWorkoutSessionUnit unit, IEnumerable<RoutineActivity> activities)
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
-        foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in activities)
+        foreach (RoutineActivity activity in activities)
         {
-            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), exercise, targets));
+            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
         }
 
         RequireApplied(session.Start(now));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>
+    /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
+    /// its recorded sets as targets. A cardio activity gets the same cardio type and no values.
+    /// </summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="previous">The completed session.</param>
+    /// <returns>The result with the new session.</returns>
+    private SessionCommandResult StartAsRepeat(IWorkoutSessionUnit unit, WorkoutSession previous)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
+        foreach (SessionActivity activity in previous.Activities)
+        {
+            RequireApplied(activity.IsCardio
+                ? session.AddCardioActivity(Guid.CreateVersion7(now), activity.Cardio.Type)
+                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
+        }
+
+        RequireApplied(session.Start(now));
+        unit.Save(session);
+        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>
+    /// Records a set and starts the rest after it. The new rest ends a rest that still runs. The rest is the override of the
+    /// routine activity, else the override of the exercise, else the global default (P-003).
+    /// </summary>
+    /// <param name="unit">The store unit, for the rest defaults.</param>
+    /// <param name="session">The session.</param>
+    /// <param name="activityId">The activity of the set.</param>
+    /// <param name="set">The set, with the instant of the acknowledgment.</param>
+    /// <returns>The result of the change.</returns>
+    private static SessionChange RecordSetAndStartRest(IRestDefaultsUnit unit, WorkoutSession session, Guid activityId, WorkingSet set)
+    {
+        SessionChange change = session.RecordSet(activityId, set);
+        if (change == SessionChange.Applied)
+        {
+            SessionActivity activity = session.Activities.First(candidate => candidate.Id == activityId);
+            TimeSpan rest = activity.RoutineRest
+                ?? (activity.Exercise?.ExerciseId is { } exerciseId ? unit.FindExerciseRest(exerciseId) : null)
+                ?? unit.FindGlobalRest()
+                ?? TrainingSettingsCommands.ShippedRestDefault;
+            RequireApplied(session.StartRest(activityId, set.CompletedAt, rest));
+        }
+
+        return change;
     }
 
     /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>
@@ -311,7 +466,7 @@ public sealed class WorkoutSessionCommands
     {
         if (change != SessionChange.Applied)
         {
-            throw new InvalidOperationException("A new session refused a change from its source: " + change + ".");
+            throw new InvalidOperationException("A session refused a change that cannot fail: " + change + ".");
         }
     }
 
@@ -326,6 +481,8 @@ public sealed class WorkoutSessionCommands
             SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
             SessionChange.InvalidPosition => SessionCommandOutcome.InvalidPosition,
             SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
+            SessionChange.InvalidActivityState => SessionCommandOutcome.InvalidActivityState,
+            SessionChange.NoRest => SessionCommandOutcome.NoRest,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }
@@ -336,25 +493,24 @@ public sealed class WorkoutSessionCommands
         Func<WorkoutSession, DateTimeOffset, SessionChange> change,
         CancellationToken cancellationToken)
     {
-        return RunAsync(
-            operation,
-            unit =>
-            {
-                WorkoutSession? session = unit.Find(sessionId);
-                if (session is null)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
-                }
+        return RunAsync(operation, unit => Apply(unit, sessionId, change), cancellationToken);
+    }
 
-                SessionChange result = change(session, _timeProvider.GetUtcNow());
-                if (result == SessionChange.Applied)
-                {
-                    unit.Save(session);
-                }
+    private SessionCommandResult Apply(IWorkoutSessionUnit unit, Guid sessionId, Func<WorkoutSession, DateTimeOffset, SessionChange> change)
+    {
+        WorkoutSession? session = unit.Find(sessionId);
+        if (session is null)
+        {
+            return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+        }
 
-                return new SessionCommandResult(ToOutcome(result), session);
-            },
-            cancellationToken);
+        SessionChange result = change(session, _timeProvider.GetUtcNow());
+        if (result == SessionChange.Applied)
+        {
+            unit.Save(session);
+        }
+
+        return new SessionCommandResult(ToOutcome(result), session);
     }
 
     private async Task<SessionCommandResult> RunAsync(

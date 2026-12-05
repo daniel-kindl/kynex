@@ -10,6 +10,11 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
+  <!-- The fake clock is shared by both test projects. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
+    <Using Include="Kynex.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Kynex.Core/Kynex.Core.csproj" />
   </ItemGroup>

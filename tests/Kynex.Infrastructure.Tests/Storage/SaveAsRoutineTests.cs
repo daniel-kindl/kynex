@@ -120,7 +120,7 @@ public sealed class SaveAsRoutineTests : IDisposable
     public async Task AWorkoutWithAnArchivedExerciseIsStillSavedAsARoutine()
     {
         WorkoutSession session = await FinishedFreeWorkoutAsync();
-        Guid archived = session.Activities[0].Exercise.ExerciseId!.Value;
+        Guid archived = session.Activities[0].Exercise!.ExerciseId!.Value;
         Assert.Equal(CatalogCommandOutcome.Applied, (await _store.Catalog().ArchiveAsync(archived, Cancel)).Outcome);
 
         RoutineCommandResult result = await _store.Routines().SaveSessionAsRoutineAsync(session.Id, Guid.NewGuid(), "Monday", Cancel);

@@ -25,6 +25,11 @@ internal sealed class TestStore(TemporaryDatabase database, CollectingLogger<Sql
         return new RoutineCommands(Open());
     }
 
+    public TrainingSettingsCommands Settings()
+    {
+        return new TrainingSettingsCommands(Open());
+    }
+
     public ExerciseCatalogCommands Catalog()
     {
         return new ExerciseCatalogCommands(Open());
