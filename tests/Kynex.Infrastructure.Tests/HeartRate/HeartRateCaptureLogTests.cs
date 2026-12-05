@@ -1,0 +1,135 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Kynex.Core.HeartRate;
+using Kynex.Core.Training;
+using Kynex.Infrastructure.HeartRate;
+using Microsoft.Extensions.Logging;
+using Xunit;
+
+namespace Kynex.Infrastructure.Tests.HeartRate;
+
+/// <summary>
+/// The log of the heart rate capture: connection outcomes, state changes and aggregate counts. No event holds a heart
+/// rate value, a sensor address, a sensor name or a payload (C-004, R-036).
+/// </summary>
+public sealed class HeartRateCaptureLogTests
+{
+    private const string MARKER_ADDRESS = "C0:FF:EE:C0:FF:EE";
+    private const string MARKER_NAME = "MarkerStrap4711";
+    private const int MARKER_BPM = 187;
+
+    private readonly CollectingLogger<HeartRateCaptureLog> _logger = new();
+
+    [Fact]
+    public void AStatusChangeIsAnInformationEventWithBothStatuses()
+    {
+        new HeartRateCaptureLog(_logger).OnStatusChanged(HeartRateStatus.Live, HeartRateStatus.Reconnecting);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("HeartRateStatusChanged", entry.EventId.Name);
+        Assert.Equal(HeartRateStatus.Live, Field(entry, "Previous"));
+        Assert.Equal(HeartRateStatus.Reconnecting, Field(entry, "Current"));
+    }
+
+    [Fact]
+    public void AConnectedAttemptIsInformationAndAFailedAttemptIsARetryAtDebug()
+    {
+        HeartRateCaptureLog log = new(_logger);
+
+        log.OnConnectAttempt(HeartRateConnectOutcome.Connected);
+        log.OnConnectAttempt(HeartRateConnectOutcome.Failed);
+
+        Assert.Equal([LogLevel.Information, LogLevel.Debug], _logger.Entries.Select(static entry => entry.Level));
+        Assert.All(_logger.Entries, static entry => Assert.Equal("HeartRateConnectAttempt", entry.EventId.Name));
+        Assert.Equal(HeartRateConnectOutcome.Failed, Field(_logger.Entries[1], "Outcome"));
+    }
+
+    [Fact]
+    public void TheStopReportsTheCounts()
+    {
+        new HeartRateCaptureLog(_logger).OnStopped(new HeartRateCounts(Valid: 3600, Invalid: 2, Stored: 3599, ConnectAttempts: 4));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("HeartRateCaptureStopped", entry.EventId.Name);
+        Assert.Equal(3600, Field(entry, "Valid"));
+        Assert.Equal(2, Field(entry, "Invalid"));
+        Assert.Equal(3599, Field(entry, "Stored"));
+        Assert.Equal(4, Field(entry, "ConnectAttempts"));
+    }
+
+    [Fact]
+    public void AStoreFailureIsAWarningWithTheExceptionTypeAndTheCaptureGoesOn()
+    {
+        WorkoutStoreException failure = new("append-heart-rate failed");
+
+        new HeartRateCaptureLog(_logger).OnStoreFailed(failure);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("HeartRateSampleNotStored", entry.EventId.Name);
+        Assert.Same(failure, entry.Exception);
+    }
+
+    [Fact]
+    public async Task ACaptureWithMarkerValuesLogsNoValueNoAddressAndNoName()
+    {
+        ManualTimeProvider clock = new(new DateTimeOffset(2026, 12, 5, 18, 0, 0, TimeSpan.Zero));
+        HeartRateSensor marker = new(MARKER_ADDRESS, MARKER_NAME);
+        ScriptedHeartRateSource source = new();
+        MarkerStore store = new(marker);
+        HeartRateCapture capture = new(source, store, clock, new HeartRateCaptureLog(_logger));
+        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
+
+        await capture.StartAsync(Guid.NewGuid(), Cancel);
+        await capture.WhenIdleAsync(Cancel);
+        source.Current.OnMeasurement([0x06, MARKER_BPM]);
+        source.Current.OnDisconnected();
+        await capture.WhenIdleAsync(Cancel);
+        await capture.StopAsync(Cancel);
+
+        Assert.NotEmpty(_logger.Entries);
+        foreach (LogEntry entry in _logger.Entries)
+        {
+            string text = entry.AllText;
+            Assert.DoesNotContain(MARKER_ADDRESS, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(MARKER_NAME, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("187", text, StringComparison.Ordinal);
+        }
+    }
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private static object? Field(LogEntry entry, string name)
+    {
+        return entry.Fields.Single(field => string.Equals(field.Key, name, StringComparison.Ordinal)).Value;
+    }
+
+    /// <summary>A store that has the marker sensor as the preferred sensor and keeps nothing.</summary>
+    /// <param name="preferred">The preferred sensor.</param>
+    private sealed class MarkerStore(HeartRateSensor preferred) : IHeartRateStore
+    {
+        public Task AppendAsync(Guid sessionId, HeartRateEntry entry, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task<HeartRateSensor?> FindPreferredAsync(CancellationToken cancellationToken)
+        {
+            return Task.FromResult<HeartRateSensor?>(preferred);
+        }
+
+        public Task SavePreferredAsync(HeartRateSensor sensor, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task ForgetPreferredAsync(CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+    }
+}
