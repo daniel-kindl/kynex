@@ -15,6 +15,14 @@ internal sealed class FakeText : ITextSource
         [TextKey.VALUE_ABSENT] = "Not recorded",
         [TextKey.SET_WEIGHT_REPS] = "{0} × {1}",
         [TextKey.SET_NUMBER] = "Set {0}",
+        [TextKey.HEART_RATE_BPM] = "{0} bpm",
+        [TextKey.HEART_RATE_FROM] = "From {0}",
+        [TextKey.HEART_RATE_CONNECTING] = "Connecting to {0}",
+        [TextKey.HEART_RATE_WAITING] = "Waiting for {0}",
+        [TextKey.HEART_RATE_NO_CONTACT] = "No contact on {0}",
+        [TextKey.HEART_RATE_STALE] = "No recent reading from {0}",
+        [TextKey.HEART_RATE_RECONNECTING] = "Reconnecting to {0}",
+        [TextKey.SENSOR_USE] = "Use {0}",
     };
 
     public string Get(string key)

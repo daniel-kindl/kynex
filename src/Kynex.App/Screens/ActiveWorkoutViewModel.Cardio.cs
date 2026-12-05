@@ -60,13 +60,13 @@ internal sealed partial class ActiveWorkoutViewModel
             return;
         }
 
-        if (!Cardio.TryRead(out Distance? distance, out Resistance? resistance))
+        if (Cardio.CreateSave(Context.Services.Sessions, SessionId, selected.ActivityId) is not { } save)
         {
             Status = Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO);
             return;
         }
 
-        _ = await RunAsync(() => Context.Services.Sessions.RecordCardioAsync(SessionId, selected.ActivityId, distance, resistance, ScreenContext.NoCancel)).ConfigureAwait(true);
+        _ = await RunAsync(save).ConfigureAwait(true);
     }
 
     private IEnumerable<ExerciseChoice> CardioOptions()

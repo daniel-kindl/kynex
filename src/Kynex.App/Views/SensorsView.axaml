@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.SensorsView"
+             x:DataType="screens:SensorsViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource SensorsTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <TextBlock Classes="secondary" Text="{StaticResource SensorsHint}" TextWrapping="Wrap" />
+
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <!-- The heart rate now. Only a live value shows a number (AC-017). -->
+                <Border Classes="surface">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                        <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
+                            <TextBlock Classes="heading" Text="{Binding HeartRate.ValueText}" TextWrapping="Wrap" />
+                            <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Button Classes="primary" Command="{Binding AllowBluetoothCommand}" IsVisible="{Binding IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
+
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="heading" Text="{StaticResource SensorsPreferred}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Text="{Binding PreferredName}" TextWrapping="Wrap" />
+                    <Button HorizontalAlignment="Stretch" Command="{Binding ForgetCommand}" Content="{StaticResource SensorsForget}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="heading" Text="{StaticResource SensorsFound}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="secondary" Text="{StaticResource SensorsSearching}" IsVisible="{Binding IsSearching}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Classes="secondary" Text="{StaticResource SensorsNoneFound}" IsVisible="{Binding HasNoneFound}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <ItemsControl ItemsSource="{Binding Found}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space2}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:SensorItem">
+                                <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding ActionName}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
+                                        <TextBlock Classes="secondary" Text="{StaticResource SensorPreferredMark}" IsVisible="{Binding IsPreferred}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button HorizontalAlignment="Stretch" Command="{Binding SearchCommand}" Content="{StaticResource SensorsSearch}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

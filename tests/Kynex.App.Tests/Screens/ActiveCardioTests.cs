@@ -66,9 +66,9 @@ public sealed class ActiveCardioTests : IDisposable
         _workspace.Clock.Advance(TimeSpan.FromMinutes(3));
         active.Tick();
 
-        Assert.Equal("[HeartRateUnavailable]", active.Cardio.HeartRateText);
-        Assert.Equal("[NoSensor]", active.Cardio.HeartRateStatus);
-        Assert.DoesNotContain(active.Cardio.HeartRateText, char.IsDigit);
+        Assert.Equal("[HeartRateUnavailable]", active.HeartRate.ValueText);
+        Assert.Equal("[NoSensor]", active.HeartRate.StatusText);
+        Assert.DoesNotContain(active.HeartRate.ValueText, char.IsDigit);
     }
 
     [Fact]

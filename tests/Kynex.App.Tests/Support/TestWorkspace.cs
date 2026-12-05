@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Screens;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,15 +22,24 @@ internal sealed class TestWorkspace : IDisposable
 {
     public static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
 
+    private HeartRateCapture? _capture;
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "kynex-app-tests", Guid.NewGuid().ToString("N"));
 
     public TestWorkspace()
     {
         _ = Directory.CreateDirectory(_directory);
+        HeartRateSource = new FakeHeartRateSource(Clock);
         Services = Open();
     }
 
     public ManualTimeProvider Clock { get; } = new(T0);
+
+    public FakeHeartRateSource HeartRateSource { get; }
+
+    public FakePermission Permission { get; } = new();
+
+    public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public AppServices Services { get; private set; }
 
@@ -43,6 +53,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public void Restart()
     {
+        _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
     }
 
@@ -72,6 +83,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public void Dispose()
     {
+        _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Directory.Delete(_directory, recursive: true);
     }
 
@@ -83,11 +95,15 @@ internal sealed class TestWorkspace : IDisposable
     private AppServices Open()
     {
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(_directory, "kynex.db"), NullLogger<SqliteWorkoutStore>.Instance);
+        HeartRateStore = new HeartRateStore(store);
+        _capture = new HeartRateCapture(HeartRateSource, HeartRateStore, Clock, new RecordingCaptureListener());
         return new AppServices(
             new WorkoutSessionCommands(store, Clock),
             new RoutineCommands(store),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
+            _capture,
+            Permission,
             Clock);
     }
 }

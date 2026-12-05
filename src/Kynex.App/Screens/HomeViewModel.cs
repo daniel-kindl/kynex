@@ -21,6 +21,7 @@ internal sealed class HomeViewModel : Screen
         StartFreeCommand = CreateStartFreeCommand(() => _openSessionId is null);
         ResumeCommand = new AsyncCommand(ResumeAsync, () => _openSessionId is not null);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
+        OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
         UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
         UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
@@ -54,6 +55,9 @@ internal sealed class HomeViewModel : Screen
 
     /// <summary>Gets a value indicating whether distances show in kilometres.</summary>
     public bool UseKilometres => !UseMiles;
+
+    /// <summary>Gets the command that opens the sensor screen.</summary>
+    public AsyncCommand OpenSensorsCommand { get; }
 
     /// <summary>Gets the command that shows weights in kilograms.</summary>
     public AsyncCommand UseKilogramsCommand { get; }
