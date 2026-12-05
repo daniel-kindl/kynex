@@ -32,7 +32,7 @@ public sealed record ExerciseSnapshot
     /// <summary>Gets the identifier of the catalog exercise, or null for an activity from schema 1.</summary>
     public Guid? ExerciseId { get; }
 
-    /// <summary>Gets the key of a built-in exercise, or null for a custom exercise. A later version can translate the name with it.</summary>
+    /// <summary>Gets the key of a built-in exercise, or null for a custom exercise. The UI selects a translated name with it.</summary>
     public string? BuiltInKey { get; }
 
     /// <summary>Gets the name that the user saw.</summary>
