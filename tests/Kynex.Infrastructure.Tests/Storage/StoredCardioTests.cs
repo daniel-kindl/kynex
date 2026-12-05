@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -92,6 +93,20 @@ public sealed class StoredCardioTests : IDisposable
         _ = Assert.Throws<SqliteException>(() => _database.Execute(
             "INSERT INTO session_cardio (id, session_id, ordinal, cardio_type, peak_heart_rate_bpm) "
             + $"VALUES ('{Guid.NewGuid()}', '{sessionId}', 0, 'running', 301);"));
+    }
+
+    [Fact]
+    public async Task AStrengthAndACardioActivityWithTheSameOrdinalAreAStoreFailure()
+    {
+        Guid sessionId = await StartAsync();
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().AddActivityAsync(sessionId, Guid.NewGuid(), BuiltIn("back-squat"), Cancel)).Outcome);
+        _database.Execute(
+            "INSERT INTO session_cardio (id, session_id, ordinal, cardio_type) "
+            + $"VALUES ('{Guid.NewGuid()}', '{sessionId}', 0, 'running');");
+
+        WorkoutStoreException failure = await Assert.ThrowsAsync<WorkoutStoreException>(() => _store.Open().FindAsync(sessionId, Cancel));
+
+        _ = Assert.IsType<InvalidDataException>(failure.InnerException);
     }
 
     [Fact]

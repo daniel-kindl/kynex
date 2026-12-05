@@ -8,8 +8,6 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Converts a rest timer to and from its stored columns.</summary>
 internal static class StoredRest
 {
-    private const int MAXIMUM_SECONDS = 86_400;
-
     /// <summary>Reads a rest row: the activity in column 0, the start in column 1 and the duration in seconds in column 2.</summary>
     /// <param name="reader">The reader on the rest row.</param>
     /// <param name="start">The start instant from column 1.</param>
@@ -17,20 +15,18 @@ internal static class StoredRest
     /// <exception cref="InvalidDataException">The duration is not valid.</exception>
     public static RestTimer Read(SqliteDataReader reader, DateTimeOffset start)
     {
-        int seconds = reader.GetInt32(2);
-        return seconds is >= 0 and <= MAXIMUM_SECONDS
-            ? new RestTimer(Guid.Parse(reader.GetString(0)), start, TimeSpan.FromSeconds(seconds))
-            : throw new InvalidDataException("The store has a rest duration that is not valid.");
+        return new RestTimer(Guid.Parse(reader.GetString(0)), start, FromSeconds(reader.GetInt64(2)));
     }
 
-    public static long Seconds(RestTimer rest)
-    {
-        return ToSeconds(rest.Duration);
-    }
-
+    /// <summary>Gives the stored seconds of a rest.</summary>
+    /// <param name="rest">The rest: whole seconds from zero to one day.</param>
+    /// <returns>The seconds.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
     public static long ToSeconds(TimeSpan rest)
     {
-        return (long)rest.TotalSeconds;
+        return RestTimer.IsValidDuration(rest)
+            ? rest.Ticks / TimeSpan.TicksPerSecond
+            : throw new ArgumentOutOfRangeException(nameof(rest), rest, "A rest is whole seconds from zero to one day.");
     }
 
     /// <summary>Gives the value for an optional rest column: the seconds, or NULL.</summary>
@@ -62,7 +58,7 @@ internal static class StoredRest
 
     private static TimeSpan FromSeconds(long seconds)
     {
-        return seconds is >= 0 and <= MAXIMUM_SECONDS
+        return seconds >= 0 && seconds <= RestTimer.Maximum.Ticks / TimeSpan.TicksPerSecond
             ? TimeSpan.FromSeconds(seconds)
             : throw new InvalidDataException("The store has a rest that is not valid.");
     }

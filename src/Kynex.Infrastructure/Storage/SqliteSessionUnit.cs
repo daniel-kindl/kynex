@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using Kynex.Core.Training;
@@ -15,7 +14,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 {
     public WorkoutSession? Find(Guid sessionId)
     {
-        string id = ToText(sessionId);
+        string id = StoredValue.ToText(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText = "SELECT state FROM workout_session WHERE id = $id;";
         _ = command.Parameters.AddWithValue("$id", id);
@@ -65,7 +64,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText = "SELECT id, name, measurement_form, archived FROM custom_exercise WHERE id = $id;";
-        _ = command.Parameters.AddWithValue("$id", ToText(exerciseId));
+        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(exerciseId));
         using SqliteDataReader reader = command.ExecuteReader();
         return reader.Read() ? ReadCustomExercise(reader) : null;
     }
@@ -77,7 +76,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         command.CommandText =
             "INSERT INTO custom_exercise (id, name, measurement_form, archived) VALUES ($id, $name, $form, $archived) "
             + "ON CONFLICT (id) DO UPDATE SET name = excluded.name, measurement_form = excluded.measurement_form, archived = excluded.archived;";
-        _ = command.Parameters.AddWithValue("$id", ToText(exercise.Id));
+        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(exercise.Id));
         _ = command.Parameters.AddWithValue("$name", exercise.Name);
         _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
         _ = command.Parameters.AddWithValue("$archived", exercise.IsArchived ? 1 : 0);
@@ -116,11 +115,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     {
         if (isFavorite)
         {
-            MarkFavorite(ToText(exerciseId));
+            MarkFavorite(StoredValue.ToText(exerciseId));
         }
         else
         {
-            UnmarkFavorite(ToText(exerciseId));
+            UnmarkFavorite(StoredValue.ToText(exerciseId));
         }
     }
 
@@ -151,7 +150,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     public void Save(WorkoutSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        string sessionId = ToText(session.Id);
+        string sessionId = StoredValue.ToText(session.Id);
         using (SqliteCommand command = CreateCommand())
         {
             command.CommandText =
@@ -168,9 +167,9 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         }
 
         Rests.Delete(sessionId);
-        string keptActivityIds = ToJson(session.Activities.Select(static activity => activity.Id));
+        string keptActivityIds = StoredValue.ToJson(session.Activities.Select(static activity => activity.Id));
         DeleteRemovedSessionTargets(sessionId, keptActivityIds);
-        DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
+        DeleteRemovedSets(sessionId, StoredValue.ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
         DeleteRemovedActivities(sessionId, keptActivityIds);
         Cardio.DeleteRemoved(sessionId, keptActivityIds);
         ParkSetOrdinals(sessionId);
@@ -188,12 +187,12 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SaveActivity(sessionId, ordinal, activity, activity.Exercise);
             for (int setOrdinal = 0; setOrdinal < activity.Sets.Count; setOrdinal++)
             {
-                SaveSet(ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
+                SaveSet(StoredValue.ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
             }
 
             for (int targetOrdinal = 0; targetOrdinal < activity.Targets.Count; targetOrdinal++)
             {
-                SaveSessionTarget(ToText(activity.Id), targetOrdinal, activity.Targets[targetOrdinal]);
+                SaveSessionTarget(StoredValue.ToText(activity.Id), targetOrdinal, activity.Targets[targetOrdinal]);
             }
         }
 
@@ -201,26 +200,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         {
             Rests.Save(sessionId, rest);
         }
-    }
-
-    private static string ToText(Guid id)
-    {
-        return StoredValue.ToText(id);
-    }
-
-    private static string ToJson(IEnumerable<Guid> ids)
-    {
-        return StoredValue.ToJson(ids);
-    }
-
-    private static string ToText(DateTimeOffset instant)
-    {
-        return StoredValue.ToText(instant);
-    }
-
-    private static DateTimeOffset ToInstant(string text)
-    {
-        return StoredValue.ToInstant(text);
     }
 
     private static string ToText(WorkoutSessionState state)
@@ -261,64 +240,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             : new ExerciseDefinition(Guid.Parse(reader.GetString(0)), name, StoredForm.ToForm(reader.GetString(2)), BuiltInKey: null, reader.GetInt64(3) == 1);
     }
 
-    /// <summary>Reads the exercise snapshot of an activity row: the name in column 1, the form in column 2, the exercise identifier in column 3 and the built-in key in column 4.</summary>
-    /// <param name="reader">The reader on the activity row.</param>
-    /// <returns>The snapshot.</returns>
-    /// <exception cref="InvalidDataException">The row has no exercise name or an unknown form.</exception>
-    internal static ExerciseSnapshot ReadSnapshot(SqliteDataReader reader)
-    {
-        string exerciseName = reader.GetString(1);
-        return string.IsNullOrWhiteSpace(exerciseName)
-            ? throw new InvalidDataException("The store has an activity without an exercise name.")
-            : new ExerciseSnapshot(
-                reader.IsDBNull(3) ? null : Guid.Parse(reader.GetString(3)),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                exerciseName,
-                StoredForm.ToForm(reader.GetString(2)));
-    }
+    private SessionCardioRows Cardio => field ??= new(CreateCommand);
 
-    /// <summary>Reads the measurement of a set row. The row has the form in column 2 and the values in columns 3 to 5.</summary>
-    /// <param name="reader">The reader on the set row.</param>
-    /// <returns>The measurement.</returns>
-    /// <exception cref="InvalidDataException">A value is not valid, or the values do not match the form.</exception>
-    internal static SetMeasurement ReadMeasurement(SqliteDataReader reader)
-    {
-        MeasurementForm form = StoredForm.ToForm(reader.GetString(2));
-        Weight? weight = null;
-        Repetitions? repetitions = null;
-        Duration? duration = null;
-        bool valid =
-            (reader.IsDBNull(3)
-                || Weight.TryFromKilograms(decimal.Parse(reader.GetString(3), NumberStyles.Number, CultureInfo.InvariantCulture), out weight))
-            && (reader.IsDBNull(4) || Repetitions.TryFromCount(reader.GetInt32(4), out repetitions))
-            && (reader.IsDBNull(5) || Duration.TryFromSeconds(reader.GetInt32(5), out duration));
-        return valid && SetMeasurement.TryCreate(form, weight, repetitions, duration, out SetMeasurement? measurement)
-            ? measurement
-            : throw new InvalidDataException("The store has a set whose values do not match its measurement form.");
-    }
+    private SessionRestRows Rests => field ??= new(CreateCommand);
 
-    /// <summary>Adds the values of a measurement as the parameters $weight, $repetitions and $duration. An absent value is null.</summary>
-    /// <param name="command">The command.</param>
-    /// <param name="measurement">The measurement.</param>
-    internal static void AddMeasurement(SqliteCommand command, SetMeasurement measurement)
-    {
-        _ = command.Parameters.AddWithValue(
-            "$weight",
-            measurement.Weight is { } weight ? weight.Kilograms.ToString(CultureInfo.InvariantCulture) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$repetitions", measurement.Repetitions is { } repetitions ? repetitions.Count : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
-    }
-
-    private static void RequireOneRow(SqliteCommand command)
-    {
-        StoredValue.RequireOneRow(command);
-    }
-
-    private SessionCardioRows Cardio => new(CreateCommand);
-
-    private SessionRestRows Rests => new(CreateCommand);
-
-    private RoutineRows Routines => new(CreateCommand);
+    private RoutineRows Routines => field ??= new(CreateCommand);
 
     private SqliteCommand CreateCommand()
     {
@@ -338,8 +264,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         List<ActivePeriod> periods = [];
         while (reader.Read())
         {
-            DateTimeOffset? end = reader.IsDBNull(1) ? null : ToInstant(reader.GetString(1));
-            periods.Add(new ActivePeriod(ToInstant(reader.GetString(0)), end));
+            DateTimeOffset? end = reader.IsDBNull(1) ? null : StoredValue.ToInstant(reader.GetString(1));
+            periods.Add(new ActivePeriod(StoredValue.ToInstant(reader.GetString(0)), end));
         }
 
         return periods;
@@ -359,8 +285,12 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         while (reader.Read())
         {
             string id = reader.GetString(0);
-            ExerciseSnapshot exercise = ReadSnapshot(reader);
-            activities.Add(reader.GetInt64(5), new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, []), SessionRestRows.ReadOptional(reader, 6)));
+            ExerciseSnapshot exercise = StoredMeasurement.ReadSnapshot(reader);
+            SessionActivity activity = new(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, []), StoredRest.ReadOptional(reader, 6));
+            if (!activities.TryAdd(reader.GetInt64(5), activity))
+            {
+                throw new InvalidDataException("The store has a strength activity and a cardio activity at the same place.");
+            }
         }
 
         return [.. activities.Values];
@@ -387,8 +317,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 
             activitySets.Add(new WorkingSet(
                 Guid.Parse(reader.GetString(1)),
-                ReadMeasurement(reader),
-                ToInstant(reader.GetString(6))));
+                StoredMeasurement.ReadMeasurement(reader),
+                StoredValue.ToInstant(reader.GetString(6))));
         }
 
         return sets;
@@ -476,8 +406,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             + "SET started_utc = excluded.started_utc, ended_utc = excluded.ended_utc;";
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        _ = command.Parameters.AddWithValue("$started", ToText(period.Start));
-        _ = command.Parameters.AddWithValue("$ended", period.End is { } end ? ToText(end) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$started", StoredValue.ToText(period.Start));
+        _ = command.Parameters.AddWithValue("$ended", period.End is { } end ? StoredValue.ToText(end) : DBNull.Value);
         _ = command.ExecuteNonQuery();
     }
 
@@ -491,15 +421,15 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             + "measurement_form = excluded.measurement_form, exercise_id = excluded.exercise_id, builtin_key = excluded.builtin_key, "
             + "routine_rest_seconds = excluded.routine_rest_seconds "
             + "WHERE session_activity.session_id = excluded.session_id;";
-        _ = command.Parameters.AddWithValue("$id", ToText(activity.Id));
+        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(activity.Id));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$name", exercise.Name);
         _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
-        _ = command.Parameters.AddWithValue("$exercise", exercise.ExerciseId is { } exerciseId ? ToText(exerciseId) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$exercise", exercise.ExerciseId is { } exerciseId ? StoredValue.ToText(exerciseId) : DBNull.Value);
         _ = command.Parameters.AddWithValue("$key", exercise.BuiltInKey is { } key ? key : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$rest", SessionRestRows.ToColumn(activity.RoutineRest));
-        RequireOneRow(command);
+        _ = command.Parameters.AddWithValue("$rest", StoredRest.ToColumn(activity.RoutineRest));
+        StoredValue.RequireOneRow(command);
     }
 
     private void SaveSet(string activityId, int ordinal, WorkingSet set)
@@ -515,11 +445,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             + "duration_seconds = excluded.duration_seconds, "
             + "completed_utc = excluded.completed_utc "
             + "WHERE working_set.activity_id = excluded.activity_id;";
-        _ = command.Parameters.AddWithValue("$id", ToText(set.Id));
+        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        AddMeasurement(command, set.Measurement);
-        _ = command.Parameters.AddWithValue("$completed", ToText(set.CompletedAt));
-        RequireOneRow(command);
+        StoredMeasurement.AddMeasurement(command, set.Measurement);
+        _ = command.Parameters.AddWithValue("$completed", StoredValue.ToText(set.CompletedAt));
+        StoredValue.RequireOneRow(command);
     }
 }

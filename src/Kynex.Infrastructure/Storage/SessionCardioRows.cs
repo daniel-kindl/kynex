@@ -33,6 +33,9 @@ internal sealed class SessionCardioRows(Func<SqliteCommand> createCommand)
         return activities;
     }
 
+    /// <summary>Deletes the cardio activities that a session no longer has.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="keptActivityIds">The activities of the session, as a JSON array.</param>
     public void DeleteRemoved(string sessionId, string keptActivityIds)
     {
         using SqliteCommand command = createCommand();
@@ -44,6 +47,8 @@ internal sealed class SessionCardioRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
+    /// <summary>Moves the ordinals of a session to negative values, so that the save can give new ordinals.</summary>
+    /// <param name="sessionId">The session.</param>
     public void ParkOrdinals(string sessionId)
     {
         using SqliteCommand command = createCommand();

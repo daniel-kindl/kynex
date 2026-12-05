@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
@@ -8,28 +7,6 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes the targets of session activities inside the transaction of the unit.</summary>
 internal sealed partial class SqliteSessionUnit
 {
-    /// <summary>Reads target rows: the activity in column 0, the form in column 2 and the values in columns 3 to 5.</summary>
-    /// <param name="command">The query.</param>
-    /// <returns>The targets of each activity, in order.</returns>
-    internal static Dictionary<string, List<SetMeasurement>> ReadTargets(SqliteCommand command)
-    {
-        using SqliteDataReader reader = command.ExecuteReader();
-        Dictionary<string, List<SetMeasurement>> targets = [with(StringComparer.Ordinal)];
-        while (reader.Read())
-        {
-            string activityId = reader.GetString(0);
-            if (!targets.TryGetValue(activityId, out List<SetMeasurement>? activityTargets))
-            {
-                activityTargets = [];
-                targets.Add(activityId, activityTargets);
-            }
-
-            activityTargets.Add(ReadMeasurement(reader));
-        }
-
-        return targets;
-    }
-
     private Dictionary<string, List<SetMeasurement>> ReadSessionTargets(string sessionId)
     {
         using SqliteCommand command = CreateCommand();
@@ -38,7 +15,7 @@ internal sealed partial class SqliteSessionUnit
             + "FROM session_target AS t JOIN session_activity AS a ON a.id = t.activity_id "
             + "WHERE a.session_id = $id ORDER BY a.ordinal, t.ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
-        return ReadTargets(command);
+        return StoredMeasurement.ReadTargets(command);
     }
 
     /// <summary>
@@ -68,7 +45,7 @@ internal sealed partial class SqliteSessionUnit
             + "ON CONFLICT (activity_id, ordinal) DO NOTHING;";
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        AddMeasurement(command, target);
+        StoredMeasurement.AddMeasurement(command, target);
         _ = command.ExecuteNonQuery();
     }
 }

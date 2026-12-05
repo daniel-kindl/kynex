@@ -8,6 +8,10 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Converts cardio values to and from their stored columns.</summary>
 internal static class StoredCardio
 {
+    /// <summary>Gives the stored text of a cardio type.</summary>
+    /// <param name="type">The cardio type.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
     public static string ToText(CardioType type)
     {
         return type switch
@@ -20,16 +24,25 @@ internal static class StoredCardio
         };
     }
 
+    /// <summary>Gives the value for the distance column: the metres, or NULL.</summary>
+    /// <param name="cardio">The cardio values.</param>
+    /// <returns>The column value.</returns>
     public static object DistanceValue(CardioEntry cardio)
     {
         return cardio.Distance is { } distance ? distance.Metres : DBNull.Value;
     }
 
+    /// <summary>Gives the value for the resistance column: the level, or NULL.</summary>
+    /// <param name="cardio">The cardio values.</param>
+    /// <returns>The column value.</returns>
     public static object ResistanceValue(CardioEntry cardio)
     {
         return cardio.Resistance is { } resistance ? resistance.Level : DBNull.Value;
     }
 
+    /// <summary>Gives the value for a heart rate column: the beats per minute, or NULL.</summary>
+    /// <param name="heartRate">The heart rate, or null.</param>
+    /// <returns>The column value.</returns>
     public static object HeartRateValue(HeartRateBpm? heartRate)
     {
         return heartRate is { } value ? value.BeatsPerMinute : DBNull.Value;

@@ -11,6 +11,9 @@ namespace Kynex.Infrastructure.Storage;
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>
 internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
 {
+    /// <summary>Reads the rest timer of a session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <returns>The rest timer, or null when the session has none.</returns>
     public RestTimer? Read(string sessionId)
     {
         using SqliteCommand command = createCommand();
@@ -22,6 +25,8 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
             : null;
     }
 
+    /// <summary>Deletes the rest timer of a session.</summary>
+    /// <param name="sessionId">The session.</param>
     public void Delete(string sessionId)
     {
         using SqliteCommand command = createCommand();
@@ -30,6 +35,9 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
+    /// <summary>Inserts the rest timer of a session. Delete the row before.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="rest">The rest timer.</param>
     public void Save(string sessionId, RestTimer rest)
     {
         using SqliteCommand command = createCommand();
@@ -39,27 +47,13 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$activity", StoredValue.ToText(rest.ActivityId));
         _ = command.Parameters.AddWithValue("$started", StoredValue.ToText(rest.StartedAt));
-        _ = command.Parameters.AddWithValue("$duration", StoredRest.Seconds(rest));
+        _ = command.Parameters.AddWithValue("$duration", StoredRest.ToSeconds(rest.Duration));
         _ = command.ExecuteNonQuery();
     }
 
-    /// <summary>Gives the value for an optional rest column: the seconds, or NULL.</summary>
-    /// <param name="rest">The rest, or null.</param>
-    /// <returns>The column value.</returns>
-    public static object ToColumn(TimeSpan? rest)
-    {
-        return StoredRest.ToColumn(rest);
-    }
-
-    /// <summary>Reads an optional rest column.</summary>
-    /// <param name="reader">The reader on the row.</param>
-    /// <param name="column">The column with the seconds or NULL.</param>
-    /// <returns>The rest, or null.</returns>
-    public static TimeSpan? ReadOptional(SqliteDataReader reader, int column)
-    {
-        return StoredRest.ReadOptional(reader, column);
-    }
-
+    /// <summary>Reads the rest override of an exercise.</summary>
+    /// <param name="exerciseId">The exercise.</param>
+    /// <returns>The override, or null when the exercise has none.</returns>
     public TimeSpan? FindExercise(Guid exerciseId)
     {
         using SqliteCommand command = createCommand();
@@ -68,6 +62,9 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
         return StoredRest.FromScalar(command.ExecuteScalar());
     }
 
+    /// <summary>Sets or removes the rest override of an exercise.</summary>
+    /// <param name="exerciseId">The exercise.</param>
+    /// <param name="rest">The override, or null to remove it.</param>
     public void SaveExercise(Guid exerciseId, TimeSpan? rest)
     {
         if (rest is { } value)
@@ -80,6 +77,8 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
         }
     }
 
+    /// <summary>Reads the global rest default.</summary>
+    /// <returns>The default, or null when the user has not set one.</returns>
     public TimeSpan? FindGlobal()
     {
         using SqliteCommand command = createCommand();
@@ -87,6 +86,8 @@ internal sealed class SessionRestRows(Func<SqliteCommand> createCommand)
         return StoredRest.FromScalar(command.ExecuteScalar());
     }
 
+    /// <summary>Sets the global rest default.</summary>
+    /// <param name="rest">The default.</param>
     public void SaveGlobal(TimeSpan rest)
     {
         using SqliteCommand command = createCommand();
