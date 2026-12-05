@@ -207,6 +207,61 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
             _store.Ledger(s_session).TakeLast(2).Select(static entry => entry.Kind));
     }
 
+    [Theory]
+    [InlineData(HeartRateAvailability.BluetoothOff, HeartRateStatus.BluetoothOff, HeartRateEntryKind.BluetoothOff)]
+    [InlineData(HeartRateAvailability.PermissionDenied, HeartRateStatus.PermissionDenied, HeartRateEntryKind.PermissionDenied)]
+    public async Task ASourceThatBecomesUnavailableWithNoDisconnectClosesTheLinkAndReconnectsWhenAvailable(
+        HeartRateAvailability availability,
+        HeartRateStatus status,
+        HeartRateEntryKind kind)
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 120);
+        FakeConnectAttempt silent = _source.LastAttempt;
+
+        _source.Availability = availability;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await _capture.TickAsync(Cancel);
+
+        Assert.True(silent.Disposed);
+        Assert.Equal(new HeartRateCaptureState(status, s_strap, BeatsPerMinute: null), _capture.State);
+        Assert.Equal(
+            [HeartRateEntryKind.Disconnected, kind],
+            _store.Ledger(s_session).TakeLast(2).Select(static entry => entry.Kind));
+
+        _source.Availability = HeartRateAvailability.Available;
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(HeartRateStatus.Connecting, _capture.State.Status);
+        Assert.Equal(2, _source.Attempts.Count);
+    }
+
+    [Fact]
+    public async Task ALinkThatStaysSilentForFifteenSecondsIsClosedAndReconnected()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 120);
+        FakeConnectAttempt silent = _source.LastAttempt;
+
+        _clock.Advance(TimeSpan.FromSeconds(14.9));
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(HeartRateStatus.Stale, _capture.State.Status);
+        Assert.False(silent.Disposed);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        await _capture.TickAsync(Cancel);
+
+        Assert.True(silent.Disposed);
+        Assert.Equal(HeartRateStatus.Reconnecting, _capture.State.Status);
+        Assert.Equal(2, _source.Attempts.Count);
+        Assert.Equal(
+            [HeartRateEntryKind.Stale, HeartRateEntryKind.Disconnected, HeartRateEntryKind.Reconnecting],
+            _store.Ledger(s_session).TakeLast(3).Select(static entry => entry.Kind));
+
+        silent.Notify(0x00, 99);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.DoesNotContain(_store.Ledger(s_session), static entry => entry.BeatsPerMinute == 99);
+    }
+
     [Fact]
     public async Task AFailedReconnectIsTriedAgainFiveSecondsAfterTheAttemptBefore()
     {

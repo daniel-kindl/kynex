@@ -17,6 +17,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
 {
     private static readonly TimeSpan s_staleAfter = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan s_retryAfter = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_silentLinkAfter = TimeSpan.FromSeconds(15);
 
     private readonly IHeartRateSource _source;
     private readonly IHeartRateStore _store;
@@ -271,7 +272,13 @@ public sealed class HeartRateCapture : IAsyncDisposable
         HeartRateStatus status = State.Status;
         if (_connection is not null)
         {
-            if (status is HeartRateStatus.Connected or HeartRateStatus.Live or HeartRateStatus.NoContact && now - _lastSample >= s_staleAfter)
+            // A phone can drop the link with no disconnect callback, for example when Bluetooth turns off. A change of
+            // the availability or a long silence then ends the link, so that the capture can connect again.
+            if (_source.Availability != HeartRateAvailability.Available || now - _lastSample >= s_silentLinkAfter)
+            {
+                await LinkLostAsync().ConfigureAwait(false);
+            }
+            else if (status is HeartRateStatus.Connected or HeartRateStatus.Live or HeartRateStatus.NoContact && now - _lastSample >= s_staleAfter)
             {
                 await AppendEventAsync(HeartRateEntryKind.Stale).ConfigureAwait(false);
                 SetState(HeartRateStatus.Stale, beatsPerMinute: null);
@@ -420,9 +427,22 @@ public sealed class HeartRateCapture : IAsyncDisposable
             return;
         }
 
+        await LinkLostAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Closes the lost link and writes the gap. Then the capture reconnects at once, or writes and shows why the phone
+    /// cannot use a sensor now.
+    /// </summary>
+    private async Task LinkLostAsync()
+    {
         await CloseAsync().ConfigureAwait(false);
         await AppendEventAsync(HeartRateEntryKind.Disconnected).ConfigureAwait(false);
-        await AppendEventAsync(HeartRateEntryKind.Reconnecting).ConfigureAwait(false);
+        if (_source.Availability == HeartRateAvailability.Available)
+        {
+            await AppendEventAsync(HeartRateEntryKind.Reconnecting).ConfigureAwait(false);
+        }
+
         await ConnectWhenAvailableAsync(HeartRateStatus.Reconnecting).ConfigureAwait(false);
     }
 
