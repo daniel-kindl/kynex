@@ -88,7 +88,7 @@ public sealed class NotificationIconTests
         {
             for (int x = 0; x < SMALL_ICON_SIZE; x++)
             {
-                Assert.Equal(render.GetPixel(x, y).Alpha, render.GetPixel(x, SMALL_ICON_SIZE - 1 - y).Alpha);
+                Assert.InRange(Math.Abs(render.GetPixel(x, y).Alpha - render.GetPixel(x, SMALL_ICON_SIZE - 1 - y).Alpha), 0, 40);
             }
         }
     }

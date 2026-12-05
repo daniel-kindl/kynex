@@ -4,14 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- The neutral stem comes first. The two blue arms follow. -->
+  <!-- The blue arms start inside the stem. The neutral stem comes last and covers the start. -->
+  <path
+      android:fillColor="@color/kynex_action"
+      android:pathData="M41,48.6 L63.4,30.9 L75.4,30.9 L41,62 Z" />
+  <path
+      android:fillColor="@color/kynex_action"
+      android:pathData="M41,59.4 L63.4,77.1 L75.4,77.1 L41,46 Z" />
   <path
       android:fillColor="@color/kynex_text_primary"
-      android:pathData="M36,33 H45 V75 H36 Z" />
-  <path
-      android:fillColor="@color/kynex_action"
-      android:pathData="M45,50 L64,33 H75 L45,63 Z" />
-  <path
-      android:fillColor="@color/kynex_action"
-      android:pathData="M45,58 L64,75 H75 L45,45 Z" />
+      android:pathData="M32.6,30.9 L42.5,30.9 L42.5,77.1 L32.6,77.1 Z" />
 </vector>
