@@ -16,21 +16,19 @@ namespace Kynex.Android.Platform;
 /// </summary>
 internal static class AppHost
 {
+    private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
     private static readonly Lazy<AppServices> s_services = new(Create);
 
     /// <summary>Gets the services of the process.</summary>
     public static AppServices Services => s_services.Value;
 
-    private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
-
-
     /// <summary>Gets the clock of the process.</summary>
     public static MonotonicClock Clock { get; } = new(new BootTimeProvider());
 
-    /// <summary>Gets the heart rate capture of the process, or null before the services exist.</summary>
+    /// <summary>Gets the heart rate capture of the process. The process owns it until the process ends.</summary>
     public static HeartRateCapture? HeartRate { get; private set; }
 
-    /// <summary>Gets the timer that checks the heart rate capture once a second.</summary>
+    /// <summary>Gets the timer that checks the heart rate capture once a second. The reference keeps the timer alive.</summary>
     public static Timer? HeartRateTimer { get; private set; }
 
     /// <summary>Gets the Bluetooth permission request of the process. The activity attaches itself.</summary>
@@ -41,11 +39,13 @@ internal static class AppHost
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
         HeartRateCapture heartRate = new(
-            new BleHeartRateSource(global::Android.App.Application.Context),
+            new BleHeartRateSource(global::Android.App.Application.Context, new AndroidLogger<BleHeartRateSource>()),
             new HeartRateStore(store),
             Clock,
             new HeartRateCaptureLog(new AndroidLogger<HeartRateCaptureLog>()));
         HeartRate = heartRate;
+
+        // The check sends each fault to the capture log, so the task of the timer never faults.
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         return new AppServices(
             new WorkoutSessionCommands(store, Clock),

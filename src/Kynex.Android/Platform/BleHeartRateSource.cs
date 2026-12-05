@@ -12,6 +12,7 @@ using Android.Content.PM;
 using Android.OS;
 using Java.Util;
 using Kynex.Core.HeartRate;
+using Microsoft.Extensions.Logging;
 
 namespace Kynex.Android.Platform;
 
@@ -21,7 +22,8 @@ namespace Kynex.Android.Platform;
 /// capture as it is. It holds no sensor data of its own.
 /// </summary>
 /// <param name="context">The application context.</param>
-internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
+/// <param name="logger">Writes a failed scan. No event holds a sensor address or name.</param>
+internal sealed partial class BleHeartRateSource(Context context, ILogger<BleHeartRateSource> logger) : IHeartRateSource
 {
     private static readonly TimeSpan s_connectTimeout = TimeSpan.FromSeconds(20);
     private static readonly UUID s_heartRateService = UUID.FromString("0000180d-0000-1000-8000-00805f9b34fb")!;
@@ -29,6 +31,7 @@ internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
     private static readonly UUID s_clientConfiguration = UUID.FromString("00002902-0000-1000-8000-00805f9b34fb")!;
 
     private readonly Context _context = context;
+    private readonly ILogger<BleHeartRateSource> _logger = logger;
 
     /// <inheritdoc/>
     public HeartRateAvailability Availability
@@ -57,13 +60,17 @@ internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
             yield break;
         }
 
-        using ScanFinder finder = new();
+        using ScanFinder finder = new(_logger);
         using ParcelUuid serviceUuid = new(s_heartRateService);
         using ScanFilter.Builder filterBuilder = new();
         using ScanFilter filter = filterBuilder.SetServiceUuid(serviceUuid)!.Build()!;
         using ScanSettings.Builder settingsBuilder = new();
         using ScanSettings settings = settingsBuilder.SetScanMode(global::Android.Bluetooth.LE.ScanMode.LowLatency)!.Build()!;
-        scanner.StartScan([filter], settings, finder);
+        if (!TryStartScan(scanner, filter, settings, finder))
+        {
+            yield break;
+        }
+
         try
         {
             await foreach (HeartRateSensor sensor in finder.Found.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
@@ -118,6 +125,33 @@ internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
         return null;
     }
 
+    /// <summary>Starts the scan. A platform refusal ends the search with no sensor, and the screen says so.</summary>
+    /// <param name="scanner">The scanner of the adapter.</param>
+    /// <param name="filter">The Heart Rate Service filter.</param>
+    /// <param name="settings">The scan settings.</param>
+    /// <param name="finder">The scan callback.</param>
+    /// <returns>True when the scan started.</returns>
+    private bool TryStartScan(BluetoothLeScanner scanner, ScanFilter filter, ScanSettings settings, ScanCallback finder)
+    {
+        try
+        {
+            scanner.StartScan([filter], settings, finder);
+            return true;
+        }
+        catch (Exception exception) when (exception is Java.Lang.IllegalStateException or Java.Lang.SecurityException)
+        {
+            // Bluetooth turned off, or the permission was taken back, after the availability check.
+            ScanNotStarted(_logger, exception.GetType().FullName ?? exception.GetType().Name);
+            return false;
+        }
+    }
+
+    [LoggerMessage(EventId = 25, EventName = "HeartRateScanNotStarted", Level = LogLevel.Warning, Message = "The heart rate scan did not start: {ExceptionType}")]
+    private static partial void ScanNotStarted(ILogger logger, string exceptionType);
+
+    [LoggerMessage(EventId = 26, EventName = "HeartRateScanFailed", Level = LogLevel.Warning, Message = "The heart rate scan failed: {ErrorCode}")]
+    private static partial void ScanFailed(ILogger logger, ScanFailure errorCode);
+
     private static void StopScan(BluetoothLeScanner scanner, ScanCallback finder)
     {
         try
@@ -147,7 +181,8 @@ internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
     }
 
     /// <summary>Sends each sensor found once. The scan reports a sensor many times.</summary>
-    private sealed class ScanFinder : ScanCallback
+    /// <param name="logger">Writes a failed scan.</param>
+    private sealed class ScanFinder(ILogger logger) : ScanCallback
     {
         private readonly HashSet<string> _seen = [with(StringComparer.Ordinal)];
         private readonly Lock _gate = new();
@@ -170,12 +205,12 @@ internal sealed class BleHeartRateSource(Context context) : IHeartRateSource
                 }
             }
 
-            string name = result!.ScanRecord?.DeviceName ?? string.Empty;
-            _ = Found.Writer.TryWrite(new HeartRateSensor(address, name.Length <= 248 ? name : name[..248]));
+            _ = Found.Writer.TryWrite(HeartRateSensor.Advertised(address, result!.ScanRecord?.DeviceName));
         }
 
         public override void OnScanFailed(ScanFailure errorCode)
         {
+            ScanFailed(logger, errorCode);
             _ = Found.Writer.TryComplete();
         }
     }
