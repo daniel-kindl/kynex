@@ -161,18 +161,41 @@ public sealed class LauncherIconTests
         }
     }
 
-    [Fact]
-    public void TheArmsStartInsideTheStemAndTheStemIsDrawnLast()
+    [Theory]
+    [InlineData("ic_launcher_foreground")]
+    [InlineData("ic_launcher_monochrome")]
+    public void TheArmsStartInsideTheStemAndTheStemIsDrawnLast(string name)
     {
-        VectorArt foreground = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_foreground"));
-        SKPoint[] stem = [.. foreground.Shapes[^1].Points];
+        VectorArt layer = VectorArt.LoadAndroid(BrandFiles.Drawable(name));
+        SKPoint[] stem = [.. layer.Shapes[^1].Points];
         float left = stem.Min(point => point.X);
         float right = stem.Max(point => point.X);
 
-        foreach (VectorShape arm in foreground.Shapes.SkipLast(1))
+        foreach (VectorShape arm in layer.Shapes.SkipLast(1))
         {
-            Assert.All(arm.Points.Where(point => point.X < right), point => Assert.InRange(point.X, left, right));
+            float start = arm.Points.Min(point => point.X);
+            Assert.True(start >= left && start < right, "An arm starts outside the stem.");
         }
+    }
+
+    [Fact]
+    public void TheColumnJustRightOfTheStemHasOneRunOfInk()
+    {
+        VectorArt layer = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_monochrome"));
+        float right = layer.Shapes[^1].Points.Max(point => point.X);
+        using SKBitmap render = layer.Render(432);
+        int column = (int)((right + 1) * 4);
+
+        int runs = 0;
+        bool inInk = false;
+        for (int y = 0; y < 432; y++)
+        {
+            bool ink = render.GetPixel(column, y).Alpha > 128;
+            runs += ink && !inInk ? 1 : 0;
+            inInk = ink;
+        }
+
+        Assert.Equal(1, runs);
     }
 
     private static SKColor Sample(SKBitmap render, float x, float y)

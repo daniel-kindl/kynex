@@ -52,7 +52,8 @@ The manifest sets `android:icon` and `android:roundIcon`. The recording notifica
 | The background is one opaque `color.canvas` square over the whole grid | `LauncherIconTests` |
 | The foreground uses `color.text-primary` and `color.action`, with at least 3:1 contrast on the background | `LauncherIconTests` |
 | The K stays readable at 48, 96 and 432 px under a circular mask | `LauncherIconTests` |
-| The K is the same above and below its axis, so no tooth shows where the arms meet the stem. The arms start inside the stem, and the stem is drawn last. | `LauncherIconTests`, `NotificationIconTests` |
+| The K is the same above and below its axis | `LauncherIconTests`, `NotificationIconTests` |
+| Each arm starts inside the stem, and the stem is drawn last. The column just right of the stem has one run of ink. A mutation that moves the arm starts to the old shape, outside the stem, fails both checks. | `LauncherIconTests` |
 | The notification icon has a 24 unit viewport, one opaque color and one unit of padding | `NotificationIconTests` |
 | At 24 px and 48 px, the stem and the arms are solid and the gaps are empty | `NotificationIconTests` |
 | The stem edges fall on whole pixels at 24 px, so no grey column shows | `NotificationIconTests` |
