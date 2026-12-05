@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using SkiaSharp;
 using Xunit;
 
@@ -9,31 +10,32 @@ namespace Kynex.App.Tests.Brand;
 public sealed class LogoTests
 {
     [Fact]
-    public void TheLogoIsAVectorFileUnderSourceControl()
+    public void TheLogoIsAnSvgFileUnderSourceControl()
     {
         Assert.True(File.Exists(BrandFiles.Logo));
-        Assert.EndsWith(".svg", BrandFiles.Logo, System.StringComparison.Ordinal);
+        Assert.Equal("svg", XDocument.Load(BrandFiles.Logo).Root?.Name.LocalName);
     }
 
     [Fact]
-    public void TheLogoHasAStemAndTwoArmsInTheTwoBrandColors()
+    public void TheLogoHasACanvasTileTwoBlueArmsAndANeutralStem()
     {
         VectorArt logo = VectorArt.LoadSvg(BrandFiles.Logo);
 
-        Assert.Equal(3, logo.Shapes.Count);
         Assert.Equal(
-            [BrandFiles.ResolveColor("@color/kynex_text_primary"), BrandFiles.ResolveColor("@color/kynex_action"), BrandFiles.ResolveColor("@color/kynex_action")],
+            [BrandFiles.ResolveColor("@color/kynex_canvas"), BrandFiles.ResolveColor("@color/kynex_action"), BrandFiles.ResolveColor("@color/kynex_action"), BrandFiles.ResolveColor("@color/kynex_text_primary")],
             logo.Shapes.Select(shape => shape.Color));
     }
 
     [Fact]
-    public void TheLogoAndTheLauncherForegroundShareOneGeometry()
+    public void TheLogoIsTheLauncherBackgroundAndTheLauncherForeground()
     {
         VectorArt logo = VectorArt.LoadSvg(BrandFiles.Logo);
+        VectorArt background = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_background"));
         VectorArt foreground = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_foreground"));
 
         Assert.Equal(foreground.Viewport, logo.Viewport);
-        Assert.True(foreground.Shapes.Select(shape => shape.Data).SequenceEqual(logo.Shapes.Select(shape => shape.Data), System.StringComparer.Ordinal));
+        string[] layers = [.. background.Shapes.Concat(foreground.Shapes).Select(shape => shape.Data)];
+        Assert.True(layers.SequenceEqual(logo.Shapes.Select(shape => shape.Data), System.StringComparer.Ordinal));
     }
 
     [Fact]
@@ -49,12 +51,14 @@ public sealed class LogoTests
     }
 
     [Fact]
-    public void TheLogoRendersWithATransparentBackground()
+    public void TheLogoHasItsOwnDarkTileSoThatItReadsOnALightPage()
     {
         VectorArt logo = VectorArt.LoadSvg(BrandFiles.Logo);
         using SKBitmap render = logo.Render(512);
 
-        Assert.Equal(0, render.GetPixel(2, 2).Alpha);
+        Assert.Equal("#0B0D11", BrandFiles.Hex(render.GetPixel(2, 2)));
+        Assert.Equal(255, render.GetPixel(2, 2).Alpha);
+        Assert.Equal("#F2F5F8", BrandFiles.Hex(render.GetPixel(170, 256)));
         BrandFiles.Save(render, "logo-512");
     }
 }

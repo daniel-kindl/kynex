@@ -89,8 +89,8 @@ public sealed class LauncherIconTests
     {
         VectorArt foreground = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_foreground"));
 
-        Assert.Equal("#F2F5F8", BrandFiles.Hex(foreground.Shapes[0].Color));
-        Assert.All(foreground.Shapes.Skip(1), shape => Assert.Equal("#6FA8FF", BrandFiles.Hex(shape.Color)));
+        Assert.Equal("#F2F5F8", BrandFiles.Hex(foreground.Shapes[^1].Color));
+        Assert.All(foreground.Shapes.SkipLast(1), shape => Assert.Equal("#6FA8FF", BrandFiles.Hex(shape.Color)));
     }
 
     [Fact]
@@ -113,12 +113,12 @@ public sealed class LauncherIconTests
         VectorArt foreground = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_foreground"));
         using SKBitmap render = foreground.Render(size, background: canvas, circleMask: true);
 
-        Assert.Equal("#F2F5F8", BrandFiles.Hex(Sample(render, 40, 54)));
-        Assert.Equal("#6FA8FF", BrandFiles.Hex(Sample(render, 66, 38)));
-        Assert.Equal("#6FA8FF", BrandFiles.Hex(Sample(render, 66, 70)));
-        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 50, 38)));
-        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 70, 54)));
-        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 50, 70)));
+        Assert.Equal("#F2F5F8", BrandFiles.Hex(Sample(render, 38, 54)));
+        Assert.Equal("#6FA8FF", BrandFiles.Hex(Sample(render, 66, 34)));
+        Assert.Equal("#6FA8FF", BrandFiles.Hex(Sample(render, 66, 74)));
+        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 50, 36)));
+        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 72, 54)));
+        Assert.Equal(BrandFiles.Hex(canvas), BrandFiles.Hex(Sample(render, 50, 72)));
         BrandFiles.Save(render, "launcher-" + size.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (size == 48)
         {
@@ -133,14 +133,46 @@ public sealed class LauncherIconTests
         VectorArt monochrome = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_monochrome"));
         using SKBitmap render = monochrome.Render(48, circleMask: true);
 
-        Assert.True(Sample(render, 40, 54).Alpha > 250);
-        Assert.True(Sample(render, 66, 38).Alpha > 250);
-        Assert.True(Sample(render, 66, 70).Alpha > 250);
-        Assert.Equal(0, Sample(render, 50, 38).Alpha);
-        Assert.Equal(0, Sample(render, 70, 54).Alpha);
-        Assert.Equal(0, Sample(render, 50, 70).Alpha);
-        using SKBitmap enlarged = BrandFiles.Enlarge(render, 8);
+        Assert.True(Sample(render, 38, 54).Alpha > 250);
+        Assert.True(Sample(render, 66, 34).Alpha > 250);
+        Assert.True(Sample(render, 66, 74).Alpha > 250);
+        Assert.Equal(0, Sample(render, 50, 36).Alpha);
+        Assert.Equal(0, Sample(render, 72, 54).Alpha);
+        Assert.Equal(0, Sample(render, 50, 72).Alpha);
+
+        // The ink is white and transparent elsewhere. The saved render uses the dark tile, so that a reviewer sees the ink.
+        using SKBitmap onTile = monochrome.Render(48, background: BrandFiles.ResolveColor("@color/kynex_canvas"), circleMask: true);
+        using SKBitmap enlarged = BrandFiles.Enlarge(onTile, 8);
         BrandFiles.Save(enlarged, "launcher-monochrome-48-x8");
+    }
+
+    [Fact]
+    public void TheLetterIsSymmetricAboveAndBelowItsAxisWithNoTeethAtTheStem()
+    {
+        VectorArt layer = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_monochrome"));
+        using SKBitmap render = layer.Render(216);
+
+        for (int y = 0; y < 108; y++)
+        {
+            for (int x = 0; x < 216; x++)
+            {
+                Assert.InRange(Math.Abs(render.GetPixel(x, y).Alpha - render.GetPixel(x, 215 - y).Alpha), 0, 40);
+            }
+        }
+    }
+
+    [Fact]
+    public void TheArmsStartInsideTheStemAndTheStemIsDrawnLast()
+    {
+        VectorArt foreground = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_foreground"));
+        SKPoint[] stem = [.. foreground.Shapes[^1].Points];
+        float left = stem.Min(point => point.X);
+        float right = stem.Max(point => point.X);
+
+        foreach (VectorShape arm in foreground.Shapes.SkipLast(1))
+        {
+            Assert.All(arm.Points.Where(point => point.X < right), point => Assert.InRange(point.X, left, right));
+        }
     }
 
     private static SKColor Sample(SKBitmap render, float x, float y)

@@ -67,6 +67,33 @@ public sealed class NotificationIconTests
     }
 
     [Fact]
+    public void TheStemEdgesFallOnWholePixelsAt24Pixels()
+    {
+        VectorArt icon = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_stat_kynex"));
+        using SKBitmap render = icon.Render(SMALL_ICON_SIZE);
+
+        Assert.Equal(0, render.GetPixel(4, 12).Alpha);
+        Assert.Equal(255, render.GetPixel(5, 5).Alpha);
+        Assert.Equal(255, render.GetPixel(8, 5).Alpha);
+        Assert.Equal(0, render.GetPixel(9, 5).Alpha);
+    }
+
+    [Fact]
+    public void TheLetterIsSymmetricAboveAndBelowItsAxis()
+    {
+        VectorArt icon = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_stat_kynex"));
+        using SKBitmap render = icon.Render(SMALL_ICON_SIZE);
+
+        for (int y = 0; y < SMALL_ICON_SIZE / 2; y++)
+        {
+            for (int x = 0; x < SMALL_ICON_SIZE; x++)
+            {
+                Assert.Equal(render.GetPixel(x, y).Alpha, render.GetPixel(x, SMALL_ICON_SIZE - 1 - y).Alpha);
+            }
+        }
+    }
+
+    [Fact]
     public void TheLetterKHasTheSameReadingAt48Pixels()
     {
         VectorArt icon = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_stat_kynex"));
