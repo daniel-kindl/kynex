@@ -19,6 +19,10 @@ internal sealed class SilentCaptureListener : IHeartRateCaptureListener
     {
     }
 
+    public void OnInterrupted(TimeSpan? outage)
+    {
+    }
+
     public void OnStoreFailed(WorkoutStoreException exception)
     {
     }

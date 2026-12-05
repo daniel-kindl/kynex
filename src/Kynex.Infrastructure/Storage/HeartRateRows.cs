@@ -118,6 +118,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
             HeartRateEntryKind.BluetoothOff => "bluetooth-off",
             HeartRateEntryKind.SourceChanged => "source-changed",
             HeartRateEntryKind.Stopped => "stopped",
+            HeartRateEntryKind.Interrupted => "interrupted",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The kind is not defined."),
         };
     }
@@ -135,6 +136,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
             "bluetooth-off" => HeartRateEntryKind.BluetoothOff,
             "source-changed" => HeartRateEntryKind.SourceChanged,
             "stopped" => HeartRateEntryKind.Stopped,
+            "interrupted" => HeartRateEntryKind.Interrupted,
             _ => throw new InvalidDataException("The store has an unknown heart rate entry kind."),
         };
     }

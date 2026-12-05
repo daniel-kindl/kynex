@@ -29,4 +29,11 @@ public enum HeartRateEntryKind
 
     /// <summary>Heart rate recording stopped, for example because the workout ended.</summary>
     Stopped = 8,
+
+    /// <summary>
+    /// The recording ended with no stop, for example because the process ended. Kynex writes this entry when the
+    /// recording of the open session starts again. The gap runs from the entry before it to this entry. Kynex never
+    /// fills it (invariant 5).
+    /// </summary>
+    Interrupted = 9,
 }

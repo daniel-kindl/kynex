@@ -62,6 +62,20 @@ public sealed class HeartRateCaptureLogTests
     }
 
     [Fact]
+    public void AnInterruptionIsAWarningWithTheOutageInMilliseconds()
+    {
+        HeartRateCaptureLog log = new(_logger);
+
+        log.OnInterrupted(TimeSpan.FromSeconds(42.5));
+        log.OnInterrupted(outage: null);
+
+        Assert.Equal([LogLevel.Warning, LogLevel.Warning], _logger.Entries.Select(static entry => entry.Level));
+        Assert.All(_logger.Entries, static entry => Assert.Equal("HeartRateRecordingInterrupted", entry.EventId.Name));
+        Assert.Equal(42_500L, Field(_logger.Entries[0], "OutageMilliseconds"));
+        Assert.Null(Field(_logger.Entries[1], "OutageMilliseconds"));
+    }
+
+    [Fact]
     public void AStoreFailureIsAWarningWithTheExceptionTypeAndTheCaptureGoesOn()
     {
         WorkoutStoreException failure = new("append-heart-rate failed");
@@ -107,7 +121,7 @@ public sealed class HeartRateCaptureLogTests
         await capture.WhenIdleAsync(Cancel);
         await capture.StopAsync(Cancel);
 
-        Assert.NotEmpty(_logger.Entries);
+        Assert.Contains(_logger.Entries, static entry => string.Equals(entry.EventId.Name, "HeartRateRecordingInterrupted", StringComparison.Ordinal));
         foreach (LogEntry entry in _logger.Entries)
         {
             string text = entry.AllText;
@@ -124,13 +138,22 @@ public sealed class HeartRateCaptureLogTests
         return entry.Fields.Single(field => string.Equals(field.Key, name, StringComparison.Ordinal)).Value;
     }
 
-    /// <summary>A store that has the marker sensor as the preferred sensor and keeps nothing.</summary>
+    /// <summary>
+    /// A store that has the marker sensor as the preferred sensor and keeps nothing. Its ledger ends with a marker
+    /// sample, so the start reports an interruption too.
+    /// </summary>
     /// <param name="preferred">The preferred sensor.</param>
     private sealed class MarkerStore(HeartRateSensor preferred) : IHeartRateStore
     {
         public Task AppendAsync(Guid sessionId, HeartRateEntry entry, CancellationToken cancellationToken)
         {
             return Task.CompletedTask;
+        }
+
+        public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
+        {
+            HeartRateReceipt receipt = new(DateTimeOffset.UnixEpoch, TimeSpan.Zero);
+            return Task.FromResult<HeartRateEntry?>(HeartRateEntry.Sample(preferred, MARKER_BPM, SensorContact.Detected, receipt));
         }
 
         public Task<HeartRateSensor?> FindPreferredAsync(CancellationToken cancellationToken)

@@ -14,6 +14,8 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
 
     public List<HeartRateCounts> Stops { get; } = [];
 
+    public List<TimeSpan?> Interruptions { get; } = [];
+
     public int StoreFailures { get; private set; }
 
     public List<Exception> Faults { get; } = [];
@@ -31,6 +33,11 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
     public void OnStopped(HeartRateCounts counts)
     {
         Stops.Add(counts);
+    }
+
+    public void OnInterrupted(TimeSpan? outage)
+    {
+        Interruptions.Add(outage);
     }
 
     public void OnStoreFailed(WorkoutStoreException exception)

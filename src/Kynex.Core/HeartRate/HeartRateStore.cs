@@ -12,6 +12,7 @@ public sealed class HeartRateStore(IWorkoutSessionRepository repository) : IHear
 {
     private const string APPEND = "append-heart-rate";
     private const string READ = "read-heart-rate";
+    private const string FIND_LAST = "find-last-heart-rate";
     private const string FIND_PREFERRED = "find-preferred-sensor";
     private const string SAVE_PREFERRED = "save-preferred-sensor";
     private const string FORGET_PREFERRED = "forget-preferred-sensor";
@@ -33,6 +34,12 @@ public sealed class HeartRateStore(IWorkoutSessionRepository repository) : IHear
     public Task<IReadOnlyList<HeartRateEntry>> ReadAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         return _repository.ReadAsync(READ, unit => unit.ReadHeartRate(sessionId), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(FIND_LAST, unit => unit.ReadHeartRate(sessionId) is { Count: > 0 } ledger ? ledger[^1] : null, cancellationToken);
     }
 
     /// <inheritdoc/>

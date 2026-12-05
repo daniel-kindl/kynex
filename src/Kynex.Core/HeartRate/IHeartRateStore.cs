@@ -16,6 +16,13 @@ public interface IHeartRateStore
     /// <exception cref="WorkoutStoreException">The store could not write.</exception>
     Task AppendAsync(Guid sessionId, HeartRateEntry entry, CancellationToken cancellationToken);
 
+    /// <summary>Reads the last entry of the ledger of a session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The last entry, or null when the ledger is empty.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken);
+
     /// <summary>Reads the preferred sensor.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The sensor, or null when the user has not selected one.</returns>

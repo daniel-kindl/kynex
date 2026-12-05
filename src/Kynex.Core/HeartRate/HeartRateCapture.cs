@@ -18,6 +18,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     private static readonly TimeSpan s_staleAfter = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan s_retryAfter = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan s_silentLinkAfter = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_sameBootTolerance = TimeSpan.FromMinutes(1);
 
     private readonly IHeartRateSource _source;
     private readonly IHeartRateStore _store;
@@ -244,6 +245,8 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _stored = 0;
         _connectAttempts = 0;
         _storeFailing = false;
+        _sensor = null;
+        await MarkInterruptionAsync(sessionId).ConfigureAwait(false);
         _sensor = await _store.FindPreferredAsync(_lifetime.Token).ConfigureAwait(false);
         if (_sensor is null)
         {
@@ -252,6 +255,38 @@ public sealed class HeartRateCapture : IAsyncDisposable
         }
 
         await ConnectWhenAvailableAsync(HeartRateStatus.Connecting).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Writes an interruption when the ledger of the session does not end with a stop: the recording before ended with
+    /// no stop, for example because the process ended (AC-020, invariant 5). The gap runs from the last entry.
+    /// </summary>
+    /// <param name="sessionId">The session that starts to record.</param>
+    private async Task MarkInterruptionAsync(Guid sessionId)
+    {
+        HeartRateEntry? last = await _store.FindLastAsync(sessionId, _lifetime.Token).ConfigureAwait(false);
+        if (last is null || last.Kind == HeartRateEntryKind.Stopped)
+        {
+            return;
+        }
+
+        HeartRateReceipt now = Now();
+        await AppendEventAsync(HeartRateEntryKind.Interrupted, now).ConfigureAwait(false);
+        _listener.OnInterrupted(Outage(last.Receipt, now));
+    }
+
+    /// <summary>
+    /// Gives the monotonic time between two receipts, or null when the phone restarted between them. After a restart,
+    /// the monotonic time starts again near zero, so it no longer moves with the UTC time.
+    /// </summary>
+    /// <param name="before">The earlier receipt.</param>
+    /// <param name="after">The later receipt.</param>
+    /// <returns>The outage, or null.</returns>
+    private static TimeSpan? Outage(HeartRateReceipt before, HeartRateReceipt after)
+    {
+        TimeSpan elapsed = after.Elapsed - before.Elapsed;
+        TimeSpan wall = after.Utc - before.Utc;
+        return elapsed >= TimeSpan.Zero && (wall - elapsed).Duration() <= s_sameBootTolerance ? elapsed : null;
     }
 
     private async Task SelectCoreAsync(HeartRateSensor sensor)

@@ -39,6 +39,12 @@ internal sealed class FakeHeartRateStore : IHeartRateStore
         return Task.CompletedTask;
     }
 
+    public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<HeartRateEntry> ledger = Ledger(sessionId);
+        return Task.FromResult(ledger.Count > 0 ? ledger[^1] : null);
+    }
+
     public Task<HeartRateSensor?> FindPreferredAsync(CancellationToken cancellationToken)
     {
         return Task.FromResult(Preferred);

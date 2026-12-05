@@ -629,6 +629,95 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public async Task AStartAfterARecordingThatEndedWithNoStopWritesAnInterruptionBeforeItConnects()
+    {
+        await SeedAsync(
+            HeartRateEntry.Event(HeartRateEntryKind.Connected, s_strap, new HeartRateReceipt(T0, TimeSpan.Zero)),
+            HeartRateEntry.Sample(s_strap, 120, SensorContact.Detected, new HeartRateReceipt(T0.AddSeconds(1), TimeSpan.FromSeconds(1))));
+        _clock.Advance(TimeSpan.FromSeconds(31));
+        _store.Preferred = s_strap;
+
+        await _capture.StartAsync(s_session, Cancel);
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+
+        HeartRateEntry[] ledger = [.. _store.Ledger(s_session)];
+        Assert.Equal(
+            [HeartRateEntryKind.Connected, HeartRateEntryKind.Sample, HeartRateEntryKind.Interrupted, HeartRateEntryKind.Connected],
+            ledger.Select(static entry => entry.Kind));
+        Assert.Equal(120, ledger[1].BeatsPerMinute);
+        Assert.Null(ledger[2].Sensor);
+        Assert.Null(ledger[2].BeatsPerMinute);
+        Assert.Equal(new HeartRateReceipt(T0.AddSeconds(31), TimeSpan.FromSeconds(31)), ledger[2].Receipt);
+        Assert.Equal([TimeSpan.FromSeconds(30)], _listener.Interruptions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStartAfterAStoppedOrEmptyLedgerWritesNoInterruption(bool stopped)
+    {
+        if (stopped)
+        {
+            await SeedAsync(HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_strap, new HeartRateReceipt(T0, TimeSpan.Zero)));
+        }
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        await ConnectAsync(s_strap);
+
+        Assert.DoesNotContain(_store.Ledger(s_session), static entry => entry.Kind == HeartRateEntryKind.Interrupted);
+        Assert.Empty(_listener.Interruptions);
+    }
+
+    [Fact]
+    public async Task AnInterruptionAcrossAPhoneRestartHasNoOutageTime()
+    {
+        // The last entry has a monotonic time of two hours after the boot before. The new boot is younger.
+        await SeedAsync(HeartRateEntry.Sample(s_strap, 120, SensorContact.Detected, new HeartRateReceipt(T0.AddMinutes(-10), TimeSpan.FromHours(2))));
+
+        await ConnectAsync(s_strap);
+
+        Assert.Equal(HeartRateEntryKind.Interrupted, _store.Ledger(s_session)[1].Kind);
+        Assert.Equal([null], _listener.Interruptions);
+    }
+
+    [Fact]
+    public async Task AStartAfterTheBluetoothPermissionWasRevokedWritesTheInterruptionAndThenThePermissionDenial()
+    {
+        // Android ends the process when the user revokes a runtime permission, so the ledger ends with a sample.
+        await SeedAsync(HeartRateEntry.Sample(s_strap, 120, SensorContact.Detected, new HeartRateReceipt(T0, TimeSpan.Zero)));
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        _store.Preferred = s_strap;
+        _source.Availability = HeartRateAvailability.PermissionDenied;
+
+        await _capture.StartAsync(s_session, Cancel);
+
+        Assert.Equal(
+            [HeartRateEntryKind.Sample, HeartRateEntryKind.Interrupted, HeartRateEntryKind.PermissionDenied],
+            _store.Ledger(s_session).Select(static entry => entry.Kind));
+        Assert.Equal(HeartRateStatus.PermissionDenied, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task AStartWithNoPreferredSensorStillWritesTheInterruption()
+    {
+        await SeedAsync(HeartRateEntry.Sample(s_strap, 120, SensorContact.Detected, new HeartRateReceipt(T0, TimeSpan.Zero)));
+
+        await _capture.StartAsync(s_session, Cancel);
+
+        Assert.Equal(HeartRateEntryKind.Interrupted, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(HeartRateStatus.NoSensor, _capture.State.Status);
+    }
+
+    private async Task SeedAsync(params HeartRateEntry[] entries)
+    {
+        foreach (HeartRateEntry entry in entries)
+        {
+            await _store.AppendAsync(s_session, entry, Cancel).ConfigureAwait(false);
+        }
+    }
+
     private async Task ConnectAsync(HeartRateSensor sensor)
     {
         _store.Preferred = sensor;

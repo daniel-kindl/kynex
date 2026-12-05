@@ -94,6 +94,8 @@ _Avoid_: goal, planned set
 
 **Heart rate sample**: A ledger entry with the raw value of one Heart Rate Measurement notification, the sensor contact and the sensor.
 
-**Sensor event**: A ledger entry that marks a change of the capture: connected, disconnected, reconnecting, stale, permission denied, Bluetooth off, source changed or stopped. A gap in the samples always has a sensor event before it.
+**Sensor event**: A ledger entry that marks a change of the capture: connected, disconnected, reconnecting, stale, permission denied, Bluetooth off, source changed, stopped or interrupted. A gap in the samples always has a sensor event before it, or an interruption after it.
+
+**Interruption**: A sensor event for a recording that ended with no stop, for example because the process ended. Kynex writes it when the recording of the open session starts again. The gap runs from the entry before it to the interruption. Kynex never fills it.
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.
