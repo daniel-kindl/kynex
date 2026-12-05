@@ -26,6 +26,8 @@ public sealed class RecordingService : Service
     private const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
     private const string CHANNEL_ID = "workout";
     private const int NOTIFICATION_ID = 2001;
+    private const int PAUSE_REQUEST = 1;
+    private const int RESUME_REQUEST = 2;
 
     private static readonly TimeSpan s_countsEvery = TimeSpan.FromMinutes(1);
     private static RecordingService? s_running;
@@ -35,6 +37,7 @@ public sealed class RecordingService : Service
     private Timer? _countsTimer;
     private WorkoutSessionState? _shownState;
     private bool _expectedStop;
+    private bool _refused;
 
     /// <summary>Gets the service while it runs in the foreground, or null.</summary>
     internal static RecordingService? Running => Volatile.Read(ref s_running);
@@ -50,7 +53,7 @@ public sealed class RecordingService : Service
 
     /// <summary>
     /// Clears the open session because it ended. A service that Android starts after this, for a show that came
-    /// before the end, stops at once and shows no notification.
+    /// before the end, goes to the foreground for a moment, as Android requires, and then stops.
     /// </summary>
     internal static void ClearSession()
     {
@@ -109,13 +112,17 @@ public sealed class RecordingService : Service
             AppHost.RecordingLog.OnServiceStateChanged(session.State, AppHost.Elapsed);
         }
 
-        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, 1), PendingFor(ACTION_RESUME, 2));
+        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST));
         Manager().Notify(NOTIFICATION_ID, notification);
     }
 
-    /// <summary>Stops the service because the session ended.</summary>
+    /// <summary>
+    /// Stops the service because the session ended. The service is no longer the running service, so a show for a new
+    /// session starts a new service and does not change this one.
+    /// </summary>
     internal void StopForSessionEnd()
     {
+        _ = Interlocked.CompareExchange(ref s_running, value: null, comparand: this);
         lock (_gate)
         {
             _expectedStop = true;
@@ -130,12 +137,19 @@ public sealed class RecordingService : Service
         _ = Interlocked.CompareExchange(ref s_running, value: null, comparand: this);
         _countsTimer?.Dispose();
         bool expected;
+        bool refused;
         lock (_gate)
         {
             expected = _expectedStop;
+            refused = _refused;
         }
 
-        AppHost.RecordingLog.OnServiceStopped(expected, AppHost.Elapsed);
+        if (!refused)
+        {
+            // A refused start has its own event.
+            AppHost.RecordingLog.OnServiceStopped(expected, AppHost.Elapsed);
+        }
+
         StopForeground(StopForegroundFlags.Remove);
         base.OnDestroy();
     }
@@ -154,23 +168,38 @@ public sealed class RecordingService : Service
 
     private void StartInForeground()
     {
-        if (Volatile.Read(ref s_session) is not { } session)
-        {
-            StopSelf();
-            return;
-        }
-
         RecordingNotificationBuilder.CreateChannel(this, CHANNEL_ID, GetString(Resource.String.workout_channel_name));
+        WorkoutSession? session = Volatile.Read(ref s_session);
         try
         {
-            using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, 1), PendingFor(ACTION_RESUME, 2));
+            // Android ends the app when a service from StartForegroundService stops before StartForeground. So the
+            // service goes to the foreground also when the session ended before Android started it.
+            using Notification notification = session is null
+                ? RecordingNotificationBuilder.BuildEnded(this, CHANNEL_ID)
+                : RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST));
             StartForeground(NOTIFICATION_ID, notification, ForegroundService.TypeConnectedDevice);
         }
         catch (Java.Lang.Exception exception)
         {
-            // Android refuses a connectedDevice service without the Bluetooth permission. The workout goes on in the app.
-            AppHost.RecordingLog.OnServiceStopped(expected: false, AppHost.Elapsed);
-            _ = global::Android.Util.Log.Warn("Kynex", "RecordingServiceNotStarted exception=" + exception.GetType().FullName);
+            // Android refused the connectedDevice service. The workout goes on in the app.
+            lock (_gate)
+            {
+                _refused = true;
+            }
+
+            AppHost.RecordingLog.OnServiceNotStarted(exception.GetType(), AppHost.Elapsed);
+            StopSelf();
+            return;
+        }
+
+        if (session is null)
+        {
+            // The session ended before Android started the service. The stop is expected.
+            lock (_gate)
+            {
+                _expectedStop = true;
+            }
+
             StopSelf();
             return;
         }
@@ -195,18 +224,18 @@ public sealed class RecordingService : Service
 
     private void RunNotificationAction(string action)
     {
-        if (Running is null || AppHost.Recording?.SessionId is not { } sessionId)
+        if (Running is null || AppHost.Recording is not { } recording)
         {
             // The process started again for a notification that no longer belongs to a recording.
             StopSelf();
             return;
         }
 
-        // The command reports a store failure in its result, and the store logs it. The recording shows the change.
-        WorkoutSessionCommands sessions = AppHost.Services.Sessions;
+        // The recording runs the command after each change before it, so an action during a finish changes nothing and
+        // never stops the service. The command reports a store failure in its result, and the store logs it.
         _ = string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal)
-            ? sessions.PauseAsync(sessionId, CancellationToken.None)
-            : sessions.ResumeAsync(sessionId, CancellationToken.None);
+            ? recording.PauseFromNotificationAsync(CancellationToken.None)
+            : recording.ResumeFromNotificationAsync(CancellationToken.None);
     }
 
     private PendingIntent PendingFor(string action, int requestCode)

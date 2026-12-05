@@ -98,9 +98,21 @@ The service log events are:
 - `RecordingServiceStateChanged` (31): the new state and the time since boot.
 - `RecordingServiceStopped` (32): whether the session end asked for the stop, and the time since boot. An unexpected stop logs a warning.
 - `RecordingReceiveCounts` (33): each minute, the valid, invalid and stored counts and the connect attempts, with the time since boot.
-- `HeartRateRecordingInterrupted` (25): the outage in milliseconds when the restart is on the same boot.
+- `HeartRateRecordingInterrupted` (27): the outage in milliseconds when the restart is on the same boot. The runs above used ID 25, which `HeartRateScanNotStarted` also uses. The review fix changed it to 27.
+- `RecordingProcessStarted` (34): the time since boot when the process starts. A REC-001 run uses it to see a process end and restart.
+- `RecordingServiceNotStarted` (35): Android refused the service in the foreground. A warning, with the exception type and the time since boot.
 
 No event has a heart rate value, a sensor address or a sensor name.
+
+## Changes after the review
+
+The review of pull request #52 found these problems. The fixes came after the device runs above, at the commits after `d411dc3`.
+
+- A recording service that stopped before it went to the foreground could end the app. The service now always goes to the foreground first. Without a Bluetooth permission, the app does not start the service, and a later grant starts it.
+- Finish or Discard on the recovery card started the recording before the answer. The recording now starts only when the user cancels the question. A confirmed finish writes the interruption and the stop with no new link.
+- Pause or Resume in the notification during a finish could stop the service. The actions now run through the recording queue.
+
+The automated tests cover the portable part of each fix. The device checks on the new head are in the next section.
 
 ## Known limits
 

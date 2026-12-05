@@ -50,6 +50,7 @@ internal static class AppHost
 
     private static AppServices Create()
     {
+        RecordingLog.OnProcessStarted(Elapsed);
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
         HeartRateCapture heartRate = new(

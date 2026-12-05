@@ -64,6 +64,23 @@ internal static class RecordingNotificationBuilder
         return builder.Build();
     }
 
+    /// <summary>
+    /// Builds the short notification of a service that Android started after the session ended. The service shows it
+    /// only for the moment between its start in the foreground and its stop.
+    /// </summary>
+    /// <param name="context">The context of the service.</param>
+    /// <param name="channelId">The channel identifier.</param>
+    /// <returns>The notification.</returns>
+    public static Notification BuildEnded(Context context, string channelId)
+    {
+        using Notification.Builder builder = new(context, channelId);
+        _ = builder
+            .SetContentTitle(context.GetString(Resource.String.app_name))
+            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)
+            .SetOnlyAlertOnce(onlyAlertOnce: true);
+        return builder.Build();
+    }
+
     private static Notification.Action Action(Context context, int title, PendingIntent intent)
     {
         using Notification.Action.Builder builder = new(icon: null, context.GetString(title), intent);

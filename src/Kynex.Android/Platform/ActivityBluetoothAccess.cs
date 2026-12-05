@@ -42,10 +42,14 @@ internal sealed class ActivityBluetoothAccess : IBluetoothAccess
         return pending.Task;
     }
 
-    /// <summary>Reports that the user answered the request.</summary>
+    /// <summary>
+    /// Reports that the user answered the request. The recording syncs again, so a grant starts the recording service
+    /// for an open workout.
+    /// </summary>
     public void Answered()
     {
         _ = _pending?.TrySetResult();
         _pending = null;
+        AppHost.Recording?.SyncLater();
     }
 }
