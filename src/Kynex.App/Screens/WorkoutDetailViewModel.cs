@@ -25,7 +25,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         SessionId = sessionId;
         IsSummary = isSummary;
         DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
-        BackCommand = new AsyncCommand(async () => _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true));
+        BackCommand = CreateBackCommand();
     }
 
     /// <summary>Gets the session.</summary>

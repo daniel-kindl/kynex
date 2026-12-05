@@ -11,13 +11,12 @@ namespace Kynex.App.Screens;
 /// <summary>Workouts: start a routine or a free workout.</summary>
 internal sealed class WorkoutsViewModel : Screen
 {
-
     /// <summary>Initializes a new instance of the <see cref="WorkoutsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public WorkoutsViewModel(ScreenContext context)
         : base(context)
     {
-        StartFreeCommand = new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true));
+        StartFreeCommand = CreateStartFreeCommand();
     }
 
     /// <inheritdoc/>

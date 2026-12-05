@@ -42,7 +42,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         FinishCommand = new AsyncCommand(AskFinishAsync);
         DiscardCommand = new AsyncCommand(AskDiscardAsync);
         OpenPickerCommand = new AsyncCommand(OpenPickerAsync);
-        BackCommand = new AsyncCommand(async () => _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true));
+        BackCommand = CreateBackCommand();
         ClosePickerCommand = new AsyncCommand(() =>
         {
             IsPickerOpen = false;

@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 
@@ -46,6 +47,23 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
     public virtual bool TryCloseOverlay()
     {
         return false;
+    }
+
+    /// <summary>Creates the command that starts a free workout and shows it, or shows why the start failed.</summary>
+    /// <param name="canExecute">Tells if the command can run, or null when it always can.</param>
+    /// <returns>The command.</returns>
+    protected AsyncCommand CreateStartFreeCommand(Func<bool>? canExecute = null)
+    {
+        return new AsyncCommand(
+            async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true),
+            canExecute);
+    }
+
+    /// <summary>Creates the command that goes back one step, as the Android back action does.</summary>
+    /// <returns>The command.</returns>
+    protected AsyncCommand CreateBackCommand()
+    {
+        return new AsyncCommand(async () => _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true));
     }
 
     /// <summary>Reads the value that the clock changes, such as a rest countdown. It never writes.</summary>

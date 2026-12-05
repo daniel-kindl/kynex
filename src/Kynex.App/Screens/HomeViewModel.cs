@@ -17,7 +17,7 @@ internal sealed class HomeViewModel : Screen
     public HomeViewModel(ScreenContext context)
         : base(context)
     {
-        StartFreeCommand = new AsyncCommand(StartFreeAsync, () => _openSessionId is null);
+        StartFreeCommand = CreateStartFreeCommand(() => _openSessionId is null);
         ResumeCommand = new AsyncCommand(ResumeAsync, () => _openSessionId is not null);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }));
@@ -127,11 +127,6 @@ internal sealed class HomeViewModel : Screen
         OnPropertyChanged(nameof(CanStart));
         StartFreeCommand.RaiseCanExecuteChanged();
         ResumeCommand.RaiseCanExecuteChanged();
-    }
-
-    private async Task StartFreeAsync()
-    {
-        Status = await StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true);
     }
 
     private Task ResumeAsync()

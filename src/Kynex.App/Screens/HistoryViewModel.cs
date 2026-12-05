@@ -12,13 +12,12 @@ namespace Kynex.App.Screens;
 /// <summary>History: the finished workouts, the newest first.</summary>
 internal sealed class HistoryViewModel : Screen
 {
-
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public HistoryViewModel(ScreenContext context)
         : base(context)
     {
-        StartFreeCommand = new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true));
+        StartFreeCommand = CreateStartFreeCommand();
     }
 
     /// <inheritdoc/>
