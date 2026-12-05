@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Each test name states the behavior it checks.
+         An XML summary would repeat that name. Production code still fails on CS1591. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Avalonia test windows use the thresholds of the UI project. -->
+    <AdditionalFiles Remove="$(MSBuildThisFileDirectory)../../CodeMetricsConfig.txt" />
+    <AdditionalFiles Include="../../src/Kynex.App/CodeMetricsConfig.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Kynex.App/Kynex.App.csproj" />
+  </ItemGroup>
+</Project>

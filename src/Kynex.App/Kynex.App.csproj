@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Use the Avalonia thresholds in place of the repository thresholds. -->
+    <AdditionalFiles Remove="$(MSBuildThisFileDirectory)../../CodeMetricsConfig.txt" />
+    <AdditionalFiles Include="CodeMetricsConfig.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="**/*.axaml" />
+    <None Include="Theme/Icons.LICENSE" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Kynex.Core/Kynex.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kynex.App.Tests" />
+  </ItemGroup>
+</Project>
