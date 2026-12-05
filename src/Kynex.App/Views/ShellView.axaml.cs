@@ -1,11 +1,11 @@
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Avalonia;
 using Kynex.App.Screens;
 
 namespace Kynex.App.Views;
