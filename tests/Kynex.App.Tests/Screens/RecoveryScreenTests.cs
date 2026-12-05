@@ -135,12 +135,14 @@ public sealed class RecoveryScreenTests : IDisposable
         _ = Assert.Single(active.Recording.Gaps);
     }
 
-    [Fact]
-    public async Task AFinishFromHomeThatTheStoreRefusesShowsTheGapAtOnce()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEndFromHomeThatTheStoreRefusesShowsTheGapAtOnce(bool finish)
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (HomeViewModel home, Navigator navigator) = await LaunchAsync();
-        await home.FinishCommand.ExecuteAsync();
+        await (finish ? home.FinishCommand : home.DiscardCommand).ExecuteAsync();
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
         Assert.Empty(active.Recording.Gaps);
         _workspace.Sessions.FailUpdates = true;
