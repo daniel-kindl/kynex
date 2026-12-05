@@ -133,6 +133,53 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- The current cardio block: time and heart rate first, then the values that the user types. -->
+                <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsCardioSelected}">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" AutomationProperties.HeadingLevel="2" />
+                        <TextBlock Classes="label" Text="{Binding Cardio.StateText}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <Border Classes="surface">
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="{StaticResource CardioElapsedLabel}" />
+                            <TextBlock Classes="metric" Text="{Binding Cardio.ElapsedText}" TextWrapping="Wrap" />
+                            <WrapPanel>
+                                <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource CardioActiveLabel}" />
+                                <TextBlock Classes="tabular" Text="{Binding Cardio.ActiveText}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="surface">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                            <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
+                                <TextBlock Classes="heading" Text="{Binding Cardio.HeartRateText}" />
+                                <TextBlock Classes="secondary" Text="{Binding Cardio.HeartRateStatus}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Space3}">
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="{StaticResource DistanceTitle}" />
+                            <TextBlock Classes="tabular" Text="{Binding Cardio.DistanceShown}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="label" Text="{StaticResource ResistanceTitle}" />
+                            <TextBlock Classes="tabular" Text="{Binding Cardio.ResistanceShown}" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock Classes="label" Text="{Binding Cardio.DistanceLabel}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Cardio.DistanceText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{Binding Cardio.DistanceLabel}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock Classes="label" Text="{StaticResource LabelResistance}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Cardio.ResistanceText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelResistance}" />
+                    </StackPanel>
+                    <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
+                </StackPanel>
+
                 <!-- The rest after a set. It counts down without a store write. -->
                 <Border Classes="surface" IsVisible="{Binding HasRest}">
                     <StackPanel Spacing="{StaticResource Space3}">
@@ -211,6 +258,24 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
+
+        <!-- The primary cardio action stays at the bottom: Start, then Stop. -->
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsCardioSelected}">
+            <Panel>
+                <Button Classes="primary" Command="{Binding StartCardioCommand}" IsVisible="{Binding Cardio.IsNotStarted}" AutomationProperties.Name="{StaticResource StartCardio}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconPlay}" />
+                        <TextBlock Text="{StaticResource StartCardio}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="primary" Command="{Binding StopCardioCommand}" IsVisible="{Binding Cardio.IsRunning}" AutomationProperties.Name="{StaticResource StopCardio}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconFinish}" />
+                        <TextBlock Text="{StaticResource StopCardio}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                    </StackPanel>
+                </Button>
+            </Panel>
+        </Border>
 
         <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). -->
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsStrengthSelected}">

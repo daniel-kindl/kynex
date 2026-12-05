@@ -139,4 +139,25 @@
     <x:String x:Key="CardioRunning">Running</x:String>
     <x:String x:Key="CardioWalking">Walking</x:String>
     <x:String x:Key="CardioGeneric">Other cardio</x:String>
+
+    <!-- Cardio -->
+    <x:String x:Key="FormCardio">Time, distance and resistance</x:String>
+    <x:String x:Key="CardioNotStarted">Not started</x:String>
+    <x:String x:Key="CardioRunningState">Running</x:String>
+    <x:String x:Key="CardioStopped">Stopped</x:String>
+    <x:String x:Key="StartCardio">Start</x:String>
+    <x:String x:Key="StopCardio">Stop</x:String>
+    <x:String x:Key="CardioElapsedLabel">Elapsed</x:String>
+    <x:String x:Key="CardioActiveLabel">Active time</x:String>
+    <x:String x:Key="HeartRateLabel">Heart rate</x:String>
+    <x:String x:Key="HeartRateUnavailable">Unavailable</x:String>
+    <x:String x:Key="NoSensor">No heart rate sensor is connected.</x:String>
+    <x:String x:Key="UnitSymbolKilometres">km</x:String>
+    <x:String x:Key="UnitSymbolMiles">mi</x:String>
+    <x:String x:Key="LabelDistance">Distance ({0}), optional</x:String>
+    <x:String x:Key="LabelResistance">Resistance level, optional</x:String>
+    <x:String x:Key="DistanceTitle">Distance</x:String>
+    <x:String x:Key="ResistanceTitle">Resistance</x:String>
+    <x:String x:Key="SaveCardio">Save values</x:String>
+    <x:String x:Key="StatusInvalidCardio">Check the values. Distance is a number of zero or more. Resistance is a whole number.</x:String>
 </ResourceDictionary>

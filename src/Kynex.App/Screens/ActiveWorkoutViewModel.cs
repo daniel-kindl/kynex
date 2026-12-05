@@ -32,6 +32,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false });
         CancelEditCommand = new AsyncCommand(CancelEditAsync, () => IsCorrecting);
         Entry = new SetEntry(context.Formatter);
+        Cardio = new CardioPanel(context.Formatter);
+        (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SubtractRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, -s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
@@ -463,8 +465,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Runs a session command and shows its outcome.</summary>
     /// <param name="command">The command.</param>
     /// <param name="reload">True to read the session again after the command.</param>
+    /// <param name="prefill">True to fill the inputs from the stored values after a change that the store applied.</param>
     /// <returns>True when the store applied the change.</returns>
-    private async Task<bool> RunAsync(Func<Task<SessionCommandResult>> command, bool reload = true)
+    private async Task<bool> RunAsync(Func<Task<SessionCommandResult>> command, bool reload = true, bool prefill = true)
     {
         SessionCommandOutcome outcome;
         try
@@ -479,7 +482,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Status = outcome == SessionCommandOutcome.Applied ? null : StatusFor(outcome);
         if (reload)
         {
-            await ReloadAsync(prefill: outcome == SessionCommandOutcome.Applied).ConfigureAwait(true);
+            await ReloadAsync(prefill: prefill && outcome == SessionCommandOutcome.Applied).ConfigureAwait(true);
         }
 
         return outcome == SessionCommandOutcome.Applied;
@@ -523,7 +526,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         _selectedId = selected?.ActivityId;
         Selected = selected;
-        ReloadCardio();
+        ReloadCardio(prefill);
         OnStateChanged();
         if (prefill)
         {

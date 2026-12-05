@@ -132,6 +132,49 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         });
     }
 
+    [Theory]
+    [InlineData("not-started")]
+    [InlineData("running")]
+    [InlineData("paused")]
+    [InlineData("stopped")]
+    public Task TheCardioBlockMeetsTheTargetRulesInEachState(string state)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await active.AddCardioAsync(Core.Training.CardioType.IndoorCycling).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            if (!string.Equals(state, "not-started", System.StringComparison.Ordinal))
+            {
+                await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartCardio"))).ConfigureAwait(true);
+                _workspace.Clock.Advance(System.TimeSpan.FromMinutes(12));
+            }
+
+            if (string.Equals(state, "paused", System.StringComparison.Ordinal))
+            {
+                await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Pause"))).ConfigureAwait(true);
+                _workspace.Clock.Advance(System.TimeSpan.FromMinutes(2));
+            }
+
+            if (string.Equals(state, "stopped", System.StringComparison.Ordinal))
+            {
+                await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StopCardio"))).ConfigureAwait(true);
+            }
+
+            active.Tick();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Empty(UiTree.AuditTargets(window));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HeartRateUnavailable"));
+            Assert.Equal(string.Equals(state, "not-started", System.StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("StartCardio")));
+            Assert.Equal(string.Equals(state, "running", System.StringComparison.Ordinal) || string.Equals(state, "paused", System.StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("StopCardio")));
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("CompleteSet")));
+            UiTree.Capture(window, "Cardio-" + state);
+        });
+    }
+
     private static Button CompleteSet(Window window)
     {
         return UiTree.Find<Button>(window, UiTree.Text("CompleteSet"));

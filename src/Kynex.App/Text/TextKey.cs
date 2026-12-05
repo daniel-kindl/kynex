@@ -191,4 +191,34 @@ internal static class TextKey
 
     /// <summary>The name of generic cardio.</summary>
     internal const string CARDIO_GENERIC = "CardioGeneric";
+
+    /// <summary>The label of the distance input. {0} is the unit symbol.</summary>
+    internal const string LABEL_DISTANCE = "LabelDistance";
+
+    /// <summary>The symbol of kilometres.</summary>
+    internal const string UNIT_KILOMETRES = "UnitSymbolKilometres";
+
+    /// <summary>The symbol of miles.</summary>
+    internal const string UNIT_MILES = "UnitSymbolMiles";
+
+    /// <summary>The heart rate when Kynex has no heart rate data.</summary>
+    internal const string HEART_RATE_UNAVAILABLE = "HeartRateUnavailable";
+
+    /// <summary>Why the heart rate is unavailable: no sensor is connected.</summary>
+    internal const string NO_SENSOR = "NoSensor";
+
+    /// <summary>The state of a cardio block that did not start.</summary>
+    internal const string CARDIO_NOT_STARTED = "CardioNotStarted";
+
+    /// <summary>The state of a running cardio block.</summary>
+    internal const string CARDIO_RUNNING_STATE = "CardioRunningState";
+
+    /// <summary>The state of a stopped cardio block.</summary>
+    internal const string CARDIO_STOPPED = "CardioStopped";
+
+    /// <summary>The status when a typed cardio value is not valid.</summary>
+    internal const string STATUS_INVALID_CARDIO = "StatusInvalidCardio";
+
+    /// <summary>What a cardio block records.</summary>
+    internal const string FORM_CARDIO = "FormCardio";
 }
