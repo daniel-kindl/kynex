@@ -89,9 +89,9 @@ public sealed class MainActivity : AvaloniaMainActivity
         WorkoutApp app = new(AppHost.Services);
         _app = app;
         app.SetTextScale(ToFontSize);
+        app.Launch();
         Content = app.CreateView();
         BackRequested += OnBackRequested;
-        _ = app.StartAsync();
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>

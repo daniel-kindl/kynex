@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Kynex.App.Formatting;
+using Kynex.App.Presentation;
 using Kynex.App.Screens;
 using Kynex.App.Text;
 using Kynex.App.Views;
@@ -10,8 +11,8 @@ using Kynex.App.Views;
 namespace Kynex.App;
 
 /// <summary>
-/// The workout app: its screens, its navigation and its view. The Android host creates one instance, shows
-/// <see cref="CreateView"/> and sends the Android back action to <see cref="GoBackAsync"/>.
+/// The workout app: its screens, its navigation and its view. The Android host creates one instance, calls
+/// <see cref="Launch"/>, shows <see cref="CreateView"/> and sends the Android back action to <see cref="HandleBack"/>.
 /// </summary>
 public sealed class WorkoutApp
 {
@@ -19,6 +20,7 @@ public sealed class WorkoutApp
     private readonly ScreenContext _context;
     private Func<double, double> _textScale = static size => size;
     private Control? _view;
+    private bool _started;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture and the clock's time zone.</summary>
     /// <param name="services">The commands on the store.</param>
@@ -34,17 +36,32 @@ public sealed class WorkoutApp
         _shell = new ShellViewModel(navigator);
     }
 
+    /// <summary>
+    /// Shows Home at once and reads its data in the background. An unexpected failure goes to the UI thread.
+    /// </summary>
+    public void Launch()
+    {
+        Detached.Run(StartAsync());
+    }
+
     /// <summary>Shows Home and reads its data.</summary>
     /// <returns>A task that completes when Home has its data.</returns>
     public Task StartAsync()
     {
+        _started = true;
         return _shell.Navigator.StartAsync(_context);
     }
 
-    /// <summary>Creates the view of the app. Start the app first.</summary>
+    /// <summary>Creates the view of the app.</summary>
     /// <returns>The view.</returns>
+    /// <exception cref="InvalidOperationException">The app has not started, so it has no screen to show.</exception>
     public Control CreateView()
     {
+        if (!_started)
+        {
+            throw new InvalidOperationException("Start the app before it creates its view.");
+        }
+
         ShellView view = new() { DataContext = _shell };
         Theme.TextScale.Apply(view, _textScale);
         _view = view;
@@ -78,7 +95,7 @@ public sealed class WorkoutApp
             return false;
         }
 
-        _ = GoBackAsync();
+        Detached.Run(GoBackAsync());
         return true;
     }
 

@@ -190,7 +190,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             {
                 OnPropertyChanged(nameof(HasRecentChoices));
                 OnPropertyChanged(nameof(HasCardioChoices));
-                _ = SearchAsync(value);
+                Detached.Run(SearchAsync(value));
             }
         }
     } = string.Empty;

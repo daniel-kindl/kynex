@@ -35,7 +35,10 @@ internal sealed class AndroidLogger<T> : ILogger<T>
             return;
         }
 
-        string message = $"{eventId.Name} {formatter(state, exception)}";
+        // The exception type names the failure. Its message can hold stored values, so the log leaves it out.
+        string message = exception is null
+            ? $"{eventId.Name} {formatter(state, exception)}"
+            : $"{eventId.Name} {formatter(state, exception)} exception={exception.GetType().FullName}";
         LogPriority priority = logLevel switch
         {
             LogLevel.Critical or LogLevel.Error => LogPriority.Error,

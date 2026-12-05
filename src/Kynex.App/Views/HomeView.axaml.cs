@@ -42,7 +42,7 @@ public sealed partial class HomeView : UserControl
     {
         if (sender is RadioButton { IsChecked: true } && DataContext is HomeViewModel home)
         {
-            _ = choose(home, true);
+            Presentation.Detached.Run(choose(home, true));
         }
     }
 }
