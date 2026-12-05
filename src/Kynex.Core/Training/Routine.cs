@@ -176,10 +176,7 @@ public sealed class Routine
     /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
     public RoutineChange SetActivityRest(Guid activityId, TimeSpan? rest)
     {
-        if (rest is { } value)
-        {
-            RestTimer.RequireValid(value, nameof(rest));
-        }
+        RestTimer.RequireValidOrNone(rest, nameof(rest));
 
         RoutineActivity? activity = _activities.Find(candidate => candidate.Id == activityId);
         if (activity is null)

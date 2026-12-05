@@ -204,10 +204,7 @@ public sealed class RoutineCommands
     /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
     public Task<RoutineCommandResult> SetActivityRestAsync(Guid routineId, Guid activityId, TimeSpan? rest, CancellationToken cancellationToken)
     {
-        if (rest is { } value)
-        {
-            RestTimer.RequireValid(value, nameof(rest));
-        }
+        RestTimer.RequireValidOrNone(rest, nameof(rest));
 
         return ChangeAsync(SET_ACTIVITY_REST, routineId, routine => routine.SetActivityRest(activityId, rest), cancellationToken);
     }

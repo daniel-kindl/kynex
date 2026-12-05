@@ -22,6 +22,30 @@ public sealed record RestTimer(Guid ActivityId, DateTimeOffset StartedAt, TimeSp
         return duration >= TimeSpan.Zero && duration <= Maximum && duration.Ticks % TimeSpan.TicksPerSecond == 0;
     }
 
+    /// <summary>Throws when an optional rest duration is given and is not valid.</summary>
+    /// <param name="duration">The duration, or null.</param>
+    /// <param name="parameterName">The name of the parameter.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The duration is not whole seconds from zero to one day.</exception>
+    internal static void RequireValidOrNone(TimeSpan? duration, string parameterName)
+    {
+        if (duration is { } value)
+        {
+            RequireValid(value, parameterName);
+        }
+    }
+
+    /// <summary>Throws when a rest adjustment is not whole seconds.</summary>
+    /// <param name="change">The adjustment.</param>
+    /// <param name="parameterName">The name of the parameter.</param>
+    /// <exception cref="ArgumentException">The adjustment is not whole seconds.</exception>
+    internal static void RequireWholeSeconds(TimeSpan change, string parameterName)
+    {
+        if (change.Ticks % TimeSpan.TicksPerSecond != 0)
+        {
+            throw new ArgumentException("A rest adjustment is whole seconds.", parameterName);
+        }
+    }
+
     /// <summary>Throws when a rest duration is not valid.</summary>
     /// <param name="duration">The duration.</param>
     /// <param name="parameterName">The name of the parameter.</param>

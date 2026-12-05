@@ -299,9 +299,8 @@ public sealed class WorkoutSessionCommands
     /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
     public Task<SessionCommandResult> AdjustRestAsync(Guid sessionId, TimeSpan change, CancellationToken cancellationToken)
     {
-        return change.Ticks % TimeSpan.TicksPerSecond == 0
-            ? ChangeAsync(ADJUST_REST, sessionId, (session, _) => session.AdjustRest(change), cancellationToken)
-            : throw new ArgumentException("A rest adjustment is whole seconds.", nameof(change));
+        RestTimer.RequireWholeSeconds(change, nameof(change));
+        return ChangeAsync(ADJUST_REST, sessionId, (session, _) => session.AdjustRest(change), cancellationToken);
     }
 
     /// <summary>Ends the current rest before it finishes.</summary>
@@ -396,7 +395,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>
     /// <param name="unit">The store unit.</param>
-    /// <param name="activities">The exercise snapshot and the targets of each activity, in order.</param>
+    /// <param name="activities">The routine activities, in order: each with its exercise snapshot, targets and rest override.</param>
     /// <returns>The result.</returns>
     private SessionCommandResult StartWithActivities(IWorkoutSessionUnit unit, IEnumerable<RoutineActivity> activities)
     {
@@ -460,11 +459,14 @@ public sealed class WorkoutSessionCommands
         return change;
     }
 
+    /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>
+    /// <param name="change">The result of the change.</param>
+    /// <exception cref="InvalidOperationException">The change did not apply.</exception>
     private static void RequireApplied(SessionChange change)
     {
         if (change != SessionChange.Applied)
         {
-            throw new InvalidOperationException("A new session refused a change from its source: " + change + ".");
+            throw new InvalidOperationException("A session refused a change that cannot fail: " + change + ".");
         }
     }
 

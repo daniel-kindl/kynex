@@ -135,10 +135,7 @@ public sealed class ExerciseCatalogCommands
     /// <exception cref="ArgumentOutOfRangeException">The rest is not whole seconds from zero to one day.</exception>
     public Task<CatalogCommandResult> SetRestAsync(Guid exerciseId, TimeSpan? rest, CancellationToken cancellationToken)
     {
-        if (rest is { } value)
-        {
-            RestTimer.RequireValid(value, nameof(rest));
-        }
+        RestTimer.RequireValidOrNone(rest, nameof(rest));
 
         return RunAsync(
             SET_EXERCISE_REST,

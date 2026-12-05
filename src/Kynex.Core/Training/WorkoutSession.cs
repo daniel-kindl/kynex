@@ -191,10 +191,7 @@ public sealed class WorkoutSession
     /// <exception cref="ArgumentOutOfRangeException">The rest override is not whole seconds from zero to one day.</exception>
     public SessionChange AddActivity(Guid activityId, ExerciseSnapshot exercise, IEnumerable<SetMeasurement> targets, TimeSpan? routineRest)
     {
-        if (routineRest is { } rest)
-        {
-            RestTimer.RequireValid(rest, nameof(routineRest));
-        }
+        RestTimer.RequireValidOrNone(routineRest, nameof(routineRest));
 
         ArgumentNullException.ThrowIfNull(exercise);
         ArgumentNullException.ThrowIfNull(targets);
@@ -448,13 +445,12 @@ public sealed class WorkoutSession
             return SessionChange.InvalidState;
         }
 
-        SessionChange found = FindCardio(activityId, out SessionActivity? activity);
-        if (found != SessionChange.Applied)
+        if (!TryFindCardio(activityId, out SessionActivity? activity, out SessionChange failure))
         {
-            return found;
+            return failure;
         }
 
-        if (activity!.CardioPeriod is not null)
+        if (activity.CardioPeriod is not null)
         {
             return SessionChange.InvalidActivityState;
         }
@@ -474,13 +470,12 @@ public sealed class WorkoutSession
             return SessionChange.InvalidState;
         }
 
-        SessionChange found = FindCardio(activityId, out SessionActivity? activity);
-        if (found != SessionChange.Applied)
+        if (!TryFindCardio(activityId, out SessionActivity? activity, out SessionChange failure))
         {
-            return found;
+            return failure;
         }
 
-        if (activity!.CardioPeriod is not { End: null } period || at < period.Start)
+        if (activity.CardioPeriod is not { End: null } period || at < period.Start)
         {
             return SessionChange.InvalidActivityState;
         }
@@ -495,7 +490,7 @@ public sealed class WorkoutSession
     /// <returns>The elapsed time, never negative, or null when the activity is not a cardio activity that started.</returns>
     public TimeSpan? GetCardioElapsed(Guid activityId, DateTimeOffset at)
     {
-        return FindCardioPeriod(activityId) is { } period ? Positive((period.End ?? at) - period.Start) : null;
+        return FindCardioPeriod(activityId) is { } period ? ActiveTime.Positive((period.End ?? at) - period.Start) : null;
     }
 
     /// <summary>
@@ -507,7 +502,7 @@ public sealed class WorkoutSession
     /// <returns>The active time, never negative, or null when the activity is not a cardio activity that started.</returns>
     public TimeSpan? GetCardioActiveDuration(Guid activityId, DateTimeOffset at)
     {
-        return FindCardioPeriod(activityId) is { } period ? GetActiveTimeBetween(period.Start, period.End ?? at, at) : null;
+        return FindCardioPeriod(activityId) is { } period ? ActiveTime.Between(_activePeriods, period.Start, period.End ?? at, at) : null;
     }
 
     /// <summary>
@@ -547,10 +542,7 @@ public sealed class WorkoutSession
     /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
     public SessionChange AdjustRest(TimeSpan change)
     {
-        if (change.Ticks % TimeSpan.TicksPerSecond != 0)
-        {
-            throw new ArgumentException("A rest adjustment is whole seconds.", nameof(change));
-        }
+        RestTimer.RequireWholeSeconds(change, nameof(change));
 
         if (!IsOpen)
         {
@@ -562,7 +554,7 @@ public sealed class WorkoutSession
             return SessionChange.NoRest;
         }
 
-        Rest = Rest with { Duration = Clamp(Rest.Duration + change, TimeSpan.Zero, RestTimer.Maximum) };
+        Rest = Rest with { Duration = TimeSpan.FromTicks(Math.Clamp((Rest.Duration + change).Ticks, 0, RestTimer.Maximum.Ticks)) };
         return SessionChange.Applied;
     }
 
@@ -592,7 +584,7 @@ public sealed class WorkoutSession
     /// <returns>The remaining time, or null when the session has no rest.</returns>
     public TimeSpan? GetRestRemaining(DateTimeOffset at)
     {
-        return Rest is { } rest ? Positive(rest.Duration - GetActiveTimeBetween(rest.StartedAt, at, at)) : null;
+        return Rest is { } rest ? ActiveTime.Positive(rest.Duration - ActiveTime.Between(_activePeriods, rest.StartedAt, at, at)) : null;
     }
 
     /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
@@ -646,61 +638,26 @@ public sealed class WorkoutSession
         }
     }
 
-    private static TimeSpan Clamp(TimeSpan value, TimeSpan minimum, TimeSpan maximum)
-    {
-        return value < minimum ? minimum : Earlier(value, maximum);
-    }
-
-    private static TimeSpan Earlier(TimeSpan first, TimeSpan second)
-    {
-        return first < second ? first : second;
-    }
-
-    private static TimeSpan Positive(TimeSpan value)
-    {
-        return value > TimeSpan.Zero ? value : TimeSpan.Zero;
-    }
-
-    private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset second)
-    {
-        return first > second ? first : second;
-    }
-
-    private static DateTimeOffset Earlier(DateTimeOffset first, DateTimeOffset second)
-    {
-        return first < second ? first : second;
-    }
-
-    /// <summary>Gets the part of the time from start to end in which the session was active.</summary>
-    /// <param name="start">The start of the time.</param>
-    /// <param name="end">The end of the time.</param>
-    /// <param name="at">The instant now: the end of an active period that is still open.</param>
-    /// <returns>The active time, never negative.</returns>
-    private TimeSpan GetActiveTimeBetween(DateTimeOffset start, DateTimeOffset end, DateTimeOffset at)
-    {
-        TimeSpan total = TimeSpan.Zero;
-        foreach (ActivePeriod active in _activePeriods)
-        {
-            total += Positive(Earlier(active.End ?? at, end) - Later(active.Start, start));
-        }
-
-        return total;
-    }
-
     private ActivePeriod? FindCardioPeriod(Guid activityId)
     {
         return _activities.Find(candidate => candidate.Id == activityId)?.CardioPeriod;
     }
 
-    private SessionChange FindCardio(Guid activityId, out SessionActivity? activity)
+    private bool TryFindCardio(Guid activityId, [NotNullWhen(true)] out SessionActivity? activity, out SessionChange failure)
     {
         activity = _activities.Find(candidate => candidate.Id == activityId);
-        return activity switch
+        failure = activity switch
         {
             null => SessionChange.UnknownActivity,
             { IsCardio: false } => SessionChange.FormMismatch,
             _ => SessionChange.Applied,
         };
+        if (failure != SessionChange.Applied)
+        {
+            activity = null;
+        }
+
+        return activity is not null;
     }
 
     private void StopRunningCardio(DateTimeOffset at)
