@@ -9,9 +9,14 @@
 
             <Border Classes="surface" IsVisible="{Binding HasOpenWorkout}">
                 <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource OpenWorkoutTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary tabular" Text="{Binding OpenWorkoutText}" />
+                    <TextBlock Classes="heading" Text="{StaticResource OpenWorkoutTitle}" AutomationProperties.HeadingLevel="2" IsVisible="{Binding !IsRecovering}" />
+                    <TextBlock Classes="heading" Text="{StaticResource RecoveryTitle}" AutomationProperties.HeadingLevel="2" IsVisible="{Binding IsRecovering}" />
+                    <TextBlock Classes="secondary tabular" Text="{Binding OpenWorkoutText}" TextWrapping="Wrap" />
+                    <!-- After the process ended: when recording stopped, then Resume, Finish and Discard (AC-020). -->
+                    <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" IsVisible="{Binding IsRecovering}" />
                     <Button x:Name="InitialFocus" Classes="primary" Command="{Binding ResumeCommand}" Content="{StaticResource ResumeWorkout}" />
+                    <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Finish}" />
+                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding DiscardCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Discard}" />
                 </StackPanel>
             </Border>
 

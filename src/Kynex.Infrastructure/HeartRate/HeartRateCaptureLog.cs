@@ -35,6 +35,13 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
     }
 
     /// <inheritdoc/>
+    public void OnInterrupted(TimeSpan? outage)
+    {
+        // A designed recovery with a degraded result: the ledger has a gap that Kynex does not fill.
+        Interrupted(_logger, outage is { } time ? (long)time.TotalMilliseconds : null);
+    }
+
+    /// <inheritdoc/>
     public void OnStoreFailed(WorkoutStoreException exception)
     {
         SampleNotStored(_logger, exception);
@@ -55,6 +62,9 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
 
     [LoggerMessage(EventId = 22, EventName = "HeartRateCaptureStopped", Level = LogLevel.Information, Message = "Heart rate capture stopped: valid={Valid} invalid={Invalid} stored={Stored} connectAttempts={ConnectAttempts}")]
     private static partial void Stopped(ILogger logger, int valid, int invalid, int stored, int connectAttempts);
+
+    [LoggerMessage(EventId = 27, EventName = "HeartRateRecordingInterrupted", Level = LogLevel.Warning, Message = "The heart rate recording ended with no stop: outageMilliseconds={OutageMilliseconds}")]
+    private static partial void Interrupted(ILogger logger, long? outageMilliseconds);
 
     [LoggerMessage(EventId = 23, EventName = "HeartRateSampleNotStored", Level = LogLevel.Warning, Message = "A heart rate entry was not stored. The capture goes on.")]
     private static partial void SampleNotStored(ILogger logger, Exception exception);

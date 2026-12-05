@@ -53,6 +53,22 @@ public sealed class HeartRateScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task TheActiveWorkoutShowsTheWorkoutNotificationAndFinishHidesIt()
+    {
+        (ActiveWorkoutViewModel active, _) = await StartFreeAsync();
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        Assert.Equal(WorkoutSessionState.Active, _workspace.Notifications.Shown[^1]);
+
+        await active.FinishCommand.ExecuteAsync();
+        Assert.Equal(WorkoutSessionState.Active, _workspace.Notifications.Shown[^1]);
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+
+        Assert.Null(_workspace.Notifications.Shown[^1]);
+        Assert.Null(_workspace.Services.Recording.SessionId);
+    }
+
+    [Fact]
     public async Task FinishStopsTheRecordingAndEndsTheLedger()
     {
         await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);

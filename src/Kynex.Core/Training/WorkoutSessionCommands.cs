@@ -35,6 +35,7 @@ public sealed class WorkoutSessionCommands
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
+    private long _revision;
 
     /// <summary>Creates the commands.</summary>
     /// <param name="repository">The store of workout sessions.</param>
@@ -46,6 +47,18 @@ public sealed class WorkoutSessionCommands
         _repository = repository;
         _timeProvider = timeProvider;
     }
+
+    /// <summary>
+    /// Occurs after the store committed a change of a session, on the thread of the command. The UI and the recording
+    /// service use it to show the same session. A handler must not throw and must not wait for a command.
+    /// </summary>
+    public event EventHandler<SessionChangedEventArgs>? Changed;
+
+    /// <summary>
+    /// Gets the number of session changes that these commands committed in this process. A screen compares it to see
+    /// a change that another surface made, such as a pause from the notification.
+    /// </summary>
+    public long Revision => Interlocked.Read(ref _revision);
 
     /// <summary>Starts a new free workout session. When a session is active or paused, returns that session.</summary>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
@@ -528,13 +541,22 @@ public sealed class WorkoutSessionCommands
         Func<IWorkoutSessionUnit, SessionCommandResult> work,
         CancellationToken cancellationToken)
     {
+        SessionCommandResult result;
         try
         {
-            return await _repository.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
+            result = await _repository.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
         }
         catch (WorkoutStoreException)
         {
             return new SessionCommandResult(SessionCommandOutcome.StoreFailed, Session: null);
         }
+
+        if (result is { Outcome: SessionCommandOutcome.Applied, Session: { } session })
+        {
+            _ = Interlocked.Increment(ref _revision);
+            Changed?.Invoke(this, new SessionChangedEventArgs(session));
+        }
+
+        return result;
     }
 }

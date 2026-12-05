@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -15,6 +16,20 @@ public interface IHeartRateStore
     /// <returns>A task that completes after the commit.</returns>
     /// <exception cref="WorkoutStoreException">The store could not write.</exception>
     Task AppendAsync(Guid sessionId, HeartRateEntry entry, CancellationToken cancellationToken);
+
+    /// <summary>Reads the ledger of a session in the order of receipt.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The entries, or an empty list when the session has none.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<IReadOnlyList<HeartRateEntry>> ReadAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>Reads the last entry of the ledger of a session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The last entry, or null when the ledger is empty.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken);
 
     /// <summary>Reads the preferred sensor.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>

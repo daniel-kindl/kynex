@@ -12,6 +12,7 @@ public sealed class HeartRateStore(IWorkoutSessionRepository repository) : IHear
 {
     private const string APPEND = "append-heart-rate";
     private const string READ = "read-heart-rate";
+    private const string FIND_LAST = "find-last-heart-rate";
     private const string FIND_PREFERRED = "find-preferred-sensor";
     private const string SAVE_PREFERRED = "save-preferred-sensor";
     private const string FORGET_PREFERRED = "forget-preferred-sensor";
@@ -25,14 +26,16 @@ public sealed class HeartRateStore(IWorkoutSessionRepository repository) : IHear
         return _repository.UpdateAsync(APPEND, unit => { unit.AppendHeartRate(sessionId, entry); return true; }, cancellationToken);
     }
 
-    /// <summary>Reads the ledger of a session in the order of receipt.</summary>
-    /// <param name="sessionId">The session.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The entries.</returns>
-    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    /// <inheritdoc/>
     public Task<IReadOnlyList<HeartRateEntry>> ReadAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         return _repository.ReadAsync(READ, unit => unit.ReadHeartRate(sessionId), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(FIND_LAST, unit => unit.FindLastHeartRate(sessionId), cancellationToken);
     }
 
     /// <inheritdoc/>

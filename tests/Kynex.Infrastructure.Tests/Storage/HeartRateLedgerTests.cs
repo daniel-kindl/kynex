@@ -80,6 +80,21 @@ public sealed class HeartRateLedgerTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLastEntryIsTheLastInTheOrderOfReceiptOrNullForAnEmptyLedger()
+    {
+        Guid sessionId = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
+        Assert.Null(await new HeartRateStore(_store.Open()).FindLastAsync(sessionId, Cancel));
+
+        await AppendAsync(sessionId, [
+            HeartRateEntry.Event(HeartRateEntryKind.Connected, s_chestStrap, At(0)),
+            HeartRateEntry.Sample(s_chestStrap, 121, SensorContact.Detected, At(1)),
+            HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_chestStrap, At(1)),
+        ]);
+
+        Assert.Equal(HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_chestStrap, At(1)), await new HeartRateStore(_store.Open()).FindLastAsync(sessionId, Cancel));
+    }
+
+    [Fact]
     public async Task AnEntryForAnUnknownSessionIsRefusedAndNothingIsKept()
     {
         Guid sessionId = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
@@ -173,6 +188,39 @@ public sealed class HeartRateLedgerTests : IDisposable
         Assert.NotNull(await _store.Sessions().FindAsync(sessionId, Cancel));
         Assert.Empty(await ReadAsync(sessionId));
         Assert.Null(await _store.Open().ReadAsync("find-sensor", static unit => unit.FindPreferredSensor(), Cancel));
+    }
+
+    [Fact]
+    public async Task AnInterruptionWithNoSensorIsStoredAndReadBack()
+    {
+        Guid sessionId = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
+        HeartRateEntry interruption = HeartRateEntry.Event(HeartRateEntryKind.Interrupted, sensor: null, At(40));
+
+        await AppendAsync(sessionId, [HeartRateEntry.Sample(s_chestStrap, 120, SensorContact.Detected, At(1)), interruption]);
+
+        Assert.Equal(interruption, (await ReadAsync(sessionId))[^1]);
+    }
+
+    [Fact]
+    public async Task AMigrationFromSchemaTwelveKeepsTheLedgerInOrderAndKeepsItImmutable()
+    {
+        SqliteWorkoutStore twelve = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(12)]);
+        Guid sessionId = (await new WorkoutSessionCommands(twelve, _clock).StartAsync(Cancel)).Session!.Id;
+        HeartRateEntry[] before =
+        [
+            HeartRateEntry.Event(HeartRateEntryKind.Connected, s_chestStrap, At(0)),
+            HeartRateEntry.Sample(s_chestStrap, 120, SensorContact.Detected, At(1)),
+            HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_chestStrap, At(2)),
+        ];
+        foreach (HeartRateEntry entry in before)
+        {
+            _ = await twelve.UpdateAsync("append-heart-rate", unit => { unit.AppendHeartRate(sessionId, entry); return 0; }, Cancel);
+        }
+
+        Assert.Equal(before, await ReadAsync(sessionId));
+        Assert.Equal(13, _database.Scalar("PRAGMA user_version"));
+        _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET beats_per_minute = 60;"));
+        _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET kind = 'unknown' WHERE sequence = 1;"));
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;

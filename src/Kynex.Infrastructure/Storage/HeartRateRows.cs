@@ -52,15 +52,26 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
         List<HeartRateEntry> entries = [];
         while (reader.Read())
         {
-            HeartRateEntryKind kind = ToKind(reader.GetString(0));
-            HeartRateSensor? sensor = reader.IsDBNull(1) ? null : new HeartRateSensor(reader.GetString(1), reader.GetString(2));
-            HeartRateReceipt receipt = new(StoredValue.ToInstant(reader.GetString(3)), TimeSpan.FromTicks(reader.GetInt64(4)));
-            entries.Add(kind == HeartRateEntryKind.Sample
-                ? HeartRateEntry.Sample(sensor ?? throw new InvalidDataException("A stored sample has no sensor."), reader.GetInt32(5), ToContact(reader.GetString(6)), receipt)
-                : HeartRateEntry.Event(kind, sensor, receipt));
+            entries.Add(ReadEntry(reader));
         }
 
         return entries;
+    }
+
+    /// <summary>Reads only the last entry of the ledger of a session, so a start does not read the whole ledger.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <returns>The last entry, or null when the session has none.</returns>
+    /// <exception cref="InvalidDataException">The row has an unknown kind or contact.</exception>
+    public HeartRateEntry? FindLast(string sessionId)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "SELECT e.kind, e.sensor_address, s.name, e.received_utc, e.received_elapsed_ticks, e.beats_per_minute, e.contact "
+            + "FROM heart_rate_entry AS e LEFT JOIN heart_rate_sensor AS s ON s.address = e.sensor_address "
+            + "WHERE e.session_id = $session ORDER BY e.sequence DESC LIMIT 1;";
+        _ = command.Parameters.AddWithValue("$session", sessionId);
+        using SqliteDataReader reader = command.ExecuteReader();
+        return reader.Read() ? ReadEntry(reader) : null;
     }
 
     /// <summary>Reads the preferred sensor.</summary>
@@ -105,6 +116,16 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
+    private static HeartRateEntry ReadEntry(SqliteDataReader reader)
+    {
+        HeartRateEntryKind kind = ToKind(reader.GetString(0));
+        HeartRateSensor? sensor = reader.IsDBNull(1) ? null : new HeartRateSensor(reader.GetString(1), reader.GetString(2));
+        HeartRateReceipt receipt = new(StoredValue.ToInstant(reader.GetString(3)), TimeSpan.FromTicks(reader.GetInt64(4)));
+        return kind == HeartRateEntryKind.Sample
+            ? HeartRateEntry.Sample(sensor ?? throw new InvalidDataException("A stored sample has no sensor."), reader.GetInt32(5), ToContact(reader.GetString(6)), receipt)
+            : HeartRateEntry.Event(kind, sensor, receipt);
+    }
+
     private static string ToText(HeartRateEntryKind kind)
     {
         return kind switch
@@ -118,6 +139,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
             HeartRateEntryKind.BluetoothOff => "bluetooth-off",
             HeartRateEntryKind.SourceChanged => "source-changed",
             HeartRateEntryKind.Stopped => "stopped",
+            HeartRateEntryKind.Interrupted => "interrupted",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The kind is not defined."),
         };
     }
@@ -135,6 +157,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
             "bluetooth-off" => HeartRateEntryKind.BluetoothOff,
             "source-changed" => HeartRateEntryKind.SourceChanged,
             "stopped" => HeartRateEntryKind.Stopped,
+            "interrupted" => HeartRateEntryKind.Interrupted,
             _ => throw new InvalidDataException("The store has an unknown heart rate entry kind."),
         };
     }

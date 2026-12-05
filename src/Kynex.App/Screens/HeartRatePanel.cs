@@ -4,7 +4,6 @@ using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
 using Kynex.Core.HeartRate;
-using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
@@ -93,34 +92,6 @@ internal sealed class HeartRatePanel : ObservableObject
     public void Refresh()
     {
         Show(_capture.State);
-    }
-
-    /// <summary>
-    /// Starts the capture for a workout with the preferred sensor. A sensor problem or a store failure here never stops
-    /// the workout: the panel then shows why the heart rate is unavailable.
-    /// </summary>
-    /// <param name="sessionId">The open session.</param>
-    /// <returns>A task that completes when the capture handled the start.</returns>
-    public async Task StartAsync(Guid sessionId)
-    {
-        try
-        {
-            await _capture.StartAsync(sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
-        }
-        catch (WorkoutStoreException)
-        {
-            // The capture shows no sensor. The workout goes on without heart rate.
-        }
-
-        Refresh();
-    }
-
-    /// <summary>Stops the capture before the workout ends, so the ledger ends inside the workout.</summary>
-    /// <returns>A task that completes when the capture handled the stop.</returns>
-    public async Task StopAsync()
-    {
-        await _capture.StopAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-        Refresh();
     }
 
     /// <summary>Shows a capture state.</summary>

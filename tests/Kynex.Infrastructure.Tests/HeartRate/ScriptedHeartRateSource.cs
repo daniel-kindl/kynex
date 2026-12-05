@@ -16,6 +16,8 @@ internal sealed class ScriptedHeartRateSource : IHeartRateSource
 
     public IHeartRateObserver Current => _observers[^1];
 
+    public int Attempts => _observers.Count;
+
     public async IAsyncEnumerable<HeartRateSensor> FindAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await Task.CompletedTask.ConfigureAwait(false);

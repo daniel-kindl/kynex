@@ -94,6 +94,12 @@ _Avoid_: goal, planned set
 
 **Heart rate sample**: A ledger entry with the raw value of one Heart Rate Measurement notification, the sensor contact and the sensor.
 
-**Sensor event**: A ledger entry that marks a change of the capture: connected, disconnected, reconnecting, stale, permission denied, Bluetooth off, source changed or stopped. A gap in the samples always has a sensor event before it.
+**Sensor event**: A ledger entry that marks a change of the capture: connected, disconnected, reconnecting, stale, permission denied, Bluetooth off, source changed, stopped or interrupted. A gap in the samples always has a sensor event before it, or an interruption after it.
+
+**Interruption**: A sensor event for a recording that ended with no stop, for example because the process ended. Kynex writes it when the recording of the open session starts again. The gap runs from the entry before it to the interruption. Kynex never fills it.
+
+**Recording service**: The Android foreground service that keeps the recording of the open session alive while the screen is off. It shows the workout notification. It runs only while a session is open, and it does not start again on its own after the process ended.
+
+**Recovery**: The offer at the next launch for an open session that nothing records. Kynex offers Resume, Finish and Discard. Resume starts the recording again and writes an interruption. Finish and Discard need a confirmation.
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.

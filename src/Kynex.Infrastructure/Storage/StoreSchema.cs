@@ -23,6 +23,7 @@ internal static class StoreSchema
         new StoreMigration(10, ReadStep("0010-rest-defaults.sql")),
         new StoreMigration(11, ReadStep("0011-display-units.sql")),
         new StoreMigration(12, ReadStep("0012-heart-rate.sql")),
+        new StoreMigration(13, ReadStep("0013-heart-rate-interruption.sql")),
     ];
 
     private static string ReadStep(string fileName)

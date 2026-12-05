@@ -34,6 +34,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Entry = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
+        Recording = new RecordingPanel(context);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
@@ -227,13 +228,22 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
-        await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
+        if (Recording.IsHeld)
+        {
+            // A question holds the recording back. Show the gaps only.
+            await Recording.LoadAsync(SessionId).ConfigureAwait(true);
+            return;
+        }
+
+        await SyncRecordingAsync().ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
     public override void Tick()
     {
         HeartRate.Refresh();
+        Recording.ApplyOutsideChange(ApplyOutsideChangeAsync);
+
         if (_session is not { } session)
         {
             return;
@@ -256,6 +266,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         if (Confirmation is not null)
         {
             Confirmation = null;
+            Recording.Release(SessionId);
             return true;
         }
 
@@ -342,7 +353,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return Task.CompletedTask;
     }
 
-    private Task AskFinishAsync()
+    /// <summary>Opens the question to finish, as Finish does.</summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    public Task AskFinishAsync()
     {
         Confirmation = Ask(
             TextKey.FINISH_TITLE,
@@ -351,20 +364,24 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
-                await HeartRate.StopAsync().ConfigureAwait(true);
-                if (await RunAsync(() => Context.Services.Sessions.CompleteAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Recording.FinishAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowSummaryAsync(SessionId).ConfigureAwait(true);
                 }
                 else
                 {
-                    await ResumeHeartRateAsync().ConfigureAwait(true);
+                    // The recording records the open session again. Show the session and its gaps as they are.
+                    await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    await Recording.LoadAsync(SessionId).ConfigureAwait(true);
+                    HeartRate.Refresh();
                 }
             });
         return Task.CompletedTask;
     }
 
-    private Task AskDiscardAsync()
+    /// <summary>Opens the question to discard, as Discard does.</summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    public Task AskDiscardAsync()
     {
         Confirmation = Ask(
             TextKey.DISCARD_TITLE,
@@ -373,27 +390,19 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
-                await HeartRate.StopAsync().ConfigureAwait(true);
-                if (await RunAsync(() => Context.Services.Sessions.DiscardAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+                if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
                 }
                 else
                 {
-                    await ResumeHeartRateAsync().ConfigureAwait(true);
+                    // The recording records the open session again. Show the session and its gaps as they are.
+                    await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    await Recording.LoadAsync(SessionId).ConfigureAwait(true);
+                    HeartRate.Refresh();
                 }
             });
         return Task.CompletedTask;
-    }
-
-    /// <summary>Starts the capture again when the workout is still open, for example after the store refused a finish.</summary>
-    private async Task ResumeHeartRateAsync()
-    {
-        await ReloadAsync(prefill: false).ConfigureAwait(true);
-        if (IsActive || IsPaused)
-        {
-            await HeartRate.StartAsync(SessionId).ConfigureAwait(true);
-        }
     }
 
     private Confirmation Ask(string titleKey, string messageKey, string confirmKey, bool isDestructive, Func<Task> action, params object[] values)
@@ -407,12 +416,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             new AsyncCommand(async () =>
             {
                 Confirmation = null;
+                Recording.Drop();
                 await action().ConfigureAwait(true);
             }),
             new AsyncCommand(() =>
             {
                 Confirmation = null;
-                return Task.CompletedTask;
+                return Recording.ReleaseAsync(SessionId);
             }));
     }
 
@@ -455,6 +465,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task ReloadAsync(bool prefill)
     {
+        Recording.SeeRevision();
         try
         {
             _session = await Context.Services.Sessions.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);

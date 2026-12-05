@@ -28,6 +28,9 @@
     <x:String x:Key="HomeTitle">Kynex</x:String>
     <x:String x:Key="OpenWorkoutTitle">Workout in progress</x:String>
     <x:String x:Key="OpenWorkout">Started at {0}. {1}</x:String>
+    <x:String x:Key="RecoveryTitle">Unfinished workout</x:String>
+    <x:String x:Key="RecoveryStoppedAt">Kynex stopped recording at {0}. Heart rate after that time is missing.</x:String>
+    <x:String x:Key="RecoveryStopped">Kynex stopped recording this workout.</x:String>
     <x:String x:Key="ResumeWorkout">Resume workout</x:String>
     <x:String x:Key="StartFreeWorkout">Start free workout</x:String>
     <x:String x:Key="StartRoutine">Start a routine</x:String>
@@ -160,6 +163,8 @@
     <x:String x:Key="HeartRateWaiting">Connected to {0}. Waiting for a reading.</x:String>
     <x:String x:Key="HeartRateNoContact">{0} does not touch the skin, or its value is not valid.</x:String>
     <x:String x:Key="HeartRateStale">No recent reading from {0}.</x:String>
+    <x:String x:Key="HeartRateGap">No heart rate from {0} to {1}. Kynex was not recording.</x:String>
+    <x:String x:Key="NotificationsBlocked">Notifications are off. Pause and resume the workout here in the app.</x:String>
     <x:String x:Key="HeartRateReconnecting">{0} disconnected. Kynex tries to connect again.</x:String>
     <x:String x:Key="HeartRatePermission">The Bluetooth permission is off. Kynex does not record heart rate.</x:String>
     <x:String x:Key="HeartRateBluetoothOff">Bluetooth is off. Kynex does not record heart rate.</x:String>

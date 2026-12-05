@@ -7,4 +7,9 @@
   <string name="action_pause">Pause</string>
   <string name="action_resume">Resume</string>
   <string name="action_finish">Finish</string>
+  <string name="workout_channel_name">Workout</string>
+  <string name="workout_active_title">Workout in progress</string>
+  <string name="workout_active_text">Kynex records the workout while the screen is off.</string>
+  <string name="workout_paused_title">Workout paused</string>
+  <string name="workout_paused_text">Resume to go on. Finish opens Kynex to confirm.</string>
 </resources>

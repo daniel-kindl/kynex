@@ -3,8 +3,10 @@ using System.IO;
 using System.Threading;
 using Kynex.App;
 using Kynex.Core.HeartRate;
+using Kynex.Core.Recording;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.HeartRate;
+using Kynex.Infrastructure.Recording;
 using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android.Platform;
@@ -31,11 +33,24 @@ internal static class AppHost
     /// <summary>Gets the timer that checks the heart rate capture once a second. The reference keeps the timer alive.</summary>
     public static Timer? HeartRateTimer { get; private set; }
 
+    /// <summary>Gets the recording of the open session. The UI and the recording service share it.</summary>
+    public static WorkoutRecording? Recording { get; private set; }
+
+    /// <summary>Gets the notification permission request of the process. The activity attaches itself.</summary>
+    public static ActivityNotificationAccess NotificationAccess { get; } = new();
+
+    /// <summary>Gets the log of the recording service.</summary>
+    public static RecordingLog RecordingLog { get; } = new(new AndroidLogger<RecordingLog>());
+
+    /// <summary>Gets the monotonic time since boot, with the sleep time, for the recording log.</summary>
+    public static TimeSpan Elapsed => TimeSpan.FromMilliseconds(global::Android.OS.SystemClock.ElapsedRealtime());
+
     /// <summary>Gets the Bluetooth permission request of the process. The activity attaches itself.</summary>
     public static ActivityBluetoothAccess BluetoothAccess { get; } = new();
 
     private static AppServices Create()
     {
+        RecordingLog.OnProcessStarted(Elapsed);
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
         HeartRateCapture heartRate = new(
@@ -47,12 +62,15 @@ internal static class AppHost
 
         // The check sends each fault to the capture log, so the task of the timer never faults.
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
+        WorkoutSessionCommands sessions = new(store, Clock);
+        Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess));
         return new AppServices(
-            new WorkoutSessionCommands(store, Clock),
+            sessions,
             new RoutineCommands(store),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
             heartRate,
+            Recording,
             BluetoothAccess,
             Clock);
     }

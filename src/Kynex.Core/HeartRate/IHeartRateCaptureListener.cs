@@ -23,6 +23,16 @@ public interface IHeartRateCaptureListener
     void OnStopped(HeartRateCounts counts);
 
     /// <summary>
+    /// Reports that the capture wrote an interruption: a recording ended with no stop, for example because the process
+    /// ended. The capture writes it when the recording starts again, or when the session ends with no new recording.
+    /// </summary>
+    /// <param name="outage">
+    /// The monotonic time from the last stored entry to the interruption, or null when the phone restarted in between,
+    /// so that the monotonic times do not compare.
+    /// </param>
+    void OnInterrupted(TimeSpan? outage);
+
+    /// <summary>
     /// Reports that the store did not commit an entry. The capture goes on. It reports the first failure of an outage
     /// only: the counts at the stop show how many samples were not stored.
     /// </summary>

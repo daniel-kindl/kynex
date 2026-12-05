@@ -78,5 +78,47 @@ public sealed class HeartRateCaptureStoreTests : IDisposable
         Assert.True(ledger.Zip(ledger.Skip(1)).All(static pair => pair.First.Receipt.Elapsed <= pair.Second.Receipt.Elapsed));
     }
 
+    [Fact]
+    public async Task AfterAProcessDeathTheNextStartKeepsTheSamplesAndWritesTheInterruption()
+    {
+        SqliteWorkoutStore first = SqliteWorkoutStore.Open(_database.Path, _logger);
+        Guid sessionId = (await new WorkoutSessionCommands(first, _clock).StartAsync(Cancel)).Session!.Id;
+        await new HeartRateStore(first).SavePreferredAsync(s_strap, Cancel);
+        ScriptedHeartRateSource firstSource = new();
+        HeartRateCapture before = new(firstSource, new HeartRateStore(first), _clock, new SilentCaptureListener());
+        await before.StartAsync(sessionId, Cancel);
+        await before.WhenIdleAsync(Cancel);
+        for (byte second = 1; second <= 3; second++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            firstSource.Current.OnMeasurement([0x06, (byte)(100 + second)]);
+        }
+
+        await before.WhenIdleAsync(Cancel);
+        HeartRateEntry[] stored = [.. await new HeartRateStore(first).ReadAsync(sessionId, Cancel)];
+
+        // The process ends: no stop reaches the ledger. A new process opens the same file.
+        _clock.Advance(TimeSpan.FromSeconds(40));
+        SqliteWorkoutStore reopened = SqliteWorkoutStore.Open(_database.Path, _logger);
+        ScriptedHeartRateSource secondSource = new();
+        HeartRateCapture after = new(secondSource, new HeartRateStore(reopened), _clock, new SilentCaptureListener());
+        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeAfter = after.ConfigureAwait(false);
+        await after.StartAsync(sessionId, Cancel);
+        await after.WhenIdleAsync(Cancel);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        secondSource.Current.OnMeasurement([0x06, 110]);
+        await after.WhenIdleAsync(Cancel);
+
+        HeartRateEntry[] ledger = [.. await new HeartRateStore(reopened).ReadAsync(sessionId, Cancel)];
+        Assert.Equal(stored, ledger.Take(stored.Length));
+        Assert.Equal(
+            [HeartRateEntryKind.Interrupted, HeartRateEntryKind.Connected, HeartRateEntryKind.Sample],
+            ledger.Skip(stored.Length).Select(static entry => entry.Kind));
+        Assert.Equal(T0.AddSeconds(43), ledger[stored.Length].Receipt.Utc);
+        HeartRateInterruption gap = Assert.Single(HeartRateInterruption.Find(ledger));
+        Assert.Equal(new HeartRateInterruption(T0.AddSeconds(3), T0.AddSeconds(43)), gap);
+        await before.DisposeAsync();
+    }
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 }

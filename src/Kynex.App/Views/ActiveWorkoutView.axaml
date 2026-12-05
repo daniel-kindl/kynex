@@ -42,6 +42,25 @@
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
                 </Border>
+                <!-- Each interval in which Kynex did not record, and blocked notifications (AC-020, invariant 5). -->
+                <Border Classes="surface" IsVisible="{Binding Recording.HasGaps}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Recording.Gaps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+                <Border Classes="surface" IsVisible="{Binding Recording.IsNotificationBlocked}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{StaticResource NotificationsBlocked}" TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
 
                 <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsEmpty}">
                     <TextBlock Classes="secondary" Text="{StaticResource ActiveEmpty}" />
