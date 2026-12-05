@@ -106,8 +106,8 @@ internal sealed class Navigator : ObservableObject
             SelectedTab = Tab.Home;
         }
 
-        OnPropertyChanged(nameof(Current));
         await Current.ActivateAsync().ConfigureAwait(true);
+        OnPropertyChanged(nameof(Current));
         return true;
     }
 

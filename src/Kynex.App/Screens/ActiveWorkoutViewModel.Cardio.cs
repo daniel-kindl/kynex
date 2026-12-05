@@ -89,14 +89,7 @@ internal sealed partial class ActiveWorkoutViewModel
 
     private string CardioName(CardioType type)
     {
-        return Context.Formatter.Format(type switch
-        {
-            CardioType.IndoorCycling => TextKey.CARDIO_INDOOR_CYCLING,
-            CardioType.Running => TextKey.CARDIO_RUNNING,
-            CardioType.Walking => TextKey.CARDIO_WALKING,
-            CardioType.GenericCardio => TextKey.CARDIO_GENERIC,
-            _ => TextKey.CARDIO_GENERIC,
-        });
+        return CardioNames.Of(Context.Formatter, type);
     }
 
     private void ReloadCardio(bool fillInputs)

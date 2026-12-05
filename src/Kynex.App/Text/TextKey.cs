@@ -221,4 +221,25 @@ internal static class TextKey
 
     /// <summary>What a cardio block records.</summary>
     internal const string FORM_CARDIO = "FormCardio";
+
+    /// <summary>The title of the summary after Finish.</summary>
+    internal const string SUMMARY_TITLE = "SummaryTitle";
+
+    /// <summary>The start of a workout. {0} is the date and {1} the time.</summary>
+    internal const string DETAIL_STARTED = "DetailStarted";
+
+    /// <summary>The label of the time of a cardio block.</summary>
+    internal const string DETAIL_TIME = "DetailTime";
+
+    /// <summary>The label of the distance of a cardio block.</summary>
+    internal const string DETAIL_DISTANCE = "DetailDistance";
+
+    /// <summary>The label of the resistance of a cardio block.</summary>
+    internal const string DETAIL_RESISTANCE = "DetailResistance";
+
+    /// <summary>The label of the average heart rate of a cardio block.</summary>
+    internal const string DETAIL_HEART_RATE = "DetailHeartRate";
+
+    /// <summary>A heart rate. {0} is the number of beats per minute.</summary>
+    internal const string HEART_RATE_BPM = "HeartRateBpm";
 }

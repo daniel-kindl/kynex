@@ -175,6 +175,69 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         });
     }
 
+    [Fact]
+    public Task TheSummaryFocusesDoneAndMeetsTheTargetRules()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Finish"))).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmFinish"))).ConfigureAwait(true);
+
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SummaryTitle"));
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Done")), window.FocusManager?.GetFocusedElement());
+            Assert.Empty(UiTree.AuditTargets(window));
+            UiTree.Capture(window, "Summary-320");
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Done"))).ConfigureAwait(true);
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout")), window.FocusManager?.GetFocusedElement());
+        });
+    }
+
+    [Fact]
+    public Task BackFromTheDetailFocusesTheHistoryRowThatOpenedIt()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _ = await _workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
+            _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
+            _ = await _workspace.FinishedWorkoutAsync(sets: 3).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Button[] rows = [.. UiTree.All<Button>(window).Where(static button => button.DataContext is HistoryItem)];
+            Assert.Equal(3, rows.Length);
+            object? opened = rows[1].DataContext;
+            await UiTree.ClickAsync(rows[1]).ConfigureAwait(true);
+
+            Assert.Empty(UiTree.AuditTargets(window));
+            UiTree.Capture(window, "Detail-320");
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Back"))).ConfigureAwait(true);
+
+            Button focused = Assert.IsType<Button>(window.FocusManager?.GetFocusedElement());
+            Assert.Equal(((HistoryItem)opened!).SessionId, Assert.IsType<HistoryItem>(focused.DataContext).SessionId);
+        });
+    }
+
+    [Fact]
+    public Task ALongStatusWrapsInsideTheWindow()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            active.Entry.WeightText = "abc";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+
+            TextBlock status = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, UiTree.Text("StatusInvalidSet"), System.StringComparison.Ordinal));
+            Point? origin = status.TranslatePoint(new Point(0, 0), window);
+            _ = Assert.NotNull(origin);
+            Assert.True(origin.Value.X + status.Bounds.Width <= window.Bounds.Width, "The status goes past the right edge.");
+        });
+    }
+
     private static Button CompleteSet(Window window)
     {
         return UiTree.Find<Button>(window, UiTree.Text("CompleteSet"));

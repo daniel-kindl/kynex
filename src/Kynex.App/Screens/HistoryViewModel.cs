@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
@@ -35,6 +36,9 @@ internal sealed class HistoryViewModel : Screen
 
     /// <summary>Gets the session of the row that opened the detail, so that focus can return to it.</summary>
     public Guid? LastOpened { get; private set; }
+
+    /// <inheritdoc/>
+    public override object? FocusTarget => LastOpened is { } sessionId ? Workouts.FirstOrDefault(item => item.SessionId == sessionId) : null;
 
     /// <summary>Gets the command that starts a free workout, the next action of the empty state.</summary>
     public AsyncCommand StartFreeCommand { get; }

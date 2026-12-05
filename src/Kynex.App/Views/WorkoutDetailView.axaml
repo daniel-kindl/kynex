@@ -3,5 +3,67 @@
              xmlns:screens="using:Kynex.App.Screens"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
-    <StackPanel Margin="{StaticResource ScreenPadding}" />
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- The detail from History has a route back. The summary ends with Done. -->
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{Binding TitleText}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding IsSummary}">
+                    <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{StaticResource SummaryMessage}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+
+                <Border Classes="surface">
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock Classes="label" Text="{StaticResource DurationLabel}" />
+                        <TextBlock Classes="metric" Text="{Binding DurationText}" />
+                        <TextBlock Classes="secondary tabular" Text="{Binding StartedText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="secondary tabular" Text="{Binding SizeText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Activities}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource Space4}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="screens:DetailActivity">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                                <ItemsControl ItemsSource="{Binding Lines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="screens:DetailLine">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                                                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsSummary}">
+            <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" Content="{StaticResource Done}" />
+        </Border>
+    </Grid>
 </UserControl>

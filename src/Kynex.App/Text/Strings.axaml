@@ -160,4 +160,16 @@
     <x:String x:Key="ResistanceTitle">Resistance</x:String>
     <x:String x:Key="SaveCardio">Save values</x:String>
     <x:String x:Key="StatusInvalidCardio">Check the values. Distance is a number of zero or more. Resistance is a whole number.</x:String>
+
+    <!-- Summary and detail -->
+    <x:String x:Key="SummaryTitle">Workout finished</x:String>
+    <x:String x:Key="SummaryMessage">Kynex saved this workout to History.</x:String>
+    <x:String x:Key="Done">Done</x:String>
+    <x:String x:Key="DetailStarted">{0}, {1}</x:String>
+    <x:String x:Key="DurationLabel">Active time</x:String>
+    <x:String x:Key="DetailTime">Time</x:String>
+    <x:String x:Key="DetailDistance">Distance</x:String>
+    <x:String x:Key="DetailResistance">Resistance</x:String>
+    <x:String x:Key="DetailHeartRate">Average heart rate</x:String>
+    <x:String x:Key="HeartRateBpm">{0} bpm</x:String>
 </ResourceDictionary>

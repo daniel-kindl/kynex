@@ -42,10 +42,10 @@
         <ScrollViewer Grid.Row="1">
             <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
                 <Border Classes="surface" IsVisible="{Binding HasStatus}">
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                        <TextBlock Text="{Binding Status}" AutomationProperties.LiveSetting="Assertive" />
-                    </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
                 </Border>
 
                 <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsEmpty}">

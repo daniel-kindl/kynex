@@ -42,10 +42,15 @@ internal sealed partial class ShellView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    /// <summary>Puts focus on the control that the screen names InitialFocus, or on its first control that takes focus.</summary>
+    /// <summary>
+    /// Puts focus on the control of the item that the screen names as its focus target, else on the control named
+    /// InitialFocus, else on the first control that takes focus.
+    /// </summary>
     private void FocusScreen()
     {
-        Control? target = Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, "InitialFocus", StringComparison.Ordinal) && control.IsEffectivelyVisible)
+        object? item = (DataContext as ShellViewModel)?.Navigator.Current.FocusTarget;
+        Control? target = (item is null ? null : Screen.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.DataContext, item) && button.IsEffectivelyVisible))
+            ?? Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, "InitialFocus", StringComparison.Ordinal) && control.IsEffectivelyVisible)
             ?? Screen.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(static element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) as Control;
         _ = target?.Focus(NavigationMethod.Tab);
     }
