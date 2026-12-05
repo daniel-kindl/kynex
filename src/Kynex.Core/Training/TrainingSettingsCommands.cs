@@ -59,7 +59,7 @@ public sealed class TrainingSettingsCommands
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     public Task<DisplayUnits> GetDisplayUnitsAsync(CancellationToken cancellationToken)
     {
-        return _repository.UpdateAsync(READ_DISPLAY_UNITS, static unit => unit.FindDisplayUnits() ?? DisplayUnits.Default, cancellationToken);
+        return _repository.ReadAsync(READ_DISPLAY_UNITS, static unit => unit.FindDisplayUnits() ?? DisplayUnits.Default, cancellationToken);
     }
 
     /// <summary>Changes the display units. Stored values do not change.</summary>

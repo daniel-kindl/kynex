@@ -81,6 +81,14 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     }
 
     /// <inheritdoc/>
+    public Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(work);
+        return Task.Run(() => Run(operation, deferred: true, work), cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         return Task.Run(() => Run(READ, deferred: true, unit => unit.Find(sessionId)), cancellationToken);

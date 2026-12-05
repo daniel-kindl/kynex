@@ -20,6 +20,18 @@ public interface IWorkoutSessionRepository
     /// <exception cref="WorkoutStoreException">The store could not complete the update.</exception>
     Task<TResult> UpdateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Runs work that only reads, in one read transaction. A read does not wait for the write lock, so a long read
+    /// does not hold back an update.
+    /// </summary>
+    /// <typeparam name="TResult">The result type of the work.</typeparam>
+    /// <param name="operation">A short, stable name of the operation, for failure reports.</param>
+    /// <param name="work">The work. It must not write.</param>
+    /// <param name="cancellationToken">Cancels the read before it starts.</param>
+    /// <returns>The result of the work.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken);
+
     /// <summary>Reads a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="cancellationToken">Cancels the read.</param>

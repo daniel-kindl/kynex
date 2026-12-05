@@ -226,7 +226,7 @@ public sealed class RoutineCommands
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     public Task<IReadOnlyList<Routine>> ListAsync(CancellationToken cancellationToken)
     {
-        return _repository.UpdateAsync(LIST, static unit => unit.ListRoutines(), cancellationToken);
+        return _repository.ReadAsync(LIST, static unit => unit.ListRoutines(), cancellationToken);
     }
 
     private static RoutineCommandResult Apply(IRoutineUnit unit, Routine routine, RoutineChange change)

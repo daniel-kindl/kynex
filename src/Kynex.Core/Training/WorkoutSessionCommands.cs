@@ -400,7 +400,7 @@ public sealed class WorkoutSessionCommands
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     public Task<IReadOnlyList<WorkoutSession>> ListCompletedAsync(CancellationToken cancellationToken)
     {
-        return _repository.UpdateAsync(LIST_COMPLETED, static unit => unit.ListCompleted(), cancellationToken);
+        return _repository.ReadAsync(LIST_COMPLETED, static unit => unit.ListCompleted(), cancellationToken);
     }
 
     /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>

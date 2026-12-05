@@ -37,6 +37,19 @@ public sealed class ListQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task TheListsAndTheDisplayUnitsAreReadsThatStartNoWriteTransaction()
+    {
+        CountingRepository counting = new(_store.Open());
+
+        _ = await new WorkoutSessionCommands(counting, _clock).ListCompletedAsync(Cancel);
+        _ = await new RoutineCommands(counting).ListAsync(Cancel);
+        _ = await new TrainingSettingsCommands(counting).GetDisplayUnitsAsync(Cancel);
+
+        Assert.Equal(0, counting.Updates);
+        Assert.Equal(3, counting.Reads);
+    }
+
+    [Fact]
     public async Task RoutinesAreInNameOrderWithoutRegardToCase()
     {
         RoutineCommands routines = _store.Routines();
