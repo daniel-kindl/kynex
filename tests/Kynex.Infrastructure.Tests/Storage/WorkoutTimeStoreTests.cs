@@ -92,7 +92,7 @@ public sealed class WorkoutTimeStoreTests : IDisposable
         Assert.Equal(1, stored.Revision);
         Assert.Null(stored.Notes);
         Assert.Null(stored.UtcOffset);
-        Assert.Equal(14, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
     }
 
     [Theory]

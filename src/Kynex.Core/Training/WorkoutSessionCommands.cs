@@ -32,6 +32,8 @@ public sealed class WorkoutSessionCommands
     private const string ADJUST_REST = "adjust-rest";
     private const string SKIP_REST = "skip-rest";
     private const string LIST_COMPLETED = "list-completed";
+    private const string DELETE = "delete";
+    private const string LIST_TOMBSTONES = "list-tombstones";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -395,6 +397,46 @@ public sealed class WorkoutSessionCommands
             RECORD_SET,
             unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now))),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes a completed workout after the user confirmed it (R-013). The command removes the workout, its activities,
+    /// its sets and its heart rate ledger, and keeps a tombstone with the next revision. It cannot be undone.
+    /// </summary>
+    /// <param name="sessionId">The workout.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>
+    /// The result, with the workout as it was before the deletion. A workout that is not completed gives
+    /// <see cref="SessionCommandOutcome.InvalidState"/>. A deleted workout gives <see cref="SessionCommandOutcome.NotFound"/>.
+    /// </returns>
+    public Task<SessionCommandResult> DeleteAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            DELETE,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                switch (session)
+                {
+                    case null:
+                        return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
+                    case { State: not WorkoutSessionState.Completed }:
+                        return new SessionCommandResult(SessionCommandOutcome.InvalidState, session);
+                    default:
+                        unit.Delete(new WorkoutTombstone(sessionId, session.Revision + 1, _timeProvider.GetUtcNow()));
+                        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+                }
+            },
+            cancellationToken);
+    }
+
+    /// <summary>Reads each tombstone of a deleted workout, the oldest deletion first, for a backup and a Health Connect sync.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The tombstones.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<WorkoutTombstone>> ListTombstonesAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(LIST_TOMBSTONES, static unit => unit.ListTombstones(), cancellationToken);
     }
 
     /// <summary>Reads a session.</summary>
