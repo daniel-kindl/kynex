@@ -44,12 +44,22 @@ internal sealed class WorkoutDetailViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets the date and the start time.</summary>
-    public string StartedText
+    /// <summary>Gets the date, the start time, the end time and the paused time.</summary>
+    public ObservableCollection<DetailLine> Overview { get; } = [];
+
+    /// <summary>Gets the notes of the workout, or an empty text.</summary>
+    public string NotesText
     {
         get;
         private set => SetProperty(ref field, value);
     } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the workout has notes.</summary>
+    public bool HasNotes
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>Gets the active time of the workout.</summary>
     public string DurationText
@@ -101,12 +111,17 @@ internal sealed class WorkoutDetailViewModel : Screen
 
     private void Show(WorkoutSession session, DisplayUnits units)
     {
-        DateTimeOffset started = SessionText.StartedAt(session) ?? DateTimeOffset.MinValue;
-        string date = Context.Formatter.Date(started, Context.TimeZone);
+        string date = SessionText.Date(Context, session);
         TitleText = IsSummary ? Context.Formatter.Format(TextKey.SUMMARY_TITLE) : date;
-        StartedText = Context.Formatter.Format(TextKey.DETAIL_STARTED, date, Context.Formatter.TimeOfDay(started, Context.TimeZone));
-        DurationText = Context.Formatter.Duration(session.GetActiveDuration(started));
+        DurationText = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
         SizeText = SessionText.Size(Context, session);
+        NotesText = session.Notes ?? string.Empty;
+        HasNotes = session.Notes is not null;
+        Overview.Clear();
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), Context.Formatter.TimeOfDay(SessionText.LocalStart(Context, session))));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
         Activities.Clear();
         foreach (SessionActivity activity in session.Activities)
         {
@@ -132,10 +147,16 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TIME), time is { } value ? Context.Formatter.Duration(value) : absent),
             new(Context.Formatter.Format(TextKey.DETAIL_DISTANCE), Context.Formatter.Distance(cardio.Distance, unit)),
             new(Context.Formatter.Format(TextKey.DETAIL_RESISTANCE), cardio.Resistance is { } resistance ? Context.Formatter.Count(resistance.Level) : absent),
-            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), cardio.AverageHeartRate is { } heartRate
-                ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(heartRate.BeatsPerMinute))
-                : Context.Formatter.Format(TextKey.HEART_RATE_UNAVAILABLE)),
+            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), HeartRate(cardio.AverageHeartRate)),
+            new(Context.Formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), HeartRate(cardio.PeakHeartRate)),
         ];
         return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines);
+    }
+
+    private string HeartRate(HeartRateBpm? heartRate)
+    {
+        return heartRate is { } value
+            ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(value.BeatsPerMinute))
+            : Context.Formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
     }
 }

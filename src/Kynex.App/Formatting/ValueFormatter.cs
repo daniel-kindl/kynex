@@ -193,6 +193,30 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return TimeZoneInfo.ConvertTime(instant, zone).ToString("HH:mm", culture);
     }
 
+    /// <summary>Shows the time of day of a local time in 24-hour time (P-001). The offset of the value is kept.</summary>
+    /// <param name="local">The local time, with its UTC offset.</param>
+    /// <returns>For example "18:07".</returns>
+    public string TimeOfDay(DateTimeOffset local)
+    {
+        return local.ToString("HH:mm", culture);
+    }
+
+    /// <summary>Shows a date in the short date format of the locale.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>For example "12/5/2026".</returns>
+    public string Date(DateOnly date)
+    {
+        return date.ToString("d", culture);
+    }
+
+    /// <summary>Shows a date in the long date format of the locale, for a heading.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>For example "Saturday, December 5, 2026".</returns>
+    public string LongDate(DateOnly date)
+    {
+        return date.ToString("D", culture);
+    }
+
     /// <summary>Shows the date of an instant in the short date format of the locale.</summary>
     /// <param name="instant">The instant.</param>
     /// <param name="zone">The local time zone.</param>

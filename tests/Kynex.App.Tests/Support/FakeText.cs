@@ -25,6 +25,8 @@ internal sealed class FakeText : ITextSource
         [TextKey.SENSOR_USE] = "Use {0}",
         [TextKey.RECOVERY_STOPPED_AT] = "Kynex stopped recording at {0}.",
         [TextKey.HEART_RATE_GAP] = "No heart rate from {0} to {1}. Kynex was not recording.",
+        [TextKey.TIME_RANGE] = "{0} to {1}",
+        [TextKey.TIME_NEXT_DAY] = "{0} (next day)",
     };
 
     public string Get(string key)

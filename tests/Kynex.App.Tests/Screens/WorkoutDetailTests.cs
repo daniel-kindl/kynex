@@ -9,8 +9,8 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (full flow) and AC-058: Finish shows a summary in the display unit, Done goes Home, and History opens a
-/// read-only detail. Back from the detail returns to the same History row.
+/// AC-007 (full flow), AC-011 (the summary) and AC-058: Finish shows a complete summary in the display unit, Done goes
+/// Home, and History opens a read-only detail. Back from the detail returns to the same History row.
 /// </summary>
 public sealed class WorkoutDetailTests : IDisposable
 {
@@ -44,6 +44,55 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Equal("Back squat", squat.Name);
         Assert.Equal(["225 lb × 5", "225 lb × 5"], squat.Lines.Select(static line => line.Value), StringComparer.Ordinal);
         Assert.Equal(["Set 1", "Set 2"], squat.Lines.Select(static line => line.Label), StringComparer.Ordinal);
+        Assert.False(summary.HasNotes);
+        Assert.Equal(
+            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "18:00"), ("[DetailEnd]", "18:20"), ("[DetailPaused]", "0:00")],
+            summary.Overview.Select(static line => (line.Label, line.Value)));
+    }
+
+    [Fact]
+    public async Task TheDetailShowsTheDateTheTimesThePausedTimeAndTheNotes()
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(20));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.PauseAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(5));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.ResumeAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(15));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.ReplaceNotesAsync(sessionId, "Felt strong", TestWorkspace.Cancel)).Outcome);
+        HistoryViewModel history = await ShowHistoryAsync();
+
+        await history.Workouts.Single().OpenCommand.ExecuteAsync();
+
+        WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
+        Assert.Equal("12/5/2026", detail.TitleText);
+        Assert.Equal("35:00", detail.DurationText);
+        Assert.Equal(
+            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "18:00"), ("[DetailEnd]", "18:40"), ("[DetailPaused]", "5:00")],
+            detail.Overview.Select(static line => (line.Label, line.Value)));
+        Assert.True(detail.HasNotes);
+        Assert.Equal("Felt strong", detail.NotesText);
+    }
+
+    [Fact]
+    public async Task TheDetailOfAWorkoutAcrossMidnightShowsTheEndOnTheNextDay()
+    {
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(330));
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(70));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        HistoryViewModel history = await ShowHistoryAsync();
+
+        await history.Workouts.Single().OpenCommand.ExecuteAsync();
+
+        WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
+        Assert.Equal(
+            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "23:30"), ("[DetailEnd]", "00:40 (next day)"), ("[DetailPaused]", "0:00")],
+            detail.Overview.Select(static line => (line.Label, line.Value)));
+        Assert.False(detail.HasNotes);
     }
 
     [Fact]
@@ -61,7 +110,13 @@ public sealed class WorkoutDetailTests : IDisposable
         DetailActivity walk = Assert.Single(summary.Activities);
         Assert.Equal("[CardioWalking]", walk.Name);
         Assert.Equal(
-            [("[DetailTime]", "25:00"), ("[DetailDistance]", "2.5 km"), ("[DetailResistance]", "Not recorded"), ("[DetailHeartRate]", "[HeartRateUnavailable]")],
+            [
+                ("[DetailTime]", "25:00"),
+                ("[DetailDistance]", "2.5 km"),
+                ("[DetailResistance]", "Not recorded"),
+                ("[DetailHeartRate]", "[HeartRateUnavailable]"),
+                ("[DetailPeakHeartRate]", "[HeartRateUnavailable]"),
+            ],
             walk.Lines.Select(static line => (line.Label, line.Value)));
     }
 

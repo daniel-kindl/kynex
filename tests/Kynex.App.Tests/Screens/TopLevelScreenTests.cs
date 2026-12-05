@@ -147,7 +147,7 @@ public sealed class TopLevelScreenTests : IDisposable
         HistoryViewModel history = Assert.IsType<HistoryViewModel>(navigator.Current);
 
         Assert.Equal([newer, older], [.. System.Linq.Enumerable.Select(history.Workouts, static item => item.SessionId)]);
-        Assert.Equal("18:02", history.Workouts[0].StartTime);
+        Assert.Equal("18:02 to 18:08", history.Workouts[0].Times);
         Assert.Equal("6:00", history.Workouts[0].Duration);
 
         await history.Workouts[0].OpenCommand.ExecuteAsync();

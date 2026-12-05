@@ -9,7 +9,10 @@ using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
-/// <summary>History: the finished workouts, the newest first.</summary>
+/// <summary>
+/// History: the finished workouts by the local date of their start, the newest date first (R-024). In a date, the
+/// newest workout is first. A workout shows in the UTC offset of its start, so a later time zone change does not move it.
+/// </summary>
 internal sealed class HistoryViewModel : Screen
 {
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
@@ -23,8 +26,11 @@ internal sealed class HistoryViewModel : Screen
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
 
-    /// <summary>Gets the finished workouts.</summary>
+    /// <summary>Gets the finished workouts, the newest first, in the order of <see cref="Days"/>.</summary>
     public ObservableCollection<HistoryItem> Workouts { get; } = [];
+
+    /// <summary>Gets the local dates with their finished workouts, the newest date first.</summary>
+    public ObservableCollection<HistoryDay> Days { get; } = [];
 
     /// <summary>Gets a value indicating whether no workout is finished.</summary>
     public bool IsEmpty
@@ -49,9 +55,15 @@ internal sealed class HistoryViewModel : Screen
         {
             IReadOnlyList<WorkoutSession> sessions = await Context.Services.Sessions.ListCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             Workouts.Clear();
-            foreach (WorkoutSession session in sessions)
+            Days.Clear();
+            foreach (WorkoutDay day in WorkoutCalendar.Group(sessions, Context.TimeZone))
             {
-                Workouts.Add(ToItem(session));
+                HistoryItem[] items = [.. day.Sessions.Select(ToItem)];
+                Days.Add(new HistoryDay(Context.Formatter.LongDate(day.Date), items));
+                foreach (HistoryItem item in items)
+                {
+                    Workouts.Add(item);
+                }
             }
 
             IsEmpty = Workouts.Count == 0;
@@ -65,10 +77,9 @@ internal sealed class HistoryViewModel : Screen
     private HistoryItem ToItem(WorkoutSession session)
     {
         Guid sessionId = session.Id;
-        DateTimeOffset started = SessionText.StartedAt(session) ?? DateTimeOffset.MinValue;
-        string date = Context.Formatter.Date(started, Context.TimeZone);
-        string time = Context.Formatter.TimeOfDay(started, Context.TimeZone);
-        string duration = Context.Formatter.Duration(session.GetActiveDuration(started));
+        string date = SessionText.Date(Context, session);
+        string time = SessionText.Times(Context, session);
+        string duration = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
         string size = SessionText.Size(Context, session);
         return new HistoryItem(
             sessionId,

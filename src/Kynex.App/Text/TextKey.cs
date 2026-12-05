@@ -225,8 +225,23 @@ internal static class TextKey
     /// <summary>The title of the summary after Finish.</summary>
     internal const string SUMMARY_TITLE = "SummaryTitle";
 
-    /// <summary>The start of a workout. {0} is the date and {1} the time.</summary>
-    internal const string DETAIL_STARTED = "DetailStarted";
+    /// <summary>The label of the date of a workout.</summary>
+    internal const string DETAIL_DATE = "DetailDate";
+
+    /// <summary>The label of the start time of a workout.</summary>
+    internal const string DETAIL_START = "DetailStart";
+
+    /// <summary>The label of the end time of a workout.</summary>
+    internal const string DETAIL_END = "DetailEnd";
+
+    /// <summary>The label of the paused time of a workout.</summary>
+    internal const string DETAIL_PAUSED = "DetailPaused";
+
+    /// <summary>The start and the end time of a workout. {0} is the start, {1} is the end.</summary>
+    internal const string TIME_RANGE = "TimeRange";
+
+    /// <summary>An end time on the day after the start. {0} is the time, or the start and the end time.</summary>
+    internal const string TIME_NEXT_DAY = "TimeNextDay";
 
     /// <summary>The label of the time of a cardio block.</summary>
     internal const string DETAIL_TIME = "DetailTime";
@@ -239,6 +254,9 @@ internal static class TextKey
 
     /// <summary>The label of the average heart rate of a cardio block.</summary>
     internal const string DETAIL_HEART_RATE = "DetailHeartRate";
+
+    /// <summary>The label of the peak heart rate of a cardio block.</summary>
+    internal const string DETAIL_PEAK_HEART_RATE = "DetailPeakHeartRate";
 
     /// <summary>A heart rate. {0} is the number of beats per minute.</summary>
     internal const string HEART_RATE_BPM = "HeartRateBpm";
