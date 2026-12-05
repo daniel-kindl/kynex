@@ -2,7 +2,7 @@
 
 Kynex is a local-first Android workout logger for people who track strength and cardio training.
 The [product specification](docs/specifications/kynex-v0.5.md) describes the planned app.
-The current project builds a portable .NET library, a local SQLite store, the workout UI and an Android host. The host shows the workout flow and runs device smoke checks. An Android app for users is not available yet.
+The current project builds a portable .NET library, a local SQLite store, the workout UI and an Android host. The host shows the workout flow, records heart rate from a standard Bluetooth sensor and runs device smoke checks. An Android app for users is not available yet.
 
 ## Build and check
 
@@ -56,7 +56,7 @@ scripts/android-smoke.sh
 Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.
 The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. It starts the harness with the intent extra `smoke`. Only a smoke build runs the harness. Without the extra, or with the real app ID, the app shows the workout flow. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
 Use `--grant` to grant the permissions without prompts.
-The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results. The [workout UI evidence](docs/evidence/workout-ui.md) gives the UI and device checks.
+The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results. The [workout UI evidence](docs/evidence/workout-ui.md) gives the UI and device checks. The [heart rate capture evidence](docs/evidence/heart-rate-capture.md) gives the sensor checks and the result for each named wearable.
 
 ## Contribute
 
