@@ -34,6 +34,9 @@ _Avoid_: tracking type, set type
 
 **Cardio period**: The own start and stop of a cardio activity in its session. The user starts it once and stops it once. Completing or discarding the session stops a cardio activity that runs. Its elapsed time includes paused session time. Its active time is only the part in which the session was active.
 
+**Rest timer**: The countdown after an acknowledged set. It keeps the activity, the start and the duration. The remaining time is the duration minus the active session time since the start, so a pause freezes it. The user can add or take away time, which changes only the current rest, or skip it. The next set ends it and starts a new one. Kynex writes it only at these changes, never while it counts down.
+_Avoid_: rest countdown, interval
+
 **Cardio type**: The kind of cardio: indoor cycling, running, walking or generic cardio.
 
 **Distance**: A cardio distance in whole metres. The display unit does not change the stored value.

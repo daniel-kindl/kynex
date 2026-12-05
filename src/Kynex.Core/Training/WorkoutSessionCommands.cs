@@ -29,6 +29,11 @@ public sealed class WorkoutSessionCommands
     private const string RECORD_CARDIO = "record-cardio";
     private const string START_CARDIO = "start-cardio";
     private const string STOP_CARDIO = "stop-cardio";
+    private const string ADJUST_REST = "adjust-rest";
+    private const string SKIP_REST = "skip-rest";
+
+    /// <summary>The rest after a set when no other default applies (P-003).</summary>
+    private static readonly TimeSpan GlobalRestDefault = TimeSpan.FromSeconds(90);
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -260,6 +265,28 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(STOP_CARDIO, sessionId, (session, now) => session.StopCardio(activityId, now), cancellationToken);
     }
 
+    /// <summary>Adds time to the current rest, or takes time away. The change affects only the current rest.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="change">The change in whole seconds. A negative change takes time away.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    /// <exception cref="ArgumentException">The change is not whole seconds.</exception>
+    public Task<SessionCommandResult> AdjustRestAsync(Guid sessionId, TimeSpan change, CancellationToken cancellationToken)
+    {
+        return change.Ticks % TimeSpan.TicksPerSecond == 0
+            ? ChangeAsync(ADJUST_REST, sessionId, (session, _) => session.AdjustRest(change), cancellationToken)
+            : throw new ArgumentException("A rest adjustment is whole seconds.", nameof(change));
+    }
+
+    /// <summary>Ends the current rest before it finishes.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> SkipRestAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(SKIP_REST, sessionId, (session, _) => session.SkipRest(), cancellationToken);
+    }
+
     /// <summary>Removes an activity and its sets from a draft or active session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity to remove.</param>
@@ -321,7 +348,7 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(
             RECORD_SET,
             sessionId,
-            (session, now) => session.RecordSet(activityId, new WorkingSet(setId, measurement, now)),
+            (session, now) => RecordSetAndStartRest(session, activityId, new WorkingSet(setId, measurement, now)),
             cancellationToken);
     }
 
@@ -383,6 +410,22 @@ public sealed class WorkoutSessionCommands
         RequireApplied(session.Start(now));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+    }
+
+    /// <summary>Records a set and starts the rest after it. The new rest ends a rest that still runs.</summary>
+    /// <param name="session">The session.</param>
+    /// <param name="activityId">The activity of the set.</param>
+    /// <param name="set">The set, with the instant of the acknowledgment.</param>
+    /// <returns>The result of the change.</returns>
+    private static SessionChange RecordSetAndStartRest(WorkoutSession session, Guid activityId, WorkingSet set)
+    {
+        SessionChange change = session.RecordSet(activityId, set);
+        if (change == SessionChange.Applied)
+        {
+            RequireApplied(session.StartRest(activityId, set.CompletedAt, GlobalRestDefault));
+        }
+
+        return change;
     }
 
     /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>

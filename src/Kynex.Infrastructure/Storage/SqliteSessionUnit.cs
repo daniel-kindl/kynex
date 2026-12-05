@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
-using SQLitePCL;
 
 namespace Kynex.Infrastructure.Storage;
 
@@ -17,8 +16,6 @@ namespace Kynex.Infrastructure.Storage;
 /// <param name="transaction">The transaction of the unit.</param>
 internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
 {
-    private const string INSTANT_FORMAT = "O";
-
     public WorkoutSession? Find(Guid sessionId)
     {
         string id = ToText(sessionId);
@@ -26,7 +23,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         command.CommandText = "SELECT state FROM workout_session WHERE id = $id;";
         _ = command.Parameters.AddWithValue("$id", id);
         return command.ExecuteScalar() is string state
-            ? WorkoutSession.Restore(sessionId, ToState(state), ReadActivePeriods(id), ReadActivities(id))
+            ? WorkoutSession.Restore(sessionId, ToState(state), ReadActivePeriods(id), ReadActivities(id), Rests.Read(id))
             : null;
     }
 
@@ -143,20 +140,21 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SavePeriod(sessionId, ordinal, session.ActivePeriods[ordinal]);
         }
 
+        Rests.Delete(sessionId);
         string keptActivityIds = ToJson(session.Activities.Select(static activity => activity.Id));
         DeleteRemovedSessionTargets(sessionId, keptActivityIds);
         DeleteRemovedSets(sessionId, ToJson(session.Activities.SelectMany(static activity => activity.Sets).Select(static set => set.Id)));
         DeleteRemovedActivities(sessionId, keptActivityIds);
-        DeleteRemovedCardio(sessionId, keptActivityIds);
+        Cardio.DeleteRemoved(sessionId, keptActivityIds);
         ParkSetOrdinals(sessionId);
         ParkActivityOrdinals(sessionId);
-        ParkCardioOrdinals(sessionId);
+        Cardio.ParkOrdinals(sessionId);
         for (int ordinal = 0; ordinal < session.Activities.Count; ordinal++)
         {
             SessionActivity activity = session.Activities[ordinal];
             if (activity.IsCardio)
             {
-                SaveCardio(sessionId, ordinal, activity, activity.Cardio);
+                Cardio.Save(sessionId, ordinal, activity, activity.Cardio);
                 continue;
             }
 
@@ -171,11 +169,16 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
                 SaveSessionTarget(ToText(activity.Id), targetOrdinal, activity.Targets[targetOrdinal]);
             }
         }
+
+        if (session.Rest is { } rest)
+        {
+            Rests.Save(sessionId, rest);
+        }
     }
 
     private static string ToText(Guid id)
     {
-        return id.ToString("D", CultureInfo.InvariantCulture);
+        return StoredValue.ToText(id);
     }
 
     /// <summary>Writes identifiers as a JSON array of strings, for the SQLite function json_each.</summary>
@@ -201,12 +204,12 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 
     private static string ToText(DateTimeOffset instant)
     {
-        return instant.ToUniversalTime().ToString(INSTANT_FORMAT, CultureInfo.InvariantCulture);
+        return StoredValue.ToText(instant);
     }
 
     private static DateTimeOffset ToInstant(string text)
     {
-        return DateTimeOffset.ParseExact(text, INSTANT_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None);
+        return StoredValue.ToInstant(text);
     }
 
     private static string ToText(WorkoutSessionState state)
@@ -295,19 +298,14 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         _ = command.Parameters.AddWithValue("$duration", measurement.Duration is { } duration ? duration.Seconds : DBNull.Value);
     }
 
-    /// <summary>
-    /// Runs an upsert that updates only a row of the same owner. No changed row means that another
-    /// session or activity owns the identifier. That is a constraint failure, so the transaction rolls back.
-    /// </summary>
-    /// <param name="command">The upsert command.</param>
-    /// <exception cref="SqliteException">Another session or activity owns the identifier.</exception>
     private static void RequireOneRow(SqliteCommand command)
     {
-        if (command.ExecuteNonQuery() != 1)
-        {
-            throw new SqliteException("Another session or activity owns the identifier.", raw.SQLITE_CONSTRAINT);
-        }
+        StoredValue.RequireOneRow(command);
     }
+
+    private SessionCardioRows Cardio => new(CreateCommand);
+
+    private SessionRestRows Rests => new(CreateCommand);
 
     private SqliteCommand CreateCommand()
     {
@@ -344,15 +342,15 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             + "WHERE session_id = $id ORDER BY ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
         using SqliteDataReader reader = command.ExecuteReader();
-        List<(long Ordinal, SessionActivity Activity)> activities = ReadCardioActivities(sessionId);
+        SortedDictionary<long, SessionActivity> activities = Cardio.Read(sessionId);
         while (reader.Read())
         {
             string id = reader.GetString(0);
             ExerciseSnapshot exercise = ReadSnapshot(reader);
-            activities.Add((reader.GetInt64(5), new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, []))));
+            activities.Add(reader.GetInt64(5), new SessionActivity(Guid.Parse(id), exercise, sets.GetValueOrDefault(id, []), targets.GetValueOrDefault(id, [])));
         }
 
-        return [.. activities.OrderBy(static item => item.Ordinal).Select(static item => item.Activity)];
+        return [.. activities.Values];
     }
 
     private Dictionary<string, List<WorkingSet>> ReadSets(string sessionId)

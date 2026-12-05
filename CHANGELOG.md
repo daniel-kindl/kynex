@@ -26,3 +26,4 @@
 - Repeat a completed workout. The new workout gets the activities in order, and the values of the recorded sets as targets. The completed workout does not change.
 - Add cardio activities: indoor cycling, running, walking and generic cardio, with an optional distance in metres and resistance level. An absent value stays absent. Schema step 8 adds the `session_cardio` table. A repeat copies a cardio activity with no values. Save as routine leaves cardio out.
 - Start and stop a cardio activity. Kynex calculates its elapsed and active time from the stored start and stop instants and the session pauses. It writes only at the start and the stop.
+- Start a rest timer after each acknowledged set, with a 90 s default. Add or take away time, skip it, or end it early with the next set. A pause freezes it, and it survives a restart. Schema step 9 adds the `session_rest` table. Kynex does not write while the rest counts down.
