@@ -22,13 +22,14 @@ internal sealed class SensorsViewModel : Screen
     private readonly List<HeartRateSensor> _found = [];
     private HeartRateSensor? _preferred;
     private CancellationTokenSource? _search;
+    private HeartRateAvailability _availability;
 
     /// <summary>Initializes a new instance of the <see cref="SensorsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public SensorsViewModel(ScreenContext context)
         : base(context)
     {
-        HeartRate = new HeartRatePanel(context.Formatter, context.Services.HeartRate);
+        HeartRate = HeartRatePanel.For(context);
         SearchCommand = new AsyncCommand(() => SearchCompletion = SearchAsync(), () => !IsSearching && !IsPermissionDenied);
         ForgetCommand = new AsyncCommand(ForgetAsync, () => _preferred is not null);
         AllowBluetoothCommand = new AsyncCommand(AllowBluetoothAsync, () => IsPermissionDenied);
@@ -66,8 +67,8 @@ internal sealed class SensorsViewModel : Screen
     /// <summary>Gets a value indicating whether the last search found no sensor.</summary>
     public bool HasNoneFound => !IsSearching && !IsPermissionDenied && Found.Count == 0;
 
-    /// <summary>Gets a value indicating whether the Bluetooth permission is off.</summary>
-    public bool IsPermissionDenied => Context.Services.HeartRate.Availability == HeartRateAvailability.PermissionDenied;
+    /// <summary>Gets a value indicating whether the Bluetooth permission was off at the last refresh.</summary>
+    public bool IsPermissionDenied => _availability == HeartRateAvailability.PermissionDenied;
 
     /// <summary>Gets the task of the last search. It completes when the search ends.</summary>
     public Task SearchCompletion { get; private set; } = Task.CompletedTask;
@@ -195,6 +196,8 @@ internal sealed class SensorsViewModel : Screen
 
     private void Refresh()
     {
+        // One platform check for each refresh. Each binding then reads the field.
+        _availability = Context.Services.HeartRate.Availability;
         PreferredName = _preferred is { } preferred ? HeartRatePanel.NameOf(Context.Formatter, preferred) : Context.Formatter.Format(TextKey.SENSOR_NONE);
         Replace(Found, _found.Select(ToItem));
         HeartRate.Refresh();

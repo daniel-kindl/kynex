@@ -43,6 +43,7 @@ public sealed class HeartRateViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
+            Assert.Equal(string.Equals(state, "permission", StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("SensorsAllow")));
             TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
             Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit));
             _ = UiTree.Find<TextBlock>(window, active.HeartRate.StatusText);

@@ -138,6 +138,7 @@
                                 <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="Medium" />
                             </WrapPanel>
                             <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
                         </StackPanel>
                         <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
                             <Path Classes="icon" Data="{StaticResource IconSettings}" />
@@ -172,6 +173,7 @@
                                     <TextBlock Classes="metric" Text="{Binding HeartRate.ValueText}" TextWrapping="NoWrap" />
                                 </Viewbox>
                                 <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
                             </StackPanel>
                             <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
                                 <Path Classes="icon" Data="{StaticResource IconSettings}" />

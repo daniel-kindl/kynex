@@ -83,6 +83,57 @@ public sealed class HeartRateScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task AFinishThatTheStoreRefusesKeepsTheWorkoutAndRecordsAgain()
+    {
+        await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);
+        (ActiveWorkoutViewModel active, Navigator navigator) = await StartFreeAsync();
+        await _workspace.ConnectAsync();
+        _workspace.Sessions.FailUpdates = true;
+
+        await active.FinishCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.Same(active, navigator.Current);
+        Assert.Equal("[StatusSaveFailed]", active.Status);
+        Assert.Equal(HeartRateStatus.Connecting, _workspace.Services.HeartRate.State.Status);
+        Assert.Equal(2, _workspace.HeartRateSource.Attempts.Count);
+        Assert.Equal(WorkoutSessionState.Active, (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!.State);
+    }
+
+    [Fact]
+    public async Task ADiscardThatTheStoreRefusesKeepsTheWorkoutAndRecordsAgain()
+    {
+        await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);
+        (ActiveWorkoutViewModel active, Navigator navigator) = await StartFreeAsync();
+        await _workspace.ConnectAsync();
+        _workspace.Sessions.FailUpdates = true;
+
+        await active.DiscardCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.Same(active, navigator.Current);
+        Assert.Equal(HeartRateStatus.Connecting, _workspace.Services.HeartRate.State.Status);
+    }
+
+    [Fact]
+    public async Task TheWorkoutCardAsksForTheBluetoothPermissionWhenItIsDenied()
+    {
+        await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);
+        _workspace.HeartRateSource.Availability = HeartRateAvailability.PermissionDenied;
+        (ActiveWorkoutViewModel active, _) = await StartFreeAsync();
+        Assert.True(active.HeartRate.IsPermissionDenied);
+        Assert.True(active.HeartRate.AllowBluetoothCommand.CanExecute(parameter: null));
+
+        _workspace.Permission.Answer = () => _workspace.HeartRateSource.Availability = HeartRateAvailability.Available;
+        await active.HeartRate.AllowBluetoothCommand.ExecuteAsync();
+
+        Assert.Equal(1, _workspace.Permission.Requests);
+        Assert.False(active.HeartRate.IsPermissionDenied);
+        Assert.Equal(HeartRateStatus.Connecting, _workspace.Services.HeartRate.State.Status);
+        Assert.False(active.HeartRate.AllowBluetoothCommand.CanExecute(parameter: null));
+    }
+
+    [Fact]
     public async Task WithThePermissionDeniedTheWorkoutGoesOnAndShowsWhy()
     {
         await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);

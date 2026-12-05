@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
@@ -13,23 +12,48 @@ namespace Kynex.App.Screens;
 /// The heart rate of the workout (AC-017, invariant 4). Only a live value shows a number. Each other state shows
 /// "Unavailable" and names why, so an old value never shows as live.
 /// </summary>
-/// <param name="formatter">The value formatter.</param>
-/// <param name="capture">The heart rate capture of the process.</param>
-internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture capture) : ObservableObject
+internal sealed class HeartRatePanel : ObservableObject
 {
+    private readonly ValueFormatter _formatter;
+    private readonly HeartRateCapture _capture;
+    private readonly IBluetoothAccess _permission;
+
+    /// <summary>Initializes a new instance of the <see cref="HeartRatePanel"/> class.</summary>
+    /// <param name="formatter">The value formatter.</param>
+    /// <param name="capture">The heart rate capture of the process.</param>
+    /// <param name="permission">Asks for the Bluetooth permissions.</param>
+    public HeartRatePanel(ValueFormatter formatter, HeartRateCapture capture, IBluetoothAccess permission)
+    {
+        _formatter = formatter;
+        _capture = capture;
+        _permission = permission;
+        ValueText = formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
+        StatusText = formatter.Format(TextKey.HEART_RATE_IDLE);
+        AllowBluetoothCommand = new AsyncCommand(AllowBluetoothAsync, () => IsPermissionDenied);
+    }
+
+    /// <summary>Creates the panel for a screen, with the capture and the permission request of the process.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <returns>The panel.</returns>
+    public static HeartRatePanel For(ScreenContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return new HeartRatePanel(context.Formatter, context.Services.HeartRate, context.Services.Permission);
+    }
+
     /// <summary>Gets the value: the live heart rate, or the unavailable text.</summary>
     public string ValueText
     {
         get;
         private set => SetProperty(ref field, value);
-    } = formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
+    }
 
     /// <summary>Gets the source of a live value, or why there is no value.</summary>
     public string StatusText
     {
         get;
         private set => SetProperty(ref field, value);
-    } = formatter.Format(TextKey.HEART_RATE_IDLE);
+    }
 
     /// <summary>Gets a value indicating whether the value is live.</summary>
     public bool IsLive
@@ -42,8 +66,17 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
     public bool IsPermissionDenied
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                AllowBluetoothCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
+
+    /// <summary>Gets the command that asks for the Bluetooth permission. The capture then connects at once.</summary>
+    public AsyncCommand AllowBluetoothCommand { get; }
 
     /// <summary>Gets the shown name of a sensor.</summary>
     /// <param name="formatter">The value formatter.</param>
@@ -59,7 +92,7 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
     /// <summary>Shows the state of the capture now.</summary>
     public void Refresh()
     {
-        Show(capture.State);
+        Show(_capture.State);
     }
 
     /// <summary>
@@ -72,7 +105,7 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
     {
         try
         {
-            await capture.StartAsync(sessionId, CancellationToken.None).ConfigureAwait(true);
+            await _capture.StartAsync(sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -86,7 +119,7 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
     /// <returns>A task that completes when the capture handled the stop.</returns>
     public async Task StopAsync()
     {
-        await capture.StopAsync(CancellationToken.None).ConfigureAwait(true);
+        await _capture.StopAsync(ScreenContext.NoCancel).ConfigureAwait(true);
         Refresh();
     }
 
@@ -95,6 +128,7 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
     public void Show(HeartRateCaptureState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ValueFormatter formatter = _formatter;
         string name = state.Sensor is { } sensor ? NameOf(formatter, sensor) : formatter.Format(TextKey.SENSOR_UNNAMED);
         IsLive = state is { Status: HeartRateStatus.Live, BeatsPerMinute: not null };
         IsPermissionDenied = state.Status == HeartRateStatus.PermissionDenied;
@@ -115,5 +149,12 @@ internal sealed class HeartRatePanel(ValueFormatter formatter, HeartRateCapture 
             HeartRateStatus.Reconnecting => formatter.Format(TextKey.HEART_RATE_RECONNECTING, name),
             _ => formatter.Format(TextKey.HEART_RATE_UNAVAILABLE),
         };
+    }
+
+    private async Task AllowBluetoothAsync()
+    {
+        await _permission.RequestAsync().ConfigureAwait(true);
+        await _capture.TickAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+        Refresh();
     }
 }

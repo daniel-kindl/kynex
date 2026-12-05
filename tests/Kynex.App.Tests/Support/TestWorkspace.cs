@@ -41,6 +41,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
+    public FailingSessionRepository Sessions { get; private set; } = null!;
+
     public AppServices Services { get; private set; }
 
     public static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -96,9 +98,10 @@ internal sealed class TestWorkspace : IDisposable
     {
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(_directory, "kynex.db"), NullLogger<SqliteWorkoutStore>.Instance);
         HeartRateStore = new HeartRateStore(store);
+        Sessions = new FailingSessionRepository(store);
         _capture = new HeartRateCapture(HeartRateSource, HeartRateStore, Clock, new RecordingCaptureListener());
         return new AppServices(
-            new WorkoutSessionCommands(store, Clock),
+            new WorkoutSessionCommands(Sessions, Clock),
             new RoutineCommands(store),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),

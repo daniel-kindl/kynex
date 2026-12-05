@@ -18,7 +18,7 @@ public sealed class HeartRatePanelTests : System.IAsyncDisposable
     {
         ManualTimeProvider clock = new(TestWorkspace.T0);
         _capture = new HeartRateCapture(new FakeHeartRateSource(clock), new FakeHeartRateStore(), clock, new RecordingCaptureListener());
-        _panel = new HeartRatePanel(new ValueFormatter(new FakeText(), System.Globalization.CultureInfo.GetCultureInfo("en-US")), _capture);
+        _panel = new HeartRatePanel(new ValueFormatter(new FakeText(), System.Globalization.CultureInfo.GetCultureInfo("en-US")), _capture, new FakePermission());
     }
 
     public System.Threading.Tasks.ValueTask DisposeAsync()
