@@ -24,11 +24,18 @@ internal sealed class FakeText : ITextSource
         [TextKey.HEART_RATE_RECONNECTING] = "Reconnecting to {0}",
         [TextKey.SENSOR_USE] = "Use {0}",
         [TextKey.RECOVERY_STOPPED_AT] = "Kynex stopped recording at {0}.",
+        [TextKey.ADD_ACTIVITY_NAME] = "Add {0}",
+        [TextKey.SELECT_ACTIVITY_NAME] = "Select {0}",
         [TextKey.HEART_RATE_GAP] = "No heart rate from {0} to {1}. Kynex was not recording.",
     };
 
     public string Get(string key)
     {
         return s_text.TryGetValue(key, out string? value) ? value : "[" + key + "]";
+    }
+
+    public bool TryGet(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? text)
+    {
+        return s_text.TryGetValue(key, out text);
     }
 }

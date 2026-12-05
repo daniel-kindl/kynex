@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.Core.Training;
 
@@ -49,7 +50,7 @@ internal sealed class ExercisePicker(
     {
         ArgumentNullException.ThrowIfNull(context);
         return new ExercisePicker(
-            text => context.Services.Catalog.SearchAsync(text, ScreenContext.NoCancel),
+            async text => Find(context.Formatter, await context.Services.Catalog.SearchAsync(string.Empty, ScreenContext.NoCancel).ConfigureAwait(true), text),
             () => context.Services.Catalog.RecentAsync(RECENT_COUNT, ScreenContext.NoCancel),
             toChoice,
             cardioOptions,
@@ -149,6 +150,24 @@ internal sealed class ExercisePicker(
         {
             readFailed();
         }
+    }
+
+    /// <summary>
+    /// Finds the exercises whose shown name contains a text, and puts them in the order of the shown names (AC-040). The
+    /// catalog command searches the stored English name, so the picker reads every exercise and filters it here.
+    /// </summary>
+    /// <param name="formatter">The value formatter.</param>
+    /// <param name="exercises">The exercises to search.</param>
+    /// <param name="text">The text to find. Blank text finds every exercise.</param>
+    /// <returns>The exercises found.</returns>
+    private static IReadOnlyList<ExerciseDefinition> Find(ValueFormatter formatter, IReadOnlyList<ExerciseDefinition> exercises, string text)
+    {
+        string query = text.Trim();
+        return [.. exercises
+            .Select(exercise => (Exercise: exercise, Name: formatter.ExerciseName(exercise)))
+            .Where(entry => formatter.NameContains(entry.Name, query))
+            .Order(Comparer<(ExerciseDefinition Exercise, string Name)>.Create((left, right) => formatter.CompareNames(left.Name, right.Name)))
+            .Select(static entry => entry.Exercise)];
     }
 
     private static void Replace(ObservableCollection<ExerciseChoice> collection, IEnumerable<ExerciseChoice> items)
