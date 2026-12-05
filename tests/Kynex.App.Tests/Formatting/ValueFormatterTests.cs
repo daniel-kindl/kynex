@@ -1,0 +1,150 @@
+using System;
+using System.Globalization;
+using Kynex.App.Formatting;
+using Kynex.App.Tests.Support;
+using Kynex.Core.Training;
+using Xunit;
+
+namespace Kynex.App.Tests.Formatting;
+
+/// <summary>R-040 and P-001: values show in the display unit with the number format of the locale.</summary>
+public sealed class ValueFormatterTests
+{
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo Czech = CultureInfo.GetCultureInfo("cs-CZ");
+
+    [Fact]
+    public void AWeightShowsInKilogramsWithTheDecimalSeparatorOfTheLocale()
+    {
+        Weight weight = Kilograms(102.5m);
+
+        Assert.Equal("102.5 kg", Formatter(English).Weight(weight, WeightUnit.Kilograms));
+        Assert.Equal("102,5 kg", Formatter(Czech).Weight(weight, WeightUnit.Kilograms));
+    }
+
+    [Fact]
+    public void AWeightShowsInPoundsWithAtMostTwoDecimals()
+    {
+        Assert.Equal("220.46 lb", Formatter(English).Weight(Kilograms(100m), WeightUnit.Pounds));
+    }
+
+    [Fact]
+    public void AWeightEnteredInPoundsShowsTheSamePounds()
+    {
+        Assert.True(Weight.TryFromPounds(225m, out Weight? weight));
+
+        Assert.Equal("225 lb", Formatter(English).Weight(weight, WeightUnit.Pounds));
+        Assert.Equal("225", Formatter(English).WeightNumber(weight, WeightUnit.Pounds));
+    }
+
+    [Fact]
+    public void AnAbsentValueShowsTheAbsentText()
+    {
+        Assert.Equal("Not recorded", Formatter(English).Weight(weight: null, WeightUnit.Kilograms));
+        Assert.Equal("Not recorded", Formatter(English).Distance(distance: null, DistanceUnit.Kilometres));
+    }
+
+    [Fact]
+    public void TypedPoundsBecomeTheExactCanonicalKilograms()
+    {
+        Assert.True(Formatter(English).TryParseWeight("225", WeightUnit.Pounds, out Weight? weight));
+
+        Assert.Equal(225m * 0.45359237m, weight.Kilograms);
+    }
+
+    [Fact]
+    public void TypedKilogramsUseTheDecimalSeparatorOfTheLocale()
+    {
+        Assert.True(Formatter(Czech).TryParseWeight("102,5", WeightUnit.Kilograms, out Weight? weight));
+
+        Assert.Equal(102.5m, weight.Kilograms);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("-5")]
+    [InlineData("1001")]
+    [InlineData("1,000")]
+    public void AnInvalidTypedWeightIsRefused(string text)
+    {
+        Assert.False(Formatter(English).TryParseWeight(text, WeightUnit.Kilograms, out _));
+    }
+
+    [Fact]
+    public void ADistanceShowsInKilometresOrMiles()
+    {
+        Assert.True(Distance.TryFromMetres(5230, out Distance? distance));
+
+        Assert.Equal("5.23 km", Formatter(English).Distance(distance, DistanceUnit.Kilometres));
+        Assert.Equal("3.25 mi", Formatter(English).Distance(distance, DistanceUnit.Miles));
+        Assert.Equal("5,23 km", Formatter(Czech).Distance(distance, DistanceUnit.Kilometres));
+    }
+
+    [Fact]
+    public void TypedMilesBecomeWholeMetres()
+    {
+        Assert.True(Formatter(English).TryParseDistance("3.1", DistanceUnit.Miles, out Distance? distance));
+
+        Assert.Equal(4989, distance.Metres);
+    }
+
+    [Fact]
+    public void TypedKilometresBecomeWholeMetres()
+    {
+        Assert.True(Formatter(English).TryParseDistance("5.23", DistanceUnit.Kilometres, out Distance? distance));
+
+        Assert.Equal(5230, distance.Metres);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("x")]
+    [InlineData("-1")]
+    public void AnInvalidTypedDistanceIsRefused(string text)
+    {
+        Assert.False(Formatter(English).TryParseDistance(text, DistanceUnit.Kilometres, out _));
+    }
+
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(65, "1:05")]
+    [InlineData(600, "10:00")]
+    [InlineData(3725, "1:02:05")]
+    public void ADurationShowsMinutesAndSecondsAndHoursWhenNeeded(int seconds, string expected)
+    {
+        Assert.Equal(expected, Formatter(English).Duration(TimeSpan.FromSeconds(seconds)));
+    }
+
+    [Fact]
+    public void ANegativeDurationShowsAsZero()
+    {
+        Assert.Equal("0:00", Formatter(English).Duration(TimeSpan.FromSeconds(-3)));
+    }
+
+    [Fact]
+    public void ACountUsesTheLocale()
+    {
+        Assert.Equal("1,200", Formatter(English).Count(1200));
+        Assert.Equal("1 200", Formatter(Czech).Count(1200));
+    }
+
+    [Fact]
+    public void ATimeOfDayUsesTwentyFourHours()
+    {
+        DateTimeOffset instant = new(2026, 12, 5, 18, 7, 0, TimeSpan.Zero);
+
+        Assert.Equal("18:07", Formatter(English).TimeOfDay(instant, TimeZoneInfo.Utc));
+    }
+
+    private static ValueFormatter Formatter(CultureInfo culture)
+    {
+        return new ValueFormatter(new FakeText(), culture);
+    }
+
+    private static Weight Kilograms(decimal value)
+    {
+        Assert.True(Weight.TryFromKilograms(value, out Weight? weight));
+        return weight;
+    }
+}

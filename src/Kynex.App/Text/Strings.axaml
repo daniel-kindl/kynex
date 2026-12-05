@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- English UI text (C-010, R-040). Add a dictionary per locale to translate it. Code reads keys from TextKey. -->
+
+    <!-- Values -->
+    <x:String x:Key="WeightKilograms">{0} kg</x:String>
+    <x:String x:Key="WeightPounds">{0} lb</x:String>
+    <x:String x:Key="DistanceKilometres">{0} km</x:String>
+    <x:String x:Key="DistanceMiles">{0} mi</x:String>
+    <x:String x:Key="ValueAbsent">Not recorded</x:String>
+    <x:String x:Key="SessionSize">Exercises: {0} · Sets: {1}</x:String>
+    <x:String x:Key="RoutineSize">Exercises: {0}</x:String>
+
+    <!-- Status -->
+    <x:String x:Key="StatusReadFailed">Kynex could not read your workouts. Close the app and open it again.</x:String>
+    <x:String x:Key="StatusSaveFailed">Kynex could not save this change. Your values are still here. Try again.</x:String>
+
+    <!-- Navigation -->
+    <x:String x:Key="TabHome">Home</x:String>
+    <x:String x:Key="TabWorkouts">Workouts</x:String>
+    <x:String x:Key="TabHistory">History</x:String>
+    <x:String x:Key="NavigationLabel">Main navigation</x:String>
+    <x:String x:Key="Back">Back</x:String>
+
+    <!-- Home -->
+    <x:String x:Key="HomeTitle">Kynex</x:String>
+    <x:String x:Key="OpenWorkoutTitle">Workout in progress</x:String>
+    <x:String x:Key="OpenWorkout">Started at {0}. {1}</x:String>
+    <x:String x:Key="ResumeWorkout">Resume workout</x:String>
+    <x:String x:Key="StartFreeWorkout">Start free workout</x:String>
+    <x:String x:Key="StartRoutine">Start a routine</x:String>
+    <x:String x:Key="UnitsTitle">Display units</x:String>
+    <x:String x:Key="UnitsHint">Kynex keeps your values in kilograms and metres. The units change only what you see.</x:String>
+    <x:String x:Key="WeightUnitLabel">Weight</x:String>
+    <x:String x:Key="DistanceUnitLabel">Distance</x:String>
+    <x:String x:Key="UnitKilograms">Kilograms (kg)</x:String>
+    <x:String x:Key="UnitPounds">Pounds (lb)</x:String>
+    <x:String x:Key="UnitKilometres">Kilometres (km)</x:String>
+    <x:String x:Key="UnitMiles">Miles (mi)</x:String>
+
+    <!-- Workouts -->
+    <x:String x:Key="WorkoutsTitle">Workouts</x:String>
+    <x:String x:Key="RoutinesTitle">Routines</x:String>
+    <x:String x:Key="RoutinesEmpty">You have no routines yet. Start a free workout. After you finish it, you can save it as a routine.</x:String>
+    <x:String x:Key="StartRoutineButton">Start</x:String>
+    <x:String x:Key="StartRoutineName">Start {0}</x:String>
+
+    <!-- History -->
+    <x:String x:Key="HistoryTitle">History</x:String>
+    <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
+    <x:String x:Key="HistoryRow">{0}, {1}. Duration {2}. {3}</x:String>
+</ResourceDictionary>

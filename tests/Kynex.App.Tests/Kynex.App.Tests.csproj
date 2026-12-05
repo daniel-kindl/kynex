@@ -19,7 +19,14 @@
     <AdditionalFiles Remove="$(MSBuildThisFileDirectory)../../CodeMetricsConfig.txt" />
     <AdditionalFiles Include="../../src/Kynex.App/CodeMetricsConfig.txt" />
   </ItemGroup>
+  <!-- The fake clock is shared by the test projects. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ManualTimeProvider.cs" Link="Support/ManualTimeProvider.cs" />
+    <Using Include="Kynex.Tests" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Kynex.App/Kynex.App.csproj" />
+    <!-- The screen tests use the real SQLite store, as the Android app does. -->
+    <ProjectReference Include="../../src/Kynex.Infrastructure/Kynex.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

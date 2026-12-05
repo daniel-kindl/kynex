@@ -14,7 +14,6 @@
     <AdditionalFiles Include="CodeMetricsConfig.txt" />
   </ItemGroup>
   <ItemGroup>
-    <AvaloniaResource Include="**/*.axaml" />
     <None Include="Theme/Icons.LICENSE" />
   </ItemGroup>
   <ItemGroup>

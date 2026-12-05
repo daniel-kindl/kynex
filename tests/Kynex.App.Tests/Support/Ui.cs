@@ -23,6 +23,13 @@ internal static class Ui
 
     public static Task RunAsync(Func<Task> action)
     {
-        return s_session.Value.Dispatch(action, TestContext.Current.CancellationToken);
+        // The session has no overload for Func<Task>. Dispatch<Task> would return when the work starts, not when it ends.
+        return s_session.Value.Dispatch(
+            async () =>
+            {
+                await action().ConfigureAwait(true);
+                return true;
+            },
+            TestContext.Current.CancellationToken);
     }
 }

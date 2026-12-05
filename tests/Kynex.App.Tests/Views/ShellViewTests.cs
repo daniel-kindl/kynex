@@ -1,0 +1,94 @@
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Kynex.App.Screens;
+using Kynex.App.Tests.Support;
+using Xunit;
+
+namespace Kynex.App.Tests.Views;
+
+/// <summary>AC-058: the bottom navigation is the same on each top-level screen and absent while a workout records.</summary>
+public sealed class ShellViewTests : System.IDisposable
+{
+    private readonly TestWorkspace _workspace = new();
+
+    public void Dispose()
+    {
+        _workspace.Dispose();
+    }
+
+    [Fact]
+    public Task EachTopLevelScreenHasTheSameBottomNavigation()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            foreach (Tab tab in new[] { Tab.Home, Tab.Workouts, Tab.History })
+            {
+                await navigator.ShowTabAsync(tab).ConfigureAwait(true);
+                UiTree.Settle();
+
+                TabStrip navigation = UiTree.Find<TabStrip>(window, UiTree.Text("NavigationLabel"));
+                Assert.Equal((int)tab, navigation.SelectedIndex);
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHome"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabWorkouts"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHistory"));
+            }
+        });
+    }
+
+    [Fact]
+    public Task ABottomNavigationItemShowsItsScreen()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            UiTree.Find<TabStrip>(window, UiTree.Text("NavigationLabel")).SelectedIndex = (int)Tab.History;
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            _ = Assert.IsType<HistoryViewModel>(navigator.Current);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HistoryEmpty"));
+        });
+    }
+
+    [Fact]
+    public Task TheActiveWorkoutHasNoBottomNavigation()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            Assert.False(UiTree.Has<TabStrip>(window, UiTree.Text("NavigationLabel")));
+        });
+    }
+
+    [Fact]
+    public Task HomeFocusesItsFirstAction()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout")), window.FocusManager?.GetFocusedElement());
+        });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task EachTopLevelScreenMeetsTheTargetRules(int tabIndex)
+    {
+        Tab tab = (Tab)tabIndex;
+        return Ui.RunAsync(async () =>
+        {
+            System.Guid routineId = System.Guid.NewGuid();
+            _ = await _workspace.Services.Routines.CreateAsync(routineId, "Upper body with a long routine name", TestWorkspace.Cancel).ConfigureAwait(true);
+            _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(tab).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Assert.Empty(UiTree.AuditTargets(window));
+            UiTree.Capture(window, $"{tab}-320");
+        });
+    }
+}

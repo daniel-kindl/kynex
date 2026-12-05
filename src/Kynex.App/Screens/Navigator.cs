@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Kynex.App.Presentation;
+
+namespace Kynex.App.Screens;
+
+/// <summary>
+/// The back stack of the screens (AC-058). Home is the root. Each other tab, the active workout and the summary sit
+/// directly on Home, so back from them goes to Home. A detail sits on the screen that opened it. Back never ends or
+/// discards a workout.
+/// </summary>
+internal sealed class Navigator : ObservableObject
+{
+    private readonly List<Screen> _stack = [];
+    /// <summary>Gets the screen that shows.</summary>
+    public Screen Current => _stack[^1];
+
+    /// <summary>Gets the tab of the bottom navigation that is selected.</summary>
+    public Tab SelectedTab
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    private ScreenContext Context
+    {
+        get => field ?? throw new InvalidOperationException("The navigator has not started.");
+        set;
+    }
+
+    /// <summary>Shows Home.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <returns>A task that completes when Home has its data.</returns>
+    public Task StartAsync(ScreenContext context)
+    {
+        Context = context;
+        return ShowTabAsync(Tab.Home);
+    }
+
+    /// <summary>Shows a tab. The stack becomes Home, then the tab.</summary>
+    /// <param name="tab">The tab.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The tab is not a defined value.</exception>
+    public Task ShowTabAsync(Tab tab)
+    {
+        Screen screen = tab switch
+        {
+            Tab.Home => new HomeViewModel(Context),
+            Tab.Workouts => new WorkoutsViewModel(Context),
+            Tab.History => new HistoryViewModel(Context),
+            _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, message: null),
+        };
+        SelectedTab = tab;
+        return ResetAsync(screen);
+    }
+
+    /// <summary>Shows the active workout on Home.</summary>
+    /// <param name="sessionId">The open session.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowActiveAsync(Guid sessionId)
+    {
+        return ResetAsync(new ActiveWorkoutViewModel(Context, sessionId));
+    }
+
+    /// <summary>Shows the summary of a finished workout on Home.</summary>
+    /// <param name="sessionId">The finished session.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowSummaryAsync(Guid sessionId)
+    {
+        return ResetAsync(new WorkoutDetailViewModel(Context, sessionId, isSummary: true));
+    }
+
+    /// <summary>Shows the detail of a finished workout on the current screen.</summary>
+    /// <param name="sessionId">The finished session.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowDetailAsync(Guid sessionId)
+    {
+        return PushAsync(new WorkoutDetailViewModel(Context, sessionId, isSummary: false));
+    }
+
+    /// <summary>Shows Home with nothing on it.</summary>
+    /// <returns>A task that completes when Home has its data.</returns>
+    public Task ShowHomeAsync()
+    {
+        return ShowTabAsync(Tab.Home);
+    }
+
+    /// <summary>Goes back one screen, as the Android back action does.</summary>
+    /// <returns>False when Home shows, so the app leaves. True when the navigator went back.</returns>
+    public async Task<bool> GoBackAsync()
+    {
+        if (_stack.Count <= 1)
+        {
+            return false;
+        }
+
+        _stack.RemoveAt(_stack.Count - 1);
+        if (_stack.Count == 1)
+        {
+            SelectedTab = Tab.Home;
+        }
+
+        OnPropertyChanged(nameof(Current));
+        await Current.ActivateAsync().ConfigureAwait(true);
+        return true;
+    }
+
+    private Task ResetAsync(Screen screen)
+    {
+        _stack.Clear();
+        if (screen is not HomeViewModel)
+        {
+            _stack.Add(new HomeViewModel(Context));
+        }
+
+        return PushAsync(screen);
+    }
+
+    private async Task PushAsync(Screen screen)
+    {
+        _stack.Add(screen);
+        OnPropertyChanged(nameof(Current));
+        await screen.ActivateAsync().ConfigureAwait(true);
+    }
+}

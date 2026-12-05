@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
+             x:Class="Kynex.App.Views.ShellView"
+             x:DataType="screens:ShellViewModel"
+             Background="{StaticResource CanvasBrush}">
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="screens:HomeViewModel">
+            <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="screens:WorkoutsViewModel">
+            <views:WorkoutsView />
+        </DataTemplate>
+        <DataTemplate DataType="screens:HistoryViewModel">
+            <views:HistoryView />
+        </DataTemplate>
+        <DataTemplate DataType="screens:WorkoutDetailViewModel">
+            <views:WorkoutDetailView />
+        </DataTemplate>
+        <DataTemplate DataType="screens:ActiveWorkoutViewModel">
+            <views:ActiveWorkoutView />
+        </DataTemplate>
+    </UserControl.DataTemplates>
+    <DockPanel>
+        <TabStrip DockPanel.Dock="Bottom"
+                  Classes="navigation"
+                  IsVisible="{Binding IsNavigationVisible}"
+                  SelectedIndex="{Binding SelectedTabIndex}"
+                  AutomationProperties.Name="{StaticResource NavigationLabel}">
+            <TabStrip.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </TabStrip.ItemsPanel>
+            <TabStripItem AutomationProperties.Name="{StaticResource TabHome}">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Path Classes="icon" Data="{StaticResource IconHome}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                </StackPanel>
+            </TabStripItem>
+            <TabStripItem AutomationProperties.Name="{StaticResource TabWorkouts}">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Path Classes="icon" Data="{StaticResource IconWorkouts}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                </StackPanel>
+            </TabStripItem>
+            <TabStripItem AutomationProperties.Name="{StaticResource TabHistory}">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Path Classes="icon" Data="{StaticResource IconHistory}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                </StackPanel>
+            </TabStripItem>
+        </TabStrip>
+        <ContentControl x:Name="Screen" Content="{Binding Current}" />
+    </DockPanel>
+</UserControl>
