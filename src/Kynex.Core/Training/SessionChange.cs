@@ -29,4 +29,13 @@ public enum SessionChange
 
     /// <summary>The session has no rest timer.</summary>
     NoRest = 8,
+
+    /// <summary>
+    /// The corrected times are not valid: the end is not after the start, or not after the start of the last active
+    /// period. The session did not change.
+    /// </summary>
+    InvalidTime = 9,
+
+    /// <summary>The notes are longer than <see cref="WorkoutSession.MaxNotesLength"/>. The session did not change.</summary>
+    NotesTooLong = 10,
 }

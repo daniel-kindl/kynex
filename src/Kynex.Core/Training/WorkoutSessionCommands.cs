@@ -506,6 +506,8 @@ public sealed class WorkoutSessionCommands
             SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
             SessionChange.InvalidActivityState => SessionCommandOutcome.InvalidActivityState,
             SessionChange.NoRest => SessionCommandOutcome.NoRest,
+            SessionChange.InvalidTime => SessionCommandOutcome.InvalidTime,
+            SessionChange.NotesTooLong => SessionCommandOutcome.NotesTooLong,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }
