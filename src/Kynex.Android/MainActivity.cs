@@ -6,7 +6,9 @@ using Android;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
+using Android.Util;
 using Android.Views;
 using Avalonia.Android;
 using Kynex.Android.Platform;
@@ -86,9 +88,18 @@ public sealed class MainActivity : AvaloniaMainActivity
 
         WorkoutApp app = new(AppHost.Services);
         _app = app;
+        app.SetTextScale(ToFontSize);
         Content = app.CreateView();
         BackRequested += OnBackRequested;
         _ = app.StartAsync();
+    }
+
+    /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>
+    /// <param name="newConfig">The new configuration.</param>
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        _app?.SetTextScale(ToFontSize);
     }
 
     /// <summary>Stops listening for back.</summary>
@@ -109,6 +120,19 @@ public sealed class MainActivity : AvaloniaMainActivity
         SmokeReport.Pass(SmokeChecks.LAUNCH_ACTIVITY, string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
         ClockProbe.Run();
         _ = RunAsync();
+    }
+
+    /// <summary>
+    /// Converts a font token in dp to the size for the OS font setting. Android converts sp to pixels with its
+    /// non-linear font scale, and Avalonia counts in dp, so the result is divided by the density again.
+    /// </summary>
+    /// <param name="size">The font token in dp.</param>
+    /// <returns>The font size in dp for the OS font setting.</returns>
+    /// <exception cref="InvalidOperationException">The display metrics are not available.</exception>
+    private double ToFontSize(double size)
+    {
+        DisplayMetrics metrics = Resources?.DisplayMetrics ?? throw new InvalidOperationException("The display metrics are not available.");
+        return TypedValue.ApplyDimension(ComplexUnitType.Sp, (float)size, metrics) / metrics.Density;
     }
 
     private void OnBackRequested(object? sender, AndroidBackRequestedEventArgs e)

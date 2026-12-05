@@ -25,17 +25,12 @@
                 <TextBlock Classes="heading" Text="{StaticResource ActiveTitle}" AutomationProperties.HeadingLevel="1" />
                 <TextBlock Classes="label" Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
-            <Button Grid.Column="2" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                    <Path Classes="icon" Data="{StaticResource IconPause}" />
-                    <TextBlock Text="{StaticResource Pause}" VerticalAlignment="Center" />
-                </StackPanel>
+            <!-- Icon buttons with names, so the title keeps its width with the largest font setting (AC-060, AC-061). -->
+            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}" ToolTip.Tip="{StaticResource Pause}">
+                <Path Classes="icon" Data="{StaticResource IconPause}" />
             </Button>
-            <Button Grid.Column="2" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}">
-                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                    <Path Classes="icon" Data="{StaticResource IconPlay}" />
-                    <TextBlock Text="{StaticResource Resume}" VerticalAlignment="Center" />
-                </StackPanel>
+            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}" ToolTip.Tip="{StaticResource Resume}">
+                <Path Classes="icon" Data="{StaticResource IconPlay}" />
             </Button>
         </Grid>
 
@@ -61,12 +56,12 @@
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
-                        <TextBlock Classes="label" Text="{Binding Entry.WeightLabel}" />
+                        <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
                             <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
                                 <Path Classes="icon" Data="{StaticResource IconMinus}" />
                             </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" />
+                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
                             <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
                                 <Path Classes="icon" Data="{StaticResource IconPlus}" />
                             </Button>
@@ -74,12 +69,12 @@
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowReps}">
-                        <TextBlock Classes="label" Text="{StaticResource LabelReps}" />
+                        <TextBlock x:Name="RepsLabel" Classes="label" Text="{StaticResource LabelReps}" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
                             <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
                                 <Path Classes="icon" Data="{StaticResource IconMinus}" />
                             </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" />
+                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
                             <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
                                 <Path Classes="icon" Data="{StaticResource IconPlus}" />
                             </Button>
@@ -87,12 +82,12 @@
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowDuration}">
-                        <TextBlock Classes="label" Text="{StaticResource LabelDuration}" />
+                        <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
                             <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
                                 <Path Classes="icon" Data="{StaticResource IconMinus}" />
                             </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" />
+                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
                             <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
                                 <Path Classes="icon" Data="{StaticResource IconPlus}" />
                             </Button>
@@ -170,12 +165,12 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel Spacing="{StaticResource Space1}">
-                        <TextBlock Classes="label" Text="{Binding Cardio.DistanceLabel}" TextWrapping="Wrap" />
-                        <TextBox Text="{Binding Cardio.DistanceText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{Binding Cardio.DistanceLabel}" />
+                        <TextBlock x:Name="DistanceLabel" Classes="label" Text="{Binding Cardio.DistanceLabel}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Cardio.DistanceText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{Binding Cardio.DistanceLabel}" AutomationProperties.LabeledBy="{Binding #DistanceLabel}" />
                     </StackPanel>
                     <StackPanel Spacing="{StaticResource Space1}">
-                        <TextBlock Classes="label" Text="{StaticResource LabelResistance}" TextWrapping="Wrap" />
-                        <TextBox Text="{Binding Cardio.ResistanceText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelResistance}" />
+                        <TextBlock x:Name="ResistanceLabel" Classes="label" Text="{StaticResource LabelResistance}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Cardio.ResistanceText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelResistance}" AutomationProperties.LabeledBy="{Binding #ResistanceLabel}" />
                     </StackPanel>
                     <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                 </StackPanel>

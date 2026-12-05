@@ -33,7 +33,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             active.Entry.RepsText = "5";
             await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
 
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             Assert.NotEmpty(active.Activities[0].Sets);
             UiTree.Capture(window, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Active-{width:F0}x{height:F0}"));
         });
@@ -96,7 +96,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("DiscardTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("ConfirmDiscard"));
             Button cancel = UiTree.Find<Button>(window, UiTree.Text("Cancel"));
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("CompleteSet")));
             Assert.Same(cancel, window.FocusManager?.GetFocusedElement());
             UiTree.Capture(window, "Active-discard");
@@ -113,7 +113,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("PickerTitle"));
             Assert.True(UiTree.Has<Button>(window, "Add Bench press"));
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             Assert.Same(UiTree.Find<TextBox>(window, UiTree.Text("SearchExercises")), window.FocusManager?.GetFocusedElement());
             UiTree.Capture(window, "Active-picker");
         });
@@ -128,7 +128,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
 
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("AddExercise")), window.FocusManager?.GetFocusedElement());
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
         });
     }
 
@@ -166,7 +166,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             active.Tick();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HeartRateUnavailable"));
             Assert.Equal(string.Equals(state, "not-started", System.StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("StartCardio")));
             Assert.Equal(string.Equals(state, "running", System.StringComparison.Ordinal) || string.Equals(state, "paused", System.StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("StopCardio")));
@@ -189,7 +189,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SummaryTitle"));
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Done")), window.FocusManager?.GetFocusedElement());
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Summary-320");
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Done"))).ConfigureAwait(true);
@@ -213,7 +213,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             object? opened = rows[1].DataContext;
             await UiTree.ClickAsync(rows[1]).ConfigureAwait(true);
 
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Detail-320");
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Back"))).ConfigureAwait(true);
 

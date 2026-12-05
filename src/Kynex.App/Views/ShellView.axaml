@@ -22,6 +22,9 @@
             <views:ActiveWorkoutView />
         </DataTemplate>
     </UserControl.DataTemplates>
+    <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The decorator makes
+         the screen shorter while the keyboard shows, so the bottom action stays above it (AC-056). -->
+    <InputPaneAwareDecorator Behavior="Resize">
     <DockPanel>
         <TabStrip DockPanel.Dock="Bottom"
                   Classes="navigation"
@@ -36,22 +39,32 @@
             <TabStripItem AutomationProperties.Name="{StaticResource TabHome}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <Path Classes="icon" Data="{StaticResource IconHome}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                    <!-- The label shrinks to fit its item with the largest font setting. It never gets cut off. -->
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                        <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                    </Viewbox>
                 </StackPanel>
             </TabStripItem>
             <TabStripItem AutomationProperties.Name="{StaticResource TabWorkouts}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <Path Classes="icon" Data="{StaticResource IconWorkouts}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                    <!-- The label shrinks to fit its item with the largest font setting. It never gets cut off. -->
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                        <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                    </Viewbox>
                 </StackPanel>
             </TabStripItem>
             <TabStripItem AutomationProperties.Name="{StaticResource TabHistory}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <Path Classes="icon" Data="{StaticResource IconHistory}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{StaticResource LabelFontSize}" />
+                    <!-- The label shrinks to fit its item with the largest font setting. It never gets cut off. -->
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                        <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                    </Viewbox>
                 </StackPanel>
             </TabStripItem>
         </TabStrip>
         <ContentControl x:Name="Screen" Content="{Binding Current}" />
     </DockPanel>
+    </InputPaneAwareDecorator>
 </UserControl>

@@ -17,6 +17,8 @@ public sealed class WorkoutApp
 {
     private readonly ShellViewModel _shell;
     private readonly ScreenContext _context;
+    private Func<double, double> _textScale = static size => size;
+    private Control? _view;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture and the clock's time zone.</summary>
     /// <param name="services">The commands on the store.</param>
@@ -43,7 +45,25 @@ public sealed class WorkoutApp
     /// <returns>The view.</returns>
     public Control CreateView()
     {
-        return new ShellView { DataContext = _shell };
+        ShellView view = new() { DataContext = _shell };
+        Theme.TextScale.Apply(view, _textScale);
+        _view = view;
+        return view;
+    }
+
+    /// <summary>
+    /// Sets the text scale of the OS font setting (AC-060). Avalonia does not apply it. The view gets the scale now,
+    /// and a view that is created later gets it too.
+    /// </summary>
+    /// <param name="scale">Converts a base font size in dp to the size for the OS font setting.</param>
+    public void SetTextScale(Func<double, double> scale)
+    {
+        ArgumentNullException.ThrowIfNull(scale);
+        _textScale = scale;
+        if (_view is not null)
+        {
+            Theme.TextScale.Apply(_view, scale);
+        }
     }
 
     /// <summary>

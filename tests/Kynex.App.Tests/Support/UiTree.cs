@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -28,12 +27,14 @@ internal static class UiTree
     /// <summary>The width of the reference device (Pixel 9a) in dp.</summary>
     public const double WIDE = 411;
 
-    public static async Task<(Window Window, Navigator Navigator)> ShowAppAsync(TestWorkspace workspace, double width = NARROW, double height = 640)
+    public static async Task<(Window Window, Navigator Navigator)> ShowAppAsync(TestWorkspace workspace, double width = NARROW, double height = 640, double textScale = 1)
     {
         Navigator navigator = new();
         ScreenContext context = new(workspace.Services, navigator, new ValueFormatter(new ResourceTextSource(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
         await navigator.StartAsync(context).ConfigureAwait(true);
-        Window window = new() { Width = width, Height = height, Content = new ShellView { DataContext = new ShellViewModel(navigator) } };
+        ShellView shell = new() { DataContext = new ShellViewModel(navigator) };
+        App.Theme.TextScale.Apply(shell, size => size * textScale);
+        Window window = new() { Width = width, Height = height, Content = shell };
         window.Show();
         Settle();
         return (window, navigator);
@@ -114,31 +115,6 @@ internal static class UiTree
         }
     }
 
-    /// <summary>
-    /// AC-027 and AC-056: each visible control that takes input is at least 48 x 48 dp and has an accessible name.
-    /// </summary>
-    /// <param name="root">The window or the control to audit.</param>
-    /// <returns>One finding per control that fails.</returns>
-    public static IReadOnlyList<string> AuditTargets(Visual root)
-    {
-        List<string> findings = [];
-        foreach (Control control in root.GetVisualDescendants().OfType<Control>().Where(IsTarget))
-        {
-            string name = NameOf(control) ?? (control is ContentControl { Content: Control content } ? All<TextBlock>(content).Select(static block => block.Text).FirstOrDefault() : null) ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(name) && control is not TextBox)
-            {
-                findings.Add($"{control.GetType().Name} has no accessible name.");
-            }
-
-            if (control.Bounds.Width < 48 || control.Bounds.Height < 48)
-            {
-                findings.Add(string.Create(CultureInfo.InvariantCulture, $"{control.GetType().Name} \"{name}\" is {control.Bounds.Width:F0} x {control.Bounds.Height:F0} dp."));
-            }
-        }
-
-        return findings;
-    }
-
     public static void Capture(Window window, string name)
     {
         string directory = Path.Combine(AppContext.BaseDirectory, "captures");
@@ -147,13 +123,5 @@ internal static class UiTree
         using Avalonia.Media.Imaging.WriteableBitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         frame.Save(Path.Combine(directory, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-    }
-
-    private static bool IsTarget(Control control)
-    {
-        return control.IsEffectivelyVisible
-            && control is Button or ToggleButton or TabStripItem or TextBox or RadioButton
-            && control.FindAncestorOfType<ScrollBar>() is null
-            && control.TemplatedParent is not TextBox and not ScrollBar and not ScrollViewer;
     }
 }

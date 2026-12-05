@@ -43,6 +43,22 @@ public sealed class ActiveStrengthTests : IDisposable
     }
 
     [Fact]
+    public async Task ASearchShowsOnlyTheFoundExercises()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await active.OpenPickerCommand.ExecuteAsync();
+        Assert.True(active.HasRecentChoices);
+        Assert.True(active.HasCardioChoices);
+
+        active.SearchText = "squat";
+        await active.SearchAsync("squat");
+
+        Assert.False(active.HasRecentChoices);
+        Assert.False(active.HasCardioChoices);
+        Assert.Contains(active.PickerResults, static choice => string.Equals(choice.Name, "Back squat", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task CompleteSetRecordsTheTypedValuesInTheCanonicalUnit()
     {
         await _workspace.Services.Settings.SetDisplayUnitsAsync(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Kilometres), TestWorkspace.Cancel);

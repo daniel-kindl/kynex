@@ -62,6 +62,19 @@ public sealed class ShellViewTests : System.IDisposable
     }
 
     [Fact]
+    public Task TheKeyboardResizesTheScreenSoThatTheBottomActionStaysAboveIt()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+
+            InputPaneAwareDecorator decorator = Assert.Single(UiTree.All<InputPaneAwareDecorator>(window));
+            Assert.Equal(InputPaneAwareBehavior.Resize, decorator.Behavior);
+            Assert.True(UiTree.Has<TabStrip>(decorator, UiTree.Text("NavigationLabel")));
+        });
+    }
+
+    [Fact]
     public Task HomeFocusesItsFirstAction()
     {
         return Ui.RunAsync(async () =>
@@ -87,7 +100,7 @@ public sealed class ShellViewTests : System.IDisposable
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
             await navigator.ShowTabAsync(tab).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
-            Assert.Empty(UiTree.AuditTargets(window));
+            Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, $"{tab}-320");
         });
     }

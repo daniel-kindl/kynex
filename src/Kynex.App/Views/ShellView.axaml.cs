@@ -52,6 +52,6 @@ internal sealed partial class ShellView : UserControl
         Control? target = (item is null ? null : Screen.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.DataContext, item) && button.IsEffectivelyVisible))
             ?? Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, "InitialFocus", StringComparison.Ordinal) && control.IsEffectivelyVisible)
             ?? Screen.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(static element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) as Control;
-        _ = target?.Focus(NavigationMethod.Tab);
+        _ = target?.Focus(NavigationMethod.Unspecified);
     }
 }

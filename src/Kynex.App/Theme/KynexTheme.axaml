@@ -94,19 +94,19 @@
     </Style>
     <Style Selector="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.title">
-        <Setter Property="FontSize" Value="{StaticResource TitleFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource TitleFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.heading">
-        <Setter Property="FontSize" Value="{StaticResource HeadingFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource HeadingFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.label">
-        <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
@@ -114,7 +114,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
     <Style Selector="TextBlock.metric">
-        <Setter Property="FontSize" Value="{StaticResource MetricFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource MetricFontSize}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
@@ -128,14 +128,21 @@
         <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
         <Setter Property="Padding" Value="16,8" />
-        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- A text label wraps on words with the largest font setting, so it is never cut off (AC-060). -->
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- The Fluent glyph is 32 dp high at the top of the control. The top padding puts the label on its center line. -->
     <Style Selector="RadioButton">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="8,5,0,0" />
     </Style>
 
     <!-- The bottom navigation: one item per top-level screen, with an icon and a label. -->
@@ -148,10 +155,16 @@
         <Setter Property="Padding" Value="4,6" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="FontSize" Value="{StaticResource LabelFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
     </Style>
     <Style Selector="TabStrip.navigation TabStripItem:selected">
         <Setter Property="Foreground" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <!-- The selected item has a line at its top edge, so the line never covers the label. -->
+    <Style Selector="TabStrip.navigation TabStripItem /template/ Border#PART_SelectedPipe">
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Margin" Value="12,0" />
+        <Setter Property="Background" Value="{StaticResource ActionBrush}" />
     </Style>
     <Style Selector="TabStrip.navigation TabStripItem Path.icon">
         <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
@@ -163,7 +176,7 @@
     <Style Selector="TextBox">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
-        <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
@@ -246,7 +259,7 @@
         <Setter Property="MinWidth" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>
     <Style Selector="TextBox.metric">
-        <Setter Property="FontSize" Value="{StaticResource HeadingFontSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource HeadingFontSize}" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>

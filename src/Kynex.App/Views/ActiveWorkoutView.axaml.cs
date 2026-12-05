@@ -48,6 +48,6 @@ public sealed partial class ActiveWorkoutView : UserControl
             { IsPickerOpen: true } => SearchBox,
             _ => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
         };
-        _ = target?.Focus(NavigationMethod.Tab);
+        _ = target?.Focus(NavigationMethod.Unspecified);
     }
 }

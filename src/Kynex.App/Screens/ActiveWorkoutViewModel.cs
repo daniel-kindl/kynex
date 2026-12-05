@@ -188,6 +188,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         {
             if (SetProperty(ref field, value))
             {
+                OnPropertyChanged(nameof(HasRecentChoices));
+                OnPropertyChanged(nameof(HasCardioChoices));
                 _ = SearchAsync(value);
             }
         }
@@ -202,11 +204,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets the cardio kinds that the user can add.</summary>
     public ObservableCollection<ExerciseChoice> CardioChoices { get; } = [];
 
-    /// <summary>Gets a value indicating whether the picker has recent exercises.</summary>
-    public bool HasRecentChoices => RecentChoices.Count > 0;
+    /// <summary>Gets a value indicating whether the picker shows recent exercises: it has some, and no search runs.</summary>
+    public bool HasRecentChoices => RecentChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
 
-    /// <summary>Gets a value indicating whether the picker has cardio kinds.</summary>
-    public bool HasCardioChoices => CardioChoices.Count > 0;
+    /// <summary>Gets a value indicating whether the picker shows the cardio kinds: no search runs.</summary>
+    public bool HasCardioChoices => CardioChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
 
     /// <summary>Gets a value indicating whether the current strength exercise has no set yet.</summary>
     public bool HasNoSets => Selected is { IsCardio: false, Sets.Count: 0 };
