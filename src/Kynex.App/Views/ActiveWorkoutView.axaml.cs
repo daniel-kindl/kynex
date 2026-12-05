@@ -1,6 +1,7 @@
-using System;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -13,6 +14,10 @@ namespace Kynex.App.Views;
 /// The view of the active workout. The code moves the focus only: into a question or the picker when it opens, and
 /// back to the workout when it closes (AC-060).
 /// </summary>
+[SuppressMessage(
+    "Maintainability",
+    "CA1501:Avoid excessive inheritance",
+    Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
 public sealed partial class ActiveWorkoutView : UserControl
 {
     private ActiveWorkoutViewModel? _screen;

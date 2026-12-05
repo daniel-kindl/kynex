@@ -1,15 +1,20 @@
-using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Avalonia;
+using System;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Avalonia;
 using Kynex.App.Screens;
 
 namespace Kynex.App.Views;
 
 /// <summary>The frame of the app. It moves the clock values once a second and puts focus on each new screen.</summary>
+[SuppressMessage(
+    "Maintainability",
+    "CA1501:Avoid excessive inheritance",
+    Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
 internal sealed partial class ShellView : UserControl
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };

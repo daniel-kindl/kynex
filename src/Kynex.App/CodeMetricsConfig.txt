@@ -1,7 +1,6 @@
-# Code metrics thresholds for the shared Avalonia UI only. See ../../CodeMetricsConfig.txt.
-# Avalonia base classes already create 8-10 inherited levels.
-# Gate deeper chains without penalizing inheritance outside Kynex's control.
-CA1501: 12
+# Code metrics thresholds for the shared Avalonia UI. See ../../CodeMetricsConfig.txt.
+# Each view suppresses CA1501 for its Avalonia base classes. Kynex types keep the gate of 5.
+CA1501: 5
 CA1502: 15
 CA1505: 10
 CA1506: 60

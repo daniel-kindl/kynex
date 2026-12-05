@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Kynex.App.Screens;
@@ -5,6 +6,10 @@ using Kynex.App.Screens;
 namespace Kynex.App.Views;
 
 /// <summary>Home. The code sends a unit choice to the view model.</summary>
+[SuppressMessage(
+    "Maintainability",
+    "CA1501:Avoid excessive inheritance",
+    Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
 public sealed partial class HomeView : UserControl
 {
     /// <summary>Initializes a new instance of the <see cref="HomeView"/> class.</summary>
