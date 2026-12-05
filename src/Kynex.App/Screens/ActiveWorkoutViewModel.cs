@@ -370,8 +370,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 }
                 else
                 {
-                    // The recording records the open session again. Show the session as it is.
+                    // The recording records the open session again. Show the session and its gaps as they are.
                     await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    await Recording.LoadAsync(SessionId).ConfigureAwait(true);
                     HeartRate.Refresh();
                 }
             });
@@ -395,8 +396,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 }
                 else
                 {
-                    // The recording records the open session again. Show the session as it is.
+                    // The recording records the open session again. Show the session and its gaps as they are.
                     await ReloadAsync(prefill: false).ConfigureAwait(true);
+                    await Recording.LoadAsync(SessionId).ConfigureAwait(true);
                     HeartRate.Refresh();
                 }
             });

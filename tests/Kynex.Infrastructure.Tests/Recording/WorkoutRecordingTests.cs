@@ -204,7 +204,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task ASyncLaterShowsTheOpenSessionAgainForAPermissionThatChanged()
+    public async Task ASyncLaterShowsTheRecordedSessionAgainForAPermissionThatChanged()
     {
         Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
         await _recording.WhenIdleAsync(Cancel);
@@ -214,6 +214,31 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
 
         Assert.Equal(sessionId, _recording.SessionId);
         Assert.Equal([WorkoutSessionState.Active, WorkoutSessionState.Active], _notifications.Shown);
+    }
+
+    [Fact]
+    public async Task ASyncLaterDoesNotRecordAnUnfinishedWorkoutThatTheUserDidNotResume()
+    {
+        await new HeartRateStore(_store).SavePreferredAsync(s_strap, Cancel);
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+        await _capture.WhenIdleAsync(Cancel);
+
+        // A new process: the recovery card shows, and the user answers a Bluetooth permission request.
+        SqliteWorkoutStore reopened = SqliteWorkoutStore.Open(_database.Path, _logger);
+        FakeNotificationController notifications = new();
+        ScriptedHeartRateSource source = new();
+        HeartRateCapture capture = new(source, new HeartRateStore(reopened), _clock, new SilentCaptureListener());
+        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
+        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, notifications);
+
+        recording.SyncLater();
+        await recording.WhenIdleAsync(Cancel);
+
+        Assert.Null(recording.SessionId);
+        Assert.Empty(notifications.Shown);
+        Assert.Equal(0, source.Attempts);
+        Assert.DoesNotContain(await new HeartRateStore(reopened).ReadAsync(sessionId, Cancel), static entry => entry.Kind == HeartRateEntryKind.Interrupted);
     }
 
     [Fact]

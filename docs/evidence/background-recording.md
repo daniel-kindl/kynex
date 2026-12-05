@@ -98,7 +98,7 @@ The service log events are:
 - `RecordingServiceStateChanged` (31): the new state and the time since boot.
 - `RecordingServiceStopped` (32): whether the session end asked for the stop, and the time since boot. An unexpected stop logs a warning.
 - `RecordingReceiveCounts` (33): each minute, the valid, invalid and stored counts and the connect attempts, with the time since boot.
-- `HeartRateRecordingInterrupted` (27): the outage in milliseconds when the restart is on the same boot. The runs above used ID 25, which `HeartRateScanNotStarted` also uses. The review fix changed it to 27.
+- `HeartRateRecordingInterrupted` (27): a recording ended with no stop. The capture logs it when the recording starts again, or when a confirmed Finish or Discard ends a session that does not record. It has the outage in milliseconds when the interruption is on the same boot. The runs above used ID 25, which `HeartRateScanNotStarted` also uses. The review fix changed it to 27.
 - `RecordingProcessStarted` (34): the time since boot when the process starts. A REC-001 run uses it to see a process end and restart.
 - `RecordingServiceNotStarted` (35): Android refused the service in the foreground. A warning, with the exception type and the time since boot.
 

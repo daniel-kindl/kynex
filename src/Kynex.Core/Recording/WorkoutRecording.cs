@@ -69,12 +69,13 @@ public sealed class WorkoutRecording : IDisposable
     }
 
     /// <summary>
-    /// Syncs again after the work before it, and returns at once. A store failure leaves the state as it is. The
+    /// Syncs again after the work before it, and returns at once, but only while a session records. An unfinished
+    /// workout that the user did not resume stays as it is (AC-020). A store failure leaves the state as it is. The
     /// platform calls it after a permission change, for example a Bluetooth grant that lets the recording service start.
     /// </summary>
     public void SyncLater()
     {
-        _ = Enqueue(SyncQuietlyAsync);
+        _ = Enqueue(() => SessionId is null ? Task.CompletedTask : SyncQuietlyAsync());
     }
 
     /// <summary>
