@@ -68,6 +68,13 @@ public sealed class WorkoutApp
         return view;
     }
 
+    /// <summary>Creates the view that shows when the store does not open, for example after a downgrade.</summary>
+    /// <returns>The view.</returns>
+    public static Control CreateStoreErrorView()
+    {
+        return new StoreErrorView();
+    }
+
     /// <summary>
     /// Sets the text scale of the OS font setting (AC-060). Avalonia does not apply it. The view gets the scale now,
     /// and a view that is created later gets it too.

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Kynex.App.Views.StoreErrorView">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space3}">
+            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" HorizontalAlignment="Left" />
+            <TextBlock Classes="title" Text="{StaticResource StoreErrorTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+            <TextBlock Text="{StaticResource StoreErrorText}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

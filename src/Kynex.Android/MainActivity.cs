@@ -14,12 +14,14 @@ using Avalonia.Android;
 using Kynex.Android.Platform;
 using Kynex.Android.Smoke;
 using Kynex.App;
+using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android;
 
 /// <summary>
-/// Hosts the workout app. With the intent extra "smoke", it shows the smoke harness and runs the smoke checks once per
-/// process in place of the app (scripts/android-smoke.sh).
+/// Hosts the workout app. In a smoke build (application ID suffix ".smoke") with the intent extra "smoke", it shows the
+/// smoke harness and runs the smoke checks once per process in place of the app (scripts/android-smoke.sh). Another
+/// app cannot start the harness in the real app.
 /// </summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
@@ -36,6 +38,9 @@ public sealed class MainActivity : AvaloniaMainActivity
 
     /// <summary>Intent extra that starts the smoke harness in place of the app.</summary>
     private const string SMOKE_EXTRA = "smoke";
+
+    /// <summary>The application ID suffix of a smoke build. Only a smoke build runs the harness.</summary>
+    private const string SMOKE_SUFFIX = ".smoke";
 
     private static readonly string[] s_devicePermissions =
     [
@@ -79,14 +84,27 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        if (Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true)
+        bool smokeBuild = PackageName?.EndsWith(SMOKE_SUFFIX, StringComparison.Ordinal) == true;
+        if (smokeBuild && Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true)
         {
             Content = new SmokeView { DataContext = new SmokeViewModel() };
             StartSmokeChecks();
             return;
         }
 
-        WorkoutApp app = new(AppHost.Services);
+        AppServices services;
+        try
+        {
+            services = AppHost.Services;
+        }
+        catch (StoreMigrationException)
+        {
+            // The store logged the failure. Show what to do in place of a crash on each launch.
+            Content = WorkoutApp.CreateStoreErrorView();
+            return;
+        }
+
+        WorkoutApp app = new(services);
         _app = app;
         app.SetTextScale(ToFontSize);
         app.Launch();
