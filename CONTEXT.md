@@ -103,3 +103,11 @@ _Avoid_: goal, planned set
 **Recovery**: The offer at the next launch for an open session that nothing records. Kynex offers Resume, Finish and Discard. Resume starts the recording again and writes an interruption. Finish and Discard need a confirmation.
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.
+
+### Brand
+
+**Brand asset**: A source-controlled vector file of the Kynex identity: the logo, the launcher icon or the notification icon. The owner reviews each one alone.
+
+**Launcher icon**: The adaptive icon of the app. It has a background layer, a foreground layer and a monochrome layer for the themed icon. The foreground stays inside the 66 dp safe zone of the 108 dp grid.
+
+**Notification icon**: The small icon of a notification. It has one color, because Android reads only its alpha.
