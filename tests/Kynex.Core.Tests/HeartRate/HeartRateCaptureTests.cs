@@ -68,6 +68,41 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ANotificationBeforeTheConnectResultIsStoredAfterTheConnectedEvent()
+    {
+        _store.Preferred = s_strap;
+        await _capture.StartAsync(s_session, Cancel);
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        _source.LastAttempt.Notify(0x06, 101);
+        _source.LastAttempt.Notify(0x06, 102);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Empty(_store.Ledger(s_session));
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+
+        HeartRateEntry[] ledger = [.. _store.Ledger(s_session)];
+        Assert.Equal([HeartRateEntryKind.Connected, HeartRateEntryKind.Sample, HeartRateEntryKind.Sample], ledger.Select(static entry => entry.Kind));
+        Assert.Equal([101, 102], ledger.Skip(1).Select(static entry => entry.BeatsPerMinute!.Value));
+        Assert.Equal(T0.AddSeconds(1), ledger[1].Receipt.Utc);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 102), _capture.State);
+    }
+
+    [Fact]
+    public async Task ANotificationBeforeAFailedConnectIsDropped()
+    {
+        _store.Preferred = s_strap;
+        await _capture.StartAsync(s_session, Cancel);
+
+        _source.LastAttempt.Notify(0x06, 101);
+        _source.LastAttempt.Fail();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Empty(_store.Ledger(s_session));
+        Assert.Equal(HeartRateStatus.Connecting, _capture.State.Status);
+    }
+
+    [Fact]
     public async Task TheReceiptTimeIsTheTimeOfTheNotificationNotTheTimeOfTheWrite()
     {
         await ConnectAsync(s_strap);

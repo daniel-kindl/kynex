@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 
-namespace Kynex.Core.Tests.HeartRate;
+namespace Kynex.Tests;
 
 /// <summary>Collects what the capture reports to the log.</summary>
 internal sealed class RecordingCaptureListener : IHeartRateCaptureListener

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 
-namespace Kynex.Core.Tests.HeartRate;
+namespace Kynex.Tests;
 
 /// <summary>An in-memory heart rate store. It can fail the next appends.</summary>
 internal sealed class FakeHeartRateStore : IHeartRateStore

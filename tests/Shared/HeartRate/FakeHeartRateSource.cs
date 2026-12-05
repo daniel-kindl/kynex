@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 
-namespace Kynex.Core.Tests.HeartRate;
+namespace Kynex.Tests;
 
 /// <summary>A heart rate source that the test controls. Each connect attempt waits until the test completes it.</summary>
 /// <param name="clock">The clock that stamps each connect attempt.</param>

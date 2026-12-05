@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 
-namespace Kynex.Core.Tests.HeartRate;
+namespace Kynex.Tests;
 
 /// <summary>One connect attempt. The test completes it, sends notifications and disconnects it.</summary>
 /// <param name="sensor">The sensor of the attempt.</param>

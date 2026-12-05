@@ -25,6 +25,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     private readonly Channel<Func<Task>> _queue = Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _lifetime = new();
     private readonly Task _loop;
+    private readonly List<(byte[] Payload, HeartRateReceipt Receipt)> _early = [];
 
     private Guid? _sessionId;
     private HeartRateSensor? _sensor;
@@ -118,6 +119,18 @@ public sealed class HeartRateCapture : IAsyncDisposable
     public Task WhenIdleAsync(CancellationToken cancellationToken)
     {
         return EnqueueAsync(static () => Task.CompletedTask, cancellationToken);
+    }
+
+    /// <summary>Gets whether the phone can use a sensor now.</summary>
+    public HeartRateAvailability Availability => _source.Availability;
+
+    /// <summary>Reads the preferred sensor.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The sensor, or null when the user has not selected one.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<HeartRateSensor?> FindPreferredAsync(CancellationToken cancellationToken)
+    {
+        return _store.FindPreferredAsync(cancellationToken);
     }
 
     /// <summary>Finds the sensors that advertise the Heart Rate Service.</summary>
@@ -350,6 +363,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _attemptPending = false;
         if (connection is null)
         {
+            _early.Clear();
             _listener.OnConnectAttempt(HeartRateConnectOutcome.Failed);
             return;
         }
@@ -359,10 +373,24 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _lastSample = Now().Elapsed;
         await AppendEventAsync(HeartRateEntryKind.Connected).ConfigureAwait(false);
         SetState(HeartRateStatus.Connected, beatsPerMinute: null);
+        (byte[] Payload, HeartRateReceipt Receipt)[] early = [.. _early];
+        _early.Clear();
+        foreach ((byte[] payload, HeartRateReceipt receipt) in early)
+        {
+            await ReceiveAsync(attempt, payload, receipt).ConfigureAwait(false);
+        }
     }
 
     private async Task ReceiveAsync(int attempt, byte[] payload, HeartRateReceipt receipt)
     {
+        if (attempt == _attempt && _attemptPending)
+        {
+            // The source can send a notification before the result of the connect reaches the queue. Keep it, so the
+            // ledger has it after the connected event. A failed attempt drops it.
+            _early.Add((payload, receipt));
+            return;
+        }
+
         if (attempt != _attempt || _connection is null || _sessionId is not { } sessionId)
         {
             return;
@@ -403,6 +431,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     {
         _attempt++;
         _attemptPending = false;
+        _early.Clear();
         IAsyncDisposable? connection = _connection;
         _connection = null;
         if (connection is not null)
