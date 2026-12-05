@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using Kynex.App.Formatting;
 using Kynex.App.Screens;
+using Kynex.App.Text;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
 using Kynex.Core.Training;
@@ -62,9 +63,9 @@ internal sealed class TestWorkspace : IDisposable
         Services = Open();
     }
 
-    public ScreenContext Context(Navigator navigator)
+    public ScreenContext Context(Navigator navigator, ITextSource? text = null)
     {
-        return new ScreenContext(Services, navigator, new ValueFormatter(new FakeText(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
+        return new ScreenContext(Services, navigator, new ValueFormatter(text ?? new FakeText(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
     }
 
     public void Dispose()
