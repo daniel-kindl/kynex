@@ -46,6 +46,7 @@ public sealed class WorkoutSessionCommands
         ArgumentNullException.ThrowIfNull(timeProvider);
         _repository = repository;
         _timeProvider = timeProvider;
+        Corrections = new WorkoutCorrectionCommands(this, timeProvider);
     }
 
     /// <summary>
@@ -59,6 +60,12 @@ public sealed class WorkoutSessionCommands
     /// a change that another surface made, such as a pause from the notification.
     /// </summary>
     public long Revision => Interlocked.Read(ref _revision);
+
+    /// <summary>
+    /// Gets the commands that correct a completed workout. A committed correction also raises <see cref="Changed"/> and
+    /// counts in <see cref="Revision"/>.
+    /// </summary>
+    public WorkoutCorrectionCommands Corrections { get; }
 
     /// <summary>Starts a new free workout session. When a session is active or paused, returns that session.</summary>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
@@ -77,7 +84,7 @@ public sealed class WorkoutSessionCommands
 
                 DateTimeOffset now = _timeProvider.GetUtcNow();
                 WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
-                _ = session.Start(now);
+                _ = session.Start(Local(now));
                 unit.Save(session);
                 return new SessionCommandResult(SessionCommandOutcome.Applied, session);
             },
@@ -429,7 +436,7 @@ public sealed class WorkoutSessionCommands
             RequireApplied(session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
         }
 
-        RequireApplied(session.Start(now));
+        RequireApplied(session.Start(Local(now)));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
@@ -452,7 +459,7 @@ public sealed class WorkoutSessionCommands
                 : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
         }
 
-        RequireApplied(session.Start(now));
+        RequireApplied(session.Start(Local(now)));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
@@ -493,7 +500,11 @@ public sealed class WorkoutSessionCommands
         }
     }
 
-    private static SessionCommandOutcome ToOutcome(SessionChange change)
+    /// <summary>Maps the result of a session change to the outcome of a command.</summary>
+    /// <param name="change">The result of the change.</param>
+    /// <returns>The outcome.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The result is not defined.</exception>
+    internal static SessionCommandOutcome ToOutcome(SessionChange change)
     {
         return change switch
         {
@@ -510,6 +521,17 @@ public sealed class WorkoutSessionCommands
             SessionChange.NotesTooLong => SessionCommandOutcome.NotesTooLong,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
+    }
+
+    /// <summary>
+    /// Gets an instant in the local time of the device. A session keeps the UTC offset of its start, so History shows
+    /// it in that offset also after a time zone change.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The same instant with the local offset.</returns>
+    private DateTimeOffset Local(DateTimeOffset instant)
+    {
+        return TimeZoneInfo.ConvertTime(instant, _timeProvider.LocalTimeZone);
     }
 
     private Task<SessionCommandResult> ChangeAsync(
@@ -538,7 +560,15 @@ public sealed class WorkoutSessionCommands
         return new SessionCommandResult(ToOutcome(result), session);
     }
 
-    private async Task<SessionCommandResult> RunAsync(
+    /// <summary>
+    /// Runs a command in one store transaction. A store failure gives <see cref="SessionCommandOutcome.StoreFailed"/>.
+    /// An applied change counts in <see cref="Revision"/> and raises <see cref="Changed"/>.
+    /// </summary>
+    /// <param name="operation">The operation name for the failure report.</param>
+    /// <param name="work">The command.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    internal async Task<SessionCommandResult> RunAsync(
         string operation,
         Func<IWorkoutSessionUnit, SessionCommandResult> work,
         CancellationToken cancellationToken)
