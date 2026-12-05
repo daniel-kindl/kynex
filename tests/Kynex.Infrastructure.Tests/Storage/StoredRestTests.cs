@@ -79,15 +79,32 @@ public sealed class StoredRestTests : IDisposable
     }
 
     [Fact]
-    public async Task ARestStartedAfterTheClockMovedBackGivesTheFullDurationAndNotMore()
+    public async Task ARestartWithTheWallClockMovedBackGivesTheFullRestAndNotMore()
     {
         (Guid sessionId, Guid squat) = await SessionWithSquatAsync();
         _clock.Advance(TimeSpan.FromMinutes(10));
         Assert.Equal(SessionCommandOutcome.Applied, (await RecordSetAsync(_store.Sessions(), sessionId, squat)).Outcome);
 
-        _clock.Advance(TimeSpan.FromMinutes(-5));
+        _clock.MoveWallClock(TimeSpan.FromMinutes(-5));
 
         Assert.Equal(GlobalDefault, (await _store.Sessions().FindAsync(sessionId, Cancel))!.GetRestRemaining(_clock.GetUtcNow()));
+    }
+
+    [Fact]
+    public async Task ARestKeepsCountingDownWhenTheWallClockChangesWhileTheAppRuns()
+    {
+        (Guid sessionId, Guid squat) = await SessionWithSquatAsync();
+        MonotonicClock process = new(_clock);
+        WorkoutSessionCommands sessions = new(_store.Open(), process);
+        Assert.Equal(SessionCommandOutcome.Applied, (await RecordSetAsync(sessions, sessionId, squat)).Outcome);
+
+        _clock.MoveWallClock(TimeSpan.FromMinutes(-5));
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.Equal(TimeSpan.FromSeconds(60), (await sessions.FindAsync(sessionId, Cancel))!.GetRestRemaining(process.GetUtcNow()));
+
+        _clock.MoveWallClock(TimeSpan.FromHours(1));
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(TimeSpan.FromSeconds(50), (await sessions.FindAsync(sessionId, Cancel))!.GetRestRemaining(process.GetUtcNow()));
     }
 
     [Fact]
