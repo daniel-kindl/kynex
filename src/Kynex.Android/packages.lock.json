@@ -818,6 +818,7 @@
       "kynex.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "BouncyCastle.Cryptography": "[2.7.0, )",
           "Kynex.Core": "[0.1.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "SQLitePCLRaw.core": "[3.0.5, )"
@@ -845,6 +846,12 @@
           "SkiaSharp.NativeAssets.Linux": "3.119.4",
           "SkiaSharp.NativeAssets.WebAssembly": "3.119.4"
         }
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[2.7.0, )",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
       },
       "Microsoft.Data.Sqlite": {
         "type": "CentralTransitive",
