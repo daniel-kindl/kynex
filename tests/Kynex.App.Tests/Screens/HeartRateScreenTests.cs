@@ -116,6 +116,22 @@ public sealed class HeartRateScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task AFinishOfAWorkoutThatIsAlreadyClosedDoesNotRecordAgain()
+    {
+        await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);
+        (ActiveWorkoutViewModel active, _) = await StartFreeAsync();
+        await _workspace.ConnectAsync();
+        Assert.Equal(SessionCommandOutcome.Applied, (await _workspace.Services.Sessions.CompleteAsync(active.SessionId, TestWorkspace.Cancel)).Outcome);
+
+        await active.FinishCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        _ = Assert.Single(_workspace.HeartRateSource.Attempts);
+        Assert.Equal(HeartRateStatus.Idle, _workspace.Services.HeartRate.State.Status);
+        Assert.Equal(HeartRateEntryKind.Stopped, (await LedgerAsync(active.SessionId))[^1].Kind);
+    }
+
+    [Fact]
     public async Task TheWorkoutCardAsksForTheBluetoothPermissionWhenItIsDenied()
     {
         await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);

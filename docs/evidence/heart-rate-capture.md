@@ -12,7 +12,7 @@ This record gives the evidence for issue #12, "Capture BLE heart rate". It cover
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 784 of 784, after the review fixes |
+| Portable tests | PASS, 785 of 785, after the review fixes |
 | Format check | PASS |
 | Android host build with `-warnaserror`, and its format check | PASS |
 | Headless UI tests of the heart rate states and the sensor screen | PASS |
