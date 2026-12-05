@@ -53,6 +53,16 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         Rests.SaveGlobal(rest);
     }
 
+    public DisplayUnits? FindDisplayUnits()
+    {
+        return DisplaySettingRows.Find(CreateCommand);
+    }
+
+    public void SaveDisplayUnits(DisplayUnits units)
+    {
+        DisplaySettingRows.Save(CreateCommand, units);
+    }
+
     public WorkoutSession? FindOpen()
     {
         using SqliteCommand command = CreateCommand();
