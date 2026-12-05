@@ -19,7 +19,8 @@ internal sealed class SessionCardioRows(Func<SqliteCommand> createCommand)
     {
         using SqliteCommand command = createCommand();
         command.CommandText =
-            "SELECT id, ordinal, cardio_type, distance_metres, resistance_level, started_utc, stopped_utc FROM session_cardio "
+            "SELECT id, ordinal, cardio_type, distance_metres, resistance_level, started_utc, stopped_utc, "
+            + "average_heart_rate_bpm, peak_heart_rate_bpm FROM session_cardio "
             + "WHERE session_id = $id ORDER BY ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
         using SqliteDataReader reader = command.ExecuteReader();
@@ -51,24 +52,34 @@ internal sealed class SessionCardioRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
-    public void Save(string sessionId, int ordinal, SessionActivity activity, CardioEntry cardio)
+    /// <summary>Inserts or updates the row of a cardio activity.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="ordinal">The place of the activity among all activities of the session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="cardio">The cardio values.</param>
+    /// <param name="period">The start and the stop, or null when the activity has not started.</param>
+    public void Save(string sessionId, int ordinal, Guid activityId, CardioEntry cardio, ActivePeriod? period)
     {
         using SqliteCommand command = createCommand();
         command.CommandText =
-            "INSERT INTO session_cardio (id, session_id, ordinal, cardio_type, distance_metres, resistance_level, started_utc, stopped_utc) "
-            + "VALUES ($id, $session, $ordinal, $type, $distance, $resistance, $started, $stopped) "
+            "INSERT INTO session_cardio (id, session_id, ordinal, cardio_type, distance_metres, resistance_level, "
+            + "average_heart_rate_bpm, peak_heart_rate_bpm, started_utc, stopped_utc) "
+            + "VALUES ($id, $session, $ordinal, $type, $distance, $resistance, $average, $peak, $started, $stopped) "
             + "ON CONFLICT (id) DO UPDATE SET ordinal = excluded.ordinal, cardio_type = excluded.cardio_type, "
             + "distance_metres = excluded.distance_metres, resistance_level = excluded.resistance_level, "
+            + "average_heart_rate_bpm = excluded.average_heart_rate_bpm, peak_heart_rate_bpm = excluded.peak_heart_rate_bpm, "
             + "started_utc = excluded.started_utc, stopped_utc = excluded.stopped_utc "
             + "WHERE session_cardio.session_id = excluded.session_id;";
-        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(activity.Id));
+        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(activityId));
         _ = command.Parameters.AddWithValue("$session", sessionId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         _ = command.Parameters.AddWithValue("$type", StoredCardio.ToText(cardio.Type));
         _ = command.Parameters.AddWithValue("$distance", StoredCardio.DistanceValue(cardio));
         _ = command.Parameters.AddWithValue("$resistance", StoredCardio.ResistanceValue(cardio));
-        _ = command.Parameters.AddWithValue("$started", activity.CardioPeriod is { } period ? StoredValue.ToText(period.Start) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$stopped", activity.CardioPeriod is { End: { } end } ? StoredValue.ToText(end) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$average", StoredCardio.HeartRateValue(cardio.AverageHeartRate));
+        _ = command.Parameters.AddWithValue("$peak", StoredCardio.HeartRateValue(cardio.PeakHeartRate));
+        _ = command.Parameters.AddWithValue("$started", period is { } started ? StoredValue.ToText(started.Start) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$stopped", period is { End: { } end } ? StoredValue.ToText(end) : DBNull.Value);
         StoredValue.RequireOneRow(command);
     }
 

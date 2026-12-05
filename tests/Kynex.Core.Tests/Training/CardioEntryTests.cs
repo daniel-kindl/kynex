@@ -15,6 +15,20 @@ public sealed class CardioEntryTests
         Assert.Equal(CardioType.Running, entry.Type);
         Assert.Null(entry.Distance);
         Assert.Null(entry.Resistance);
+        Assert.Null(entry.AverageHeartRate);
+        Assert.Null(entry.PeakHeartRate);
+    }
+
+    [Fact]
+    public void AnEntryKeepsTheAverageAndPeakHeartRateThatWereGiven()
+    {
+        Assert.True(HeartRateBpm.TryFromBeatsPerMinute(142, out HeartRateBpm? average));
+        Assert.True(HeartRateBpm.TryFromBeatsPerMinute(171, out HeartRateBpm? peak));
+
+        CardioEntry entry = new(CardioType.Running, distance: null, resistance: null, average, peak);
+
+        Assert.Equal(average, entry.AverageHeartRate);
+        Assert.Equal(peak, entry.PeakHeartRate);
     }
 
     [Fact]

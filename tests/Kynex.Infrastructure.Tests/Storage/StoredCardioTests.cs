@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Storage;
@@ -49,7 +50,8 @@ public sealed class StoredCardioTests : IDisposable
         Guid activityId = Guid.NewGuid();
         Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().AddCardioActivityAsync(sessionId, activityId, CardioType.Running, Cancel)).Outcome);
 
-        Assert.Equal(1, _database.Scalar($"SELECT count(*) FROM session_cardio WHERE id = '{activityId}' AND distance_metres IS NULL AND resistance_level IS NULL;"));
+        Assert.Equal(1, _database.Scalar($"SELECT count(*) FROM session_cardio WHERE id = '{activityId}' AND distance_metres IS NULL AND resistance_level IS NULL "
+            + "AND average_heart_rate_bpm IS NULL AND peak_heart_rate_bpm IS NULL;"));
     }
 
     [Fact]
@@ -64,6 +66,32 @@ public sealed class StoredCardioTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, recorded.Outcome);
         SessionActivity activity = Assert.Single((await _store.Sessions().FindAsync(sessionId, Cancel))!.Activities);
         Assert.Equal(new CardioEntry(CardioType.IndoorCycling, Metres(21_500), Level(9)), activity.Cardio);
+    }
+
+    [Fact]
+    public async Task ARecordedHeartRateSurvivesARestartAndAnAbsentOneStaysNull()
+    {
+        Guid sessionId = await StartAsync();
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().AddCardioActivityAsync(sessionId, activityId, CardioType.Running, Cancel)).Outcome);
+
+        SessionCommandResult recorded = await _store.Sessions().RecordCardioAsync(sessionId, activityId, distance: null, resistance: null, Bpm(148), peakHeartRate: null, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, recorded.Outcome);
+        CardioEntry entry = Assert.Single((await _store.Sessions().FindAsync(sessionId, Cancel))!.Activities).Cardio!;
+        Assert.Equal(Bpm(148), entry.AverageHeartRate);
+        Assert.Null(entry.PeakHeartRate);
+        Assert.Equal(1, _database.Scalar($"SELECT count(*) FROM session_cardio WHERE id = '{activityId}' AND average_heart_rate_bpm = 148 AND peak_heart_rate_bpm IS NULL;"));
+    }
+
+    [Fact]
+    public async Task TheStoreRefusesAHeartRateOutsideTheRange()
+    {
+        Guid sessionId = await StartAsync();
+
+        _ = Assert.Throws<SqliteException>(() => _database.Execute(
+            "INSERT INTO session_cardio (id, session_id, ordinal, cardio_type, peak_heart_rate_bpm) "
+            + $"VALUES ('{Guid.NewGuid()}', '{sessionId}', 0, 'running', 301);"));
     }
 
     [Fact]
@@ -300,6 +328,12 @@ public sealed class StoredCardioTests : IDisposable
     {
         Assert.True(Distance.TryFromMetres(metres, out Distance? distance));
         return distance;
+    }
+
+    private static HeartRateBpm Bpm(int beatsPerMinute)
+    {
+        Assert.True(HeartRateBpm.TryFromBeatsPerMinute(beatsPerMinute, out HeartRateBpm? heartRate));
+        return heartRate;
     }
 
     private static Resistance Level(int level)

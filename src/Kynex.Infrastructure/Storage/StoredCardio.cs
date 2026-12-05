@@ -30,13 +30,21 @@ internal static class StoredCardio
         return cardio.Resistance is { } resistance ? resistance.Level : DBNull.Value;
     }
 
-    /// <summary>Reads a cardio row. The row has the type in column 2, the distance in column 3 and the resistance in column 4.</summary>
+    public static object HeartRateValue(HeartRateBpm? heartRate)
+    {
+        return heartRate is { } value ? value.BeatsPerMinute : DBNull.Value;
+    }
+
+    /// <summary>
+    /// Reads a cardio row. The row has the type in column 2, the distance in column 3, the resistance in column 4, and the
+    /// average and peak heart rate in columns 7 and 8.
+    /// </summary>
     /// <param name="reader">The reader on the cardio row.</param>
     /// <returns>The cardio values. A NULL value is absent.</returns>
     /// <exception cref="InvalidDataException">A value is not valid.</exception>
     public static CardioEntry Read(SqliteDataReader reader)
     {
-        return new CardioEntry(ToType(reader.GetString(2)), ReadDistance(reader), ReadResistance(reader));
+        return new CardioEntry(ToType(reader.GetString(2)), ReadDistance(reader), ReadResistance(reader), ReadHeartRate(reader, 7), ReadHeartRate(reader, 8));
     }
 
     private static Distance? ReadDistance(SqliteDataReader reader)
@@ -56,6 +64,16 @@ internal static class StoredCardio
             true => null,
             false when Resistance.TryFromLevel(reader.GetInt32(4), out Resistance? resistance) => resistance,
             false => throw new InvalidDataException("The store has a cardio resistance that is not valid."),
+        };
+    }
+
+    private static HeartRateBpm? ReadHeartRate(SqliteDataReader reader, int column)
+    {
+        return reader.IsDBNull(column) switch
+        {
+            true => null,
+            false when HeartRateBpm.TryFromBeatsPerMinute(reader.GetInt32(column), out HeartRateBpm? heartRate) => heartRate,
+            false => throw new InvalidDataException("The store has a cardio heart rate that is not valid."),
         };
     }
 

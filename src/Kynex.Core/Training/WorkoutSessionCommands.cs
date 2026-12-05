@@ -239,7 +239,36 @@ public sealed class WorkoutSessionCommands
         Resistance? resistance,
         CancellationToken cancellationToken)
     {
-        return ChangeAsync(RECORD_CARDIO, sessionId, (session, _) => session.RecordCardio(activityId, distance, resistance), cancellationToken);
+        return RecordCardioAsync(sessionId, activityId, distance, resistance, averageHeartRate: null, peakHeartRate: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session, with an optional heart rate summary that needs no
+    /// sensor. The values replace the values before. A null value is absent. A strength activity gives
+    /// <see cref="SessionCommandOutcome.FormMismatch"/>.
+    /// </summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="averageHeartRate">The average heart rate, or null when absent.</param>
+    /// <param name="peakHeartRate">The peak heart rate, or null when absent.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> RecordCardioAsync(
+        Guid sessionId,
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        HeartRateBpm? averageHeartRate,
+        HeartRateBpm? peakHeartRate,
+        CancellationToken cancellationToken)
+    {
+        return ChangeAsync(
+            RECORD_CARDIO,
+            sessionId,
+            (session, _) => session.RecordCardio(activityId, distance, resistance, averageHeartRate, peakHeartRate),
+            cancellationToken);
     }
 
     /// <summary>Starts a cardio activity now, in an active session. A cardio activity starts once.</summary>

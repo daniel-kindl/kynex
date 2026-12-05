@@ -250,6 +250,26 @@ public sealed class WorkoutSession
     /// <returns>The result of the change. A strength activity gives <see cref="SessionChange.FormMismatch"/>.</returns>
     public SessionChange RecordCardio(Guid activityId, Distance? distance, Resistance? resistance)
     {
+        return RecordCardio(activityId, distance, resistance, averageHeartRate: null, peakHeartRate: null);
+    }
+
+    /// <summary>
+    /// Records the values of a cardio activity in an active session, with an optional heart rate summary. The values
+    /// replace the values before. A null value is absent. No sensor or permission is needed.
+    /// </summary>
+    /// <param name="activityId">The identifier of the cardio activity.</param>
+    /// <param name="distance">The distance, or null when absent.</param>
+    /// <param name="resistance">The resistance level, or null when absent.</param>
+    /// <param name="averageHeartRate">The average heart rate, or null when absent.</param>
+    /// <param name="peakHeartRate">The peak heart rate, or null when absent.</param>
+    /// <returns>The result of the change. A strength activity gives <see cref="SessionChange.FormMismatch"/>.</returns>
+    public SessionChange RecordCardio(
+        Guid activityId,
+        Distance? distance,
+        Resistance? resistance,
+        HeartRateBpm? averageHeartRate,
+        HeartRateBpm? peakHeartRate)
+    {
         if (State != WorkoutSessionState.Active)
         {
             return SessionChange.InvalidState;
@@ -266,7 +286,7 @@ public sealed class WorkoutSession
             return SessionChange.FormMismatch;
         }
 
-        activity.ReplaceCardio(new CardioEntry(activity.Cardio.Type, distance, resistance));
+        activity.ReplaceCardio(new CardioEntry(activity.Cardio.Type, distance, resistance, averageHeartRate, peakHeartRate));
         return SessionChange.Applied;
     }
 

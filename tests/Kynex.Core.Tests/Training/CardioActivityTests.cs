@@ -93,6 +93,21 @@ public sealed class CardioActivityTests
     }
 
     [Fact]
+    public void AnActiveSessionRecordsAnOptionalHeartRateWithNoSensor()
+    {
+        (WorkoutSession session, Guid activityId) = ActiveSessionWithCardio(CardioType.Running);
+        Assert.True(HeartRateBpm.TryFromBeatsPerMinute(150, out HeartRateBpm? average));
+        Assert.True(HeartRateBpm.TryFromBeatsPerMinute(176, out HeartRateBpm? peak));
+
+        Assert.Equal(SessionChange.Applied, session.RecordCardio(activityId, distance: null, resistance: null, average, peak));
+        Assert.Equal(new CardioEntry(CardioType.Running, distance: null, resistance: null, average, peak), Assert.Single(session.Activities).Cardio);
+
+        Assert.Equal(SessionChange.Applied, session.RecordCardio(activityId, distance: null, resistance: null));
+        Assert.Null(Assert.Single(session.Activities).Cardio!.AverageHeartRate);
+        Assert.Null(Assert.Single(session.Activities).Cardio!.PeakHeartRate);
+    }
+
+    [Fact]
     public void RecordingAnAbsentValueMakesItAbsentAgain()
     {
         (WorkoutSession session, Guid activityId) = ActiveSessionWithCardio(CardioType.Running);
