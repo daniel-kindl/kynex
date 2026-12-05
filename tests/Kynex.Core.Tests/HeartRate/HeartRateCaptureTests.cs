@@ -1,0 +1,415 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Kynex.Core.HeartRate;
+using Xunit;
+
+namespace Kynex.Core.Tests.HeartRate;
+
+/// <summary>
+/// R-014 to R-017: Kynex records heart rate from one standard HRS sensor. It stores each observation with the phone
+/// receipt time and the source, marks each gap, and never shows an old value as live.
+/// </summary>
+public sealed class HeartRateCaptureTests : IAsyncDisposable
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
+    private static readonly HeartRateSensor s_strap = new("A0:B1:C2:D3:E4:F5", "Strap");
+    private static readonly HeartRateSensor s_watch = new("11:22:33:44:55:66", "Watch");
+    private static readonly Guid s_session = Guid.NewGuid();
+
+    private readonly ManualTimeProvider _clock = new(T0);
+    private readonly FakeHeartRateSource _source;
+    private readonly FakeHeartRateStore _store = new();
+    private readonly RecordingCaptureListener _listener = new();
+    private readonly HeartRateCapture _capture;
+
+    public HeartRateCaptureTests()
+    {
+        _source = new FakeHeartRateSource(_clock);
+        _capture = new HeartRateCapture(_source, _store, _clock, _listener);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        return _capture.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task AStartConnectsToThePreferredSensorAndStoresEachNotificationInOrderWithItsReceipt()
+    {
+        _store.Preferred = s_strap;
+
+        await _capture.StartAsync(s_session, Cancel);
+        Assert.Equal(HeartRateStatus.Connecting, _capture.State.Status);
+        Assert.Equal(s_strap, Assert.Single(_source.Attempts).Sensor);
+
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(HeartRateStatus.Connected, _capture.State.Status);
+        Assert.Null(_capture.State.BeatsPerMinute);
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        _source.LastAttempt.Notify(0x06, 120);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        _source.LastAttempt.Notify(0x01, 0x2C, 0x01);
+        await _capture.WhenIdleAsync(Cancel);
+
+        HeartRateEntry[] ledger = [.. _store.Ledger(s_session)];
+        Assert.Equal([HeartRateEntryKind.Connected, HeartRateEntryKind.Sample, HeartRateEntryKind.Sample], ledger.Select(static entry => entry.Kind));
+        Assert.All(ledger, static entry => Assert.Equal(s_strap, entry.Sensor));
+        Assert.Equal(120, ledger[1].BeatsPerMinute);
+        Assert.Equal(SensorContact.Detected, ledger[1].Contact);
+        Assert.Equal(T0.AddSeconds(1), ledger[1].Receipt.Utc);
+        Assert.Equal(TimeSpan.FromSeconds(1), ledger[1].Receipt.Elapsed);
+        Assert.Equal(300, ledger[2].BeatsPerMinute);
+        Assert.Equal(T0.AddSeconds(2), ledger[2].Receipt.Utc);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 300), _capture.State);
+    }
+
+    [Fact]
+    public async Task TheReceiptTimeIsTheTimeOfTheNotificationNotTheTimeOfTheWrite()
+    {
+        await ConnectAsync(s_strap);
+
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        _source.LastAttempt.Notify(0x00, 100);
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal(T0.AddSeconds(3), _store.Ledger(s_session)[^1].Receipt.Utc);
+    }
+
+    [Fact]
+    public async Task ATruncatedPayloadGivesNoSampleAndCountsAsInvalid()
+    {
+        await ConnectAsync(s_strap);
+
+        _source.LastAttempt.Notify(0x01, 0x10);
+        _source.LastAttempt.Notify();
+        _source.LastAttempt.Notify(0x00, 90);
+        await _capture.StopAsync(Cancel);
+
+        Assert.Equal(1, _store.Ledger(s_session).Count(static entry => entry.Kind == HeartRateEntryKind.Sample));
+        Assert.Equal(new HeartRateCounts(Valid: 1, Invalid: 2, Stored: 1, ConnectAttempts: 1), Assert.Single(_listener.Stops));
+    }
+
+    [Fact]
+    public async Task WithNoPreferredSensorTheStatusIsNoSensorAndNothingConnects()
+    {
+        await _capture.StartAsync(s_session, Cancel);
+
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.NoSensor, Sensor: null, BeatsPerMinute: null), _capture.State);
+        Assert.Empty(_source.Attempts);
+        Assert.Empty(_store.Ledger(s_session));
+    }
+
+    [Fact]
+    public async Task AfterFiveSecondsWithNoSampleTheValueIsStaleAndTheNextSampleEndsIt()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 130);
+        await _capture.WhenIdleAsync(Cancel);
+
+        _clock.Advance(TimeSpan.FromSeconds(4.9));
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 130), _capture.State);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        await _capture.TickAsync(Cancel);
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Stale, s_strap, BeatsPerMinute: null), _capture.State);
+        _ = Assert.Single(_store.Ledger(s_session), static entry => entry.Kind == HeartRateEntryKind.Stale);
+        Assert.Equal(T0.AddSeconds(5), _store.Ledger(s_session)[^1].Receipt.Utc);
+
+        _source.LastAttempt.Notify(0x00, 131);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 131), _capture.State);
+    }
+
+    [Fact]
+    public async Task AConnectedSensorThatSendsNothingForFiveSecondsIsStale()
+    {
+        await ConnectAsync(s_strap);
+
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        await _capture.TickAsync(Cancel);
+
+        Assert.Equal(HeartRateStatus.Stale, _capture.State.Status);
+    }
+
+    [Theory]
+    [InlineData(0x02, 0)]
+    [InlineData(0x04, 80)]
+    [InlineData(0x06, 19)]
+    public async Task AValueWithNoContactOrOutsideTheHumanRangeIsStoredButNotShown(byte flags, byte value)
+    {
+        await ConnectAsync(s_strap);
+
+        _source.LastAttempt.Notify(flags, value);
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal(value, _store.Ledger(s_session)[^1].BeatsPerMinute);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.NoContact, s_strap, BeatsPerMinute: null), _capture.State);
+    }
+
+    [Fact]
+    public async Task ADisconnectWritesAGapAndTheFirstReconnectAttemptStartsAtOnce()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 120);
+        _clock.Advance(TimeSpan.FromSeconds(2));
+
+        _source.LastAttempt.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), _capture.State);
+        Assert.Equal(2, _source.Attempts.Count);
+        Assert.Equal(T0.AddSeconds(2), _source.LastAttempt.StartedUtc);
+        Assert.Equal(s_strap, _source.LastAttempt.Sensor);
+        Assert.Equal(
+            [HeartRateEntryKind.Disconnected, HeartRateEntryKind.Reconnecting],
+            _store.Ledger(s_session).TakeLast(2).Select(static entry => entry.Kind));
+    }
+
+    [Fact]
+    public async Task AFailedReconnectIsTriedAgainFiveSecondsAfterTheAttemptBefore()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+
+        _source.LastAttempt.Fail();
+        await _capture.WhenIdleAsync(Cancel);
+        _clock.Advance(TimeSpan.FromSeconds(4.9));
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(2, _source.Attempts.Count);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(3, _source.Attempts.Count);
+        Assert.Equal(HeartRateStatus.Reconnecting, _capture.State.Status);
+
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(HeartRateStatus.Connected, _capture.State.Status);
+        _ = Assert.Single(_store.Ledger(s_session), static entry => entry.Kind == HeartRateEntryKind.Reconnecting);
+        Assert.Equal(HeartRateEntryKind.Connected, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(s_strap, _store.Ledger(s_session)[^1].Sensor);
+        Assert.Equal([HeartRateConnectOutcome.Connected, HeartRateConnectOutcome.Failed, HeartRateConnectOutcome.Connected], _listener.Connections);
+    }
+
+    [Fact]
+    public async Task AManualOverrideClosesTheOldSensorAndOnlyTheNewOneDeliversSamples()
+    {
+        await ConnectAsync(s_strap);
+        FakeConnectAttempt old = _source.LastAttempt;
+
+        await _capture.SelectAsync(s_watch, Cancel);
+        Assert.True(old.Disposed);
+        Assert.Equal(s_watch, _store.Preferred);
+        Assert.Equal(s_watch, _source.LastAttempt.Sensor);
+        _source.LastAttempt.Succeed();
+        old.Notify(0x00, 150);
+        _source.LastAttempt.Notify(0x00, 95);
+        await _capture.WhenIdleAsync(Cancel);
+
+        HeartRateEntry[] ledger = [.. _store.Ledger(s_session)];
+        Assert.Equal(
+            [HeartRateEntryKind.Connected, HeartRateEntryKind.SourceChanged, HeartRateEntryKind.Connected, HeartRateEntryKind.Sample],
+            ledger.Select(static entry => entry.Kind));
+        Assert.Equal(s_watch, ledger[1].Sensor);
+        Assert.Equal(95, ledger[3].BeatsPerMinute);
+        Assert.Equal(s_watch, ledger[3].Sensor);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_watch, 95), _capture.State);
+    }
+
+    [Fact]
+    public async Task ASelectionWithNoRecordingOnlySavesThePreferredSensor()
+    {
+        await _capture.SelectAsync(s_watch, Cancel);
+
+        Assert.Equal(s_watch, _store.Preferred);
+        Assert.Empty(_source.Attempts);
+        Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task ASelectionOfTheActiveSensorChangesNothing()
+    {
+        await ConnectAsync(s_strap);
+
+        await _capture.SelectAsync(s_strap, Cancel);
+
+        _ = Assert.Single(_source.Attempts);
+        Assert.False(_source.LastAttempt.Disposed);
+        Assert.DoesNotContain(_store.Ledger(s_session), static entry => entry.Kind == HeartRateEntryKind.SourceChanged);
+    }
+
+    [Fact]
+    public async Task ForgettingTheSensorStopsItAndTheWorkoutHasNoSensor()
+    {
+        await ConnectAsync(s_strap);
+
+        await _capture.ForgetAsync(Cancel);
+
+        Assert.Null(_store.Preferred);
+        Assert.True(_source.LastAttempt.Disposed);
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.NoSensor, Sensor: null, BeatsPerMinute: null), _capture.State);
+    }
+
+    [Theory]
+    [InlineData(HeartRateAvailability.PermissionDenied, HeartRateStatus.PermissionDenied, HeartRateEntryKind.PermissionDenied)]
+    [InlineData(HeartRateAvailability.BluetoothOff, HeartRateStatus.BluetoothOff, HeartRateEntryKind.BluetoothOff)]
+    public async Task AnUnavailableSourceIsShownAndWrittenOnceAndTheCaptureStartsWhenItIsAvailable(
+        HeartRateAvailability availability,
+        HeartRateStatus status,
+        HeartRateEntryKind kind)
+    {
+        _store.Preferred = s_strap;
+        _source.Availability = availability;
+
+        await _capture.StartAsync(s_session, Cancel);
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        await _capture.TickAsync(Cancel);
+
+        Assert.Equal(new HeartRateCaptureState(status, s_strap, BeatsPerMinute: null), _capture.State);
+        Assert.Empty(_source.Attempts);
+        Assert.Equal(kind, Assert.Single(_store.Ledger(s_session)).Kind);
+
+        _source.Availability = HeartRateAvailability.Available;
+        await _capture.TickAsync(Cancel);
+        Assert.Equal(HeartRateStatus.Connecting, _capture.State.Status);
+        _ = Assert.Single(_source.Attempts);
+    }
+
+    [Fact]
+    public async Task APermissionThatIsRevokedDuringAnOutageStopsTheReconnectAttempts()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+        _source.LastAttempt.Fail();
+        await _capture.WhenIdleAsync(Cancel);
+
+        _source.Availability = HeartRateAvailability.PermissionDenied;
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        await _capture.TickAsync(Cancel);
+
+        Assert.Equal(2, _source.Attempts.Count);
+        Assert.Equal(HeartRateStatus.PermissionDenied, _capture.State.Status);
+        Assert.Equal(HeartRateEntryKind.PermissionDenied, _store.Ledger(s_session)[^1].Kind);
+    }
+
+    [Fact]
+    public async Task StopWritesTheEndClosesTheSensorAndReportsTheCounts()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 120);
+
+        await _capture.StopAsync(Cancel);
+
+        Assert.True(_source.LastAttempt.Disposed);
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Idle, Sensor: null, BeatsPerMinute: null), _capture.State);
+        Assert.Equal(new HeartRateCounts(Valid: 1, Invalid: 0, Stored: 1, ConnectAttempts: 1), Assert.Single(_listener.Stops));
+    }
+
+    [Fact]
+    public async Task AConnectionThatCompletesAfterTheStopIsClosedAndWritesNothing()
+    {
+        _store.Preferred = s_strap;
+        await _capture.StartAsync(s_session, Cancel);
+        await _capture.StopAsync(Cancel);
+
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.True(_source.LastAttempt.Disposed);
+        Assert.Equal([HeartRateEntryKind.Stopped], _store.Ledger(s_session).Select(static entry => entry.Kind));
+        Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task AStartForAnotherSessionEndsTheLedgerOfTheFirstSession()
+    {
+        await ConnectAsync(s_strap);
+        Guid next = Guid.NewGuid();
+
+        await _capture.StartAsync(next, Cancel);
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(HeartRateEntryKind.Connected, _store.Ledger(next)[^1].Kind);
+    }
+
+    [Fact]
+    public async Task ASecondStartForTheSameSessionChangesNothing()
+    {
+        await ConnectAsync(s_strap);
+
+        await _capture.StartAsync(s_session, Cancel);
+
+        _ = Assert.Single(_source.Attempts);
+        Assert.Equal(HeartRateStatus.Connected, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task AStoreFailureDoesNotStopTheCapture()
+    {
+        await ConnectAsync(s_strap);
+        _store.FailNextAppends = 1;
+
+        _source.LastAttempt.Notify(0x00, 120);
+        _source.LastAttempt.Notify(0x00, 121);
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal(1, _listener.StoreFailures);
+        Assert.Equal(121, _store.Ledger(s_session)[^1].BeatsPerMinute);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 121), _capture.State);
+    }
+
+    [Fact]
+    public async Task EachStatusChangeIsReportedOnceAndRaisesTheStateEvent()
+    {
+        int raised = 0;
+        _capture.StateChanged += (_, _) => Interlocked.Increment(ref raised);
+
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 120);
+        _source.LastAttempt.Notify(0x00, 121);
+        await _capture.StopAsync(Cancel);
+
+        Assert.Equal(
+            [
+                (HeartRateStatus.Idle, HeartRateStatus.Connecting),
+                (HeartRateStatus.Connecting, HeartRateStatus.Connected),
+                (HeartRateStatus.Connected, HeartRateStatus.Live),
+                (HeartRateStatus.Live, HeartRateStatus.Idle),
+            ],
+            _listener.StatusChanges);
+        Assert.Equal(5, raised);
+    }
+
+    [Fact]
+    public async Task FindListsTheAdvertisingSensors()
+    {
+        _source.Advertisers.AddRange([s_strap, s_watch]);
+
+        HeartRateSensor[] found = await _capture.FindAsync(Cancel).ToArrayAsync(Cancel);
+
+        Assert.Equal([s_strap, s_watch], found);
+    }
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private async Task ConnectAsync(HeartRateSensor sensor)
+    {
+        _store.Preferred = sensor;
+        await _capture.StartAsync(s_session, Cancel).ConfigureAwait(false);
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel).ConfigureAwait(false);
+    }
+}
