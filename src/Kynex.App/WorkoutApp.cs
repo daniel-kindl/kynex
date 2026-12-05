@@ -54,6 +54,14 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
+    /// Starts <see cref="ShowFinishAsync"/> and returns at once. An unexpected failure goes to the UI thread.
+    /// </summary>
+    public void RequestFinish()
+    {
+        Detached.Run(ShowFinishAsync());
+    }
+
+    /// <summary>
     /// Shows the open workout with the question to finish it. The Finish action of the workout notification calls it,
     /// so a finish always needs a confirmation in the app (AC-019). With no open workout, Home shows.
     /// </summary>

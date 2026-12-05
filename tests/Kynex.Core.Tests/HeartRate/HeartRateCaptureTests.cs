@@ -121,6 +121,23 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TheCountsGiveTheRecordingSoFarAndStartAgainForTheNextSession()
+    {
+        Assert.Equal(new HeartRateCounts(Valid: 0, Invalid: 0, Stored: 0, ConnectAttempts: 0), _capture.Counts);
+        await ConnectAsync(s_strap);
+
+        _source.LastAttempt.Notify(0x00, 90);
+        _source.LastAttempt.Notify(0x01, 0x10);
+        _source.LastAttempt.Notify(0x00, 91);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(new HeartRateCounts(Valid: 2, Invalid: 1, Stored: 2, ConnectAttempts: 1), _capture.Counts);
+
+        await _capture.StartAsync(Guid.NewGuid(), Cancel);
+        Assert.Equal(0, _capture.Counts.Valid);
+        Assert.Equal(1, _capture.Counts.ConnectAttempts);
+    }
+
+    [Fact]
     public async Task ATruncatedPayloadGivesNoSampleAndCountsAsInvalid()
     {
         await ConnectAsync(s_strap);

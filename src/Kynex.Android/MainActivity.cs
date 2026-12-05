@@ -29,6 +29,7 @@ namespace Kynex.Android;
     Theme = "@style/KynexTheme.NoActionBar",
     MainLauncher = true,
     Exported = true,
+    LaunchMode = LaunchMode.SingleTop,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.FontScale,
     WindowSoftInputMode = SoftInput.AdjustResize)]
 public sealed class MainActivity : AvaloniaMainActivity
@@ -71,6 +72,10 @@ public sealed class MainActivity : AvaloniaMainActivity
         {
             AppHost.BluetoothAccess.Answered();
         }
+        else if (requestCode == ActivityNotificationAccess.REQUEST_CODE)
+        {
+            ActivityNotificationAccess.Answered();
+        }
         else if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
             _ = ReportPermission(SmokeChecks.PERMISSION_NOTIFICATIONS, permissions, grantResults, Manifest.Permission.PostNotifications);
@@ -109,12 +114,31 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
 
         AppHost.BluetoothAccess.Attach(this);
+        AppHost.NotificationAccess.Attach(this);
         WorkoutApp app = new(services);
         _app = app;
         app.SetTextScale(ToFontSize);
         app.Launch();
         Content = app.CreateView();
         BackRequested += OnBackRequested;
+        ShowFinishWhenAsked(Intent);
+    }
+
+    /// <summary>Shows the finish question when the Finish action of the workout notification opened the app.</summary>
+    /// <param name="intent">The new intent.</param>
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        ShowFinishWhenAsked(intent);
+    }
+
+    private void ShowFinishWhenAsked(Intent? intent)
+    {
+        if (intent?.GetBooleanExtra(RecordingNotificationBuilder.FINISH_EXTRA, defaultValue: false) == true)
+        {
+            intent.RemoveExtra(RecordingNotificationBuilder.FINISH_EXTRA);
+            _app?.RequestFinish();
+        }
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>

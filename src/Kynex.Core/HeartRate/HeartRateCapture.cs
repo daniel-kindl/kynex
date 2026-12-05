@@ -139,6 +139,12 @@ public sealed class HeartRateCapture : IAsyncDisposable
         return EnqueueAsync(static () => Task.CompletedTask, cancellationToken);
     }
 
+    /// <summary>
+    /// Gets the counts of the recording so far, for the diagnostics of the recording service. A start for a new session
+    /// sets them to zero. They hold no heart rate value.
+    /// </summary>
+    public HeartRateCounts Counts => new(Volatile.Read(ref _valid), Volatile.Read(ref _invalid), Volatile.Read(ref _stored), Volatile.Read(ref _connectAttempts));
+
     /// <summary>Reads the ledger of a session in the order of receipt, for example to show its gaps.</summary>
     /// <param name="sessionId">The session.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
