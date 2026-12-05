@@ -39,6 +39,9 @@ public sealed class HeartRateCapture : IAsyncDisposable
     private int _invalid;
     private int _stored;
     private int _connectAttempts;
+    private bool _storeFailing;
+    private HeartRateCaptureState _state = HeartRateCaptureState.Idle;
+    private long _liveSampleTicks;
 
     /// <summary>Creates the capture. It records nothing until <see cref="StartAsync"/>.</summary>
     /// <param name="source">The sensors of the phone.</param>
@@ -57,8 +60,20 @@ public sealed class HeartRateCapture : IAsyncDisposable
     /// <summary>Occurs after the state changed. It can occur on any thread.</summary>
     public event EventHandler? StateChanged;
 
-    /// <summary>Gets the state for the UI.</summary>
-    public HeartRateCaptureState State { get; private set; } = HeartRateCaptureState.Idle;
+    /// <summary>
+    /// Gets the state for the UI. A live value that is 5 seconds old or more shows as stale at once, also before the
+    /// next check writes the stale event.
+    /// </summary>
+    public HeartRateCaptureState State
+    {
+        get
+        {
+            HeartRateCaptureState state = Volatile.Read(ref _state);
+            bool old = state.Status == HeartRateStatus.Live
+                && Now().Elapsed - TimeSpan.FromTicks(Volatile.Read(ref _liveSampleTicks)) >= s_staleAfter;
+            return old ? state with { Status = HeartRateStatus.Stale, BeatsPerMinute = null } : state;
+        }
+    }
 
     /// <summary>
     /// Starts recording for a workout session with the preferred sensor. A start for the session that records
@@ -109,9 +124,10 @@ public sealed class HeartRateCapture : IAsyncDisposable
     /// </summary>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>A task that completes when the capture handled the check.</returns>
+    /// <remarks>A fault during the check goes to the listener, so the task of a timer never faults.</remarks>
     public Task TickAsync(CancellationToken cancellationToken)
     {
-        return EnqueueAsync(TickCoreAsync, cancellationToken);
+        return EnqueueAsync(() => GuardAsync(TickCoreAsync), cancellationToken);
     }
 
     /// <summary>Waits until the capture handled each notification and each request that it received before.</summary>
@@ -159,7 +175,26 @@ public sealed class HeartRateCapture : IAsyncDisposable
     {
         await foreach (Func<Task> work in _queue.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
         {
+            await GuardAsync(work).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Runs work and sends a fault to the listener, so that the queue goes on for the next work.</summary>
+    /// <param name="work">The work.</param>
+    /// <returns>A task that completes when the work ended. It never faults.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "A notification, a platform close or a state handler can throw anything. The capture must go on.")]
+    private async Task GuardAsync(Func<Task> work)
+    {
+        try
+        {
             await work().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _listener.OnFault(exception);
         }
     }
 
@@ -208,6 +243,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _invalid = 0;
         _stored = 0;
         _connectAttempts = 0;
+        _storeFailing = false;
         _sensor = await _store.FindPreferredAsync(_lifetime.Token).ConfigureAwait(false);
         if (_sensor is null)
         {
@@ -269,7 +305,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
         }
 
         TimeSpan now = Now().Elapsed;
-        HeartRateStatus status = State.Status;
+        HeartRateStatus status = _state.Status;
         if (_connection is not null)
         {
             // A phone can drop the link with no disconnect callback, for example when Bluetooth turns off. A change of
@@ -278,7 +314,8 @@ public sealed class HeartRateCapture : IAsyncDisposable
             {
                 await LinkLostAsync().ConfigureAwait(false);
             }
-            else if (status is HeartRateStatus.Connected or HeartRateStatus.Live or HeartRateStatus.NoContact && now - _lastSample >= s_staleAfter)
+            else if (status is HeartRateStatus.Connected or HeartRateStatus.Live or HeartRateStatus.NoContact
+                && now - _lastSample >= s_staleAfter)
             {
                 await AppendEventAsync(HeartRateEntryKind.Stale).ConfigureAwait(false);
                 SetState(HeartRateStatus.Stale, beatsPerMinute: null);
@@ -310,7 +347,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
         };
         if (unavailable is { } reason)
         {
-            if (State.Status != reason)
+            if (_state.Status != reason)
             {
                 await AppendEventAsync(reason == HeartRateStatus.PermissionDenied ? HeartRateEntryKind.PermissionDenied : HeartRateEntryKind.BluetoothOff).ConfigureAwait(false);
                 SetState(reason, beatsPerMinute: null);
@@ -342,17 +379,31 @@ public sealed class HeartRateCapture : IAsyncDisposable
         Justification = "The source must not throw. If it does, the attempt failed and the capture tries again.")]
     private async Task ForwardAttemptAsync(int attempt, Task<IAsyncDisposable?> connecting)
     {
-        IAsyncDisposable? connection;
+        IAsyncDisposable? connection = null;
+        Exception? fault = null;
         try
         {
             connection = await connecting.ConfigureAwait(false);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            connection = null;
+            fault = exception;
         }
 
-        _ = Post(() => CompleteAttemptAsync(attempt, connection));
+        bool queued = Post(() =>
+        {
+            if (fault is not null)
+            {
+                _listener.OnFault(fault);
+            }
+
+            return CompleteAttemptAsync(attempt, connection);
+        });
+        if (!queued && connection is not null)
+        {
+            // The capture is disposed, so nothing else closes the connection.
+            await CloseQuietlyAsync(connection).ConfigureAwait(false);
+        }
     }
 
     private async Task CompleteAttemptAsync(int attempt, IAsyncDisposable? connection)
@@ -361,7 +412,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
         {
             if (connection is not null)
             {
-                await connection.DisposeAsync().ConfigureAwait(false);
+                await CloseQuietlyAsync(connection).ConfigureAwait(false);
             }
 
             return;
@@ -377,8 +428,13 @@ public sealed class HeartRateCapture : IAsyncDisposable
 
         _listener.OnConnectAttempt(HeartRateConnectOutcome.Connected);
         _connection = connection;
-        _lastSample = Now().Elapsed;
-        await AppendEventAsync(HeartRateEntryKind.Connected).ConfigureAwait(false);
+        HeartRateReceipt now = Now();
+        _lastSample = now.Elapsed;
+
+        // The sensor was connected before it sent a notification. The connected event then has the time of the
+        // first early notification, so the ledger time never goes back.
+        HeartRateReceipt connectedAt = _early.Count > 0 && _early[0].Receipt.Elapsed < now.Elapsed ? _early[0].Receipt : now;
+        await AppendEventAsync(HeartRateEntryKind.Connected, connectedAt).ConfigureAwait(false);
         SetState(HeartRateStatus.Connected, beatsPerMinute: null);
         (byte[] Payload, HeartRateReceipt Receipt)[] early = [.. _early];
         _early.Clear();
@@ -411,6 +467,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
 
         _valid++;
         _lastSample = receipt.Elapsed;
+        Volatile.Write(ref _liveSampleTicks, receipt.Elapsed.Ticks);
         if (await TryAppendAsync(sessionId, HeartRateEntry.Sample(_sensor!, measurement.BeatsPerMinute, measurement.SensorContact, receipt)).ConfigureAwait(false))
         {
             _stored++;
@@ -456,15 +513,38 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _connection = null;
         if (connection is not null)
         {
-            await connection.DisposeAsync().ConfigureAwait(false);
+            await CloseQuietlyAsync(connection).ConfigureAwait(false);
         }
     }
 
-    private async Task AppendEventAsync(HeartRateEntryKind kind)
+    /// <summary>Closes a connection. A failed close goes to the listener: the capture has already left the link.</summary>
+    /// <param name="connection">The connection.</param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "A platform close can throw anything. A stop or a reconnect must still complete.")]
+    private async Task CloseQuietlyAsync(IAsyncDisposable connection)
+    {
+        try
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _listener.OnFault(exception);
+        }
+    }
+
+    private Task AppendEventAsync(HeartRateEntryKind kind)
+    {
+        return AppendEventAsync(kind, Now());
+    }
+
+    private async Task AppendEventAsync(HeartRateEntryKind kind, HeartRateReceipt receipt)
     {
         if (_sessionId is { } sessionId)
         {
-            _ = await TryAppendAsync(sessionId, HeartRateEntry.Event(kind, _sensor, Now())).ConfigureAwait(false);
+            _ = await TryAppendAsync(sessionId, HeartRateEntry.Event(kind, _sensor, receipt)).ConfigureAwait(false);
         }
     }
 
@@ -473,25 +553,31 @@ public sealed class HeartRateCapture : IAsyncDisposable
         try
         {
             await _store.AppendAsync(sessionId, entry, _lifetime.Token).ConfigureAwait(false);
+            _storeFailing = false;
             return true;
         }
         catch (WorkoutStoreException exception)
         {
-            _listener.OnStoreFailed(exception);
+            if (!_storeFailing)
+            {
+                _storeFailing = true;
+                _listener.OnStoreFailed(exception);
+            }
+
             return false;
         }
     }
 
     private void SetState(HeartRateStatus status, int? beatsPerMinute)
     {
-        HeartRateCaptureState previous = State;
+        HeartRateCaptureState previous = _state;
         HeartRateCaptureState next = new(status, _sensor, beatsPerMinute);
         if (next == previous)
         {
             return;
         }
 
-        State = next;
+        Volatile.Write(ref _state, next);
         if (previous.Status != status)
         {
             _listener.OnStatusChanged(previous.Status, status);

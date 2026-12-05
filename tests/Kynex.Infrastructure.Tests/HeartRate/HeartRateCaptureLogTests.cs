@@ -75,6 +75,22 @@ public sealed class HeartRateCaptureLogTests
     }
 
     [Fact]
+    public void AFaultIsAWarningWithTheExceptionTypeAndNotTheMessage()
+    {
+        InvalidOperationException fault = new($"GATT close failed for {MARKER_ADDRESS} {MARKER_NAME}");
+
+        new HeartRateCaptureLog(_logger).OnFault(fault);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("HeartRateCaptureFault", entry.EventId.Name);
+        Assert.Equal("System.InvalidOperationException", Field(entry, "ExceptionType"));
+        Assert.Null(entry.Exception);
+        Assert.DoesNotContain(MARKER_ADDRESS, entry.AllText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(MARKER_NAME, entry.AllText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task ACaptureWithMarkerValuesLogsNoValueNoAddressAndNoName()
     {
         ManualTimeProvider clock = new(new DateTimeOffset(2026, 12, 5, 18, 0, 0, TimeSpan.Zero));

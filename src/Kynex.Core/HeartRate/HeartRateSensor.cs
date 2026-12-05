@@ -22,6 +22,24 @@ public sealed record HeartRateSensor
         Name = name;
     }
 
+    /// <summary>Creates a sensor that a scan found. A name that is too long is cut to the limit of the store.</summary>
+    /// <param name="address">The address that identifies the sensor.</param>
+    /// <param name="name">The advertised name, or null when the sensor advertises no name.</param>
+    /// <returns>The sensor.</returns>
+    /// <exception cref="ArgumentException">The address is blank or too long.</exception>
+    public static HeartRateSensor Advertised(string address, string? name)
+    {
+        string shown = name ?? string.Empty;
+        if (shown.Length > MAXIMUM_NAME_LENGTH)
+        {
+            // Cut before a low surrogate, so the name never keeps half of a character.
+            int length = char.IsLowSurrogate(shown[MAXIMUM_NAME_LENGTH]) ? MAXIMUM_NAME_LENGTH - 1 : MAXIMUM_NAME_LENGTH;
+            shown = shown[..length];
+        }
+
+        return new HeartRateSensor(address, shown);
+    }
+
     /// <summary>Gets the address that identifies the sensor.</summary>
     /// <exception cref="ArgumentException">The address is blank or longer than 64 characters.</exception>
     public string Address

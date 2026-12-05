@@ -40,6 +40,13 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
         SampleNotStored(_logger, exception);
     }
 
+    /// <inheritdoc/>
+    public void OnFault(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        Fault(_logger, exception.GetType().FullName ?? exception.GetType().Name);
+    }
+
     [LoggerMessage(EventId = 20, EventName = "HeartRateStatusChanged", Level = LogLevel.Information, Message = "Heart rate status changed from {Previous} to {Current}")]
     private static partial void StatusChanged(ILogger logger, HeartRateStatus previous, HeartRateStatus current);
 
@@ -51,4 +58,7 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
 
     [LoggerMessage(EventId = 23, EventName = "HeartRateSampleNotStored", Level = LogLevel.Warning, Message = "A heart rate entry was not stored. The capture goes on.")]
     private static partial void SampleNotStored(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 24, EventName = "HeartRateCaptureFault", Level = LogLevel.Warning, Message = "The heart rate capture had a fault and goes on: {ExceptionType}")]
+    private static partial void Fault(ILogger logger, string exceptionType);
 }

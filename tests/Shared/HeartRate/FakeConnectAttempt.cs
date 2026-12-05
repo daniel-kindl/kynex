@@ -19,6 +19,9 @@ internal sealed class FakeConnectAttempt(HeartRateSensor sensor, IHeartRateObser
 
     public bool Disposed { get; private set; }
 
+    /// <summary>Gets or sets a value indicating whether the close throws, as a platform close can.</summary>
+    public bool ThrowOnDispose { get; set; }
+
     public void Succeed()
     {
         _ = Result.TrySetResult(this);
@@ -27,6 +30,11 @@ internal sealed class FakeConnectAttempt(HeartRateSensor sensor, IHeartRateObser
     public void Fail()
     {
         _ = Result.TrySetResult(null);
+    }
+
+    public void Throw(Exception exception)
+    {
+        _ = Result.TrySetException(exception);
     }
 
     public void Notify(params byte[] payload)
@@ -42,6 +50,6 @@ internal sealed class FakeConnectAttempt(HeartRateSensor sensor, IHeartRateObser
     public ValueTask DisposeAsync()
     {
         Disposed = true;
-        return ValueTask.CompletedTask;
+        return ThrowOnDispose ? throw new InvalidOperationException("The test sensor did not close.") : ValueTask.CompletedTask;
     }
 }

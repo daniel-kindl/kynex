@@ -13,7 +13,14 @@ internal sealed class FakeHeartRateSource(TimeProvider clock) : IHeartRateSource
 {
     private readonly List<FakeConnectAttempt> _attempts = [];
 
-    public HeartRateAvailability Availability { get; set; } = HeartRateAvailability.Available;
+    public HeartRateAvailability Availability
+    {
+        get => AvailabilityFault is { } fault ? throw fault : field;
+        set;
+    } = HeartRateAvailability.Available;
+
+    /// <summary>Gets or sets an exception that the availability check throws, as a platform call can.</summary>
+    public Exception? AvailabilityFault { get; set; }
 
     public IReadOnlyList<FakeConnectAttempt> Attempts => _attempts;
 

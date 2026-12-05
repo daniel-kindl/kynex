@@ -17,6 +17,7 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
     private static readonly HeartRateSensor s_strap = new("A0:B1:C2:D3:E4:F5", "Strap");
     private static readonly HeartRateSensor s_watch = new("11:22:33:44:55:66", "Watch");
     private static readonly Guid s_session = Guid.NewGuid();
+    private static readonly TimeSpan s_noHang = TimeSpan.FromSeconds(5);
 
     private readonly ManualTimeProvider _clock = new(T0);
     private readonly FakeHeartRateSource _source;
@@ -78,6 +79,7 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
         _source.LastAttempt.Notify(0x06, 102);
         await _capture.WhenIdleAsync(Cancel);
         Assert.Empty(_store.Ledger(s_session));
+        _clock.Advance(TimeSpan.FromMilliseconds(7));
         _source.LastAttempt.Succeed();
         await _capture.WhenIdleAsync(Cancel);
 
@@ -85,6 +87,9 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
         Assert.Equal([HeartRateEntryKind.Connected, HeartRateEntryKind.Sample, HeartRateEntryKind.Sample], ledger.Select(static entry => entry.Kind));
         Assert.Equal([101, 102], ledger.Skip(1).Select(static entry => entry.BeatsPerMinute!.Value));
         Assert.Equal(T0.AddSeconds(1), ledger[1].Receipt.Utc);
+
+        // The sensor was connected before it sent the first notification, so the ledger time never goes back.
+        Assert.Equal(ledger[1].Receipt, ledger[0].Receipt);
         Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 102), _capture.State);
     }
 
@@ -481,6 +486,135 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
             ],
             _listener.StatusChanges);
         Assert.Equal(5, raised);
+    }
+
+    [Fact]
+    public async Task ALiveValueIsNotShownFiveSecondsAfterTheSampleEvenBeforeTheNextCheck()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Notify(0x00, 130);
+        await _capture.WhenIdleAsync(Cancel);
+
+        _clock.Advance(TimeSpan.FromSeconds(4.9));
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Live, s_strap, 130), _capture.State);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Stale, s_strap, BeatsPerMinute: null), _capture.State);
+    }
+
+    [Fact]
+    public async Task ALateDisconnectOfTheOldSensorDoesNotCloseTheNewOne()
+    {
+        await ConnectAsync(s_strap);
+        FakeConnectAttempt old = _source.LastAttempt;
+        await _capture.SelectAsync(s_watch, Cancel);
+        _source.LastAttempt.Succeed();
+        await _capture.WhenIdleAsync(Cancel);
+
+        old.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.False(_source.LastAttempt.Disposed);
+        Assert.Equal(new HeartRateCaptureState(HeartRateStatus.Connected, s_watch, BeatsPerMinute: null), _capture.State);
+        Assert.DoesNotContain(_store.Ledger(s_session), static entry => entry.Kind == HeartRateEntryKind.Disconnected);
+    }
+
+    [Fact]
+    public async Task AFaultWhileTheCaptureHandlesANotificationIsReportedAndTheCaptureGoesOn()
+    {
+        await ConnectAsync(s_strap);
+        _capture.StateChanged += ThrowWhenLive;
+        _source.LastAttempt.Notify(0x00, 120);
+        await _capture.WhenIdleAsync(Cancel).WaitAsync(s_noHang, TimeProvider.System, Cancel);
+        _capture.StateChanged -= ThrowWhenLive;
+
+        await _capture.StopAsync(Cancel).WaitAsync(s_noHang, TimeProvider.System, Cancel);
+
+        _ = Assert.IsType<InvalidOperationException>(Assert.Single(_listener.Faults));
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+
+        void ThrowWhenLive(object? sender, EventArgs e)
+        {
+            if (_capture.State.Status == HeartRateStatus.Live)
+            {
+                throw new InvalidOperationException("The test handler failed.");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ASensorThatFailsToCloseStillStopsAndTheFaultIsReported()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.ThrowOnDispose = true;
+
+        await _capture.StopAsync(Cancel).WaitAsync(s_noHang, TimeProvider.System, Cancel);
+
+        _ = Assert.IsType<InvalidOperationException>(Assert.Single(_listener.Faults));
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+        Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task AConnectAttemptThatThrowsIsAFailedAttemptAndTheFaultIsReported()
+    {
+        _store.Preferred = s_strap;
+        await _capture.StartAsync(s_session, Cancel);
+
+        _source.LastAttempt.Throw(new InvalidOperationException("The test source failed."));
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal([HeartRateConnectOutcome.Failed], _listener.Connections);
+        _ = Assert.IsType<InvalidOperationException>(Assert.Single(_listener.Faults));
+        Assert.Equal(HeartRateStatus.Connecting, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task AFaultDuringTheCheckIsReportedAndDoesNotFailTheCheck()
+    {
+        await ConnectAsync(s_strap);
+        _source.AvailabilityFault = new InvalidOperationException("The test source failed.");
+
+        await _capture.TickAsync(Cancel);
+
+        _ = Assert.IsType<InvalidOperationException>(Assert.Single(_listener.Faults));
+        _source.AvailabilityFault = null;
+        await _capture.StopAsync(Cancel).WaitAsync(s_noHang, TimeProvider.System, Cancel);
+        Assert.Equal(HeartRateEntryKind.Stopped, _store.Ledger(s_session)[^1].Kind);
+    }
+
+    [Fact]
+    public async Task AConnectionThatCompletesAfterTheCaptureIsDisposedIsClosed()
+    {
+        _store.Preferred = s_strap;
+        await _capture.StartAsync(s_session, Cancel);
+        FakeConnectAttempt pending = _source.LastAttempt;
+        await _capture.DisposeAsync();
+
+        pending.Succeed();
+
+        Assert.True(SpinWait.SpinUntil(() => pending.Disposed, s_noHang));
+    }
+
+    [Fact]
+    public async Task AStoreThatKeepsFailingIsReportedOnceForEachOutage()
+    {
+        await ConnectAsync(s_strap);
+        _store.FailNextAppends = 3;
+
+        _source.LastAttempt.Notify(0x00, 120);
+        _source.LastAttempt.Notify(0x00, 121);
+        _source.LastAttempt.Notify(0x00, 122);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(1, _listener.StoreFailures);
+
+        _source.LastAttempt.Notify(0x00, 123);
+        await _capture.WhenIdleAsync(Cancel);
+        _store.FailNextAppends = 1;
+        _source.LastAttempt.Notify(0x00, 124);
+        await _capture.WhenIdleAsync(Cancel);
+        Assert.Equal(2, _listener.StoreFailures);
     }
 
     [Fact]

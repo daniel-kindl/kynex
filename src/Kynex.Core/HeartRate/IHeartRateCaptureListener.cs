@@ -1,3 +1,4 @@
+using System;
 using Kynex.Core.Training;
 
 namespace Kynex.Core.HeartRate;
@@ -21,7 +22,17 @@ public interface IHeartRateCaptureListener
     /// <param name="counts">The counts.</param>
     void OnStopped(HeartRateCounts counts);
 
-    /// <summary>Reports that the store did not commit an entry. The capture goes on.</summary>
+    /// <summary>
+    /// Reports that the store did not commit an entry. The capture goes on. It reports the first failure of an outage
+    /// only: the counts at the stop show how many samples were not stored.
+    /// </summary>
     /// <param name="exception">The store failure.</param>
     void OnStoreFailed(WorkoutStoreException exception);
+
+    /// <summary>
+    /// Reports an unexpected failure of the sensor source or of a state handler. The capture goes on. The message of
+    /// the exception can hold sensor data, so a log keeps only its type.
+    /// </summary>
+    /// <param name="exception">The failure.</param>
+    void OnFault(Exception exception);
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
@@ -14,6 +15,8 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
     public List<HeartRateCounts> Stops { get; } = [];
 
     public int StoreFailures { get; private set; }
+
+    public List<Exception> Faults { get; } = [];
 
     public void OnStatusChanged(HeartRateStatus previous, HeartRateStatus current)
     {
@@ -33,5 +36,10 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
     public void OnStoreFailed(WorkoutStoreException exception)
     {
         StoreFailures++;
+    }
+
+    public void OnFault(Exception exception)
+    {
+        Faults.Add(exception);
     }
 }

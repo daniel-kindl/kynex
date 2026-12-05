@@ -1,3 +1,4 @@
+using System;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 
@@ -19,6 +20,10 @@ internal sealed class SilentCaptureListener : IHeartRateCaptureListener
     }
 
     public void OnStoreFailed(WorkoutStoreException exception)
+    {
+    }
+
+    public void OnFault(Exception exception)
     {
     }
 }

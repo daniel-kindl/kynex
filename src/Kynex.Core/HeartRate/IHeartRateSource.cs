@@ -16,7 +16,7 @@ public interface IHeartRateSource
 
     /// <summary>Finds the sensors that advertise the Heart Rate Service, each one once, until the token cancels.</summary>
     /// <param name="cancellationToken">Ends the search.</param>
-    /// <returns>The sensors, in the order in which the phone found them.</returns>
+    /// <returns>The sensors, in the order in which the phone found them. A failed scan ends the search and does not throw.</returns>
     IAsyncEnumerable<HeartRateSensor> FindAsync(CancellationToken cancellationToken);
 
     /// <summary>
