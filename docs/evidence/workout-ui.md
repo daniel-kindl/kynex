@@ -107,8 +107,12 @@ An `adb shell input text` command typed one letter twice in the search box. Key 
 
 | Item | Reason |
 | --- | --- |
-| Device sleep counted by the clock (AC-009 `DT`) | The phone did not suspend while the USB cable was connected. `clock.boottime` reported `slept_ms=0` before and after the locked test, so CLOCK_BOOTTIME and CLOCK_MONOTONIC were equal. The locked test proves the rest timer against the wall clock, but not the sleep time. Run the test again with the cable out, then run the harness and check that `slept_ms` is above 0. |
+| Device sleep counted by the clock (AC-009 `DT`) | The phone did not suspend while the USB cable was connected. `clock.boottime` reported `slept_ms=0` before and after the locked test, so CLOCK_BOOTTIME and CLOCK_MONOTONIC were equal. The locked test proves the rest timer against the wall clock, but not the sleep time. Run the test again with the cable out, then run the harness and check that `slept_ms` is above 0 and the detail says `distinguishes=True`. Since the review of #49, `clock.boottime` reads the timestamp of `AppHost.Clock`, not of a new `BootTimeProvider`. This device run was before that change. |
 | Pixel 9a reference device and API 36 or later | The Pixel 9a was not connected. |
 | TalkBack speech | The agent read the Android accessibility tree, not the TalkBack speech. A person must listen to the reading order and the status announcements. |
-| External keyboard focus order on the device | Not run. The headless tests check the focus after each navigation. |
+| External keyboard focus order on the device | Not run. The headless tests check the focus after each navigation, and `FocusOrderTests` sends Tab key presses through the active workout and checks the visual order. |
 | Mutation tests | `stryker-config.json` uses the solution, so the next run also changes `Kynex.App`. The run did not take place for this change. |
+
+## Known limits
+
+- A locale or keyboard change recreates the activity. The app then shows Home, and typed text that was not saved is lost. Each saved value stays in the store, and Home offers the open workout. The recreation is wanted for a locale change, because the app reads the culture when it starts.

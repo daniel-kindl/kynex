@@ -30,5 +30,6 @@
 - Set the rest for a routine activity, for an exercise and as the global default. A new rest uses them in this order. Schema step 10 adds the override columns and tables.
 - Add the display unit: kilograms or pounds, and kilometres or miles. Kynex still stores kilograms and metres. Schema step 11 adds the `display_setting` table.
 - Add the workout UI in AXAML: Home, Workouts, History, the active strength and cardio workout, the summary and the detail. It uses semantic color tokens, 48 dp targets, a 56 dp Complete set, named confirmations before a remove, finish or discard, and standard Android back.
-- The Android host now shows the workout app. Its clock uses the time since boot with the sleep time (CLOCK_BOOTTIME). The smoke harness starts only with the intent extra `smoke`, and the new `clock.boottime` check proves the clock.
+- The Android host now shows the workout app. Its clock uses the time since boot with the sleep time (CLOCK_BOOTTIME). The smoke harness starts only in a smoke build with the intent extra `smoke`. The new `clock.boottime` check reads the clock of the process and reports when the device did not sleep, because the two clocks are then equal.
 - The text follows the Android font setting, and the numeric keyboard leaves Complete set in view.
+- A store that does not open, for example after a downgrade, shows a named error and what to do. History, Workouts and the display units read without the write lock.
