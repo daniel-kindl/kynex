@@ -9,6 +9,12 @@ namespace Kynex.Core.Training;
 /// move a rest timer or a cardio time. Kynex stores the UTC instants that it gives, never its anchor. A new process
 /// creates a new clock and reads the wall clock again.
 /// </summary>
+/// <remarks>
+/// The timestamp of the inner clock must also count the time in which the device sleeps. Otherwise a rest that runs
+/// while the screen is locked shows too much remaining time. On Linux and Android, <see cref="TimeProvider.System"/>
+/// reads a monotonic clock that stops in deep sleep, so the Android host gives an inner clock that reads
+/// the Android elapsed realtime clock (CLOCK_BOOTTIME).
+/// </remarks>
 public sealed class MonotonicClock : TimeProvider
 {
     private readonly TimeProvider _inner;

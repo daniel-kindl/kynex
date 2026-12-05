@@ -47,7 +47,7 @@ _Avoid_: rest countdown, interval
 
 **Heart rate summary**: The average and peak heart rate of a cardio activity, in whole bpm from 20 to 300. The user enters them. They need no sensor.
 
-**Monotonic clock**: The clock of one process. It reads the device clock once. Then it moves only with the monotonic time. A change of the device clock while the app runs does not move a timer. Kynex never stores its anchor.
+**Monotonic clock**: The clock of one process. It reads the device clock once. Then it moves only with the monotonic time. A change of the device clock while the app runs does not move a timer. Kynex never stores its anchor. Its monotonic time must also count the time in which the device sleeps.
 
 ### Exercise catalog
 
