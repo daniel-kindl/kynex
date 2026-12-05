@@ -84,6 +84,18 @@ public sealed class ExerciseNameTests : IDisposable
         Assert.Equal("Back squat", Assert.Single(active.Activities).Name);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task AnExerciseWithABlankResourceShowsItsEnglishName(string blank)
+    {
+        ActiveWorkoutViewModel active = await StartAsync(new BlankNameText(blank));
+
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+
+        Assert.Equal("Back squat", Assert.Single(active.Activities).Name);
+    }
+
     [Fact]
     public async Task TheWorkoutDetailShowsTheResourceName()
     {
@@ -155,5 +167,28 @@ public sealed class ExerciseNameTests : IDisposable
         await _navigator.StartAsync(_workspace.Context(_navigator, text)).ConfigureAwait(false);
         await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
+    }
+
+    /// <summary>English text with a blank resource for each built-in exercise name.</summary>
+    /// <param name="blank">The blank text of each name resource.</param>
+    private sealed class BlankNameText(string blank) : ITextSource
+    {
+        private readonly FakeText _english = new();
+
+        public string Get(string key)
+        {
+            return TryGet(key, out string? text) ? text : _english.Get(key);
+        }
+
+        public bool TryGet(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? text)
+        {
+            if (key.StartsWith(TextKey.ExerciseName(string.Empty), StringComparison.Ordinal))
+            {
+                text = blank;
+                return true;
+            }
+
+            return _english.TryGet(key, out text);
+        }
     }
 }
