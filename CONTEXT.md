@@ -32,6 +32,8 @@ _Avoid_: tracking type, set type
 
 **Cardio activity**: An activity with a cardio entry. It has no exercise, no sets and no targets. It shares the activity order with the strength activities. A repeat copies its cardio type with no values. A routine has no cardio activities, so a saved routine leaves them out.
 
+**Cardio period**: The own start and stop of a cardio activity in its session. The user starts it once and stops it once. Completing or discarding the session stops a cardio activity that runs. Its elapsed time includes paused session time. Its active time is only the part in which the session was active.
+
 **Cardio type**: The kind of cardio: indoor cycling, running, walking or generic cardio.
 
 **Distance**: A cardio distance in whole metres. The display unit does not change the stored value.

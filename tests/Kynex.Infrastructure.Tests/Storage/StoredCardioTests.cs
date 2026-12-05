@@ -200,6 +200,76 @@ public sealed class StoredCardioTests : IDisposable
     }
 
     [Fact]
+    public async Task ARunningCardioActivityKeepsCountingAfterARestart()
+    {
+        Guid sessionId = await StartAsync();
+        Guid bike = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().AddCardioActivityAsync(sessionId, bike, CardioType.IndoorCycling, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(2));
+
+        SessionCommandResult started = await _store.Sessions().StartCardioAsync(sessionId, bike, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, started.Outcome);
+        WorkoutSession reopened = (await _store.Sessions().FindAsync(sessionId, Cancel))!;
+        Assert.Equal(new ActivePeriod(T0.AddMinutes(2), End: null), reopened.Activities[0].CardioPeriod);
+        Assert.Equal(TimeSpan.FromMinutes(25), reopened.GetCardioActiveDuration(bike, T0.AddMinutes(27)));
+    }
+
+    [Fact]
+    public async Task AStoppedCardioActivityKeepsItsTimesAfterARestart()
+    {
+        WorkoutSessionCommands sessions = _store.Sessions();
+        Guid sessionId = await StartAsync();
+        Guid run = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, run, CardioType.Running, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.StartCardioAsync(sessionId, run, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.PauseAsync(sessionId, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(4));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.ResumeAsync(sessionId, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(6));
+
+        SessionCommandResult stopped = await sessions.StopCardioAsync(sessionId, run, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, stopped.Outcome);
+        WorkoutSession reopened = (await _store.Sessions().FindAsync(sessionId, Cancel))!;
+        Assert.Equal(new ActivePeriod(T0, T0.AddMinutes(20)), reopened.Activities[0].CardioPeriod);
+        Assert.Equal(TimeSpan.FromMinutes(20), reopened.GetCardioElapsed(run, T0.AddHours(5)));
+        Assert.Equal(TimeSpan.FromMinutes(16), reopened.GetCardioActiveDuration(run, T0.AddHours(5)));
+    }
+
+    [Fact]
+    public async Task ACardioActivityThatStartedTwiceReportsTheActivityStateAndKeepsItsStart()
+    {
+        WorkoutSessionCommands sessions = _store.Sessions();
+        Guid sessionId = await StartAsync();
+        Guid walk = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, walk, CardioType.Walking, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.StartCardioAsync(sessionId, walk, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(3));
+
+        SessionCommandResult again = await sessions.StartCardioAsync(sessionId, walk, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.InvalidActivityState, again.Outcome);
+        Assert.Equal(new ActivePeriod(T0, End: null), (await _store.Sessions().FindAsync(sessionId, Cancel))!.Activities[0].CardioPeriod);
+    }
+
+    [Fact]
+    public async Task ACompletedSessionStoresTheStopOfARunningCardioActivity()
+    {
+        WorkoutSessionCommands sessions = _store.Sessions();
+        Guid sessionId = await StartAsync();
+        Guid bike = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, bike, CardioType.IndoorCycling, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.StartCardioAsync(sessionId, bike, Cancel)).Outcome);
+        _clock.Advance(TimeSpan.FromMinutes(45));
+
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, Cancel)).Outcome);
+
+        Assert.Equal(new ActivePeriod(T0, T0.AddMinutes(45)), (await _store.Sessions().FindAsync(sessionId, Cancel))!.Activities[0].CardioPeriod);
+    }
+
+    [Fact]
     public async Task AMigrationFromSchemaSevenKeepsTheSessionsAndSets()
     {
         _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(7)]);

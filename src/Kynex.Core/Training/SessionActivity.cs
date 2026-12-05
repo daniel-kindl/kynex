@@ -43,14 +43,24 @@ public sealed class SessionActivity
         }
     }
 
-    /// <summary>Creates a cardio activity.</summary>
+    /// <summary>Creates a cardio activity that has not started.</summary>
     /// <param name="id">The stable identifier of the activity.</param>
     /// <param name="cardio">The cardio values.</param>
     public SessionActivity(Guid id, CardioEntry cardio)
+        : this(id, cardio, period: null)
+    {
+    }
+
+    /// <summary>Creates a cardio activity.</summary>
+    /// <param name="id">The stable identifier of the activity.</param>
+    /// <param name="cardio">The cardio values.</param>
+    /// <param name="period">The start and the stop of the cardio activity, or null when it has not started.</param>
+    public SessionActivity(Guid id, CardioEntry cardio, ActivePeriod? period)
     {
         ArgumentNullException.ThrowIfNull(cardio);
         Id = id;
         Cardio = cardio;
+        CardioPeriod = period;
         _sets = [];
         Targets = [];
     }
@@ -63,6 +73,12 @@ public sealed class SessionActivity
 
     /// <summary>Gets the cardio values, or null for a strength activity.</summary>
     public CardioEntry? Cardio { get; private set; }
+
+    /// <summary>
+    /// Gets the start and the stop of a cardio activity. It is null for a strength activity and for a cardio activity that
+    /// has not started. The end is null while the cardio activity runs.
+    /// </summary>
+    public ActivePeriod? CardioPeriod { get; private set; }
 
     /// <summary>Gets a value indicating whether the activity is a cardio block.</summary>
     [MemberNotNullWhen(true, nameof(Cardio))]
@@ -104,5 +120,10 @@ public sealed class SessionActivity
     internal void ReplaceCardio(CardioEntry cardio)
     {
         Cardio = cardio;
+    }
+
+    internal void ReplaceCardioPeriod(ActivePeriod period)
+    {
+        CardioPeriod = period;
     }
 }

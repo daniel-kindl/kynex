@@ -27,6 +27,8 @@ public sealed class WorkoutSessionCommands
     private const string REMOVE_SET = "remove-set";
     private const string ADD_CARDIO_ACTIVITY = "add-cardio-activity";
     private const string RECORD_CARDIO = "record-cardio";
+    private const string START_CARDIO = "start-cardio";
+    private const string STOP_CARDIO = "stop-cardio";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -238,6 +240,26 @@ public sealed class WorkoutSessionCommands
         return ChangeAsync(RECORD_CARDIO, sessionId, (session, _) => session.RecordCardio(activityId, distance, resistance), cancellationToken);
     }
 
+    /// <summary>Starts a cardio activity now, in an active session. A cardio activity starts once.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> StartCardioAsync(Guid sessionId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(START_CARDIO, sessionId, (session, now) => session.StartCardio(activityId, now), cancellationToken);
+    }
+
+    /// <summary>Stops a running cardio activity now, in an active or paused session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="cancellationToken">Cancels the wait for the store.</param>
+    /// <returns>The outcome and the session.</returns>
+    public Task<SessionCommandResult> StopCardioAsync(Guid sessionId, Guid activityId, CancellationToken cancellationToken)
+    {
+        return ChangeAsync(STOP_CARDIO, sessionId, (session, now) => session.StopCardio(activityId, now), cancellationToken);
+    }
+
     /// <summary>Removes an activity and its sets from a draft or active session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity to remove.</param>
@@ -385,6 +407,7 @@ public sealed class WorkoutSessionCommands
             SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
             SessionChange.InvalidPosition => SessionCommandOutcome.InvalidPosition,
             SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
+            SessionChange.InvalidActivityState => SessionCommandOutcome.InvalidActivityState,
             _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
         };
     }

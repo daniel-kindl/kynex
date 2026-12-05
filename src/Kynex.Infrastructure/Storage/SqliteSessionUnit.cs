@@ -156,7 +156,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SessionActivity activity = session.Activities[ordinal];
             if (activity.IsCardio)
             {
-                SaveCardio(sessionId, ordinal, activity.Id, activity.Cardio);
+                SaveCardio(sessionId, ordinal, activity, activity.Cardio);
                 continue;
             }
 

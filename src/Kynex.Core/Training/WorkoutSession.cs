@@ -73,7 +73,7 @@ public sealed class WorkoutSession
             state,
             activePeriods,
             activities.Select(static activity => activity.IsCardio
-                ? new SessionActivity(activity.Id, activity.Cardio)
+                ? new SessionActivity(activity.Id, activity.Cardio, activity.CardioPeriod)
                 : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets)));
         session.Validate();
         return session;
@@ -368,6 +368,93 @@ public sealed class WorkoutSession
         return SessionChange.Applied;
     }
 
+    /// <summary>Starts a cardio activity in an active session. A cardio activity starts once.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The start instant.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange StartCardio(Guid activityId, DateTimeOffset at)
+    {
+        if (State != WorkoutSessionState.Active)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionChange found = FindCardio(activityId, out SessionActivity? activity);
+        if (found != SessionChange.Applied)
+        {
+            return found;
+        }
+
+        if (activity!.CardioPeriod is not null)
+        {
+            return SessionChange.InvalidActivityState;
+        }
+
+        activity.ReplaceCardioPeriod(new ActivePeriod(at, End: null));
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Stops a running cardio activity in an active or paused session.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The stop instant. It is not before the start.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange StopCardio(Guid activityId, DateTimeOffset at)
+    {
+        if (!IsOpen)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionChange found = FindCardio(activityId, out SessionActivity? activity);
+        if (found != SessionChange.Applied)
+        {
+            return found;
+        }
+
+        if (activity!.CardioPeriod is not { End: null } period || at < period.Start)
+        {
+            return SessionChange.InvalidActivityState;
+        }
+
+        activity.ReplaceCardioPeriod(period with { End = at });
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Gets the time from the start of a cardio activity to its stop, or to the given instant while it runs.</summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The elapsed time, never negative, or null when the activity is not a cardio activity that started.</returns>
+    public TimeSpan? GetCardioElapsed(Guid activityId, DateTimeOffset at)
+    {
+        return FindCardioPeriod(activityId) is { } period ? Positive((period.End ?? at) - period.Start) : null;
+    }
+
+    /// <summary>
+    /// Gets the active time of a cardio activity: the part of its period in which the session was active. Paused time is
+    /// not active time.
+    /// </summary>
+    /// <param name="activityId">The cardio activity.</param>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The active time, never negative, or null when the activity is not a cardio activity that started.</returns>
+    public TimeSpan? GetCardioActiveDuration(Guid activityId, DateTimeOffset at)
+    {
+        if (FindCardioPeriod(activityId) is not { } period)
+        {
+            return null;
+        }
+
+        DateTimeOffset end = period.End ?? at;
+        TimeSpan total = TimeSpan.Zero;
+        foreach (ActivePeriod active in _activePeriods)
+        {
+            DateTimeOffset from = Later(active.Start, period.Start);
+            DateTimeOffset to = Earlier(active.End ?? at, end);
+            total += Positive(to - from);
+        }
+
+        return total;
+    }
+
     /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
     /// <param name="at">The UTC instant that ends a period that continues.</param>
     /// <returns>The sum of the active periods.</returns>
@@ -406,6 +493,53 @@ public sealed class WorkoutSession
         if (!unique)
         {
             throw new InvalidDataException("The stored session has an activity or set identifier more than once.");
+        }
+
+        if (_activities.Exists(static activity => activity.CardioPeriod is { End: { } end } period && end < period.Start))
+        {
+            throw new InvalidDataException("The stored session has a cardio activity that stops before it starts.");
+        }
+    }
+
+    private static TimeSpan Positive(TimeSpan value)
+    {
+        return value > TimeSpan.Zero ? value : TimeSpan.Zero;
+    }
+
+    private static DateTimeOffset Later(DateTimeOffset first, DateTimeOffset second)
+    {
+        return first > second ? first : second;
+    }
+
+    private static DateTimeOffset Earlier(DateTimeOffset first, DateTimeOffset second)
+    {
+        return first < second ? first : second;
+    }
+
+    private ActivePeriod? FindCardioPeriod(Guid activityId)
+    {
+        return _activities.Find(candidate => candidate.Id == activityId)?.CardioPeriod;
+    }
+
+    private SessionChange FindCardio(Guid activityId, out SessionActivity? activity)
+    {
+        activity = _activities.Find(candidate => candidate.Id == activityId);
+        return activity switch
+        {
+            null => SessionChange.UnknownActivity,
+            { IsCardio: false } => SessionChange.FormMismatch,
+            _ => SessionChange.Applied,
+        };
+    }
+
+    private void StopRunningCardio(DateTimeOffset at)
+    {
+        foreach (SessionActivity activity in _activities)
+        {
+            if (activity.CardioPeriod is { End: null } period)
+            {
+                activity.ReplaceCardioPeriod(period with { End = at < period.Start ? period.Start : at });
+            }
         }
     }
 
@@ -453,6 +587,8 @@ public sealed class WorkoutSession
         {
             CloseActivePeriod(at);
         }
+
+        StopRunningCardio(at);
 
         State = to;
         return SessionChange.Applied;
