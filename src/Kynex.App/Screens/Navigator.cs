@@ -68,7 +68,7 @@ internal sealed class Navigator : ObservableObject
 
     /// <summary>
     /// Shows the active workout on Home with the question to finish or to discard it. Only the confirmation ends the
-    /// workout (AC-019).
+    /// workout (AC-019). The workout records only after the user cancels the question.
     /// </summary>
     /// <param name="sessionId">The open session.</param>
     /// <param name="end">What the question ends.</param>
@@ -76,6 +76,7 @@ internal sealed class Navigator : ObservableObject
     public async Task ShowActiveAsync(Guid sessionId, WorkoutEnd end)
     {
         ActiveWorkoutViewModel active = new(Context, sessionId);
+        active.Recording.HoldUntilAnswer();
         await ResetAsync(active).ConfigureAwait(true);
         await (end == WorkoutEnd.Discard ? active.AskDiscardAsync() : active.AskFinishAsync()).ConfigureAwait(true);
     }

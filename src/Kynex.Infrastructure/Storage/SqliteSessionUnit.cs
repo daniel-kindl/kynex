@@ -87,6 +87,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return HeartRates.Read(StoredValue.ToText(sessionId));
     }
 
+    public HeartRateEntry? FindLastHeartRate(Guid sessionId)
+    {
+        return HeartRates.FindLast(StoredValue.ToText(sessionId));
+    }
+
     public HeartRateSensor? FindPreferredSensor()
     {
         return HeartRates.FindPreferred();

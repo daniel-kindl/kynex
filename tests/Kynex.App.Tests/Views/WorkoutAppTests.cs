@@ -66,6 +66,27 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
+    public Task TheFinishOfTheNotificationAsksOnTheWorkoutThatShowsAndKeepsItsState()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            Guid sessionId = (await _workspace.Services.Sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
+            WorkoutApp app = new(_workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Control view = app.CreateView();
+            Navigator navigator = ((ShellViewModel)view.DataContext!).Navigator;
+            await navigator.ShowActiveAsync(sessionId).ConfigureAwait(true);
+            ActiveWorkoutViewModel shown = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+
+            await app.ShowFinishAsync().ConfigureAwait(true);
+
+            Assert.Same(shown, navigator.Current);
+            Assert.NotNull(shown.Confirmation);
+            Assert.False(shown.Confirmation.IsDestructive);
+        });
+    }
+
+    [Fact]
     public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsHome()
     {
         return Ui.RunAsync(async () =>

@@ -38,6 +38,45 @@ internal sealed class RecordingPanel(ScreenContext context) : ObservableObject
     /// </summary>
     public bool HasOutsideChange => context.Services.Sessions.Revision != _seenRevision;
 
+    /// <summary>
+    /// Gets a value indicating whether a question holds the recording back. The recording of an unfinished workout
+    /// writes the interruption and connects the sensor, so it starts only after the user cancels (AC-013, AC-020).
+    /// </summary>
+    public bool IsHeld { get; private set; }
+
+    /// <summary>Holds the recording back until the user answers the question that shows next.</summary>
+    public void HoldUntilAnswer()
+    {
+        IsHeld = true;
+    }
+
+    /// <summary>The user confirmed the question. The end command stops the recording, so nothing records here.</summary>
+    public void Drop()
+    {
+        IsHeld = false;
+    }
+
+    /// <summary>The user cancelled the question. When it held the recording back, the open session records now.</summary>
+    /// <param name="sessionId">The session that the screen shows.</param>
+    /// <returns>A task that completes when the panel shows the recording.</returns>
+    public Task ReleaseAsync(Guid sessionId)
+    {
+        if (!IsHeld)
+        {
+            return Task.CompletedTask;
+        }
+
+        IsHeld = false;
+        return SyncAsync(sessionId);
+    }
+
+    /// <summary>Starts <see cref="ReleaseAsync"/> and returns at once, for the back action.</summary>
+    /// <param name="sessionId">The session that the screen shows.</param>
+    public void Release(Guid sessionId)
+    {
+        Detached.Run(ReleaseAsync(sessionId));
+    }
+
     /// <summary>Notes the revision that the screen shows. A read of the session calls it before it reads.</summary>
     public void SeeRevision()
     {

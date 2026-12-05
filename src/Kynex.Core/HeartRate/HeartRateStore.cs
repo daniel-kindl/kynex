@@ -35,7 +35,7 @@ public sealed class HeartRateStore(IWorkoutSessionRepository repository) : IHear
     /// <inheritdoc/>
     public Task<HeartRateEntry?> FindLastAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return _repository.ReadAsync(FIND_LAST, unit => unit.ReadHeartRate(sessionId) is { Count: > 0 } ledger ? ledger[^1] : null, cancellationToken);
+        return _repository.ReadAsync(FIND_LAST, unit => unit.FindLastHeartRate(sessionId), cancellationToken);
     }
 
     /// <inheritdoc/>

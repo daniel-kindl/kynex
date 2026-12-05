@@ -42,8 +42,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
         PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
-        FinishCommand = new AsyncCommand(AskFinishCoreAsync);
-        DiscardCommand = new AsyncCommand(AskDiscardCoreAsync);
+        FinishCommand = new AsyncCommand(AskFinishAsync);
+        DiscardCommand = new AsyncCommand(AskDiscardAsync);
         Picker = ExercisePicker.ForCatalog(
             Context,
             ToChoice,
@@ -228,6 +228,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
+        if (Recording.IsHeld)
+        {
+            // A question holds the recording back. Show the gaps only.
+            await Recording.LoadAsync(SessionId).ConfigureAwait(true);
+            return;
+        }
+
         await SyncRecordingAsync().ConfigureAwait(true);
     }
 
@@ -259,6 +266,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         if (Confirmation is not null)
         {
             Confirmation = null;
+            Recording.Release(SessionId);
             return true;
         }
 
@@ -345,7 +353,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return Task.CompletedTask;
     }
 
-    private Task AskFinishCoreAsync()
+    /// <summary>Opens the question to finish, as Finish does.</summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    public Task AskFinishAsync()
     {
         Confirmation = Ask(
             TextKey.FINISH_TITLE,
@@ -368,7 +378,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return Task.CompletedTask;
     }
 
-    private Task AskDiscardCoreAsync()
+    /// <summary>Opens the question to discard, as Discard does.</summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    public Task AskDiscardAsync()
     {
         Confirmation = Ask(
             TextKey.DISCARD_TITLE,
@@ -402,12 +414,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             new AsyncCommand(async () =>
             {
                 Confirmation = null;
+                Recording.Drop();
                 await action().ConfigureAwait(true);
             }),
             new AsyncCommand(() =>
             {
                 Confirmation = null;
-                return Task.CompletedTask;
+                return Recording.ReleaseAsync(SessionId);
             }));
     }
 

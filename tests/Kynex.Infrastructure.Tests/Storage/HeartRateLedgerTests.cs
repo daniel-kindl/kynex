@@ -80,6 +80,21 @@ public sealed class HeartRateLedgerTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLastEntryIsTheLastInTheOrderOfReceiptOrNullForAnEmptyLedger()
+    {
+        Guid sessionId = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
+        Assert.Null(await new HeartRateStore(_store.Open()).FindLastAsync(sessionId, Cancel));
+
+        await AppendAsync(sessionId, [
+            HeartRateEntry.Event(HeartRateEntryKind.Connected, s_chestStrap, At(0)),
+            HeartRateEntry.Sample(s_chestStrap, 121, SensorContact.Detected, At(1)),
+            HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_chestStrap, At(1)),
+        ]);
+
+        Assert.Equal(HeartRateEntry.Event(HeartRateEntryKind.Stopped, s_chestStrap, At(1)), await new HeartRateStore(_store.Open()).FindLastAsync(sessionId, Cancel));
+    }
+
+    [Fact]
     public async Task AnEntryForAnUnknownSessionIsRefusedAndNothingIsKept()
     {
         Guid sessionId = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;

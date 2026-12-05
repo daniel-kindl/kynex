@@ -78,7 +78,31 @@ public sealed class RecoveryScreenTests : IDisposable
         Assert.Equal(WorkoutSessionState.Active, (await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel))!.State);
         await active.Confirmation.ConfirmCommand.ExecuteAsync();
         Assert.Equal(WorkoutSessionState.Completed, (await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel))!.State);
-        Assert.Equal(HeartRateEntryKind.Stopped, (await LedgerAsync(sessionId))[^1].Kind);
+
+        // The recording did not start again: the ledger ends with the interruption and the stop, with no new link.
+        HeartRateEntry[] ledger = [.. await LedgerAsync(sessionId)];
+        Assert.Equal(
+            [HeartRateEntryKind.Sample, HeartRateEntryKind.Interrupted, HeartRateEntryKind.Stopped],
+            ledger.Skip(ledger.Length - 3).Select(static entry => entry.Kind));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheQuestionFromHomeRecordsNothingBeforeTheAnswer(bool finish)
+    {
+        Guid sessionId = await RecordThenEndTheProcessAsync();
+        int before = (await LedgerAsync(sessionId)).Count;
+        int shownBefore = _workspace.Notifications.Shown.Count;
+        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+
+        await (finish ? home.FinishCommand : home.DiscardCommand).ExecuteAsync();
+
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        Assert.NotNull(active.Confirmation);
+        Assert.Equal(before, (await LedgerAsync(sessionId)).Count);
+        Assert.Null(_workspace.Services.Recording.SessionId);
+        Assert.Equal(shownBefore, _workspace.Notifications.Shown.Count);
     }
 
     [Fact]
@@ -94,6 +118,36 @@ public sealed class RecoveryScreenTests : IDisposable
         Assert.True(active.Confirmation.IsDestructive);
         await active.Confirmation.CancelCommand.ExecuteAsync();
         Assert.Equal(WorkoutSessionState.Active, (await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel))!.State);
+    }
+
+    [Fact]
+    public async Task CancelOnTheQuestionFromHomeRecordsTheWorkoutAgainAndShowsTheGap()
+    {
+        Guid sessionId = await RecordThenEndTheProcessAsync();
+        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        await home.DiscardCommand.ExecuteAsync();
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+
+        await active.Confirmation!.CancelCommand.ExecuteAsync();
+
+        Assert.Equal(sessionId, _workspace.Services.Recording.SessionId);
+        Assert.Contains(await LedgerAsync(sessionId), static entry => entry.Kind == HeartRateEntryKind.Interrupted);
+        _ = Assert.Single(active.Recording.Gaps);
+    }
+
+    [Fact]
+    public async Task BackOnTheQuestionFromHomeRecordsTheWorkoutAgain()
+    {
+        Guid sessionId = await RecordThenEndTheProcessAsync();
+        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        await home.FinishCommand.ExecuteAsync();
+
+        Assert.True(await navigator.GoBackAsync());
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        Assert.Null(active.Confirmation);
+        Assert.Equal(sessionId, _workspace.Services.Recording.SessionId);
     }
 
     [Fact]
@@ -126,14 +180,14 @@ public sealed class RecoveryScreenTests : IDisposable
     public async Task APauseAndAResumeFromTheNotificationShowInTheOpenWorkout()
     {
         (ActiveWorkoutViewModel active, Navigator _) = await StartFreeAsync();
-        Assert.False(active.HasOutsideChange);
+        Assert.False(active.Recording.HasOutsideChange);
 
         // The recording service calls the same command as the UI.
         _ = await _workspace.Services.Sessions.PauseAsync(active.SessionId, TestWorkspace.Cancel);
-        Assert.True(active.HasOutsideChange);
+        Assert.True(active.Recording.HasOutsideChange);
         await active.ApplyOutsideChangeAsync();
         Assert.True(active.IsPaused);
-        Assert.False(active.HasOutsideChange);
+        Assert.False(active.Recording.HasOutsideChange);
 
         _ = await _workspace.Services.Sessions.ResumeAsync(active.SessionId, TestWorkspace.Cancel);
         await active.ApplyOutsideChangeAsync();
@@ -148,7 +202,7 @@ public sealed class RecoveryScreenTests : IDisposable
         await active.PauseCommand.ExecuteAsync();
 
         Assert.True(active.IsPaused);
-        Assert.False(active.HasOutsideChange);
+        Assert.False(active.Recording.HasOutsideChange);
     }
 
     [Fact]

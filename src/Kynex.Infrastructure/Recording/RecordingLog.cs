@@ -15,6 +15,28 @@ public sealed partial class RecordingLog(ILogger<RecordingLog> logger)
 {
     private readonly ILogger<RecordingLog> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
+    /// <summary>
+    /// Reports that the process started (REC-001 step 1). A REC-001 run uses it to see that Android ended the process
+    /// and started it again.
+    /// </summary>
+    /// <param name="elapsed">The monotonic time since boot.</param>
+    public void OnProcessStarted(TimeSpan elapsed)
+    {
+        ProcessStarted(_logger, (long)elapsed.TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// Reports that Android refused to start the service in the foreground. The workout goes on in the app, but it does
+    /// not record with the screen off, so it is a warning.
+    /// </summary>
+    /// <param name="exceptionType">The type of the exception from Android. The message is not logged.</param>
+    /// <param name="elapsed">The monotonic time since boot.</param>
+    public void OnServiceNotStarted(Type exceptionType, TimeSpan elapsed)
+    {
+        ArgumentNullException.ThrowIfNull(exceptionType);
+        NotStarted(_logger, exceptionType.FullName, (long)elapsed.TotalMilliseconds);
+    }
+
     /// <summary>Reports that the service started in the foreground.</summary>
     /// <param name="state">The state of the open session.</param>
     /// <param name="elapsed">The monotonic time since boot.</param>
@@ -63,4 +85,10 @@ public sealed partial class RecordingLog(ILogger<RecordingLog> logger)
 
     [LoggerMessage(EventId = 33, EventName = "RecordingReceiveCounts", Level = LogLevel.Information, Message = "Recording counts: valid={Valid} invalid={Invalid} stored={Stored} connectAttempts={ConnectAttempts} elapsedMilliseconds={ElapsedMilliseconds}")]
     private static partial void ReceiveCounts(ILogger logger, int valid, int invalid, int stored, int connectAttempts, long elapsedMilliseconds);
+
+    [LoggerMessage(EventId = 34, EventName = "RecordingProcessStarted", Level = LogLevel.Information, Message = "The process started: elapsedMilliseconds={ElapsedMilliseconds}")]
+    private static partial void ProcessStarted(ILogger logger, long elapsedMilliseconds);
+
+    [LoggerMessage(EventId = 35, EventName = "RecordingServiceNotStarted", Level = LogLevel.Warning, Message = "Android refused the recording service: exceptionType={ExceptionType} elapsedMilliseconds={ElapsedMilliseconds}")]
+    private static partial void NotStarted(ILogger logger, string? exceptionType, long elapsedMilliseconds);
 }

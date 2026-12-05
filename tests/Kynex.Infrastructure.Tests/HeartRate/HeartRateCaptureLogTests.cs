@@ -71,6 +71,9 @@ public sealed class HeartRateCaptureLogTests
 
         Assert.Equal([LogLevel.Warning, LogLevel.Warning], _logger.Entries.Select(static entry => entry.Level));
         Assert.All(_logger.Entries, static entry => Assert.Equal("HeartRateRecordingInterrupted", entry.EventId.Name));
+
+        // REC-001 classifies events by ID. 25 and 26 belong to the Bluetooth scan events.
+        Assert.All(_logger.Entries, static entry => Assert.Equal(27, entry.EventId.Id));
         Assert.Equal(42_500L, Field(_logger.Entries[0], "OutageMilliseconds"));
         Assert.Null(Field(_logger.Entries[1], "OutageMilliseconds"));
     }

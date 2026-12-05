@@ -78,9 +78,19 @@ public sealed class WorkoutApp
             // Home shows the read failure.
         }
 
-        await (open is not null
-            ? _shell.Navigator.ShowActiveAsync(open.Id, WorkoutEnd.Finish)
-            : _shell.Navigator.ShowHomeAsync()).ConfigureAwait(true);
+        if (open is null)
+        {
+            await _shell.Navigator.ShowHomeAsync().ConfigureAwait(true);
+        }
+        else if (_shell.Navigator.Current is ActiveWorkoutViewModel active && active.SessionId == open.Id)
+        {
+            // Ask on the workout that shows, so a value that the user typed stays.
+            await active.AskFinishAsync().ConfigureAwait(true);
+        }
+        else
+        {
+            await _shell.Navigator.ShowActiveAsync(open.Id, WorkoutEnd.Finish).ConfigureAwait(true);
+        }
     }
 
     /// <summary>Creates the view of the app.</summary>

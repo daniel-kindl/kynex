@@ -145,6 +145,78 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task APauseAndAResumeFromTheNotificationChangeTheRecordedSession()
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+
+        await _recording.PauseFromNotificationAsync(Cancel);
+        await _recording.WhenIdleAsync(Cancel);
+        Assert.Equal(WorkoutSessionState.Paused, (await _sessions.FindAsync(sessionId, Cancel))!.State);
+
+        await _recording.ResumeFromNotificationAsync(Cancel);
+        await _recording.WhenIdleAsync(Cancel);
+        Assert.Equal(WorkoutSessionState.Active, (await _sessions.FindAsync(sessionId, Cancel))!.State);
+        Assert.Equal([WorkoutSessionState.Active, WorkoutSessionState.Paused, WorkoutSessionState.Active], _notifications.Shown);
+    }
+
+    [Fact]
+    public async Task APauseFromTheNotificationDuringAFinishChangesNothing()
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+
+        SessionCommandResult result = await FinishWithAPauseFromTheNotificationAsync(sessionId);
+        await _recording.WhenIdleAsync(Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(WorkoutSessionState.Completed, (await _sessions.FindAsync(sessionId, Cancel))!.State);
+        Assert.Equal([WorkoutSessionState.Active, null], _notifications.Shown);
+    }
+
+    [Fact]
+    public async Task AFinishOfASessionThatDoesNotRecordEndsItsLedgerWithTheInterruption()
+    {
+        await new HeartRateStore(_store).SavePreferredAsync(s_strap, Cancel);
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        _source.Current.OnMeasurement([0x06, 120]);
+        await _capture.WhenIdleAsync(Cancel);
+
+        // A new process finishes the session with no start of the recording, as the recovery question does.
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        SqliteWorkoutStore reopened = SqliteWorkoutStore.Open(_database.Path, _logger);
+        ScriptedHeartRateSource source = new();
+        HeartRateCapture capture = new(source, new HeartRateStore(reopened), _clock, new SilentCaptureListener());
+        await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
+        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, new FakeNotificationController());
+
+        SessionCommandResult result = await recording.FinishAsync(sessionId, Cancel);
+
+        Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
+        Assert.Equal(0, source.Attempts);
+        HeartRateEntry[] ledger = [.. await new HeartRateStore(reopened).ReadAsync(sessionId, Cancel)];
+        Assert.Equal(
+            [HeartRateEntryKind.Sample, HeartRateEntryKind.Interrupted, HeartRateEntryKind.Stopped],
+            ledger.Skip(ledger.Length - 3).Select(static entry => entry.Kind));
+        Assert.Equal(T0.AddMinutes(5).AddSeconds(1), ledger[^1].Receipt.Utc);
+    }
+
+    [Fact]
+    public async Task ASyncLaterShowsTheOpenSessionAgainForAPermissionThatChanged()
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+
+        _recording.SyncLater();
+        await _recording.WhenIdleAsync(Cancel);
+
+        Assert.Equal(sessionId, _recording.SessionId);
+        Assert.Equal([WorkoutSessionState.Active, WorkoutSessionState.Active], _notifications.Shown);
+    }
+
+    [Fact]
     public async Task ASyncWithNoOpenSessionShowsNothingAndRecordsNothing()
     {
         await _recording.SyncAsync(Cancel);
@@ -152,6 +224,18 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         Assert.Null(_recording.SessionId);
         Assert.Empty(_notifications.Shown);
         Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+    }
+
+    /// <summary>Starts a finish, and a Pause of the notification before the finish completes.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <returns>The result of the finish.</returns>
+    private async Task<SessionCommandResult> FinishWithAPauseFromTheNotificationAsync(Guid sessionId)
+    {
+        Task<SessionCommandResult> finish = _recording.FinishAsync(sessionId, Cancel);
+        Task pause = _recording.PauseFromNotificationAsync(Cancel);
+        SessionCommandResult result = await finish.ConfigureAwait(false);
+        await pause.ConfigureAwait(false);
+        return result;
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;

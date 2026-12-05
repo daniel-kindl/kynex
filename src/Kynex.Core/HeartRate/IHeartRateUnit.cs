@@ -19,6 +19,11 @@ public interface IHeartRateUnit
     /// <returns>The entries, or an empty list when the session has none.</returns>
     IReadOnlyList<HeartRateEntry> ReadHeartRate(Guid sessionId);
 
+    /// <summary>Reads only the last entry of the heart rate ledger of a session.</summary>
+    /// <param name="sessionId">The session.</param>
+    /// <returns>The last entry, or null when the session has none.</returns>
+    HeartRateEntry? FindLastHeartRate(Guid sessionId);
+
     /// <summary>Reads the sensor that the user prefers.</summary>
     /// <returns>The sensor, or null when the user has not selected one.</returns>
     HeartRateSensor? FindPreferredSensor();

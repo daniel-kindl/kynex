@@ -131,6 +131,20 @@ public sealed class HeartRateCapture : IAsyncDisposable
         return EnqueueAsync(() => GuardAsync(TickCoreAsync), cancellationToken);
     }
 
+    /// <summary>
+    /// Ends the ledger of a session that ends. When the capture records the session, it stops as
+    /// <see cref="StopAsync"/> does. Otherwise, when the ledger does not end with a stop, the recording before ended
+    /// with no stop, for example because the process ended: the capture writes an interruption and a stop, with no new
+    /// link (AC-020, invariant 5).
+    /// </summary>
+    /// <param name="sessionId">The session that ends.</param>
+    /// <param name="cancellationToken">Stops the wait. The end still happens.</param>
+    /// <returns>A task that completes when the ledger ends.</returns>
+    public Task EndAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return EnqueueAsync(() => EndCoreAsync(sessionId), cancellationToken);
+    }
+
     /// <summary>Waits until the capture handled each notification and each request that it received before.</summary>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>A task that completes when the queue reached this point.</returns>
@@ -331,6 +345,38 @@ public sealed class HeartRateCapture : IAsyncDisposable
         await AppendEventAsync(HeartRateEntryKind.Stopped).ConfigureAwait(false);
         _sensor = null;
         SetState(HeartRateStatus.NoSensor, beatsPerMinute: null);
+    }
+
+    private async Task EndCoreAsync(Guid sessionId)
+    {
+        if (_sessionId == sessionId)
+        {
+            await StopCoreAsync().ConfigureAwait(false);
+            return;
+        }
+
+        HeartRateEntry? last;
+        try
+        {
+            last = await _store.FindLastAsync(sessionId, _lifetime.Token).ConfigureAwait(false);
+        }
+        catch (WorkoutStoreException)
+        {
+            // The store logged the failure. The session ends, and its ledger stays as it is.
+            return;
+        }
+
+        if (last is null || last.Kind == HeartRateEntryKind.Stopped)
+        {
+            return;
+        }
+
+        HeartRateReceipt now = Now();
+        if (await TryAppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Interrupted, sensor: null, now)).ConfigureAwait(false))
+        {
+            _listener.OnInterrupted(Outage(last.Receipt, now));
+            _ = await TryAppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Stopped, sensor: null, now)).ConfigureAwait(false);
+        }
     }
 
     private async Task StopCoreAsync()

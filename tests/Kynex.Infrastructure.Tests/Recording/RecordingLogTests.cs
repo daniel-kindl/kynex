@@ -60,6 +60,34 @@ public sealed class RecordingLogTests
         Assert.Equal(180_000L, Field(entry, "ElapsedMilliseconds"));
     }
 
+    [Fact]
+    public void AProcessStartIsInformationWithTheMonotonicTime()
+    {
+        RecordingLog log = new(_logger);
+
+        log.OnProcessStarted(TimeSpan.FromMilliseconds(4_321));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("RecordingProcessStarted", entry.EventId.Name);
+        Assert.Equal(["ElapsedMilliseconds"], entry.FieldNames, StringComparer.Ordinal);
+        Assert.Equal(4_321L, Field(entry, "ElapsedMilliseconds"));
+    }
+
+    [Fact]
+    public void ARefusedStartIsOneWarningWithTheExceptionTypeAndTheMonotonicTime()
+    {
+        RecordingLog log = new(_logger);
+
+        log.OnServiceNotStarted(typeof(InvalidOperationException), TimeSpan.FromSeconds(5));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal("RecordingServiceNotStarted", entry.EventId.Name);
+        Assert.Equal("System.InvalidOperationException", Field(entry, "ExceptionType"));
+        Assert.Equal(5_000L, Field(entry, "ElapsedMilliseconds"));
+    }
+
     private static object? Field(LogEntry entry, string name)
     {
         return entry.Fields.Single(field => string.Equals(field.Key, name, StringComparison.Ordinal)).Value;

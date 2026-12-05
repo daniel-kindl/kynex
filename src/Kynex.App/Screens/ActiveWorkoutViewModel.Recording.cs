@@ -11,31 +11,11 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets the recording state: the gaps and the notification line.</summary>
     public RecordingPanel Recording { get; }
 
-    /// <summary>
-    /// Gets a value indicating whether another surface changed a session after this screen read it, for example a
-    /// pause from the notification.
-    /// </summary>
-    public bool HasOutsideChange => Recording.HasOutsideChange;
-
     /// <summary>Reads the session again after a change from another surface. <see cref="Tick"/> calls it.</summary>
     /// <returns>A task that completes when the screen shows the session as it is.</returns>
     public Task ApplyOutsideChangeAsync()
     {
         return ReloadAsync(prefill: false);
-    }
-
-    /// <summary>Opens the question to finish, as Finish does.</summary>
-    /// <returns>A task that completes when the question shows.</returns>
-    public Task AskFinishAsync()
-    {
-        return AskFinishCoreAsync();
-    }
-
-    /// <summary>Opens the question to discard, as Discard does.</summary>
-    /// <returns>A task that completes when the question shows.</returns>
-    public Task AskDiscardAsync()
-    {
-        return AskDiscardCoreAsync();
     }
 
     /// <summary>

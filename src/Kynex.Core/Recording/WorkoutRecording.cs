@@ -69,26 +69,59 @@ public sealed class WorkoutRecording : IDisposable
     }
 
     /// <summary>
-    /// Completes a session. The capture stops first. When the session does not complete, the open session records
-    /// again. Only the UI calls it, after the user confirmed (AC-019).
+    /// Syncs again after the work before it, and returns at once. A store failure leaves the state as it is. The
+    /// platform calls it after a permission change, for example a Bluetooth grant that lets the recording service start.
+    /// </summary>
+    public void SyncLater()
+    {
+        _ = Enqueue(SyncQuietlyAsync);
+    }
+
+    /// <summary>
+    /// Completes a session. The capture stops first, or ends the ledger of a session that does not record. When the
+    /// session does not complete, the open session records again. Only the UI calls it, after the user confirmed
+    /// (AC-019).
     /// </summary>
     /// <param name="sessionId">The session.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>The result of the complete command.</returns>
     public Task<SessionCommandResult> FinishAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return EndAsync(() => _sessions.CompleteAsync(sessionId, CancellationToken.None), cancellationToken);
+        return EndAsync(sessionId, () => _sessions.CompleteAsync(sessionId, CancellationToken.None), cancellationToken);
     }
 
     /// <summary>
-    /// Discards a session. The capture stops first. When the session is not discarded, the open session records again.
+    /// Discards a session. The capture stops first, or ends the ledger of a session that does not record. When the
+    /// session is not discarded, the open session records again.
     /// </summary>
     /// <param name="sessionId">The session.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
     /// <returns>The result of the discard command.</returns>
     public Task<SessionCommandResult> DiscardAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return EndAsync(() => _sessions.DiscardAsync(sessionId, CancellationToken.None), cancellationToken);
+        return EndAsync(sessionId, () => _sessions.DiscardAsync(sessionId, CancellationToken.None), cancellationToken);
+    }
+
+    /// <summary>
+    /// Pauses the session that records, for the Pause action of the workout notification (AC-019). It runs after each
+    /// change before it, so an action that comes during a finish or a discard changes nothing.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when the command ran. A store failure is in the store log.</returns>
+    public Task PauseFromNotificationAsync(CancellationToken cancellationToken)
+    {
+        return Enqueue(() => SessionId is { } id ? _sessions.PauseAsync(id, CancellationToken.None) : Task.CompletedTask).WaitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Resumes the session that records, for the Resume action of the workout notification (AC-019). It runs after
+    /// each change before it, so an action that comes during a finish or a discard changes nothing.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when the command ran. A store failure is in the store log.</returns>
+    public Task ResumeFromNotificationAsync(CancellationToken cancellationToken)
+    {
+        return Enqueue(() => SessionId is { } id ? _sessions.ResumeAsync(id, CancellationToken.None) : Task.CompletedTask).WaitAsync(cancellationToken);
     }
 
     /// <summary>Waits until the recording handled each change that it received before.</summary>
@@ -105,11 +138,11 @@ public sealed class WorkoutRecording : IDisposable
         _sessions.Changed -= OnSessionChanged;
     }
 
-    private Task<SessionCommandResult> EndAsync(Func<Task<SessionCommandResult>> command, CancellationToken cancellationToken)
+    private Task<SessionCommandResult> EndAsync(Guid sessionId, Func<Task<SessionCommandResult>> command, CancellationToken cancellationToken)
     {
         Task<SessionCommandResult> work = Enqueue(async () =>
         {
-            await _capture.StopAsync(CancellationToken.None).ConfigureAwait(false);
+            await _capture.EndAsync(sessionId, CancellationToken.None).ConfigureAwait(false);
             SessionId = null;
             SessionCommandResult result = await command().ConfigureAwait(false);
             await SyncQuietlyAsync().ConfigureAwait(false);
