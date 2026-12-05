@@ -8,8 +8,9 @@
 # devices without a person to answer the prompts (for example an emulator).
 # Without it, a person answers the real permission prompts on the device.
 #
-# The script builds and installs a clean Release APK, launches it, and reads
-# the harness results from logcat (tag KynexSmoke). The harness logs only
+# The script builds and installs a clean Release APK, launches the harness
+# with the intent extra "smoke", and reads the harness results from logcat
+# (tag KynexSmoke). Without the extra, the APK starts the workout app. The harness logs only
 # check outcomes, never heart rate values or other health data.
 # Exit status: 0 when every required check passes, 1 otherwise.
 set -euo pipefail
@@ -28,6 +29,7 @@ PROJECT=src/Kynex.Android/Kynex.Android.csproj
 # The harness must report each of these checks with PASS.
 REQUIRED_CHECKS=(
   launch.activity
+  clock.boottime
   permission.notifications
   permission.bluetooth
   permission.health
@@ -123,7 +125,7 @@ fi
 
 echo "== Launch the harness"
 "${ADB[@]}" logcat -c
-"${ADB[@]}" shell am start -n "$PACKAGE/$ACTIVITY" | tr -d '\r'
+"${ADB[@]}" shell am start -n "$PACKAGE/$ACTIVITY" --ez smoke true | tr -d '\r'
 
 echo "== Waiting for the harness (up to ${TIMEOUT}s). Answer the permission prompts on the device."
 LOG="$OUT_DIR/harness.log"
@@ -136,10 +138,10 @@ while (( SECONDS < deadline )); do
 done
 "${ADB[@]}" logcat -d -b crash | tr -d '\r' > "$OUT_DIR/crash.log" || true
 
-echo "== Cold start without the harness (permissions granted)"
+echo "== Cold start of the workout app (no harness)"
 "${ADB[@]}" shell am force-stop "$PACKAGE"
 sleep 2
-"${ADB[@]}" shell am start -W -n "$PACKAGE/$ACTIVITY" --ez measure_only true | tr -d '\r' | tee "$OUT_DIR/launch.txt"
+"${ADB[@]}" shell am start -W -n "$PACKAGE/$ACTIVITY" | tr -d '\r' | tee "$OUT_DIR/launch.txt"
 "${ADB[@]}" shell am force-stop "$PACKAGE"
 
 echo "== Results"

@@ -57,6 +57,9 @@ internal static class SmokeChecks
     /// <summary>The service stops and removes its notification.</summary>
     public const string SERVICE_STOP = "service.stop";
 
+    /// <summary>The clock of the process counts the time that the device sleeps (CLOCK_BOOTTIME).</summary>
+    public const string CLOCK_BOOTTIME = "clock.boottime";
+
     /// <summary>The harness itself failed.</summary>
     public const string HARNESS = "harness";
 }

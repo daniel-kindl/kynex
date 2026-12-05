@@ -16,7 +16,10 @@ internal sealed class Navigator : ObservableObject
     /// <summary>Gets the screen that shows.</summary>
     public Screen Current => _stack[^1];
 
-    /// <summary>Gets the tab of the bottom navigation that is selected.</summary>
+    /// <summary>Gets a value indicating whether back stays in the app: an overlay shows, or a screen is under the current one.</summary>
+    public bool CanGoBack => Current.HasOverlay || _stack.Count > 1;
+
+    /// <summary>Gets the selected tab of the bottom navigation.</summary>
     public Tab SelectedTab
     {
         get;

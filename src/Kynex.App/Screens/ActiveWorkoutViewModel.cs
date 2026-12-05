@@ -281,6 +281,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     }
 
     /// <inheritdoc/>
+    public override bool HasOverlay => !ShowsWorkout;
+
+    /// <inheritdoc/>
     public override bool TryCloseOverlay()
     {
         if (Confirmation is not null)

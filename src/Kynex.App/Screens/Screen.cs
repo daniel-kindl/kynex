@@ -38,6 +38,9 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
     /// </summary>
     public virtual object? FocusTarget => null;
 
+    /// <summary>Gets a value indicating whether a question or a picker shows over the screen.</summary>
+    public virtual bool HasOverlay => false;
+
     /// <summary>Closes a question or a picker that shows over the screen. Android back calls it first.</summary>
     /// <returns>True when something closed, so back stays on the screen.</returns>
     public virtual bool TryCloseOverlay()

@@ -35,6 +35,34 @@ public sealed class NavigatorTests : System.IDisposable
     }
 
     [Fact]
+    public async Task CanGoBackIsFalseOnlyOnHomeWithNothingOpen()
+    {
+        Navigator navigator = await StartAsync();
+        Assert.False(navigator.CanGoBack);
+
+        await navigator.ShowTabAsync(Tab.History);
+        Assert.True(navigator.CanGoBack);
+
+        await navigator.ShowHomeAsync();
+        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync();
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        Assert.True(navigator.CanGoBack);
+        await active.OpenPickerCommand.ExecuteAsync();
+        Assert.True(navigator.CanGoBack);
+    }
+
+    [Fact]
+    public async Task TheWorkoutAppHandlesBackUntilHome()
+    {
+        await Ui.RunAsync(async () =>
+        {
+            WorkoutApp app = new(_workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Assert.False(app.HandleBack());
+        }).ConfigureAwait(true);
+    }
+
+    [Fact]
     public async Task BackFromATabGoesToHome()
     {
         Navigator navigator = await StartAsync();

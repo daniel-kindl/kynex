@@ -46,7 +46,23 @@ public sealed class WorkoutApp
         return new ShellView { DataContext = _shell };
     }
 
-    /// <summary>Goes back one screen. Back never ends or discards a workout.</summary>
+    /// <summary>
+    /// Handles the Android back action at once: it starts to go back and returns true, or returns false on Home with
+    /// nothing open, so that Android leaves the app. Back never ends or discards a workout.
+    /// </summary>
+    /// <returns>True when the app handles back.</returns>
+    public bool HandleBack()
+    {
+        if (!_shell.Navigator.CanGoBack)
+        {
+            return false;
+        }
+
+        _ = GoBackAsync();
+        return true;
+    }
+
+    /// <summary>Goes back one step. Back never ends or discards a workout.</summary>
     /// <returns>False on Home, so the host lets Android leave the app.</returns>
     public Task<bool> GoBackAsync()
     {

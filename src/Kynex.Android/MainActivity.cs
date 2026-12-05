@@ -7,26 +7,33 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Android.Views;
 using Avalonia.Android;
+using Kynex.Android.Platform;
 using Kynex.Android.Smoke;
+using Kynex.App;
 
 namespace Kynex.Android;
 
-/// <summary>Hosts the Avalonia view and runs the smoke checks once per process.</summary>
+/// <summary>
+/// Hosts the workout app. With the intent extra "smoke", it shows the smoke harness and runs the smoke checks once per
+/// process in place of the app (scripts/android-smoke.sh).
+/// </summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
     Label = "@string/app_name",
     Theme = "@style/KynexTheme.NoActionBar",
     MainLauncher = true,
     Exported = true,
-    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+    ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.FontScale,
+    WindowSoftInputMode = SoftInput.AdjustResize)]
 public sealed class MainActivity : AvaloniaMainActivity
 {
     private const int DEVICE_PERMISSIONS_REQUEST = 1;
     private const int HEALTH_PERMISSIONS_REQUEST = 2;
 
-    /// <summary>Intent extra that starts the app without the harness, to measure cold start.</summary>
-    private const string MEASURE_ONLY_EXTRA = "measure_only";
+    /// <summary>Intent extra that starts the smoke harness in place of the app.</summary>
+    private const string SMOKE_EXTRA = "smoke";
 
     private static readonly string[] s_devicePermissions =
     [
@@ -44,6 +51,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     private static bool s_started;
     private readonly TaskCompletionSource _devicePermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _healthPermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private WorkoutApp? _app;
 
     /// <summary>Reports the permission results to the running smoke checks.</summary>
     /// <param name="requestCode">The request code of the permission request.</param>
@@ -64,19 +72,48 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
     }
 
-    /// <summary>Starts the smoke checks, unless the intent asks only for a cold start.</summary>
+    /// <summary>Shows the workout app, or the smoke harness when the intent asks for it.</summary>
     /// <param name="savedInstanceState">The saved state, if any.</param>
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        if (s_started || Intent?.GetBooleanExtra(MEASURE_ONLY_EXTRA, defaultValue: false) == true)
+        if (Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true)
+        {
+            Content = new SmokeView { DataContext = new SmokeViewModel() };
+            StartSmokeChecks();
+            return;
+        }
+
+        WorkoutApp app = new(AppHost.Services);
+        _app = app;
+        Content = app.CreateView();
+        BackRequested += OnBackRequested;
+        _ = app.StartAsync();
+    }
+
+    /// <summary>Stops listening for back.</summary>
+    protected override void OnDestroy()
+    {
+        BackRequested -= OnBackRequested;
+        base.OnDestroy();
+    }
+
+    private void StartSmokeChecks()
+    {
+        if (s_started)
         {
             return;
         }
 
         s_started = true;
         SmokeReport.Pass(SmokeChecks.LAUNCH_ACTIVITY, string.Create(CultureInfo.InvariantCulture, $"sdk={(int)Build.VERSION.SdkInt}"));
+        ClockProbe.Run();
         _ = RunAsync();
+    }
+
+    private void OnBackRequested(object? sender, AndroidBackRequestedEventArgs e)
+    {
+        e.Handled = _app?.HandleBack() == true;
     }
 
     private static bool ReportPermission(string check, string[] permissions, Permission[] grantResults, params string[] required)

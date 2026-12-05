@@ -21,6 +21,7 @@
     <AdditionalFiles Include="CodeMetricsConfig.txt" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Kynex.App/Kynex.App.csproj" />
     <ProjectReference Include="../Kynex.Core/Kynex.Core.csproj" />
     <ProjectReference Include="../Kynex.Infrastructure/Kynex.Infrastructure.csproj" />
   </ItemGroup>
