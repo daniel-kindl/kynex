@@ -112,7 +112,7 @@ public sealed class RoutineTests
         RoutineChange change = routine.AddActivity(activityId, Exercises.Custom("Dip", MeasurementForm.Bodyweight));
 
         Assert.Equal(RoutineChange.DuplicateIdentifier, change);
-        Assert.Equal("Bench press", Assert.Single(routine.Activities).Exercise.Name);
+        Assert.Equal("Bench press", Assert.Single(routine.Activities).Exercise?.Name);
     }
 
     [Fact]
@@ -221,6 +221,111 @@ public sealed class RoutineTests
             Guid.NewGuid(),
             Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps),
             [Measurements.Of(MeasurementForm.Reps, kilograms: null, repetitions: 10, seconds: null)]));
+    }
+
+    [Fact]
+    public void ACardioActivityKeepsItsTypeAndTheOrderAmongStrengthActivities()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Leg day and run");
+        Guid warmUp = Guid.NewGuid();
+        Guid squat = Guid.NewGuid();
+        Guid cooldown = Guid.NewGuid();
+
+        Assert.Equal(RoutineChange.Applied, routine.AddCardioActivity(warmUp, CardioType.IndoorCycling));
+        Assert.Equal(RoutineChange.Applied, routine.AddActivity(squat, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(RoutineChange.Applied, routine.AddCardioActivity(cooldown, CardioType.Walking));
+
+        Assert.Equal([warmUp, squat, cooldown], routine.Activities.Select(static activity => activity.Id));
+        Assert.Equal([CardioType.IndoorCycling, null, CardioType.Walking], routine.Activities.Select(static activity => activity.CardioType));
+        RoutineActivity bike = routine.Activities[0];
+        Assert.True(bike.IsCardio);
+        Assert.Null(bike.Exercise);
+        Assert.Null(bike.Form);
+        Assert.Empty(bike.Targets);
+        Assert.Null(bike.Rest);
+        Assert.False(routine.Activities[1].IsCardio);
+    }
+
+    [Fact]
+    public void ACardioActivityWithAnExistingIdIsRejected()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Run");
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(RoutineChange.Applied, routine.AddCardioActivity(activityId, CardioType.Running));
+
+        Assert.Equal(RoutineChange.DuplicateIdentifier, routine.AddCardioActivity(activityId, CardioType.Walking));
+        Assert.Equal(RoutineChange.DuplicateIdentifier, routine.AddActivity(activityId, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(CardioType.Running, Assert.Single(routine.Activities).CardioType);
+    }
+
+    [Fact]
+    public void ACardioActivityWithAnUndefinedTypeIsRefused()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Run");
+
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => routine.AddCardioActivity(Guid.NewGuid(), (CardioType)99));
+        Assert.Empty(routine.Activities);
+    }
+
+    [Fact]
+    public void ACardioActivityMovesAndIsRemovedLikeAStrengthActivity()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Mixed");
+        Guid squat = Guid.NewGuid();
+        Guid run = Guid.NewGuid();
+        Guid press = Guid.NewGuid();
+        Assert.Equal(RoutineChange.Applied, routine.AddActivity(squat, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(RoutineChange.Applied, routine.AddCardioActivity(run, CardioType.Running));
+        Assert.Equal(RoutineChange.Applied, routine.AddActivity(press, Exercises.Custom("Press", MeasurementForm.WeightAndReps)));
+
+        Assert.Equal(RoutineChange.Applied, routine.MoveActivity(run, 0));
+        Assert.Equal([run, squat, press], routine.Activities.Select(static activity => activity.Id));
+        Assert.Equal(RoutineChange.Applied, routine.MoveActivity(squat, 2));
+        Assert.Equal([run, press, squat], routine.Activities.Select(static activity => activity.Id));
+        Assert.Equal(RoutineChange.Applied, routine.RemoveActivity(run));
+        Assert.Equal([press, squat], routine.Activities.Select(static activity => activity.Id));
+    }
+
+    [Fact]
+    public void ATargetOrARestOnACardioActivityIsRejected()
+    {
+        Routine routine = Routine.Create(Guid.NewGuid(), "Run");
+        Guid run = Guid.NewGuid();
+        Assert.Equal(RoutineChange.Applied, routine.AddCardioActivity(run, CardioType.Running));
+
+        Assert.Equal(RoutineChange.FormMismatch, routine.SetTargets(run, [Measurements.Lift(60m, 8)]));
+        Assert.Equal(RoutineChange.FormMismatch, routine.SetTargets(run, []));
+        Assert.Equal(RoutineChange.FormMismatch, routine.SetActivityRest(run, TimeSpan.FromSeconds(60)));
+        RoutineActivity activity = Assert.Single(routine.Activities);
+        Assert.Empty(activity.Targets);
+        Assert.Null(activity.Rest);
+    }
+
+    [Fact]
+    public void ARestoredRoutineKeepsTheOrderOfItsCardioAndStrengthActivities()
+    {
+        Guid run = Guid.NewGuid();
+        Guid squat = Guid.NewGuid();
+        Guid bike = Guid.NewGuid();
+
+        Routine routine = Routine.Restore(
+            Guid.NewGuid(),
+            "Mixed",
+            [
+                new RoutineActivity(run, CardioType.Running),
+                new RoutineActivity(squat, Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps), [Measurements.Lift(100m, 5)]),
+                new RoutineActivity(bike, CardioType.IndoorCycling),
+            ]);
+
+        Assert.Equal([run, squat, bike], routine.Activities.Select(static activity => activity.Id));
+        Assert.Equal([CardioType.Running, null, CardioType.IndoorCycling], routine.Activities.Select(static activity => activity.CardioType));
+        Assert.Equal([Measurements.Lift(100m, 5)], routine.Activities[1].Targets);
+    }
+
+    [Fact]
+    public void ARoutineActivityRejectsAnUndefinedCardioType()
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new RoutineActivity(Guid.NewGuid(), (CardioType)99));
     }
 
     private static (Routine Routine, Guid[] ActivityIds) RoutineWithActivities(int count)
