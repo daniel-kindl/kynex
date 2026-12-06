@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace Kynex.App.Tests.Brand;
+
+/// <summary>
+/// HC-001 and AC-032 on the Android host without a device: the manifest declares only the Health Connect permissions that
+/// the specification allows, Health Connect can open the privacy rationale, and the adapter changes only the records of
+/// Kynex. The device read-back checks are a separate record.
+/// </summary>
+public sealed partial class HealthConnectManifestTests
+{
+    private static readonly string[] s_allowed =
+    [
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.WRITE_EXERCISE",
+        "android.permission.health.READ_HEART_RATE",
+        "android.permission.health.WRITE_HEART_RATE",
+    ];
+
+    [Fact]
+    public void TheManifestDeclaresOnlyTheAllowedHealthConnectPermissions()
+    {
+        string manifest = File.ReadAllText(Path.Combine(BrandFiles.Host, "AndroidManifest.xml"));
+
+        string[] declared = [.. HealthPermission.Matches(manifest).Select(static match => match.Groups["name"].Value).Order(StringComparer.Ordinal)];
+
+        Assert.Equal(s_allowed.Order(StringComparer.Ordinal), declared, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void HealthConnectCanOpenThePrivacyRationaleOfTheApp()
+    {
+        string manifest = File.ReadAllText(Path.Combine(BrandFiles.Host, "AndroidManifest.xml"));
+        string activity = File.ReadAllText(Path.Combine(BrandFiles.Host, "MainActivity.cs"));
+
+        Assert.Contains("android:permission=\"android.permission.START_VIEW_PERMISSION_USAGE\"", manifest, StringComparison.Ordinal);
+        Assert.Contains("<category android:name=\"android.intent.category.HEALTH_PERMISSIONS\" />", manifest, StringComparison.Ordinal);
+        Assert.Contains("\"android.intent.action.VIEW_PERMISSION_USAGE\"", activity, StringComparison.Ordinal);
+        Assert.Contains("_app?.RequestHealthPrivacy()", activity, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheAdapterChangesOnlyRecordsOfKynexByTheirClientRecordId()
+    {
+        string platform = Path.Combine(BrandFiles.Host, "Platform");
+        string adapter = string.Concat(Directory.GetFiles(platform, "Health*.cs").Order(StringComparer.Ordinal).Select(File.ReadAllText));
+
+        Assert.Contains("RecordIdFilter.FromClientRecordId(", adapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("RecordIdFilter.FromId(", adapter, StringComparison.Ordinal);
+        Assert.DoesNotContain(".UpdateRecords(", adapter, StringComparison.Ordinal);
+        Assert.Equal(1, Count(adapter, ".DeleteRecords("));
+        Assert.DoesNotContain("TimeRangeFilter, ", adapter, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheHealthConnectRequestHasItsOwnRequestCode()
+    {
+        string platform = Path.Combine(BrandFiles.Host, "Platform");
+        int[] codes =
+        [
+            .. Directory.GetFiles(platform, "Activity*Access.cs")
+                .Select(File.ReadAllText)
+                .Select(static source => int.Parse(RequestCode.Match(source).Groups["code"].Value, System.Globalization.CultureInfo.InvariantCulture)),
+        ];
+
+        Assert.Equal(3, codes.Length);
+        Assert.Equal(codes.Length, codes.Distinct().Count());
+    }
+
+    private static int Count(string text, string part)
+    {
+        return text.Split(part, StringSplitOptions.None).Length - 1;
+    }
+
+    [GeneratedRegex("<uses-permission android:name=\"(?<name>android\\.permission\\.health\\.[A-Z_]+)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex HealthPermission { get; }
+
+    [GeneratedRegex("REQUEST_CODE = (?<code>[0-9]+);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RequestCode { get; }
+}
