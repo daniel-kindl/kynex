@@ -144,6 +144,13 @@
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="Padding" Value="8,5,0,0" />
     </Style>
+    <!-- The Fluent box is 32 dp high at the top of the control, like the RadioButton glyph. -->
+    <Style Selector="CheckBox">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Padding" Value="8,5,0,0" />
+    </Style>
 
     <!-- The bottom navigation: one item per top-level screen, with an icon and a label. -->
     <Style Selector="TabStrip.navigation">

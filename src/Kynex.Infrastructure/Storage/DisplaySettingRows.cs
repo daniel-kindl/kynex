@@ -36,12 +36,22 @@ internal static class DisplaySettingRows
         command.CommandText =
             "INSERT INTO display_setting (id, weight_unit, distance_unit) VALUES (1, $weight, $distance) "
             + "ON CONFLICT (id) DO UPDATE SET weight_unit = excluded.weight_unit, distance_unit = excluded.distance_unit;";
-        _ = command.Parameters.AddWithValue("$weight", units.Weight == WeightUnit.Pounds ? POUNDS : KILOGRAMS);
-        _ = command.Parameters.AddWithValue("$distance", units.Distance == DistanceUnit.Miles ? MILES : KILOMETRES);
+        _ = command.Parameters.AddWithValue("$weight", ToText(units.Weight));
+        _ = command.Parameters.AddWithValue("$distance", ToText(units.Distance));
         _ = command.ExecuteNonQuery();
     }
 
-    private static WeightUnit ToWeightUnit(string text)
+    internal static string ToText(WeightUnit unit)
+    {
+        return unit == WeightUnit.Pounds ? POUNDS : KILOGRAMS;
+    }
+
+    internal static string ToText(DistanceUnit unit)
+    {
+        return unit == DistanceUnit.Miles ? MILES : KILOMETRES;
+    }
+
+    internal static WeightUnit ToWeightUnit(string text)
     {
         return text switch
         {
@@ -51,7 +61,7 @@ internal static class DisplaySettingRows
         };
     }
 
-    private static DistanceUnit ToDistanceUnit(string text)
+    internal static DistanceUnit ToDistanceUnit(string text)
     {
         return text switch
         {

@@ -126,7 +126,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
             : HeartRateEntry.Event(kind, sensor, receipt);
     }
 
-    private static string ToText(HeartRateEntryKind kind)
+    internal static string ToText(HeartRateEntryKind kind)
     {
         return kind switch
         {
@@ -144,7 +144,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
         };
     }
 
-    private static HeartRateEntryKind ToKind(string text)
+    internal static HeartRateEntryKind ToKind(string text)
     {
         return text switch
         {
@@ -162,7 +162,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
         };
     }
 
-    private static string ToText(SensorContact contact)
+    internal static string ToText(SensorContact contact)
     {
         return contact switch
         {
@@ -173,7 +173,7 @@ internal sealed class HeartRateRows(Func<SqliteCommand> createCommand)
         };
     }
 
-    private static SensorContact ToContact(string text)
+    internal static SensorContact ToContact(string text)
     {
         return text switch
         {

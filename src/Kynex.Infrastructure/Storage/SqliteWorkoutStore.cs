@@ -24,12 +24,18 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 
     private readonly string _connectionString;
     private readonly ILogger _logger;
+    private readonly StoreGate _gate;
 
-    private SqliteWorkoutStore(string connectionString, ILogger logger)
+    private SqliteWorkoutStore(string databasePath, string connectionString, ILogger logger)
     {
+        DatabasePath = databasePath;
         _connectionString = connectionString;
         _logger = logger;
+        _gate = StoreGate.For(databasePath);
     }
+
+    /// <summary>Gets the path of the database file.</summary>
+    internal string DatabasePath { get; }
 
     /// <summary>Opens the store and moves its schema to the current version.</summary>
     /// <param name="databasePath">The path of the database file. The open creates the file when it does not exist.</param>
@@ -65,7 +71,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             ForeignKeys = true,
             DefaultTimeout = busyTimeoutSeconds,
         }.ToString();
-        SqliteWorkoutStore store = new(connectionString, logger);
+        SqliteWorkoutStore store = new(databasePath, connectionString, logger);
         using SqliteConnection connection = store.OpenDatabase(migrations);
 
         store.Migrate(connection, migrations);
@@ -215,6 +221,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// <exception cref="WorkoutStoreException">SQLite failed, or the stored data cannot be read. The transaction did not commit.</exception>
     private TResult Run<TResult>(string operation, bool deferred, Func<SqliteConnection, SqliteTransaction, TResult> work)
     {
+        _gate.EnterShared();
         try
         {
             using SqliteConnection connection = OpenConnection();
@@ -233,6 +240,34 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             StoreLog.OperationFailed(_logger, operation, StoreLog.INVALID_STORED_DATA);
             throw new WorkoutStoreException("The workout store has data that it cannot read, in the operation " + operation + ".", exception);
         }
+        finally
+        {
+            _gate.ExitShared();
+        }
+    }
+
+    /// <summary>
+    /// Runs work while no other operation on the file runs, in the background. The work opens its own connections. It must
+    /// not call another operation of the store.
+    /// </summary>
+    /// <typeparam name="TResult">The result type of the work.</typeparam>
+    /// <param name="work">The work.</param>
+    /// <param name="cancellationToken">Cancels the start of the work.</param>
+    /// <returns>The result of the work.</returns>
+    internal Task<TResult> RunExclusiveAsync<TResult>(Func<TResult> work, CancellationToken cancellationToken)
+    {
+        return Task.Run(() =>
+        {
+            _gate.EnterExclusive();
+            try
+            {
+                return work();
+            }
+            finally
+            {
+                _gate.ExitExclusive();
+            }
+        }, cancellationToken);
     }
 
     /// <summary>

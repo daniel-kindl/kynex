@@ -142,6 +142,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new HeartRateZonesViewModel(Context));
     }
 
+    /// <summary>Shows the backup screen.</summary>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task ShowBackupAsync()
+    {
+        return PushAsync(new BackupViewModel(Context));
+    }
+
     /// <summary>Shows Home with nothing on it.</summary>
     /// <returns>A task that completes when Home has its data.</returns>
     public Task ShowHomeAsync()

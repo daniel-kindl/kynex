@@ -126,7 +126,7 @@ internal sealed class ZoneRows(Func<SqliteCommand> createCommand)
         return reader.IsDBNull(column) ? null : reader.GetInt32(column);
     }
 
-    private static string ToText(MaximumSource source)
+    internal static string ToText(MaximumSource source)
     {
         return source switch
         {
@@ -137,7 +137,7 @@ internal sealed class ZoneRows(Func<SqliteCommand> createCommand)
         };
     }
 
-    private static MaximumSource ToSource(string text)
+    internal static MaximumSource ToSource(string text)
     {
         return text switch
         {
