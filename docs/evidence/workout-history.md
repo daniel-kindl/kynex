@@ -13,7 +13,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1339 of 1339, after the merge of `origin/main` with #56 |
+| Portable tests | PASS, 1340 of 1340, in 6 full runs in a row and 10 more runs of the UI tests |
 | Format check | PASS |
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, focus, 200% text | PASS |
@@ -81,6 +81,13 @@ The independent review at `be3f57c` gave CHANGES-REQUESTED with 14 findings. Eac
 | Q-L2 | The unused tombstone read is removed. The tests read the table. | `WorkoutDeletionStoreTests` |
 | Q-L3 | The correction commands get a narrow runner. `SessionResults` holds the shared results. | The existing command tests |
 | Q-L4 | History keeps its rows only in `Days`. | The existing History tests |
+
+The re-review at `f54f863` found two more problems:
+
+| Finding | Fix | Test |
+| --- | --- | --- |
+| N-H1 | The delete tests read the store before the capture wrote the stop entry of the finished workout, so CI read 3 entries and the test expected 2. The test helpers now wait for the recording and then the capture after a start and after a completion. The test expects the settled ledger. Before the fix, 5 runs of the class failed 1 to 3 tests each. | `TheStoreComparisonSeesTheRowsOfTheWorkoutAndItsLedger` |
+| N-L1 | A test changes only the end of a workout that starts in the second copy of the repeated autumn hour. The start keeps its instant. Without the rule, the start moved one hour earlier. | `AStartThatTheUserDidNotChangeKeepsItsInstantInTheSecondCopyOfTheRepeatedHour` |
 
 ## Not run
 
