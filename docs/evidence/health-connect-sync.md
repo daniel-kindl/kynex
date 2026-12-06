@@ -30,7 +30,7 @@ This record gives the evidence for issue #18, "Reconcile Health Connect records"
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN as a Stryker run. The agent ran manual mutations of the import and of the review fixes. See [the mutation checks](#mutation-checks). |
 
-The device checks ran on the Pixel 9a with Android 17. Checks 8, 9 and 12 are NOT RUN. A deny after a closed request opened the Health Connect settings at once. Issue #72 fixes this in the code. The device check of the fix is NOT RUN. See [Findings](#findings).
+The device checks ran on the Pixel 9a with Android 17. Checks 8, 9 and 12 are NOT RUN. A deny after a closed request opened the Health Connect settings at once. Issue #72 fixes this. The fix passed its device check on the Pixel 9a. See [Findings](#findings).
 
 ## Design
 
@@ -180,11 +180,14 @@ These are the results of the device checks that differ from the expected behavio
    - Steps: turn off each Kynex permission in Health Connect. On Home, select Allow access and press Back on the request. Select Allow access again and select Don't allow.
    - Expected: a denied request opens no other screen. The settings open only at the next Connect or Allow access.
    - Actual: about 1 s after Don't allow, Kynex starts `android.health.connect.action.HEALTH_HOME_SETTINGS`. The log shows the start from the Kynex app ID. A probable cause: Android counts the closed request as a refusal, so it gives no rationale after the deny.
-   - Fix (issue #72): Kynex decides before the request whether Android shows it. `HealthPermissionRule` says "no request" only when Kynex asked before, a permission is missing, and Android gives no rationale for each missing permission. Kynex keeps the record that it asked before in its private preferences. After a request, the answer is only granted or denied, so a deny opens no other screen. `HealthPermissionRuleTests` and `HealthConnectManifestTests` cover the fix. The device check of the fix is NOT RUN.
+   - Fix (issue #72): Kynex decides before the request whether Android shows it. After the request, the answer is only granted or denied, so a deny opens no other screen. `HealthPermissionRuleTests` and `HealthConnectManifestTests` cover the fix.
+   - The rule: Android shows no request when each missing permission had a rationale before and has none now. Kynex keeps the record of each permission that had a rationale in its private preferences.
+   - Android flags on the Pixel 9a: a closed request sets no flag. A deny sets `USER_SET`, which gives the rationale. A second deny adds `USER_FIXED`, which removes the rationale. A request before any deny therefore also has no rationale, and Android still shows it.
+   - Device check of the fix on the Pixel 9a with Android 17, smoke build of `30b1ee2`, clean data. Each step: tap Connect, then the answer. A closed request: the request shows again at the next tap. The first deny: no other screen. A closed request: the request shows again. The second deny: no other screen for 6 s, and Home shows "Health Connect is off" with Connect. The next tap, also after `am force-stop`: Kynex opens the Health Connect settings with no request. PASS.
 
 ## Known limits
 
 - The framework API has no flag for an expired change token. The adapter reads an invalid argument error of the change log as an expired token. A device check must confirm this.
 - When Android does not show an app to Kynex, History says "From another app".
-- After the user denies the permission request twice, Android shows no prompt. At the next tap on Connect or Allow access, Kynex then opens the Health Connect home settings. It cannot open the permission screen of Kynex, because Android 15 and later allow only the system to open it. The user selects App permissions, then Kynex. The decision uses the rationale of Android before the request, and the record that Kynex asked before. A request that the user closes with no choice counts as a refusal. After a closed request and a deny, the next tap opens the settings. See [Findings](#findings).
+- After the user denies the permission request twice, Android shows no prompt. At the next tap on Connect or Allow access, Kynex then opens the Health Connect home settings. It cannot open the permission screen of Kynex, because Android 15 and later allow only the system to open it. The user selects App permissions, then Kynex. The decision uses the rationale of Android before the request, and the record of each permission that had a rationale. A closed request is not a refusal. See [Findings](#findings).
 - After an expired token, a session that the other app deleted while the token was expired stays in History. Only a delete in the change log is a proof of deletion. History says that older sessions can be missing or out of date.
