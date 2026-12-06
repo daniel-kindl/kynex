@@ -12,7 +12,7 @@ public enum RoutineChange
     /// <summary>The routine already has an activity with the given identifier. The routine did not change.</summary>
     DuplicateIdentifier = 2,
 
-    /// <summary>The measurement form of a target is not the form of its activity. The routine did not change.</summary>
+    /// <summary>The measurement form of a target is not the form of its activity, or the activity is a cardio activity, which has no targets or rest. The routine did not change.</summary>
     FormMismatch = 3,
 
     /// <summary>The position is outside the activities of the routine. The routine did not change.</summary>

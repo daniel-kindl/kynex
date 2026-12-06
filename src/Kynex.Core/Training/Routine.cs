@@ -54,7 +54,7 @@ public sealed class Routine
             throw new InvalidDataException("The stored routine has no name.");
         }
 
-        Routine routine = new(id, name, activities.Select(static activity => new RoutineActivity(activity.Id, activity.Exercise, activity.Targets, activity.Rest)));
+        Routine routine = new(id, name, activities.Select(static activity => Copy(activity)));
         HashSet<Guid> ids = [];
         return routine._activities.TrueForAll(activity => ids.Add(activity.Id))
             ? routine
@@ -110,6 +110,23 @@ public sealed class Routine
         return RoutineChange.Applied;
     }
 
+    /// <summary>Adds a cardio activity as the last activity. It has the cardio type only, and no targets or rest.</summary>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <returns>The result of the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public RoutineChange AddCardioActivity(Guid activityId, CardioType type)
+    {
+        RoutineActivity activity = new(activityId, type);
+        if (_activities.Exists(existing => existing.Id == activityId))
+        {
+            return RoutineChange.DuplicateIdentifier;
+        }
+
+        _activities.Add(activity);
+        return RoutineChange.Applied;
+    }
+
     /// <summary>Removes an activity and its targets.</summary>
     /// <param name="activityId">The activity to remove.</param>
     /// <returns>The result of the change.</returns>
@@ -160,7 +177,7 @@ public sealed class Routine
             return RoutineChange.UnknownActivity;
         }
 
-        if (!SetMeasurement.AllHaveForm(values, activity.Form))
+        if (activity.IsCardio || !SetMeasurement.AllHaveForm(values, activity.Form.Value))
         {
             return RoutineChange.FormMismatch;
         }
@@ -184,7 +201,19 @@ public sealed class Routine
             return RoutineChange.UnknownActivity;
         }
 
+        if (activity.IsCardio)
+        {
+            return RoutineChange.FormMismatch;
+        }
+
         activity.ReplaceRest(rest);
         return RoutineChange.Applied;
+    }
+
+    private static RoutineActivity Copy(RoutineActivity activity)
+    {
+        return activity.IsCardio
+            ? new RoutineActivity(activity.Id, activity.CardioType.Value)
+            : new RoutineActivity(activity.Id, activity.Exercise, activity.Targets, activity.Rest);
     }
 }
