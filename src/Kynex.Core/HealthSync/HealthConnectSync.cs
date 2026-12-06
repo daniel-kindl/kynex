@@ -35,7 +35,7 @@ public sealed class HealthConnectSync : IDisposable
     private bool _again;
     private bool _force;
     private bool _disposed;
-    private int _storeFailures;
+    private int _failedRuns;
 
     /// <summary>Creates the sync.</summary>
     /// <param name="platform">The Health Connect port.</param>
@@ -210,6 +210,7 @@ public sealed class HealthConnectSync : IDisposable
             catch (Exception exception)
             {
                 _listener.OnFault(exception);
+                SetStatus(WaitAfterFailure(Status));
             }
         }
     }
@@ -283,22 +284,31 @@ public sealed class HealthConnectSync : IDisposable
             return StoreFailed(run, access.Granted);
         }
 
-        _storeFailures = 0;
+        _failedRuns = 0;
         HealthSyncStatus status = run.Status(access.Granted);
         return run.Import?.Apply(status) ?? status with { Import = Status.Import, HistoryLimited = Status.HistoryLimited };
     }
 
-    /// <summary>
-    /// Gives the status after a store failure. The next attempt waits 30 seconds after the failure, and twice as long after
-    /// each next failure, up to 1 hour. An attempt time of an earlier run never applies, because it can be in the past.
-    /// </summary>
+    /// <summary>Gives the status after a store failure, with the next attempt time of a failed run.</summary>
     /// <param name="run">The run that failed.</param>
     /// <param name="granted">The granted permissions.</param>
     /// <returns>The status.</returns>
     private HealthSyncStatus StoreFailed(HealthExportRun run, HealthPermissions granted)
     {
-        _storeFailures++;
         HealthSyncStatus status = run.Started ? run.Status(granted) with { Import = Status.Import, HistoryLimited = Status.HistoryLimited } : Status;
-        return status with { IsRunning = false, NextAttemptAt = _clock.GetUtcNow() + HealthRetry.Delay(_storeFailures) };
+        return WaitAfterFailure(status);
+    }
+
+    /// <summary>
+    /// Gives the status after a run that failed with a store failure or a fault. The next attempt waits 30 seconds after
+    /// the failure, and twice as long after each next failed run, up to 1 hour. A run that succeeds starts the count again.
+    /// An attempt time of an earlier run never applies, because it can be in the past.
+    /// </summary>
+    /// <param name="status">The status to change.</param>
+    /// <returns>The status with no run in progress and the next attempt time.</returns>
+    private HealthSyncStatus WaitAfterFailure(HealthSyncStatus status)
+    {
+        _failedRuns++;
+        return status with { IsRunning = false, NextAttemptAt = _clock.GetUtcNow() + HealthRetry.Delay(_failedRuns) };
     }
 }
