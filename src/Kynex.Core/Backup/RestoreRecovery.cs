@@ -14,4 +14,7 @@ public enum RestoreRecovery
 
     /// <summary>The copy of a restore completed, but the check failed. Kynex put back the data from before the restore.</summary>
     RolledBack = 3,
+
+    /// <summary>The check could not complete. The work files stay, and the next launch checks again.</summary>
+    Failed = 4,
 }
