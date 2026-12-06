@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Updates;
+using Kynex.Tests.Updates;
 using Xunit;
 
 namespace Kynex.Core.Tests.Updates;
@@ -59,10 +60,85 @@ public sealed class UpdateCenterRecoveryTests : IDisposable
         _ = Assert.Single(_h.Scheduler.Scheduled);
         Assert.NotNull(_h.Downloads.Record);
         Assert.True(_h.Downloads.HasPartial);
-        Assert.NotNull(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
         Assert.Equal(UpdatePhase.Interrupted, center.Snapshot.Phase);
         Assert.Empty(_h.Listener.CleanedUp);
         Assert.Equal(("v1.2.0", TransferRecovery.StoppedByUser), Assert.Single(_h.Listener.Recovered));
+    }
+
+    [Fact]
+    public async Task ALaterStartAfterAUserExitStillWaitsForATapAsync()
+    {
+        await InterruptAsync();
+        _h.Scheduler.StoppedByUser = true;
+        await _h.Restart().StartAsync(CancellationToken.None);
+        _h.Scheduler.StoppedByUser = false;
+
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+
+        _ = Assert.Single(_h.Scheduler.Scheduled);
+        Assert.True(_h.Downloads.HasPartial);
+        Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Equal(UpdatePhase.Idle, center.Snapshot.Phase);
+    }
+
+    [Fact]
+    public async Task ARevocationAfterTheStartRemovesTheDownloadAndItsConsentAsync()
+    {
+        await InterruptAsync();
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+        Assert.Equal(UpdatePhase.Waiting, center.Snapshot.Phase);
+        _h.Releases.LiveLedger = _h.Signer.SignedEnvelope(new LedgerFields(2, UpdateCenterHarness.Start) { Versions = ["1.2.0"] });
+
+        _ = await center.CheckAsync(UpdateCheckTrigger.Manual, CancellationToken.None);
+
+        Assert.Null(_h.Downloads.Record);
+        Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Equal(UpdatePhase.Idle, center.Snapshot.Phase);
+        Assert.Equal(DownloadFailure.None, center.Snapshot.Failure);
+        Assert.Equal(1, _h.Scheduler.Cancels);
+        Assert.Contains(("v1.2.0", CleanupReason.Revoked), _h.Listener.CleanedUp);
+    }
+
+    [Fact]
+    public async Task ANewerReleaseAfterTheStartRemovesTheDownloadAndItsConsentAsync()
+    {
+        await InterruptAsync();
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+        Assert.Equal(UpdatePhase.Waiting, center.Snapshot.Phase);
+        _h.Publish("1.3.0", 13, 4);
+
+        _ = await center.CheckAsync(UpdateCheckTrigger.Manual, CancellationToken.None);
+
+        Assert.Null(_h.Downloads.Record);
+        Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Equal(UpdatePhase.Idle, center.Snapshot.Phase);
+        Assert.Equal(1, _h.Scheduler.Cancels);
+        Assert.Contains(("v1.2.0", CleanupReason.Obsolete), _h.Listener.CleanedUp);
+    }
+
+    [Fact]
+    public async Task TheJobCheckKeepsTheConsentOfANewerRequestAsync()
+    {
+        await InterruptAsync();
+        _h.Releases.LiveLedger = _h.Signer.SignedEnvelope(new LedgerFields(2, UpdateCenterHarness.Start.AddDays(-40)));
+        _h.Publish("1.3.0", 13, 4);
+        UpdateStatus stale = await _h.Center.CheckAsync(UpdateCheckTrigger.Manual, CancellationToken.None);
+        Assert.Equal("v1.3.0", stale.Candidate!.Manifest.Tag);
+        Assert.NotNull(_h.Downloads.Record);
+        Assert.True(await _h.Center.RequestDownloadAsync(stale.Candidate, CancellationToken.None));
+        _h.Releases.LiveLedger = _h.Signer.SignedEnvelope(new LedgerFields(3, UpdateCenterHarness.Start));
+        using CancellationTokenSource stop = new();
+        _h.Apks.ThenBreakAfter(60_000, stop.Cancel);
+
+        DownloadResult? result = await _h.Center.RunTransferAsync(stop.Token);
+
+        Assert.Equal(DownloadOutcome.Interrupted, result!.Outcome);
+        Assert.Contains(("v1.2.0", CleanupReason.Obsolete), _h.Listener.CleanedUp);
+        Assert.Equal("v1.3.0", _h.Preferences.Preferences.ConsentedTag);
     }
 
     [Fact]

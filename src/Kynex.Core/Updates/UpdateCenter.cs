@@ -75,7 +75,7 @@ public sealed class UpdateCenter(
         }
 
 
-        Recover();
+        await RecoverAsync(cancellationToken).ConfigureAwait(false);
         _ = await CheckAsync(UpdateCheckTrigger.Scheduled, cancellationToken).ConfigureAwait(false);
     }
 
@@ -310,7 +310,7 @@ public sealed class UpdateCenter(
         }
     }
 
-    private void Recover()
+    private async Task RecoverAsync(CancellationToken cancellationToken)
     {
         UpdateSnapshot snapshot = Snapshot;
         string? tag = snapshot.Preferences.ConsentedTag;
@@ -328,7 +328,10 @@ public sealed class UpdateCenter(
 
         if (_scheduler.StoppedByUser)
         {
+            // The consent goes, so that no later start resumes the download without a tap. The partial file stays, and a
+            // tap on Download resumes it.
             _listener.OnRecovered(tag, TransferRecovery.StoppedByUser);
+            await ChangePreferencesAsync(current => current with { ConsentedDigest = null, ConsentedTag = null }, cancellationToken).ConfigureAwait(false);
             Publish(current => current with { Phase = UpdatePhase.Interrupted, Failure = DownloadFailure.None });
             return;
         }
@@ -342,8 +345,8 @@ public sealed class UpdateCenter(
 
     /// <summary>
     /// Runs the cleanup when no run holds the storage. When it removes the download because the partial file expired, the
-    /// release is installed, revoked or no longer offered, the consent goes too: a new download needs a new tap. Kynex
-    /// shows no failure for this.
+    /// release is installed, revoked or no longer offered, the consent for that release goes too, and a job that waits is
+    /// cancelled: a new download needs a new tap. The consent for another release stays. Kynex shows no failure for this.
     /// </summary>
     /// <param name="status">The last update status, or null.</param>
     /// <param name="device">The installed app.</param>
@@ -354,17 +357,24 @@ public sealed class UpdateCenter(
         bool ran;
         DownloadRecord? kept;
         CleanupReason? removed;
+        string? removedTag;
         try
         {
-            (ran, kept, removed) = await _downloader.TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
+            (ran, kept, removed, removedTag) = await _downloader.TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
         }
         catch (UpdateDownloadStoreException)
         {
             return (false, null);
         }
 
-        if (removed is CleanupReason.Expired or CleanupReason.Installed or CleanupReason.Revoked or CleanupReason.Obsolete)
+        bool consented = removedTag is not null && string.Equals(Snapshot.Preferences.ConsentedTag, removedTag, StringComparison.Ordinal);
+        if (consented && removed is CleanupReason.Expired or CleanupReason.Installed or CleanupReason.Revoked or CleanupReason.Obsolete)
         {
+            if (Volatile.Read(ref _transfer) is null)
+            {
+                _scheduler.Cancel();
+            }
+
             await ChangePreferencesAsync(current => current with { ConsentedDigest = null, ConsentedTag = null }, cancellationToken).ConfigureAwait(false);
             Publish(snapshot => snapshot.Phase is UpdatePhase.Interrupted or UpdatePhase.Waiting ? snapshot with { Phase = UpdatePhase.Idle, Progress = null } : snapshot);
         }
