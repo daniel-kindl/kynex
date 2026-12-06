@@ -11,7 +11,7 @@ namespace Kynex.App.Tests.Screens;
 /// AC-024 and invariant 11 for a typed time correction. The correction reads the typed date and times in the zone of
 /// the device when the device is in the zone of the workout, so a new date takes its own UTC offset and the daylight
 /// saving changes follow a defined rule. In another zone, the correction reads them in the stored offset. A value that
-/// the user did not change keeps its seconds.
+/// the user did not change keeps its instant, also its seconds.
 /// </summary>
 public sealed class WorkoutCorrectionZoneTests : IDisposable
 {
@@ -70,6 +70,28 @@ public sealed class WorkoutCorrectionZoneTests : IDisposable
         Assert.Equal(new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.Zero), stored.EndedAt);
         Assert.Equal(s_summer, stored.UtcOffset);
         Assert.Equal(TimeSpan.FromHours(2), stored.GetActiveDuration(DateTimeOffset.MaxValue));
+    }
+
+    [Fact]
+    public async Task AStartThatTheUserDidNotChangeKeepsItsInstantInTheSecondCopyOfTheRepeatedHour()
+    {
+        _workspace.Clock.Zone = TestZones.Bratislava;
+        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
+        DateTimeOffset secondCopy = new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero).ToOffset(s_winter);
+        Assert.Equal(SessionCommandOutcome.Applied, (await _workspace.Services.Sessions.Corrections.MoveTimesAsync(sessionId, secondCopy, secondCopy.AddMinutes(30), TestWorkspace.Cancel)).Outcome);
+        WorkoutCorrectionViewModel correction = await OpenCorrectionAsync();
+        Assert.Equal(("10/25/2026", "02:30", "03:00"), (correction.DateText, correction.StartText, correction.EndText));
+
+        correction.EndText = "03:10";
+        await correction.SaveTimesCommand.ExecuteAsync();
+
+        Assert.Null(correction.Status);
+        WorkoutSession stored = (await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel))!;
+        Assert.Equal(3, stored.Revision);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero), stored.StartedAt);
+        Assert.Equal(new DateTimeOffset(2026, 10, 25, 2, 10, 0, TimeSpan.Zero), stored.EndedAt);
+        Assert.Equal(s_winter, stored.UtcOffset);
+        Assert.Equal(TimeSpan.FromMinutes(40), stored.GetActiveDuration(DateTimeOffset.MaxValue));
     }
 
     [Fact]
