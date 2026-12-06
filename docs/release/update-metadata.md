@@ -1,6 +1,6 @@
 # Update metadata
 
-This document is for the release operator. Kynex finds an update in the public GitHub Releases of `daniel-kindl/kynex`. Kynex offers a release only when its signed manifest and the signed revocation ledger pass every check. This document gives the formats and the owner steps. Issue #20 added the client side. The decisions are in the [plan of issue #20](https://github.com/daniel-kindl/kynex/issues/20#issuecomment-7447070785).
+This document is for the release operator. Kynex finds an update in the public GitHub Releases of `daniel-kindl/kynex`. Kynex offers a release only when its signed manifest and the signed revocation ledger pass every check. This document gives the formats and the owner steps. Issue #20 added the check and issue #21 added the download. The decisions are in the [plan of issue #20](https://github.com/daniel-kindl/kynex/issues/20#issuecomment-7447070785) and the [plan of issue #21](https://github.com/daniel-kindl/kynex/issues/21#issuecomment-7448944247).
 
 > [!IMPORTANT]
 > The production metadata key is not pinned yet. Until the owner pins it, `UpdateTrust.Production` has no key, and the update check returns `NotConfigured` and sends no request.
@@ -21,7 +21,22 @@ The checks of a release:
 - The version and the version code are higher than the installed app.
 - The device supports the minimum SDK and one of the ABIs.
 
-Kynex does not download or install an APK yet. Issues #21 and #22 add that.
+## Download
+
+Kynex downloads the APK only when the user taps Download on the update screen. A scheduled or manual check never downloads. Kynex cannot install the APK yet. Issue #22 adds that.
+
+1. Kynex stores the consent for the manifest digest of the release that the user saw. Then it asks Android for a user-initiated data transfer job.
+2. The job runs a manual check. The check must complete and offer the same manifest digest. The revocation ledger must be fresh and not cached. Otherwise Kynex refuses the download and the user must tap Download again.
+3. Kynex reads the APK from the release download URL on `github.com` with no token. It follows the redirect to the asset host. It resumes a partial download only with a strong ETag, with `Range` and `If-Range`. It appends only to a 206 answer with the expected `Content-Range` and the same ETag. Any other answer starts again from byte 0.
+4. Kynex keeps the APK only when its size and SHA-256 match the manifest. It never writes past the size in the manifest.
+
+The release notes are the `body` of the GitHub release. They are not signed, and Kynex shows them as plain text, at most 8000 characters. Write them for the users.
+
+Kynex keeps at most one pending APK. Kynex removes it in these cases:
+
+- A ledger revokes its version or its hash.
+- A fresh check offers another release.
+- The installed version code reaches it.
 
 ## Canonical JSON
 
@@ -138,10 +153,16 @@ Do not delete the live file. Without it, Kynex reads the ledger asset of the new
 
 ## Update state
 
-Kynex keeps the update state in its own SQLite file, apart from the workout store. The file has the trusted sequences, the trusted ledger, the conditional request caches, the last verified candidate and the retry schedule. It has no workout data. A backup must not include this file, because a restore could bring back lower trusted sequences. Issue #19 adds backup.
+Kynex keeps the update state in its own SQLite file, apart from the workout store. The file has the trusted sequences, the trusted ledger, the conditional request caches, the last verified candidate with its release notes, and the retry schedule. It has no workout data. A backup must not include this file, because a restore could bring back lower trusted sequences. Issue #19 adds backup.
+
+The download files and the update preferences are in the no-backup app files folder. The download files are the download record, the partial file and the pending APK. The preferences are the dismissed version, the notification choice and the consent. They have no workout data.
 
 ## Limits
 
 - The check uses no token. GitHub allows 60 unauthenticated requests per hour for each address, and a 304 answer counts too.
 - A scheduled check runs at most once per 24 hours. After a failure, the next attempt waits 15 minutes, then twice as long each time, at most 24 hours. After a rate limit, Kynex waits until GitHub allows requests again, at least 1 minute and at most 24 hours. Kynex ignores a stored wait more than 24 hours ahead, because only a clock change can cause it. A manual check skips the 24 hours and the backoff, but not a rate limit.
 - Kynex reads at most three pages of 100 releases, and at most 2 MiB for each page.
+- A download job makes at most 5 attempts after offline, 429 and 5xx failures. The delay starts at 2 seconds and doubles, at most 1 minute, with jitter. Kynex waits for `Retry-After` up to 15 minutes. A longer wait stops the run. Another 4xx answer, an invalid answer, or a size or hash mismatch does not retry.
+- Before each attempt, the free space must be at least the remaining bytes plus 64 MiB.
+- A partial download older than 7 days expires. A pending APK does not expire.
+- The asset host answers a range request with 206 also when `If-Range` does not match. Kynex compares the ETag of the 206 answer with the stored ETag, and the SHA-256 check stays the last guard.
