@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Kynex.Core.Training;
 
 /// <summary>The deletions of workouts inside one store transaction.</summary>
@@ -11,8 +9,4 @@ public interface IWorkoutTombstoneUnit
     /// </summary>
     /// <param name="tombstone">The tombstone of the workout.</param>
     void Delete(WorkoutTombstone tombstone);
-
-    /// <summary>Reads each tombstone, the oldest deletion first.</summary>
-    /// <returns>The tombstones.</returns>
-    IReadOnlyList<WorkoutTombstone> ListTombstones();
 }

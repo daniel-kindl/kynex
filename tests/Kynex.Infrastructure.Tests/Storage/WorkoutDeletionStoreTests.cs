@@ -74,8 +74,7 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
 
         Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().DeleteAsync(workouts.Evening, Cancel)).Outcome);
 
-        WorkoutTombstone tombstone = Assert.Single(await new WorkoutSessionCommands(_store.Open(), _clock).ListTombstonesAsync(Cancel));
-        Assert.Equal(new WorkoutTombstone(workouts.Evening, 4, _clock.GetUtcNow()), tombstone);
+        Assert.Equal([workouts.Evening + " | 4 | " + StoredValue.ToText(_clock.GetUtcNow())], StoreRows.Read(_database)["workout_tombstone"]);
     }
 
     [Fact]
@@ -99,7 +98,7 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
         SessionCommandResult again = await _store.Sessions().DeleteAsync(workouts.Evening, Cancel);
 
         Assert.Equal(SessionCommandOutcome.NotFound, again.Outcome);
-        _ = Assert.Single(await _store.Sessions().ListTombstonesAsync(Cancel));
+        _ = Assert.Single(StoreRows.Read(_database)["workout_tombstone"]);
     }
 
     [Fact]
@@ -137,7 +136,6 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
         Assert.Empty(StoreRows.Changes(before, StoreRows.Read(_database)));
         LogEntry failure = Assert.Single(_logger.Entries);
         Assert.Contains(new KeyValuePair<string, object?>("Operation", "delete"), failure.Fields);
-        Assert.Empty(await _store.Sessions().ListTombstonesAsync(Cancel));
     }
 
     [Fact]
@@ -150,7 +148,7 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
             + $"INSERT INTO session_active_period VALUES ('{sessionId}', 0, '{T0:O}', '{T0.AddMinutes(30):O}');");
 
         Assert.NotNull(await _store.Sessions().FindAsync(sessionId, Cancel));
-        Assert.Empty(await _store.Sessions().ListTombstonesAsync(Cancel));
+        Assert.Empty(StoreRows.Read(_database)["workout_tombstone"]);
         Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
     }
 

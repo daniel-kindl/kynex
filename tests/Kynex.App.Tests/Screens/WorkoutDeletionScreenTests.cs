@@ -97,9 +97,8 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
         Assert.Equal([kept], history.Workouts.Select(static item => item.SessionId));
         Assert.Null(history.FocusTarget);
         Assert.Null(await _workspace.Services.Sessions.FindAsync(deleted, TestWorkspace.Cancel));
-        WorkoutTombstone tombstone = Assert.Single(await _workspace.Services.Sessions.ListTombstonesAsync(TestWorkspace.Cancel));
-        Assert.Equal(deleted, tombstone.SessionId);
-        Assert.Equal(2, tombstone.Revision);
+        string tombstone = Assert.Single(StoreFile.ReadRows(_workspace.StorePath), static row => row.StartsWith("workout_tombstone: ", StringComparison.Ordinal));
+        Assert.StartsWith("workout_tombstone: " + deleted + " | 2 | ", tombstone, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -23,15 +23,15 @@ public sealed class WorkoutCorrectionCommands
     private const string REMOVE_SET = "correct-remove-set";
     private const string CARDIO = "correct-cardio";
 
-    private readonly WorkoutSessionCommands _sessions;
+    private readonly SessionCommandRunner _run;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Creates the commands.</summary>
-    /// <param name="sessions">The session commands that run each command in the store.</param>
+    /// <param name="run">Runs each command in one store transaction.</param>
     /// <param name="timeProvider">The clock.</param>
-    internal WorkoutCorrectionCommands(WorkoutSessionCommands sessions, TimeProvider timeProvider)
+    internal WorkoutCorrectionCommands(SessionCommandRunner run, TimeProvider timeProvider)
     {
-        _sessions = sessions;
+        _run = run;
         _timeProvider = timeProvider;
     }
 
@@ -75,24 +75,9 @@ public sealed class WorkoutCorrectionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> AddActivityAsync(Guid sessionId, Guid activityId, Guid exerciseId, CancellationToken cancellationToken)
     {
-        return _sessions.RunAsync(
+        return _run(
             ADD_ACTIVITY,
-            unit =>
-            {
-                WorkoutSession? session = unit.Find(sessionId);
-                if (session is null)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
-                }
-
-                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
-                return exercise switch
-                {
-                    null => new SessionCommandResult(SessionCommandOutcome.UnknownExercise, session),
-                    { IsArchived: true } => new SessionCommandResult(SessionCommandOutcome.ArchivedExercise, session),
-                    _ => Correct(unit, session, edit => edit.AddActivity(activityId, exercise)),
-                };
-            },
+            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) => Correct(unit, session, edit => edit.AddActivity(activityId, exercise))),
             cancellationToken);
     }
 
@@ -203,20 +188,11 @@ public sealed class WorkoutCorrectionCommands
 
     private static SessionCommandResult Correct(IWorkoutSessionUnit unit, WorkoutSession session, Func<WorkoutSession, SessionChange> edit)
     {
-        SessionChange change = session.Correct(edit);
-        if (change == SessionChange.Applied)
-        {
-            unit.Save(session);
-        }
-
-        return new SessionCommandResult(WorkoutSessionCommands.ToOutcome(change), session);
+        return SessionResults.Save(unit, session, session.Correct(edit));
     }
 
     private Task<SessionCommandResult> CorrectAsync(string operation, Guid sessionId, Func<WorkoutSession, SessionChange> edit, CancellationToken cancellationToken)
     {
-        return _sessions.RunAsync(
-            operation,
-            unit => unit.Find(sessionId) is { } session ? Correct(unit, session, edit) : new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
-            cancellationToken);
+        return _run(operation, unit => SessionResults.OnSession(unit, sessionId, session => Correct(unit, session, edit)), cancellationToken);
     }
 }
