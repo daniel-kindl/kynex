@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Kynex.Core.Progress;
 
 namespace Kynex.Core.Training;
 
@@ -48,6 +49,7 @@ public sealed class WorkoutSessionCommands
         _repository = repository;
         _timeProvider = timeProvider;
         Corrections = new WorkoutCorrectionCommands(RunAsync, timeProvider);
+        Progress = new ProgressCommands(repository, timeProvider);
     }
 
     /// <summary>
@@ -68,6 +70,12 @@ public sealed class WorkoutSessionCommands
     /// </summary>
     public WorkoutCorrectionCommands Corrections { get; }
 
+    /// <summary>
+    /// Gets the commands that read workout progress and recalculate zones. A recalculation does not change a workout, so
+    /// it does not raise <see cref="Changed"/>.
+    /// </summary>
+    public ProgressCommands Progress { get; }
+
     /// <summary>Starts a new free workout session. When a session is active or paused, returns that session.</summary>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
     /// <returns>The result.</returns>
@@ -86,7 +94,7 @@ public sealed class WorkoutSessionCommands
                 DateTimeOffset now = _timeProvider.GetUtcNow();
                 WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
                 _ = session.Start(Local(now));
-                unit.Save(session);
+                SaveStarted(unit, session, now);
                 return new SessionCommandResult(SessionCommandOutcome.Applied, session);
             },
             cancellationToken);
@@ -366,10 +374,32 @@ public sealed class WorkoutSessionCommands
         SetMeasurement measurement,
         CancellationToken cancellationToken)
     {
+        return RecordSetAsync(sessionId, activityId, setId, measurement, isWarmup: false, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records a working set or a warm-up set in an active session and starts the rest after it. A warm-up set adds no
+    /// volume and no record (AC-008).
+    /// </summary>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="activityId">The activity of the set.</param>
+    /// <param name="setId">The stable identifier of the new set.</param>
+    /// <param name="measurement">The values of the set, in the measurement form of the activity.</param>
+    /// <param name="isWarmup">True for a warm-up set.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    public Task<SessionCommandResult> RecordSetAsync(
+        Guid sessionId,
+        Guid activityId,
+        Guid setId,
+        SetMeasurement measurement,
+        bool isWarmup,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(measurement);
         return RunAsync(
             RECORD_SET,
-            unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now))),
+            unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now) { IsWarmup = isWarmup })),
             cancellationToken);
     }
 
@@ -446,13 +476,14 @@ public sealed class WorkoutSessionCommands
         }
 
         RequireApplied(session.Start(Local(now)));
-        unit.Save(session);
+        SaveStarted(unit, session, now);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
 
     /// <summary>
     /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
-    /// its recorded sets as targets. A cardio activity gets the same cardio type and no values.
+    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (AC-008). A
+    /// cardio activity gets the same cardio type and no values.
     /// </summary>
     /// <param name="unit">The store unit.</param>
     /// <param name="previous">The completed session.</param>
@@ -465,11 +496,11 @@ public sealed class WorkoutSessionCommands
         {
             RequireApplied(activity.IsCardio
                 ? session.AddCardioActivity(Guid.CreateVersion7(now), activity.Cardio.Type)
-                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
+                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.WorkingSetTargets()));
         }
 
         RequireApplied(session.Start(Local(now)));
-        unit.Save(session);
+        SaveStarted(unit, session, now);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
 
@@ -496,6 +527,16 @@ public sealed class WorkoutSessionCommands
         }
 
         return change;
+    }
+
+    /// <summary>Saves a session that starts now, and freezes the current zone settings as its snapshot (HR-001 step 6).</summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="session">The started session.</param>
+    /// <param name="now">The start.</param>
+    private static void SaveStarted(IWorkoutSessionUnit unit, WorkoutSession session, DateTimeOffset now)
+    {
+        unit.Save(session);
+        ProgressCommands.FreezeAtStart(unit, session.Id, now);
     }
 
     /// <summary>Stops a command when a change that cannot fail did fail. The store then rolls the command back.</summary>

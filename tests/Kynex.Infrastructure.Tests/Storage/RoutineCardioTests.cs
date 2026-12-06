@@ -112,9 +112,9 @@ public sealed class RoutineCardioTests : IDisposable
     }
 
     [Fact]
-    public async Task AMigrationFromSchemaSixteenKeepsTheRoutinesTheirTargetsAndTheWorkouts()
+    public async Task AMigrationFromSchemaSeventeenKeepsTheRoutinesTheirTargetsAndTheWorkouts()
     {
-        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(16)]);
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(17)]);
         Guid routineId = Guid.NewGuid();
         Guid squat = Guid.NewGuid();
         Guid sessionId = Guid.NewGuid();
@@ -128,7 +128,7 @@ public sealed class RoutineCardioTests : IDisposable
         Routine routine = (await _store.Routines().FindAsync(routineId, Cancel))!;
 
         Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
-        Assert.Equal(17, StoreSchema.Migrations[^1].Version);
+        Assert.Equal(18, StoreSchema.Migrations[^1].Version);
         RoutineActivity activity = Assert.Single(routine.Activities);
         Assert.False(activity.IsCardio);
         Assert.Equal([Measurements.Lift(100m, 5)], activity.Targets);

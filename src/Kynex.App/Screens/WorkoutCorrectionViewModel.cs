@@ -471,7 +471,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
 
     private SetItem ToSetItem(WorkingSet set, int number)
     {
-        string numberText = Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(number));
+        string numberText = SessionText.SetNumber(Context, set, number);
         SetItem? item = null;
         item = new SetItem(
             set.Id,

@@ -29,7 +29,9 @@ _Avoid_: workout log, training session
 
 **Set**: One recorded strength effort.
 
-**Working set**: A set that counts toward training. It has the values of the measurement form of its activity.
+**Working set**: A set that counts toward training: a set that is not a warm-up set. It has the values of the measurement form of its activity.
+
+**Warm-up set**: A set that the user marks as a warm-up when they record it. Kynex keeps it in the workout session and shows it as a warm-up. It adds no lifted volume, no personal record and no trend point. A correction of its values keeps the mark.
 
 **Measurement form**: The values that a set records: weight and reps, reps, assisted reps, duration, weight and duration, or bodyweight. A bodyweight set has reps and an optional added load.
 _Avoid_: tracking type, set type
@@ -134,6 +136,25 @@ _Avoid_: calendar, program
 **Reminder decision**: What Kynex stored for one occurrence when its reminder was due. It is one of six kinds: shown, blocked, workout open, completed, too late or already past. A decision of "too late" means the reminder came after the late tolerance, so Kynex dropped it and logged a warning. A decision of "already past" means the user set a reminder time that had passed already, so Kynex never armed it and logged no loss. Kynex stores the decision before it shows the notification, so one occurrence never alerts twice. Kynex keeps a decision for 14 days.
 
 **Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 70 minutes, because Android can delay an inexact alarm by up to 60 minutes. A later reminder is dropped and not shown.
+
+### Progress
+
+**Lifted volume**: The load of the working sets of completed workout sessions, in kg x reps. A weight and reps set gives the weight times the reps. A bodyweight set gives only its added load times the reps. An assisted set and a duration set give 0. Kynex never adds a body weight that the user did not enter.
+
+**Muscle share**: The part of the lifted volume of an exercise that each of its primary muscle groups gets. The groups share the volume equally. A custom exercise has no muscle group, so its volume is unassigned.
+
+**Muscle trend**: The lifted volume of one muscle group in each workout session of the period that has lifted volume. A workout session that trained only other muscle groups gives 0.
+
+**Personal record**: The best working set of an exercise in all completed workout sessions. The period filter does not change it. Weight and reps: the heaviest load for each rep count. Assisted reps: the least assistance for each rep count. Reps and bodyweight: the most reps. Duration: the longest duration. Weight and duration: the heaviest load. A tie goes to the set that was completed first, then to the lower session identifier, then to the earlier activity and set. A deleted workout session or a removed set gives the record to the next best set.
+_Avoid_: PR, best
+
+**Coverage**: The part of the active time of a workout session that valid heart rate samples cover. A valid sample covers the time to the next ledger entry, at most 5 s, and never past the end of its active period. When the coverage is zero, the average, the peak and the zone times are Unavailable.
+
+**Zone settings**: The age, the maximum heart rate and the six zone limits in percent of the maximum. An entered maximum comes before the estimate of 220 minus the age. With no age and no maximum, the zones are not configured. The zones are a rough estimate, not a medical threshold.
+
+**Zone snapshot**: The zone boundaries in bpm that a workout session freezes from the zone settings when it starts. A later change of the zone settings applies only to later workout sessions.
+
+**Derived zone view**: A zone snapshot that the user adds to a completed workout session with "Recalculate using current zones". It has the next revision number of the views, and the newest view shows. It never changes the heart rate ledger, the workout session or the snapshot of the start.
 
 ### Brand
 

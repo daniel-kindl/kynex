@@ -74,4 +74,14 @@ internal static class SessionText
         int sets = session.Activities.Sum(static activity => activity.Sets.Count);
         return context.Formatter.Format(TextKey.SESSION_SIZE, context.Formatter.Count(session.Activities.Count), context.Formatter.Count(sets));
     }
+
+    /// <summary>Gets the position of a set as text. A warm-up set says so.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="set">The set.</param>
+    /// <param name="number">The position, from 1.</param>
+    /// <returns>For example "Set 2", or "Set 1, warm-up".</returns>
+    public static string SetNumber(ScreenContext context, WorkingSet set, int number)
+    {
+        return context.Formatter.Format(set.IsWarmup ? TextKey.SET_NUMBER_WARM_UP : TextKey.SET_NUMBER, context.Formatter.Count(number));
+    }
 }

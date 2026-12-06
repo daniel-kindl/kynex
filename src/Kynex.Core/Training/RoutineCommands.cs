@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -95,7 +94,7 @@ public sealed class RoutineCommands
                 {
                     RoutineChange change = activity.IsCardio
                         ? routine.AddCardioActivity(Guid.CreateVersion7(), activity.Cardio.Type)
-                        : routine.AddActivity(Guid.CreateVersion7(), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]);
+                        : routine.AddActivity(Guid.CreateVersion7(), activity.Exercise, activity.WorkingSetTargets());
                     if (change != RoutineChange.Applied)
                     {
                         throw new InvalidOperationException("A new routine refused an activity of its session: " + change + ".");

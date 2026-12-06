@@ -56,6 +56,7 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
                 ["session_active_period"] = 1,
                 ["session_activity"] = 1,
                 ["session_cardio"] = 1,
+                ["session_zone_view"] = 1,
                 ["working_set"] = 2,
                 ["workout_session"] = 1,
             },
