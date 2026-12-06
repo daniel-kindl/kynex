@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -58,8 +59,8 @@ public sealed class RoutineCommands
 
     /// <summary>
     /// Saves a completed workout session as a new routine. The routine gets the activities of the session in order,
-    /// with new identifiers, and the values of the recorded sets of each activity as its targets. The session does not
-    /// change, and a routine that the session started from does not change.
+    /// with new identifiers. A strength activity has the values of its recorded sets as targets. A cardio activity has its
+    /// cardio type and no values. The session does not change, and a routine that the session started from does not change.
     /// </summary>
     /// <param name="sessionId">The completed session.</param>
     /// <param name="routineId">The stable identifier of the new routine.</param>
@@ -90,9 +91,11 @@ public sealed class RoutineCommands
                     return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
                 }
 
-                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.RecordedSetsAsTargets())
+                foreach (SessionActivity activity in session.Activities)
                 {
-                    RoutineChange change = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
+                    RoutineChange change = activity.IsCardio
+                        ? routine.AddCardioActivity(Guid.CreateVersion7(), activity.Cardio.Type)
+                        : routine.AddActivity(Guid.CreateVersion7(), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]);
                     if (change != RoutineChange.Applied)
                     {
                         throw new InvalidOperationException("A new routine refused an activity of its session: " + change + ".");

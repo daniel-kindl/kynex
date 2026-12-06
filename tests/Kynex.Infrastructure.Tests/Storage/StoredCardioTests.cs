@@ -228,21 +228,6 @@ public sealed class StoredCardioTests : IDisposable
     }
 
     [Fact]
-    public async Task ASavedRoutineLeavesTheCardioActivityOut()
-    {
-        WorkoutSessionCommands sessions = _store.Sessions();
-        Guid sessionId = await StartAsync();
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, Guid.NewGuid(), CardioType.Running, Cancel)).Outcome);
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, Guid.NewGuid(), BuiltIn("back-squat"), Cancel)).Outcome);
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, Cancel)).Outcome);
-
-        RoutineCommandResult saved = await _store.Routines().SaveSessionAsRoutineAsync(sessionId, Guid.NewGuid(), "Leg day", Cancel);
-
-        Assert.Equal(RoutineCommandOutcome.Applied, saved.Outcome);
-        Assert.Equal("Back squat", Assert.Single(saved.Routine!.Activities).Exercise?.Name);
-    }
-
-    [Fact]
     public async Task ARunningCardioActivityKeepsCountingAfterARestart()
     {
         Guid sessionId = await StartAsync();
