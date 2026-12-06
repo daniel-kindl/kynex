@@ -104,7 +104,7 @@ public sealed class HealthSyncStoreTests : IDisposable
         Assert.Empty(StoreRows.Read(_database)["health_export"]);
         Assert.Empty(StoreRows.Read(_database)["health_queue"]);
         Assert.Empty(StoreRows.Read(_database)["health_sync_state"]);
-        Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         _ = await _test.RunAsync();
 
         Assert.Equal(3, _platform.Owned[HealthRecordMapping.SessionKey(sessionId)].Version);
