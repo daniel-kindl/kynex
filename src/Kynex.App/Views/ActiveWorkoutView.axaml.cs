@@ -50,7 +50,7 @@ public sealed partial class ActiveWorkoutView : UserControl
         Control? target = _screen switch
         {
             { HasConfirmation: true } => CancelQuestion,
-            { IsPickerOpen: true } => SearchBox,
+            { IsPickerOpen: true } => PickerView.SearchField,
             _ => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
         };
         _ = target?.Focus(NavigationMethod.Unspecified);

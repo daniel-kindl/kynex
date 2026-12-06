@@ -18,4 +18,8 @@ public interface IRoutineUnit
     /// <summary>Writes a routine in this transaction, with its activities and targets.</summary>
     /// <param name="routine">The routine.</param>
     void SaveRoutine(Routine routine);
+
+    /// <summary>Deletes a routine in this transaction, with its activities and targets.</summary>
+    /// <param name="routineId">The routine identifier.</param>
+    void DeleteRoutine(Guid routineId);
 }

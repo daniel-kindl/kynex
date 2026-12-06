@@ -75,6 +75,18 @@ internal sealed class RoutineRows(Func<SqliteCommand> createCommand)
         }
     }
 
+    public void Delete(Guid routineId)
+    {
+        string id = StoredValue.ToText(routineId);
+        DeleteRoutineTargets(id);
+        DeleteRemovedRoutineActivities(id, "[]");
+        DeleteRemovedRoutineCardio(id, "[]");
+        using SqliteCommand command = createCommand();
+        command.CommandText = "DELETE FROM routine WHERE id = $id;";
+        _ = command.Parameters.AddWithValue("$id", id);
+        _ = command.ExecuteNonQuery();
+    }
+
     /// <summary>Reads the strength and the cardio activities of a routine. They share one order.</summary>
     /// <param name="routineId">The routine.</param>
     /// <returns>The activities, in order.</returns>
