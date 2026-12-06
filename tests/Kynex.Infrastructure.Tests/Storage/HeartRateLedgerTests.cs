@@ -183,7 +183,7 @@ public sealed class HeartRateLedgerTests : IDisposable
     public async Task AMigrationFromSchemaElevenKeepsTheSessionsAndGivesAnEmptyLedger()
     {
         _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(11)]);
-        Guid sessionId = (await new WorkoutSessionCommands(SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(11)]), _clock).StartAsync(Cancel)).Session!.Id;
+        Guid sessionId = InsertActiveSession();
 
         Assert.NotNull(await _store.Sessions().FindAsync(sessionId, Cancel));
         Assert.Empty(await ReadAsync(sessionId));
@@ -205,7 +205,7 @@ public sealed class HeartRateLedgerTests : IDisposable
     public async Task AMigrationFromSchemaTwelveKeepsTheLedgerInOrderAndKeepsItImmutable()
     {
         SqliteWorkoutStore twelve = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(12)]);
-        Guid sessionId = (await new WorkoutSessionCommands(twelve, _clock).StartAsync(Cancel)).Session!.Id;
+        Guid sessionId = InsertActiveSession();
         HeartRateEntry[] before =
         [
             HeartRateEntry.Event(HeartRateEntryKind.Connected, s_chestStrap, At(0)),
@@ -218,7 +218,7 @@ public sealed class HeartRateLedgerTests : IDisposable
         }
 
         Assert.Equal(before, await ReadAsync(sessionId));
-        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
         _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET beats_per_minute = 60;"));
         _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET kind = 'unknown' WHERE sequence = 1;"));
     }
@@ -228,6 +228,16 @@ public sealed class HeartRateLedgerTests : IDisposable
     private static HeartRateReceipt At(int seconds)
     {
         return new HeartRateReceipt(T0.AddSeconds(seconds), TimeSpan.FromSeconds(1000 + seconds));
+    }
+
+    /// <summary>Inserts an active session as an older schema keeps it, without the columns of later steps.</summary>
+    private Guid InsertActiveSession()
+    {
+        Guid sessionId = Guid.NewGuid();
+        _database.Execute(
+            $"INSERT INTO workout_session (id, state) VALUES ('{sessionId}', 'active');"
+            + $"INSERT INTO session_active_period VALUES ('{sessionId}', 0, '{T0:O}', NULL);");
+        return sessionId;
     }
 
     private async Task AppendAsync(Guid sessionId, IEnumerable<HeartRateEntry> entries)

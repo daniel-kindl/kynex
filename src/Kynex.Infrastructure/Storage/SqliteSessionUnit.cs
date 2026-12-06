@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Kynex.Core.HeartRate;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
@@ -12,17 +11,32 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
-internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction)
+    : SqliteScheduleUnit(connection, transaction), IWorkoutSessionUnit
 {
     public WorkoutSession? Find(Guid sessionId)
     {
         string id = StoredValue.ToText(sessionId);
-        using SqliteCommand command = CreateCommand();
-        command.CommandText = "SELECT state FROM workout_session WHERE id = $id;";
-        _ = command.Parameters.AddWithValue("$id", id);
-        return command.ExecuteScalar() is string state
-            ? WorkoutSession.Restore(sessionId, ToState(state), ReadActivePeriods(id), ReadActivities(id), Rests.Read(id))
-            : null;
+        WorkoutSessionState state;
+        SessionMetadata metadata;
+        using (SqliteCommand command = CreateCommand())
+        {
+            command.CommandText = "SELECT state, revision, notes, utc_offset_minutes FROM workout_session WHERE id = $id;";
+            _ = command.Parameters.AddWithValue("$id", id);
+            using SqliteDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            state = ToState(reader.GetString(0));
+            metadata = new SessionMetadata(
+                reader.GetInt64(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.IsDBNull(3) ? null : TimeSpan.FromMinutes(reader.GetInt64(3)));
+        }
+
+        return WorkoutSession.Restore(sessionId, state, ReadActivePeriods(id), ReadActivities(id), Rests.Read(id), metadata);
     }
 
     public Routine? FindRoutine(Guid routineId)
@@ -106,36 +120,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     public void ForgetPreferredSensor()
     {
         HeartRates.ForgetPreferred();
-    }
-
-    public WeeklySchedule ReadSchedule()
-    {
-        return Schedule.Read();
-    }
-
-    public void SaveSchedule(WeeklySchedule schedule)
-    {
-        Schedule.Save(schedule);
-    }
-
-    public IReadOnlyList<DateTimeOffset> ListCompletedStarts(DateTimeOffset since)
-    {
-        return Schedule.ListCompletedStarts(since);
-    }
-
-    public IReadOnlyList<ReminderDecision> ListDecisions(DateOnly since)
-    {
-        return Schedule.ListDecisions(since);
-    }
-
-    public void SaveDecision(ReminderDecision decision)
-    {
-        Schedule.SaveDecision(decision);
-    }
-
-    public void PruneDecisions(DateOnly before)
-    {
-        Schedule.PruneDecisions(before);
     }
 
     public DisplayUnits? FindDisplayUnits()
@@ -249,10 +233,14 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         using (SqliteCommand command = CreateCommand())
         {
             command.CommandText =
-                "INSERT INTO workout_session (id, state) VALUES ($id, $state) "
-                + "ON CONFLICT (id) DO UPDATE SET state = excluded.state;";
+                "INSERT INTO workout_session (id, state, revision, notes, utc_offset_minutes) VALUES ($id, $state, $revision, $notes, $offset) "
+                + "ON CONFLICT (id) DO UPDATE SET state = excluded.state, revision = excluded.revision, notes = excluded.notes, "
+                + "utc_offset_minutes = excluded.utc_offset_minutes;";
             _ = command.Parameters.AddWithValue("$id", sessionId);
             _ = command.Parameters.AddWithValue("$state", ToText(session.State));
+            _ = command.Parameters.AddWithValue("$revision", session.Revision);
+            _ = command.Parameters.AddWithValue("$notes", session.Notes is { } notes ? notes : DBNull.Value);
+            _ = command.Parameters.AddWithValue("$offset", session.UtcOffset is { } offset ? (long)offset.TotalMinutes : DBNull.Value);
             _ = command.ExecuteNonQuery();
         }
 
@@ -342,15 +330,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     private RoutineRows Routines => field ??= new(CreateCommand);
 
     private HeartRateRows HeartRates => field ??= new(CreateCommand);
-
-    private ScheduleRows Schedule => field ??= new(CreateCommand);
-
-    private SqliteCommand CreateCommand()
-    {
-        SqliteCommand command = connection.CreateCommand();
-        command.Transaction = transaction;
-        return command;
-    }
 
     private List<ActivePeriod> ReadActivePeriods(string sessionId)
     {

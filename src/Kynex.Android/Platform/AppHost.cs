@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using Android.Content;
 using Kynex.App;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
@@ -16,7 +17,8 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// The composition root: one store in the app files folder, one monotonic clock and one heart rate capture per process.
 /// The clock counts the time that the device sleeps, so a rest or a workout time stays right on a locked phone. A timer
-/// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. The reminders use the wall
+/// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. A receiver clears the
+/// cached time zone after a zone change, so the clock gives the new zone at the next read. The reminders use the wall
 /// clock of the device, because a reminder follows the clock that the user sees. The reminder check has its own
 /// lazy entry, so the alarm receiver of a restarted phone does not start the Bluetooth capture.
 /// </summary>
@@ -60,6 +62,9 @@ internal static class AppHost
 
     /// <summary>Gets the Bluetooth permission request of the process. The activity attaches itself.</summary>
     public static ActivityBluetoothAccess BluetoothAccess { get; } = new();
+
+    /// <summary>Gets the receiver that clears the cached time zone after a zone change. The reference keeps it alive.</summary>
+    public static TimeZoneChangeReceiver? TimeZoneReceiver { get; private set; }
 
     /// <summary>Attaches the activity that shows to the permission requests of the app.</summary>
     /// <param name="activity">The activity.</param>
@@ -110,6 +115,12 @@ internal static class AppHost
     private static AppServices Create()
     {
         RecordingLog.OnProcessStarted(Elapsed);
+        TimeZoneReceiver = new TimeZoneChangeReceiver();
+        using (IntentFilter zoneChanged = new(Intent.ActionTimezoneChanged))
+        {
+            _ = global::Android.App.Application.Context.RegisterReceiver(TimeZoneReceiver, zoneChanged, ReceiverFlags.NotExported);
+        }
+
         SqliteWorkoutStore store = s_store.Value;
         HeartRateCapture heartRate = new(
             new BleHeartRateSource(global::Android.App.Application.Context, new AndroidLogger<BleHeartRateSource>()),

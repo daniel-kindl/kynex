@@ -50,4 +50,10 @@ public enum SessionCommandOutcome
 
     /// <summary>The session has no rest timer.</summary>
     NoRest = 14,
+
+    /// <summary>The corrected times are not valid. Nothing changed.</summary>
+    InvalidTime = 15,
+
+    /// <summary>The notes are too long. Nothing changed.</summary>
+    NotesTooLong = 16,
 }

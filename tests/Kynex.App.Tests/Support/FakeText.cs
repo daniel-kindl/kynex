@@ -54,6 +54,9 @@ internal sealed class FakeText : ITextSource
         [TextKey.SCHEDULE_DUPLICATE] = "This routine is already on this weekday.",
         [TextKey.SCHEDULE_REMOVE_MESSAGE] = "Kynex keeps the routine and your workouts.",
         [TextKey.SCHEDULE_CONFIRM_REMOVE] = "Remove",
+        [TextKey.TIME_RANGE] = "{0} to {1}",
+        [TextKey.TIME_NEXT_DAY] = "{0} (next day)",
+        [TextKey.DELETE_WORKOUT_TITLE] = "Delete the workout of {0} at {1}?",
     };
 
     public string Get(string key)

@@ -32,6 +32,7 @@ public sealed class WorkoutSessionCommands
     private const string ADJUST_REST = "adjust-rest";
     private const string SKIP_REST = "skip-rest";
     private const string LIST_COMPLETED = "list-completed";
+    private const string DELETE = "delete";
 
     private readonly IWorkoutSessionRepository _repository;
     private readonly TimeProvider _timeProvider;
@@ -46,6 +47,7 @@ public sealed class WorkoutSessionCommands
         ArgumentNullException.ThrowIfNull(timeProvider);
         _repository = repository;
         _timeProvider = timeProvider;
+        Corrections = new WorkoutCorrectionCommands(RunAsync, timeProvider);
     }
 
     /// <summary>
@@ -59,6 +61,12 @@ public sealed class WorkoutSessionCommands
     /// a change that another surface made, such as a pause from the notification.
     /// </summary>
     public long Revision => Interlocked.Read(ref _revision);
+
+    /// <summary>
+    /// Gets the commands that correct a completed workout. A committed correction also raises <see cref="Changed"/> and
+    /// counts in <see cref="Revision"/>.
+    /// </summary>
+    public WorkoutCorrectionCommands Corrections { get; }
 
     /// <summary>Starts a new free workout session. When a session is active or paused, returns that session.</summary>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
@@ -77,7 +85,7 @@ public sealed class WorkoutSessionCommands
 
                 DateTimeOffset now = _timeProvider.GetUtcNow();
                 WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
-                _ = session.Start(now);
+                _ = session.Start(Local(now));
                 unit.Save(session);
                 return new SessionCommandResult(SessionCommandOutcome.Applied, session);
             },
@@ -135,7 +143,7 @@ public sealed class WorkoutSessionCommands
                 WorkoutSession? previous = unit.Find(sessionId);
                 return previous switch
                 {
-                    null => new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null),
+                    null => SessionResults.NotFound,
                     { State: not WorkoutSessionState.Completed } => new SessionCommandResult(SessionCommandOutcome.InvalidState, previous),
                     _ => StartAsRepeat(unit, previous),
                 };
@@ -192,33 +200,7 @@ public sealed class WorkoutSessionCommands
     {
         return RunAsync(
             ADD_ACTIVITY,
-            unit =>
-            {
-                WorkoutSession? session = unit.Find(sessionId);
-                if (session is null)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
-                }
-
-                ExerciseDefinition? exercise = BuiltInExercises.Find(exerciseId) ?? unit.FindCustomExercise(exerciseId);
-                if (exercise is null)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.UnknownExercise, session);
-                }
-
-                if (exercise.IsArchived)
-                {
-                    return new SessionCommandResult(SessionCommandOutcome.ArchivedExercise, session);
-                }
-
-                SessionChange change = session.AddActivity(activityId, exercise);
-                if (change == SessionChange.Applied)
-                {
-                    unit.Save(session);
-                }
-
-                return new SessionCommandResult(ToOutcome(change), session);
-            },
+            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) => SessionResults.Save(unit, session, session.AddActivity(activityId, exercise))),
             cancellationToken);
     }
 
@@ -390,6 +372,37 @@ public sealed class WorkoutSessionCommands
             cancellationToken);
     }
 
+    /// <summary>
+    /// Deletes a completed workout after the user confirmed it (R-013). The command removes the workout, its activities,
+    /// its sets and its heart rate ledger, and keeps a tombstone with the next revision. It cannot be undone.
+    /// </summary>
+    /// <param name="sessionId">The workout.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>
+    /// The result, with the workout as it was before the deletion. A workout that is not completed gives
+    /// <see cref="SessionCommandOutcome.InvalidState"/>. A deleted workout gives <see cref="SessionCommandOutcome.NotFound"/>.
+    /// </returns>
+    public Task<SessionCommandResult> DeleteAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            DELETE,
+            unit =>
+            {
+                WorkoutSession? session = unit.Find(sessionId);
+                switch (session)
+                {
+                    case null:
+                        return SessionResults.NotFound;
+                    case { State: not WorkoutSessionState.Completed }:
+                        return new SessionCommandResult(SessionCommandOutcome.InvalidState, session);
+                    default:
+                        unit.Delete(new WorkoutTombstone(sessionId, session.Revision + 1, _timeProvider.GetUtcNow()));
+                        return new SessionCommandResult(SessionCommandOutcome.Applied, session);
+                }
+            },
+            cancellationToken);
+    }
+
     /// <summary>Reads a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -429,7 +442,7 @@ public sealed class WorkoutSessionCommands
             RequireApplied(session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
         }
 
-        RequireApplied(session.Start(now));
+        RequireApplied(session.Start(Local(now)));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
@@ -452,7 +465,7 @@ public sealed class WorkoutSessionCommands
                 : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
         }
 
-        RequireApplied(session.Start(now));
+        RequireApplied(session.Start(Local(now)));
         unit.Save(session);
         return new SessionCommandResult(SessionCommandOutcome.Applied, session);
     }
@@ -493,21 +506,15 @@ public sealed class WorkoutSessionCommands
         }
     }
 
-    private static SessionCommandOutcome ToOutcome(SessionChange change)
+    /// <summary>
+    /// Gets an instant in the local time of the device. A session keeps the UTC offset of its start, so History shows
+    /// it in that offset also after a time zone change.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The same instant with the local offset.</returns>
+    private DateTimeOffset Local(DateTimeOffset instant)
     {
-        return change switch
-        {
-            SessionChange.Applied => SessionCommandOutcome.Applied,
-            SessionChange.InvalidState => SessionCommandOutcome.InvalidState,
-            SessionChange.UnknownActivity => SessionCommandOutcome.UnknownActivity,
-            SessionChange.DuplicateIdentifier => SessionCommandOutcome.DuplicateIdentifier,
-            SessionChange.FormMismatch => SessionCommandOutcome.FormMismatch,
-            SessionChange.InvalidPosition => SessionCommandOutcome.InvalidPosition,
-            SessionChange.UnknownSet => SessionCommandOutcome.UnknownSet,
-            SessionChange.InvalidActivityState => SessionCommandOutcome.InvalidActivityState,
-            SessionChange.NoRest => SessionCommandOutcome.NoRest,
-            _ => throw new ArgumentOutOfRangeException(nameof(change), change, message: null),
-        };
+        return TimeZoneInfo.ConvertTime(instant, _timeProvider.LocalTimeZone);
     }
 
     private Task<SessionCommandResult> ChangeAsync(
@@ -521,21 +528,17 @@ public sealed class WorkoutSessionCommands
 
     private SessionCommandResult Apply(IWorkoutSessionUnit unit, Guid sessionId, Func<WorkoutSession, DateTimeOffset, SessionChange> change)
     {
-        WorkoutSession? session = unit.Find(sessionId);
-        if (session is null)
-        {
-            return new SessionCommandResult(SessionCommandOutcome.NotFound, Session: null);
-        }
-
-        SessionChange result = change(session, _timeProvider.GetUtcNow());
-        if (result == SessionChange.Applied)
-        {
-            unit.Save(session);
-        }
-
-        return new SessionCommandResult(ToOutcome(result), session);
+        return SessionResults.OnSession(unit, sessionId, session => SessionResults.Save(unit, session, change(session, _timeProvider.GetUtcNow())));
     }
 
+    /// <summary>
+    /// Runs a command in one store transaction. A store failure gives <see cref="SessionCommandOutcome.StoreFailed"/>.
+    /// An applied change counts in <see cref="Revision"/> and raises <see cref="Changed"/>.
+    /// </summary>
+    /// <param name="operation">The operation name for the failure report.</param>
+    /// <param name="work">The command.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
     private async Task<SessionCommandResult> RunAsync(
         string operation,
         Func<IWorkoutSessionUnit, SessionCommandResult> work,

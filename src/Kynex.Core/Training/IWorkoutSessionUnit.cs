@@ -9,7 +9,7 @@ namespace Kynex.Core.Training;
 /// The workout sessions, the routines, the custom exercises and the weekly schedule inside one store transaction. One
 /// transaction can read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IScheduleUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IWorkoutTombstoneUnit, IScheduleUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>

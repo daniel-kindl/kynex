@@ -225,8 +225,44 @@ internal static class TextKey
     /// <summary>The title of the summary after Finish.</summary>
     internal const string SUMMARY_TITLE = "SummaryTitle";
 
-    /// <summary>The start of a workout. {0} is the date and {1} the time.</summary>
-    internal const string DETAIL_STARTED = "DetailStarted";
+    /// <summary>The action that adds a forgotten set to a finished workout.</summary>
+    internal const string ADD_SET = "AddSet";
+
+    /// <summary>The status when a typed date or time is not valid, or the store refused the times.</summary>
+    internal const string STATUS_INVALID_TIME = "StatusInvalidTime";
+
+    /// <summary>The status when the notes are too long.</summary>
+    internal const string STATUS_NOTES_TOO_LONG = "StatusNotesTooLong";
+
+    /// <summary>The status when a typed cardio value of a correction is not valid.</summary>
+    internal const string STATUS_INVALID_CARDIO_CORRECTION = "StatusInvalidCardioCorrection";
+
+    /// <summary>The question before the deletion of a finished workout. {0} is the date and {1} is the start time of the workout.</summary>
+    internal const string DELETE_WORKOUT_TITLE = "DeleteWorkoutTitle";
+
+    /// <summary>What the deletion of a finished workout does.</summary>
+    internal const string DELETE_WORKOUT_MESSAGE = "DeleteWorkoutMessage";
+
+    /// <summary>The danger action that deletes a finished workout.</summary>
+    internal const string CONFIRM_DELETE_WORKOUT = "ConfirmDeleteWorkout";
+
+    /// <summary>The label of the date of a workout.</summary>
+    internal const string DETAIL_DATE = "DetailDate";
+
+    /// <summary>The label of the start time of a workout.</summary>
+    internal const string DETAIL_START = "DetailStart";
+
+    /// <summary>The label of the end time of a workout.</summary>
+    internal const string DETAIL_END = "DetailEnd";
+
+    /// <summary>The label of the paused time of a workout.</summary>
+    internal const string DETAIL_PAUSED = "DetailPaused";
+
+    /// <summary>The start and the end time of a workout. {0} is the start, {1} is the end.</summary>
+    internal const string TIME_RANGE = "TimeRange";
+
+    /// <summary>An end time on the day after the start. {0} is the time, or the start and the end time.</summary>
+    internal const string TIME_NEXT_DAY = "TimeNextDay";
 
     /// <summary>The label of the time of a cardio block.</summary>
     internal const string DETAIL_TIME = "DetailTime";
@@ -239,6 +275,9 @@ internal static class TextKey
 
     /// <summary>The label of the average heart rate of a cardio block.</summary>
     internal const string DETAIL_HEART_RATE = "DetailHeartRate";
+
+    /// <summary>The label of the peak heart rate of a cardio block.</summary>
+    internal const string DETAIL_PEAK_HEART_RATE = "DetailPeakHeartRate";
 
     /// <summary>A heart rate. {0} is the number of beats per minute.</summary>
     internal const string HEART_RATE_BPM = "HeartRateBpm";

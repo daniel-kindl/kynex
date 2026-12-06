@@ -24,7 +24,7 @@ public sealed class WorkoutApp
     private Control? _view;
     private bool _started;
 
-    /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture and the clock's time zone.</summary>
+    /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture, and it asks the clock for the time zone at each use.</summary>
     /// <param name="services">The commands on the store.</param>
     public WorkoutApp(AppServices services)
     {
@@ -33,8 +33,7 @@ public sealed class WorkoutApp
         _context = new ScreenContext(
             services,
             navigator,
-            new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture),
-            services.Clock.LocalTimeZone);
+            new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture));
         _shell = new ShellViewModel(navigator);
     }
 

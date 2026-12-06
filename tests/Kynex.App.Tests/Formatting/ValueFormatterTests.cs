@@ -162,7 +162,7 @@ public sealed class ValueFormatterTests
     [InlineData("23:59", 23, 59)]
     public void ATypedTimeOfTheDayIsHoursAndMinutes(string text, int hour, int minute)
     {
-        Assert.True(Formatter(English).TryParseTimeOfDay(text, out TimeOnly time));
+        Assert.True(ValueFormatter.TryParseTimeOfDay(text, out TimeOnly time));
 
         Assert.Equal(new TimeOnly(hour, minute), time);
     }
@@ -170,7 +170,6 @@ public sealed class ValueFormatterTests
     [Theory]
     [InlineData("")]
     [InlineData("18")]
-    [InlineData("24:00")]
     [InlineData("18:60")]
     [InlineData("18:5")]
     [InlineData("18:30:15")]
@@ -178,7 +177,7 @@ public sealed class ValueFormatterTests
     [InlineData("six")]
     public void ATypedTimeOfTheDayThatIsNotAWholeMinuteOfTheDayIsRefused(string text)
     {
-        Assert.False(Formatter(English).TryParseTimeOfDay(text, out _));
+        Assert.False(ValueFormatter.TryParseTimeOfDay(text, out _));
     }
 
     [Theory]

@@ -10,11 +10,14 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The read-only detail of a finished workout, or its summary right after Finish. Values show in the display unit. A
-/// value that was not recorded shows as absent, and the heart rate shows no number without sensor data.
+/// The detail of a finished workout, or its summary right after Finish. Values show in the display unit. A value that
+/// was not recorded shows as absent, and the heart rate shows no number without sensor data. The detail from History
+/// opens the correction, and it deletes the workout after a question (R-013).
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
+    private (string Date, string Start) _when = (string.Empty, string.Empty);
+
     /// <summary>Initializes a new instance of the <see cref="WorkoutDetailViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="sessionId">The finished session.</param>
@@ -26,6 +29,8 @@ internal sealed class WorkoutDetailViewModel : Screen
         IsSummary = isSummary;
         DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
         BackCommand = CreateBackCommand();
+        EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
+        DeleteCommand = new AsyncCommand(AskDeleteAsync);
     }
 
     /// <summary>Gets the session.</summary>
@@ -44,12 +49,22 @@ internal sealed class WorkoutDetailViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets the date and the start time.</summary>
-    public string StartedText
+    /// <summary>Gets the date, the start time, the end time and the paused time.</summary>
+    public ObservableCollection<DetailLine> Overview { get; } = [];
+
+    /// <summary>Gets the notes of the workout, or an empty text.</summary>
+    public string NotesText
     {
         get;
         private set => SetProperty(ref field, value);
     } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the workout has notes.</summary>
+    public bool HasNotes
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>Gets the active time of the workout.</summary>
     public string DurationText
@@ -73,6 +88,35 @@ internal sealed class WorkoutDetailViewModel : Screen
 
     /// <summary>Gets the command that goes back to History.</summary>
     public AsyncCommand BackCommand { get; }
+
+    /// <summary>Gets the command that opens the correction of the workout.</summary>
+    public AsyncCommand EditCommand { get; }
+
+    /// <summary>Gets the command that asks to delete the workout.</summary>
+    public AsyncCommand DeleteCommand { get; }
+
+    /// <summary>Gets the question that waits for an answer, or null.</summary>
+    public Confirmation? Confirmation
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasConfirmation));
+                OnPropertyChanged(nameof(ShowsDetail));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a question shows.</summary>
+    public bool HasConfirmation => Confirmation is not null;
+
+    /// <summary>Gets a value indicating whether the detail shows: no question covers it.</summary>
+    public bool ShowsDetail => Confirmation is null;
+
+    /// <inheritdoc/>
+    public override bool HasOverlay => Confirmation is not null;
 
     /// <inheritdoc/>
     public override async Task ActivateAsync()
@@ -99,14 +143,71 @@ internal sealed class WorkoutDetailViewModel : Screen
         Show(session, units);
     }
 
+    /// <inheritdoc/>
+    public override bool TryCloseOverlay()
+    {
+        if (Confirmation is null)
+        {
+            return false;
+        }
+
+        Confirmation = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Asks to delete the workout. Confirm deletes it with its sets and its heart rate ledger, keeps a tombstone and goes
+    /// back to History. Cancel and back change nothing.
+    /// </summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    private Task AskDeleteAsync()
+    {
+        Confirmation = Confirmation.Destructive(
+            Context.Formatter.Format(TextKey.DELETE_WORKOUT_TITLE, _when.Date, _when.Start),
+            Context.Formatter.Format(TextKey.DELETE_WORKOUT_MESSAGE),
+            Context.Formatter.Format(TextKey.CONFIRM_DELETE_WORKOUT),
+            Context.Formatter.Format(TextKey.CANCEL),
+            () => Confirmation = null,
+            DeleteAsync);
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        SessionCommandOutcome outcome;
+        try
+        {
+            outcome = (await Context.Services.Sessions.DeleteAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
+        }
+        catch (WorkoutStoreException)
+        {
+            outcome = SessionCommandOutcome.StoreFailed;
+        }
+
+        if (outcome == SessionCommandOutcome.Applied)
+        {
+            _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true);
+            return;
+        }
+
+        Status = Context.Formatter.Format(outcome == SessionCommandOutcome.StoreFailed ? TextKey.STATUS_SAVE_FAILED : TextKey.STATUS_NOT_APPLIED);
+    }
+
     private void Show(WorkoutSession session, DisplayUnits units)
     {
-        DateTimeOffset started = SessionText.StartedAt(session) ?? DateTimeOffset.MinValue;
-        string date = Context.Formatter.Date(started, Context.TimeZone);
+        string date = SessionText.Date(Context, session);
+        string start = Context.Formatter.TimeOfDay(SessionText.LocalStart(Context, session));
+        _when = (date, start);
         TitleText = IsSummary ? Context.Formatter.Format(TextKey.SUMMARY_TITLE) : date;
-        StartedText = Context.Formatter.Format(TextKey.DETAIL_STARTED, date, Context.Formatter.TimeOfDay(started, Context.TimeZone));
-        DurationText = Context.Formatter.Duration(session.GetActiveDuration(started));
+        DurationText = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
         SizeText = SessionText.Size(Context, session);
+        NotesText = session.Notes ?? string.Empty;
+        HasNotes = session.Notes is not null;
+        Overview.Clear();
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
         Activities.Clear();
         foreach (SessionActivity activity in session.Activities)
         {
@@ -132,10 +233,16 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TIME), time is { } value ? Context.Formatter.Duration(value) : absent),
             new(Context.Formatter.Format(TextKey.DETAIL_DISTANCE), Context.Formatter.Distance(cardio.Distance, unit)),
             new(Context.Formatter.Format(TextKey.DETAIL_RESISTANCE), cardio.Resistance is { } resistance ? Context.Formatter.Count(resistance.Level) : absent),
-            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), cardio.AverageHeartRate is { } heartRate
-                ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(heartRate.BeatsPerMinute))
-                : Context.Formatter.Format(TextKey.HEART_RATE_UNAVAILABLE)),
+            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), HeartRate(cardio.AverageHeartRate)),
+            new(Context.Formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), HeartRate(cardio.PeakHeartRate)),
         ];
         return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines);
+    }
+
+    private string HeartRate(HeartRateBpm? heartRate)
+    {
+        return heartRate is { } value
+            ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(value.BeatsPerMinute))
+            : Context.Formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
     }
 }

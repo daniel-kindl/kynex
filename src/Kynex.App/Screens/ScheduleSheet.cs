@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
 
@@ -155,7 +156,7 @@ internal sealed class ScheduleSheet(ScreenContext context, Action openChanged) :
             return Task.CompletedTask;
         }
 
-        if (!context.Formatter.TryParseTimeOfDay(TimeText, out TimeOnly time))
+        if (!ValueFormatter.TryParseTimeOfDay(TimeText, out TimeOnly time))
         {
             TimeError = context.Formatter.Format(TextKey.SCHEDULE_TIME_INVALID);
             return Task.CompletedTask;
