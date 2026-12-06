@@ -16,7 +16,8 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
 
     /// <summary>
     /// Gets or sets a value indicating whether Android shows the request. With no request, nothing changes, and the
-    /// answer is <see cref="HealthPermissionAnswer.NoPrompt"/> while a permission is missing.
+    /// answer is <see cref="HealthPermissionAnswer.NoPrompt"/> while a permission is missing. A request that shows
+    /// answers only granted or denied, as the Android access does (issue #72).
     /// </summary>
     public bool Prompts { get; set; } = true;
 

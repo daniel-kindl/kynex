@@ -84,7 +84,20 @@ public sealed partial class HealthConnectManifestTests
         Assert.DoesNotContain("ActionManageHealthPermissions", access, StringComparison.Ordinal);
         Assert.Contains("\"android.health.connect.action.HEALTH_HOME_SETTINGS\"", access, StringComparison.Ordinal);
         Assert.Contains("catch (Java.Lang.Exception)", access, StringComparison.Ordinal);
-        Assert.Contains("!activity.ShouldShowRequestPermissionRationale(permission)", access, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheAccessDecidesTheNoPromptCaseBeforeTheRequestAndNeverAfterIt()
+    {
+        string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
+
+        // Issue #72: a deny removes the rationale, so the answer after a request must not read it. The access asks the rule
+        // before the request, and keeps the record that Kynex asked before across a process end.
+        Assert.Matches(NoPromptBeforeRequest, access);
+        Assert.Contains("HealthPermissionRule.AnswerAfterRequest(", access, StringComparison.Ordinal);
+        Assert.DoesNotContain("HealthPermissionAnswer.NoPrompt", Answered.Match(access).Value, StringComparison.Ordinal);
+        Assert.Contains("GetSharedPreferences(", access, StringComparison.Ordinal);
+        Assert.Equal(1, Count(access, "ShouldShowRequestPermissionRationale("));
     }
 
     [Fact]
@@ -118,4 +131,10 @@ public sealed partial class HealthConnectManifestTests
 
     [GeneratedRegex(@"catch\s*\{\s*receiver\.Release\(\);\s*throw;", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseOnEachException { get; }
+
+    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\([^;]*\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex NoPromptBeforeRequest { get; }
+
+    [GeneratedRegex(@"public void Answered\(\)[\s\S]*?\n    \}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Answered { get; }
 }

@@ -10,8 +10,9 @@ public enum HealthPermissionAnswer
     Denied = 1,
 
     /// <summary>
-    /// A permission is missing, and Android shows no more request for it, for example after the user denied it twice. Only
-    /// the Health Connect permission screen of Kynex can allow it.
+    /// A permission is missing, and Android shows no more request for it, for example after the user denied it twice. Kynex
+    /// decided this before the request and showed no request. Only the Health Connect permission screen of Kynex can allow
+    /// it. A request that Android showed never gives this answer.
     /// </summary>
     NoPrompt = 2,
 }

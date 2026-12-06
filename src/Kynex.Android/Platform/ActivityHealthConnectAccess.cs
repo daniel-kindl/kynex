@@ -10,7 +10,9 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// Asks for the Health Connect permissions of the sync through the activity that shows. Health Connect shows its own
-/// permission screen. Without an activity, the request completes at once and changes nothing.
+/// permission screen. Without an activity, the request completes at once and changes nothing. Before a request, the
+/// access decides with <see cref="HealthPermissionRule"/> whether Android shows it. It keeps the record that Kynex asked
+/// before in its private preferences, so the record survives a process end and goes with the app data.
 /// </summary>
 internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
 {
@@ -23,6 +25,10 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
     /// later. MANAGE_HEALTH_PERMISSIONS needs GRANT_RUNTIME_PERMISSIONS there, which no normal app holds.
     /// </summary>
     private const string HEALTH_HOME_SETTINGS = "android.health.connect.action.HEALTH_HOME_SETTINGS";
+
+    private const string PREFERENCES = "health_connect_access";
+
+    private const string ASKED = "asked";
 
     private WeakReference<Activity>? _activity;
     private TaskCompletionSource<HealthPermissionAnswer>? _pending;
@@ -42,6 +48,13 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
             return Task.FromResult(HealthPermissionAnswer.Denied);
         }
 
+        // A deny removes the rationale, so only the state before the request tells whether Android shows it (issue #72).
+        if (!HealthPermissionRule.ShowsRequest(AskedBefore(activity), States(activity, withRationale: true)))
+        {
+            return Task.FromResult(HealthPermissionAnswer.NoPrompt);
+        }
+
+        RecordAsked(activity);
         _ = _pending?.TrySetResult(HealthPermissionAnswer.Denied);
         TaskCompletionSource<HealthPermissionAnswer> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending = pending;
@@ -78,27 +91,36 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         _pending = null;
     }
 
-    /// <summary>
-    /// Reads the answer after the request. Android does not show the request of a permission again when the user denied
-    /// it twice. It then gives no rationale for that permission, so a missing permission with no rationale gives
-    /// <see cref="HealthPermissionAnswer.NoPrompt"/>.
-    /// </summary>
+    /// <summary>Reads the answer after the request: granted or denied. It never reads the rationale (issue #72).</summary>
     /// <returns>The answer.</returns>
     private HealthPermissionAnswer Answer()
     {
-        if (Activity() is not { } activity)
-        {
-            return HealthPermissionAnswer.Denied;
-        }
+        return Activity() is { } activity
+            ? HealthPermissionRule.AnswerAfterRequest(States(activity, withRationale: false))
+            : HealthPermissionAnswer.Denied;
+    }
 
-        string[] missing = [.. HealthConnectPermissions.Requested.Where(permission => activity.CheckSelfPermission(permission) != Permission.Granted)];
-        bool noPrompt = missing.Any(permission => !activity.ShouldShowRequestPermissionRationale(permission));
-        return (missing.Length == 0, noPrompt) switch
-        {
-            (true, _) => HealthPermissionAnswer.Granted,
-            (false, true) => HealthPermissionAnswer.NoPrompt,
-            (false, false) => HealthPermissionAnswer.Denied,
-        };
+    private static HealthPermissionState[] States(Activity activity, bool withRationale)
+    {
+        return
+        [
+            .. HealthConnectPermissions.Requested.Select(permission => new HealthPermissionState(
+                activity.CheckSelfPermission(permission) == Permission.Granted,
+                withRationale && activity.ShouldShowRequestPermissionRationale(permission))),
+        ];
+    }
+
+    private static bool AskedBefore(Activity activity)
+    {
+        using ISharedPreferences? preferences = activity.GetSharedPreferences(PREFERENCES, FileCreationMode.Private);
+        return preferences?.GetBoolean(ASKED, defValue: false) == true;
+    }
+
+    private static void RecordAsked(Activity activity)
+    {
+        using ISharedPreferences? preferences = activity.GetSharedPreferences(PREFERENCES, FileCreationMode.Private);
+        using ISharedPreferencesEditor? editor = preferences?.Edit();
+        editor?.PutBoolean(ASKED, value: true)?.Apply();
     }
 
     private Activity? Activity()
