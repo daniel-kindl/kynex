@@ -92,7 +92,7 @@ public sealed partial class HealthConnectManifestTests
         string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
 
         // Issue #72: a deny removes the rationale, so the answer after a request must not read it. The access asks the rule
-        // before the request, and keeps the record that Kynex asked before across a process end.
+        // before the request, and keeps the record of each permission that had a rationale across a process end.
         Assert.Matches(NoPromptBeforeRequest, access);
         Assert.Contains("HealthPermissionRule.AnswerAfterRequest(", access, StringComparison.Ordinal);
         Assert.DoesNotContain("HealthPermissionAnswer.NoPrompt", Answered.Match(access).Value, StringComparison.Ordinal);
@@ -132,7 +132,7 @@ public sealed partial class HealthConnectManifestTests
     [GeneratedRegex(@"catch\s*\{\s*receiver\.Release\(\);\s*throw;", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseOnEachException { get; }
 
-    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\([^;]*\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(StatesBeforeRequest\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NoPromptBeforeRequest { get; }
 
     [GeneratedRegex(@"public void Answered\(\)[\s\S]*?\n    \}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

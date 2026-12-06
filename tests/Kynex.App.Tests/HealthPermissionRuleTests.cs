@@ -4,43 +4,55 @@ namespace Kynex.App.Tests;
 
 /// <summary>
 /// Issue #72: Kynex decides before a request whether Android shows the Health Connect permission request. A request that
-/// the user denies never makes Kynex open the Health Connect settings.
+/// the user denies never makes Kynex open the Health Connect settings. The cases follow the permission flags that the
+/// Pixel 9a showed: a deny sets "user set" (a rationale), a second deny adds "user fixed" (no rationale and no request),
+/// and a closed request changes nothing.
 /// </summary>
 public sealed class HealthPermissionRuleTests
 {
-    private static readonly HealthPermissionState s_granted = new(Granted: true, Rationale: false);
-    private static readonly HealthPermissionState s_refusedOnce = new(Granted: false, Rationale: true);
-    private static readonly HealthPermissionState s_missingWithNoRationale = new(Granted: false, Rationale: false);
+    private static readonly HealthPermissionState s_granted = new(Granted: true, Rationale: false, RationaleBefore: false);
+    private static readonly HealthPermissionState s_neverRefused = new(Granted: false, Rationale: false, RationaleBefore: false);
+    private static readonly HealthPermissionState s_refusedOnce = new(Granted: false, Rationale: true, RationaleBefore: false);
+    private static readonly HealthPermissionState s_refusedTwice = new(Granted: false, Rationale: false, RationaleBefore: true);
 
     [Fact]
     public void TheFirstRequestShowsTheRequestAlthoughAndroidGivesNoRationaleYet()
     {
-        Assert.True(HealthPermissionRule.ShowsRequest(askedBefore: false, [s_missingWithNoRationale, s_missingWithNoRationale]));
+        Assert.True(HealthPermissionRule.ShowsRequest([s_neverRefused, s_neverRefused]));
+    }
+
+    [Fact]
+    public void AfterOnlyClosedRequestsAndroidShowsTheRequestAgain()
+    {
+        // The device check found this: a closed request sets no flag and gives no rationale, but Android asks again.
+        Assert.True(HealthPermissionRule.ShowsRequest([s_neverRefused, s_granted]));
     }
 
     [Fact]
     public void AfterOneRefusalAndroidShowsTheRequestAgain()
     {
-        Assert.True(HealthPermissionRule.ShowsRequest(askedBefore: true, [s_refusedOnce, s_refusedOnce]));
+        Assert.True(HealthPermissionRule.ShowsRequest([s_refusedOnce, s_refusedOnce]));
     }
 
     [Fact]
     public void AfterTwoRefusalsAndroidShowsNoRequest()
     {
-        // A closed request and a Don't allow are two refusals. Android then gives no rationale (finding 2 of PR #70).
-        Assert.False(HealthPermissionRule.ShowsRequest(askedBefore: true, [s_missingWithNoRationale, s_granted]));
+        // A refusal gives a rationale, and the next refusal removes it (finding 2 of PR #70).
+        Assert.False(HealthPermissionRule.ShowsRequest([s_refusedTwice, s_granted]));
     }
 
     [Fact]
     public void WithEachPermissionGrantedTheRequestAnswersAtOnce()
     {
-        Assert.True(HealthPermissionRule.ShowsRequest(askedBefore: true, [s_granted, s_granted]));
+        Assert.True(HealthPermissionRule.ShowsRequest([s_granted, s_granted]));
     }
 
-    [Fact]
-    public void OneMissingPermissionThatAndroidCanStillAskForShowsTheRequest()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void OneMissingPermissionThatAndroidCanStillAskForShowsTheRequest(bool rationale, bool rationaleBefore)
     {
-        Assert.True(HealthPermissionRule.ShowsRequest(askedBefore: true, [s_missingWithNoRationale, s_refusedOnce]));
+        Assert.True(HealthPermissionRule.ShowsRequest([s_refusedTwice, new(Granted: false, rationale, rationaleBefore)]));
     }
 
     [Theory]
@@ -50,6 +62,8 @@ public sealed class HealthPermissionRuleTests
     public void TheAnswerAfterARequestIsNeverNoPrompt(bool first, bool second, HealthPermissionAnswer expected)
     {
         // After the request, a missing permission with no rationale is the result of the deny that the user just gave.
-        Assert.Equal(expected, HealthPermissionRule.AnswerAfterRequest([new(first, Rationale: false), new(second, Rationale: false)]));
+        HealthPermissionState[] after = [new(first, Rationale: false, RationaleBefore: true), new(second, Rationale: false, RationaleBefore: true)];
+
+        Assert.Equal(expected, HealthPermissionRule.AnswerAfterRequest(after));
     }
 }
