@@ -15,6 +15,9 @@ public enum TransferRecovery
     /// <summary>No job was waiting, and Android refused a new job. The user can tap Download.</summary>
     NotRescheduled = 2,
 
-    /// <summary>The user stopped the app, for example in the Task Manager. Kynex removed the download as a cancel.</summary>
+    /// <summary>
+    /// The user ended the app, for example in the Task Manager or with a swipe from Recents, and no job waits. Kynex keeps
+    /// the partial file and does not resume it until the user taps Download.
+    /// </summary>
     StoppedByUser = 3,
 }

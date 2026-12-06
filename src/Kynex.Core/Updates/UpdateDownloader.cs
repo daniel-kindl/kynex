@@ -138,7 +138,7 @@ public sealed class UpdateDownloader(
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false);
+            return (await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false)).Kept;
         }
         finally
         {
@@ -153,19 +153,23 @@ public sealed class UpdateDownloader(
     /// <param name="status">The last update status, or null when there is none.</param>
     /// <param name="installed">The installed app.</param>
     /// <param name="cancellationToken">Cancels the cleanup.</param>
-    /// <returns>Ran is false when a run works on the storage. Kept is the record that stays, or null.</returns>
+    /// <returns>
+    /// Ran is false when a run works on the storage. Kept is the record that stays, or null. Removed is the reason when
+    /// the cleanup removed files, or null.
+    /// </returns>
     /// <exception cref="UpdateDownloadStoreException">The store failed.</exception>
-    public async Task<(bool Ran, DownloadRecord? Kept)> TryCleanUpAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    public async Task<(bool Ran, DownloadRecord? Kept, CleanupReason? Removed)> TryCleanUpAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installed);
         if (!await _gate.WaitAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
         {
-            return (false, null);
+            return (false, null, null);
         }
 
         try
         {
-            return (true, await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false));
+            (DownloadRecord? kept, CleanupReason? removed) = await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false);
+            return (true, kept, removed);
         }
         finally
         {
@@ -246,7 +250,7 @@ public sealed class UpdateDownloader(
         };
     }
 
-    private async Task<DownloadRecord?> CleanUpHeldAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    private async Task<(DownloadRecord? Kept, CleanupReason? Removed)> CleanUpHeldAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
     {
         DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
         CleanupReason? reason = record is null
@@ -254,11 +258,11 @@ public sealed class UpdateDownloader(
             : await StaleReasonAsync(record, status, installed, cancellationToken).ConfigureAwait(false);
         if (reason is null)
         {
-            return record;
+            return (record, null);
         }
 
         await RemoveAsync(record?.Tag, reason.Value, cancellationToken).ConfigureAwait(false);
-        return null;
+        return (null, reason);
     }
 
     private async Task<DownloadRecord> TrimAsync(DownloadRecord record, CancellationToken cancellationToken)

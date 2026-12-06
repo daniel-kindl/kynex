@@ -12,8 +12,8 @@ namespace Kynex.Android.Platform;
 /// The user-initiated data transfer job of the update download. It runs the transfer that the user asked for: a manual
 /// check, the freshness gate, then the download (UPD-001 step 5). When Android stops the job, the partial file stays
 /// and the job runs again later. The Cancel action of the notification cancels only the download. A stop in the Task
-/// Manager ends the process with no callback. The next app start then finds the partial file and removes it
-/// (<see cref="UpdateCenter.StartAsync"/>).
+/// Manager ends the process with no callback. The next app start then keeps the partial file and waits for a tap on
+/// Download (<see cref="UpdateCenter.StartAsync"/>).
 /// </summary>
 [Service(Name = "dev.danielkindl.kynex.UpdateTransferJob", Permission = "android.permission.BIND_JOB_SERVICE", Exported = false)]
 public sealed class UpdateTransferJob : JobService

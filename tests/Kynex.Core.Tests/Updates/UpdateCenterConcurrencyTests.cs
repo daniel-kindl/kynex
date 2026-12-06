@@ -60,6 +60,21 @@ public sealed class UpdateCenterConcurrencyTests : IDisposable
     }
 
     [Fact]
+    public async Task AStartDuringATransferDoesNotScheduleTheRunningJobAgainAsync()
+    {
+        await RequestAsync();
+        UpdateCenter job = _h.Restart();
+        Task<DownloadResult?> transfer = await StartHeldTransferAsync(job);
+
+        await job.StartAsync(CancellationToken.None).ConfigureAwait(true);
+
+        _ = Assert.Single(_h.Scheduler.Scheduled);
+        Assert.Empty(_h.Listener.Recovered);
+        _release.SetResult();
+        Assert.Equal(DownloadOutcome.Ready, (await transfer.ConfigureAwait(true))!.Outcome);
+    }
+
+    [Fact]
     public async Task TwoPreferenceChangesAtTheSameTimeKeepBothAsync()
     {
         _h.Publish();

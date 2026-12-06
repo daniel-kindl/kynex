@@ -107,9 +107,14 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
             DefaultTimeout = BUSY_TIMEOUT_SECONDS,
         }.ToString();
         SqliteUpdateStateStore store = new(connectionString);
+
+        // The schema steps use a connection outside the pool. A pooled connection keeps the schema that it read before,
+        // and SQLite checks an ALTER TABLE against that schema when it prepares the statement, so a step could fail on a
+        // file that another connection changed.
+        string migrationString = new SqliteConnectionStringBuilder(connectionString) { Pooling = false }.ToString();
         try
         {
-            using SqliteConnection connection = store.OpenConnection();
+            using SqliteConnection connection = OpenConnection(migrationString);
             using SqliteTransaction transaction = connection.BeginTransaction();
             long version = ReadSchemaVersion(connection, transaction);
             if (version > SCHEMA_VERSION)
@@ -223,7 +228,7 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
     {
         try
         {
-            using SqliteConnection connection = OpenConnection();
+            using SqliteConnection connection = OpenConnection(_connectionString);
             using SqliteCommand command = connection.CreateCommand();
             command.CommandText = SELECT;
             using SqliteDataReader reader = command.ExecuteReader();
@@ -243,7 +248,7 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
     {
         try
         {
-            using SqliteConnection connection = OpenConnection();
+            using SqliteConnection connection = OpenConnection(_connectionString);
             using SqliteCommand command = connection.CreateCommand();
             command.CommandText = UPSERT;
             Bind(command, "$manifestSequence", state.TrustedManifest?.Sequence);
@@ -270,9 +275,9 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
         }
     }
 
-    private SqliteConnection OpenConnection()
+    private static SqliteConnection OpenConnection(string connectionString)
     {
-        SqliteConnection connection = new(_connectionString);
+        SqliteConnection connection = new(connectionString);
         try
         {
             connection.Open();

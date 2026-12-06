@@ -48,7 +48,7 @@ public sealed class UpdateCenterRecoveryTests : IDisposable
     }
 
     [Fact]
-    public async Task AStartAfterAStopByTheUserRemovesTheDownloadAsync()
+    public async Task AStartAfterAStopByTheUserKeepsTheDownloadForATapAsync()
     {
         await InterruptAsync();
         _h.Scheduler.StoppedByUser = true;
@@ -57,12 +57,79 @@ public sealed class UpdateCenterRecoveryTests : IDisposable
         await center.StartAsync(CancellationToken.None);
 
         _ = Assert.Single(_h.Scheduler.Scheduled);
+        Assert.NotNull(_h.Downloads.Record);
+        Assert.True(_h.Downloads.HasPartial);
+        Assert.NotNull(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Equal(UpdatePhase.Interrupted, center.Snapshot.Phase);
+        Assert.Empty(_h.Listener.CleanedUp);
+        Assert.Equal(("v1.2.0", TransferRecovery.StoppedByUser), Assert.Single(_h.Listener.Recovered));
+    }
+
+    [Fact]
+    public async Task AStartWithAPendingJobAfterAUserExitWaitsForTheJobAsync()
+    {
+        await InterruptAsync();
+        _h.Scheduler.StoppedByUser = true;
+        _h.Scheduler.IsPending = true;
+
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+
+        Assert.Equal(0, _h.Scheduler.Cancels);
+        Assert.NotNull(_h.Downloads.Record);
+        Assert.Equal(UpdatePhase.Waiting, center.Snapshot.Phase);
+        Assert.Equal(("v1.2.0", TransferRecovery.JobPending), Assert.Single(_h.Listener.Recovered));
+    }
+
+    [Fact]
+    public async Task AnExpiredPartialDownloadNeedsANewTapAsync()
+    {
+        await InterruptAsync();
+        _h.Time.Advance(UpdateDownloader.PartialTimeToLive + TimeSpan.FromDays(1));
+
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+
+        _ = Assert.Single(_h.Scheduler.Scheduled);
         Assert.Null(_h.Downloads.Record);
-        Assert.False(_h.Downloads.HasPartial);
         Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
         Assert.Equal(UpdatePhase.Idle, center.Snapshot.Phase);
-        Assert.Contains(("v1.2.0", CleanupReason.Cancelled), _h.Listener.CleanedUp);
-        Assert.Equal(("v1.2.0", TransferRecovery.StoppedByUser), Assert.Single(_h.Listener.Recovered));
+        Assert.Contains(("v1.2.0", CleanupReason.Expired), _h.Listener.CleanedUp);
+        Assert.Empty(_h.Listener.Recovered);
+    }
+
+    [Fact]
+    public async Task AnInstalledReleaseClearsTheDownloadQuietlyAsync()
+    {
+        await InterruptAsync();
+        _h.Installed = ReleaseFixtures.Installed("1.2.0", 12);
+
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+
+        _ = Assert.Single(_h.Scheduler.Scheduled);
+        Assert.Null(_h.Downloads.Record);
+        Assert.Null(_h.Preferences.Preferences.ConsentedDigest);
+        Assert.Equal(UpdatePhase.Idle, center.Snapshot.Phase);
+        Assert.Equal(DownloadFailure.None, center.Snapshot.Failure);
+        Assert.Empty(_h.Listener.Recovered);
+    }
+
+    [Fact]
+    public async Task AStartWithAVerifiedApkAndALeftConsentSchedulesNothingAsync()
+    {
+        _h.Publish();
+        UpdateStatus status = await _h.Center.CheckAsync(UpdateCheckTrigger.Scheduled, CancellationToken.None);
+        _ = await _h.Center.RequestDownloadAsync(status.Candidate!, CancellationToken.None);
+        Assert.Equal(DownloadOutcome.Ready, (await _h.Center.RunTransferAsync(CancellationToken.None))!.Outcome);
+        _h.Preferences.Preferences = _h.Preferences.Preferences with { ConsentedDigest = status.Candidate!.Manifest.Digest, ConsentedTag = "v1.2.0" };
+
+        UpdateCenter center = _h.Restart();
+        await center.StartAsync(CancellationToken.None);
+
+        _ = Assert.Single(_h.Scheduler.Scheduled);
+        Assert.Equal(UpdatePhase.Ready, center.Snapshot.Phase);
+        Assert.Empty(_h.Listener.Recovered);
     }
 
     [Fact]

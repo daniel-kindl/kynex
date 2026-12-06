@@ -74,7 +74,8 @@ public sealed class UpdateCenter(
             Publish(snapshot => snapshot with { Download = kept, Phase = PhaseAtStart(snapshot.Phase, kept) });
         }
 
-        await RecoverAsync(cancellationToken).ConfigureAwait(false);
+
+        Recover();
         _ = await CheckAsync(UpdateCheckTrigger.Scheduled, cancellationToken).ConfigureAwait(false);
     }
 
@@ -309,19 +310,12 @@ public sealed class UpdateCenter(
         }
     }
 
-    private async Task RecoverAsync(CancellationToken cancellationToken)
+    private void Recover()
     {
         UpdateSnapshot snapshot = Snapshot;
         string? tag = snapshot.Preferences.ConsentedTag;
         if (snapshot.Preferences.ConsentedDigest is null || snapshot.Download is { IsVerified: true } || Volatile.Read(ref _transfer) is not null)
         {
-            return;
-        }
-
-        if (_scheduler.StoppedByUser)
-        {
-            _listener.OnRecovered(tag, TransferRecovery.StoppedByUser);
-            await CancelDownloadAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -332,6 +326,13 @@ public sealed class UpdateCenter(
             return;
         }
 
+        if (_scheduler.StoppedByUser)
+        {
+            _listener.OnRecovered(tag, TransferRecovery.StoppedByUser);
+            Publish(current => current with { Phase = UpdatePhase.Interrupted, Failure = DownloadFailure.None });
+            return;
+        }
+
         DownloadRecord? record = snapshot.Download;
         long remaining = record is null ? 0 : record.ApkSize - record.PartialBytes;
         bool scheduled = _scheduler.Schedule(remaining);
@@ -339,16 +340,36 @@ public sealed class UpdateCenter(
         Publish(current => current with { Phase = scheduled ? UpdatePhase.Waiting : UpdatePhase.Interrupted, Failure = DownloadFailure.None });
     }
 
+    /// <summary>
+    /// Runs the cleanup when no run holds the storage. When it removes the download because the partial file expired, the
+    /// release is installed, revoked or no longer offered, the consent goes too: a new download needs a new tap. Kynex
+    /// shows no failure for this.
+    /// </summary>
+    /// <param name="status">The last update status, or null.</param>
+    /// <param name="device">The installed app.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    /// <returns>Ran is false when a run holds the storage. Kept is the record that stays, or null.</returns>
     private async Task<(bool Ran, DownloadRecord? Kept)> TryCleanUpAsync(UpdateStatus? status, InstalledRelease device, CancellationToken cancellationToken)
     {
+        bool ran;
+        DownloadRecord? kept;
+        CleanupReason? removed;
         try
         {
-            return await _downloader.TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
+            (ran, kept, removed) = await _downloader.TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
         }
         catch (UpdateDownloadStoreException)
         {
             return (false, null);
         }
+
+        if (removed is CleanupReason.Expired or CleanupReason.Installed or CleanupReason.Revoked or CleanupReason.Obsolete)
+        {
+            await ChangePreferencesAsync(current => current with { ConsentedDigest = null, ConsentedTag = null }, cancellationToken).ConfigureAwait(false);
+            Publish(snapshot => snapshot.Phase is UpdatePhase.Interrupted or UpdatePhase.Waiting ? snapshot with { Phase = UpdatePhase.Idle, Progress = null } : snapshot);
+        }
+
+        return (ran, kept);
     }
 
     private async Task<UpdatePreferences> EnsurePreferencesAsync(CancellationToken cancellationToken)

@@ -18,8 +18,9 @@ public interface IUpdateTransferScheduler
     bool IsPending { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the last process of the app ended because the user stopped the app, for example in
-    /// the Android Task Manager. Android then calls no stop callback and does not run the job again.
+    /// Gets a value indicating whether the last process of the app ended at a request of the user: a stop in the Android
+    /// Task Manager, a force stop or a swipe from Recents. Android then calls no stop callback. This alone is not a cancel
+    /// of the download.
     /// </summary>
     bool StoppedByUser { get; }
 }
