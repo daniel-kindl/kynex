@@ -20,7 +20,7 @@ This record gives the device evidence for issue #16, "Verify offline workouts". 
 | Free start in airplane mode | AC-006 | PASS |
 | Repeat a completed workout on the device | AC-006 | FAIL. The app has no Repeat action. |
 | Save a finished workout as a routine, restart, start the routine | AC-006 | FAIL. The app has no Save as routine action. |
-| Strength workout with the notification and Bluetooth permissions denied | AC-028 | PASS, with the network on. See [Denied permissions](#denied-permissions). |
+| Strength workout with the notification and Bluetooth permissions denied | AC-028 | PASS, with the network on. This run did not use airplane mode. The cardio run below covers both conditions together. A strength run in airplane mode with the permissions denied is NOT RUN. See [Denied permissions](#denied-permissions). |
 | Basic cardio workout in airplane mode with the notification and Bluetooth permissions denied | AC-028 | PASS. See [Denied permissions](#denied-permissions). |
 | Data after a restart | AC-001 | PASS |
 | Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-027, AC-060 | PASS. See [Large text](#large-text). |
