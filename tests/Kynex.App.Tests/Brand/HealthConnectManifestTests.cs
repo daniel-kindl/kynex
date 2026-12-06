@@ -71,12 +71,15 @@ public sealed partial class HealthConnectManifestTests
     }
 
     [Fact]
-    public void WithNoPromptTheAccessOpensTheHealthConnectPermissionsOfKynex()
+    public void WithNoPromptTheAccessOpensTheHealthConnectHomeSettingsAndSurvivesARefusal()
     {
         string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
 
-        Assert.Contains("new(HealthConnectManager.ActionManageHealthPermissions)", access, StringComparison.Ordinal);
-        Assert.Contains("intent.PutExtra(Intent.ExtraPackageName, activity.PackageName)", access, StringComparison.Ordinal);
+        // MANAGE_HEALTH_PERMISSIONS needs GRANT_RUNTIME_PERMISSIONS on Android 15 and later, which no normal app holds. The
+        // exported Health Connect activity for HEALTH_HOME_SETTINGS needs no permission.
+        Assert.DoesNotContain("ActionManageHealthPermissions", access, StringComparison.Ordinal);
+        Assert.Contains("\"android.health.connect.action.HEALTH_HOME_SETTINGS\"", access, StringComparison.Ordinal);
+        Assert.Contains("catch (Java.Lang.Exception)", access, StringComparison.Ordinal);
         Assert.Contains("!activity.ShouldShowRequestPermissionRationale(permission)", access, StringComparison.Ordinal);
     }
 

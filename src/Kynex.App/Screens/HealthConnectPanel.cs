@@ -17,6 +17,7 @@ internal sealed class HealthConnectPanel : ObservableObject
     private readonly ScreenContext _context;
     private HealthSyncStatus? _shown;
     private HealthAction _action;
+    private bool _accessHint;
 
     /// <summary>Initializes a new instance of the <see cref="HealthConnectPanel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -143,6 +144,13 @@ internal sealed class HealthConnectPanel : ObservableObject
             detail.Add(_context.Formatter.Format(TextKey.HEALTH_HISTORY_LIMITED));
         }
 
+        // The hint stays while the access is still missing, and goes when the user allowed it.
+        _accessHint &= action is HealthAction.Connect or HealthAction.Allow;
+        if (_accessHint)
+        {
+            detail.Add(_context.Formatter.Format(TextKey.HEALTH_ACCESS_HINT));
+        }
+
         Text = text;
         Detail = string.Join(' ', detail);
         Tone = tone;
@@ -191,11 +199,14 @@ internal sealed class HealthConnectPanel : ObservableObject
 
         if (_action is HealthAction.Connect or HealthAction.Allow)
         {
-            // After the user denied a permission twice, Android shows no request and answers at once. The permission
-            // screen of Kynex in Health Connect is then the only place to allow it, so the action opens it (AC-059).
-            if (await healthConnect.Access.RequestAsync().ConfigureAwait(true) == HealthPermissionAnswer.NoPrompt)
+            // After the user denied a permission twice, Android shows no request and answers at once. The Health Connect
+            // settings are then the only place to allow it, so the action opens them. When Android opens no screen, the
+            // line tells the user where to allow the access, so the action is never inert (AC-059).
+            if (await healthConnect.Access.RequestAsync().ConfigureAwait(true) == HealthPermissionAnswer.NoPrompt
+                && !healthConnect.Access.OpenSettings())
             {
-                healthConnect.Access.OpenSettings();
+                _accessHint = true;
+                _shown = null;
             }
 
             healthConnect.Sync.RequestSync();

@@ -10,8 +10,9 @@ public interface IHealthConnectAccess
     Task<HealthPermissionAnswer> RequestAsync();
 
     /// <summary>
-    /// Opens the Health Connect permission screen of Kynex, where the user can allow each permission. Use it when Android
-    /// shows no more permission request.
+    /// Opens the Health Connect settings, where the user can allow each permission of Kynex. Use it when Android shows no
+    /// more permission request.
     /// </summary>
-    void OpenSettings();
+    /// <returns>True when a screen opened, or false when Android refused to open one.</returns>
+    bool OpenSettings();
 }

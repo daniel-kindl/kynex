@@ -20,6 +20,9 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
     /// </summary>
     public bool Prompts { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether Android opens the Health Connect settings.</summary>
+    public bool OpensSettings { get; set; } = true;
+
     public Task<HealthPermissionAnswer> RequestAsync()
     {
         Requests++;
@@ -36,8 +39,9 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
         });
     }
 
-    public void OpenSettings()
+    public bool OpenSettings()
     {
         SettingsOpened++;
+        return OpensSettings;
     }
 }

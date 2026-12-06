@@ -112,7 +112,7 @@ public sealed class HealthConnectScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task ConnectOpensTheHealthConnectPermissionsOfKynexWhenAndroidShowsNoRequest()
+    public async Task ConnectOpensTheHealthConnectSettingsWhenAndroidShowsNoRequest()
     {
         HealthConnectKit kit = new(_workspace);
         kit.Platform.Granted = HealthPermissions.None;
@@ -125,10 +125,38 @@ public sealed class HealthConnectScreenTests : IDisposable
 
         Assert.Equal(1, kit.Access.Requests);
         Assert.Equal(1, kit.Access.SettingsOpened);
+        Assert.DoesNotContain("[HealthAccessHint]", home.HealthConnect.Detail, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AllowAccessOpensTheHealthConnectPermissionsOfKynexWhenAndroidShowsNoRequest()
+    public async Task WhenNoScreenOpensTheLineSaysWhereToAllowTheAccessUntilTheAccessIsAllowed()
+    {
+        HealthConnectKit kit = new(_workspace);
+        kit.Platform.Granted = HealthPermissions.None;
+        kit.Access.Prompts = false;
+        kit.Access.OpensSettings = false;
+        _ = await kit.RunAsync();
+        HomeViewModel home = await HomeAsync();
+
+        await home.HealthConnect.ActionCommand.ExecuteAsync();
+        await kit.Sync.WhenIdleAsync();
+        home.Tick();
+
+        Assert.Equal(1, kit.Access.SettingsOpened);
+        Assert.Contains("[HealthAccessHint]", home.HealthConnect.Detail, StringComparison.Ordinal);
+        Assert.Equal("[HealthConnectAction]", home.HealthConnect.ActionText);
+
+        kit.Platform.Granted = HealthPermissions.All;
+        kit.Sync.RequestSync();
+        await kit.Sync.WhenIdleAsync();
+        home.Tick();
+
+        Assert.Equal("[HealthUpToDate]", home.HealthConnect.Text);
+        Assert.DoesNotContain("[HealthAccessHint]", home.HealthConnect.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AllowAccessOpensTheHealthConnectSettingsWhenAndroidShowsNoRequest()
     {
         HealthConnectKit kit = new(_workspace);
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);

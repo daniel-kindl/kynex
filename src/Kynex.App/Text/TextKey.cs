@@ -74,8 +74,11 @@ internal static class TextKey
     /// <summary>The detail after a failed read of the sessions of other apps. {0} is the time of the next read.</summary>
     internal const string HEALTH_IMPORT_RETRYING = "HealthImportRetrying";
 
-    /// <summary>The detail after an expired change token: older sessions of other apps can be missing.</summary>
+    /// <summary>The detail after an expired change token: older sessions of other apps can be missing or out of date.</summary>
     internal const string HEALTH_HISTORY_LIMITED = "HealthHistoryLimited";
+
+    /// <summary>The detail when Android shows no permission request and no Health Connect screen opens: where to allow the access.</summary>
+    internal const string HEALTH_ACCESS_HINT = "HealthAccessHint";
 
     /// <summary>The action that asks for the Health Connect permissions for the first time.</summary>
     internal const string HEALTH_CONNECT_ACTION = "HealthConnectAction";

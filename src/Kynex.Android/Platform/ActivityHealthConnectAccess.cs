@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
-using Android.Health.Connect;
 using Kynex.App;
 
 namespace Kynex.Android.Platform;
@@ -17,6 +16,13 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
 {
     /// <summary>The request code of the Health Connect permission request.</summary>
     public const int REQUEST_CODE = 5;
+
+    /// <summary>
+    /// The action of the Health Connect home screen, where the user finds App permissions. The SDK has no constant for it,
+    /// because it is a system API. The Health Connect activity for it is exported with no permission on Android 15 and
+    /// later. MANAGE_HEALTH_PERMISSIONS needs GRANT_RUNTIME_PERMISSIONS there, which no normal app holds.
+    /// </summary>
+    private const string HEALTH_HOME_SETTINGS = "android.health.connect.action.HEALTH_HOME_SETTINGS";
 
     private WeakReference<Activity>? _activity;
     private TaskCompletionSource<HealthPermissionAnswer>? _pending;
@@ -44,23 +50,24 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
     }
 
     /// <inheritdoc/>
-    public void OpenSettings()
+    public bool OpenSettings()
     {
         if (Activity() is not { } activity)
         {
-            return;
+            return false;
         }
 
-        using Intent intent = new(HealthConnectManager.ActionManageHealthPermissions);
-        _ = intent.PutExtra(Intent.ExtraPackageName, activity.PackageName);
+        using Intent intent = new(HEALTH_HOME_SETTINGS);
         try
         {
             activity.StartActivity(intent);
+            return true;
         }
-        catch (ActivityNotFoundException)
+        catch (Java.Lang.Exception)
         {
-            // Health Connect is part of Android 14 and later, so this does not occur on a supported phone. The line on
-            // Home keeps its text and its action.
+            // ActivityNotFoundException, SecurityException or another refusal of Android. The line on Home then tells
+            // the user where to allow the access.
+            return false;
         }
     }
 
