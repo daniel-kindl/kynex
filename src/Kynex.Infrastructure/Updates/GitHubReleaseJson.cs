@@ -70,6 +70,7 @@ internal static class GitHubReleaseJson
                 }
 
                 writer.WriteEndArray();
+                writer.WriteString("body", release.Notes);
                 writer.WriteEndObject();
             }
 
@@ -100,7 +101,17 @@ internal static class GitHubReleaseJson
             Text(release, "tag_name"),
             release.GetProperty("draft").GetBoolean(),
             release.GetProperty("prerelease").GetBoolean(),
-            assets);
+            assets)
+        {
+            Notes = OptionalText(release, "body"),
+        };
+    }
+
+    private static string OptionalText(JsonElement element, string name)
+    {
+        return !element.TryGetProperty(name, out JsonElement value) || value.ValueKind == JsonValueKind.Null
+            ? string.Empty
+            : Text(element, name);
     }
 
     private static ReleaseAsset Asset(JsonElement asset)

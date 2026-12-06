@@ -3,6 +3,7 @@ using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
 using Kynex.Core.Schedule;
 using Kynex.Core.Training;
+using Kynex.Core.Updates;
 
 namespace Kynex.App;
 
@@ -72,4 +73,10 @@ public sealed class AppServices(
 
     /// <summary>Gets the process clock.</summary>
     public TimeProvider Clock { get; } = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <summary>
+    /// Gets the updater for the banner and the update screen, or null when the host has none. Then Home shows no update
+    /// entry.
+    /// </summary>
+    public IUpdateCenter? Updates { get; init; }
 }

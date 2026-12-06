@@ -17,6 +17,13 @@ public sealed record UpdateStatus
     /// <summary>Gets the state of the revocation ledger.</summary>
     public RevocationState Revocation { get; init; }
 
+    /// <summary>
+    /// Gets the effective revocation ledger in any revocation state, or null when Kynex has no authentic ledger. Kynex
+    /// uses it to remove a revoked pending APK. Only the state <see cref="RevocationState.Fresh"/> can authorize a new
+    /// download or installation.
+    /// </summary>
+    public RevocationLedger? Ledger { get; init; }
+
     /// <summary>Gets the sequence of the effective revocation ledger, or null.</summary>
     public long? LedgerSequence { get; init; }
 

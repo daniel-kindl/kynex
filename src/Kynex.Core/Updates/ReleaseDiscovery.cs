@@ -69,6 +69,7 @@ internal sealed class ReleaseDiscovery(UpdateTrust trust, IReleaseSource source,
             Outcome = UpdateCheckOutcome.Completed,
             Candidate = offer,
             Revocation = tracker.State,
+            Ledger = tracker.Effective,
             LedgerSequence = tracker.Effective?.Sequence,
             InstalledRevoked = tracker.Effective?.IsRevoked(installed.Version, installed.ApkSha256) == true,
         };
@@ -152,7 +153,8 @@ internal sealed class ReleaseDiscovery(UpdateTrust trust, IReleaseSource source,
 
             if (verdict.Rejection is null)
             {
-                return new Selection(new UpdateCandidate(verdict.Manifest!, candidate.Apk), read.Cached, trusted, Failure: null);
+                string notes = ReleaseNotes.Clean(candidate.Release.Notes);
+                return new Selection(new UpdateCandidate(verdict.Manifest!, candidate.Apk) { Notes = notes }, read.Cached! with { Notes = notes }, trusted, Failure: null);
             }
 
             listener.OnReleaseRejected(new RejectedRelease(candidate.Release.Tag, verdict.Rejection.Value));

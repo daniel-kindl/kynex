@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.UpdateView"
+             x:DataType="screens:UpdateViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource UpdateTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <TextBlock Classes="secondary" Text="{StaticResource UpdateHint}" TextWrapping="Wrap" />
+
+                <!-- The result of the last check. A check never starts a download (AC-045). -->
+                <TextBlock Classes="heading" Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+
+                <Border Classes="surface" IsVisible="{Binding HasFailure}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding FailureText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <!-- The download: only a tap starts it. It shows measured progress and can be cancelled. -->
+                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasCandidate}">
+                    <Button Classes="primary" Command="{Binding DownloadCommand}" IsVisible="{Binding CanDownload}" Content="{Binding DownloadText}" />
+                    <TextBlock Text="{StaticResource UpdateWaiting}" TextWrapping="Wrap" IsVisible="{Binding IsWaiting}" AutomationProperties.LiveSetting="Polite" />
+                    <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding IsDownloading}">
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressValue}" Foreground="{StaticResource ActionBrush}" Background="{StaticResource SurfaceRaisedBrush}" AutomationProperties.Name="{Binding ProgressText}" />
+                        <TextBlock Classes="secondary tabular" Text="{Binding ProgressText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Text="{StaticResource UpdateInterrupted}" TextWrapping="Wrap" IsVisible="{Binding IsInterrupted}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{StaticResource UpdateReady}" TextWrapping="Wrap" IsVisible="{Binding IsReady}" AutomationProperties.LiveSetting="Polite" />
+                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" Content="{StaticResource UpdateCancel}" />
+                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanDelete}" Content="{StaticResource UpdateDelete}" />
+                </StackPanel>
+
+                <Button HorizontalAlignment="Stretch" Command="{Binding CheckCommand}" Content="{StaticResource UpdateCheck}" />
+
+                <!-- The notes are plain text from GitHub. They are not signed. -->
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasCandidate}">
+                    <TextBlock Classes="heading" Text="{StaticResource UpdateNotesTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="secondary" Text="{StaticResource UpdateNotesSource}" TextWrapping="Wrap" />
+                    <Border Classes="surface">
+                        <TextBlock Text="{Binding NotesText}" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <TextBlock Classes="heading" Text="{StaticResource UpdateNotifyTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="secondary" Text="{StaticResource UpdateNotifyHint}" TextWrapping="Wrap" />
+                    <!-- The label wraps with the largest font setting, so it is never cut off (AC-060). -->
+                    <RadioButton GroupName="UpdateNotification" IsChecked="{Binding NotificationsOff, Mode=OneWay}" Command="{Binding NotificationsOffCommand}" AutomationProperties.Name="{StaticResource UpdateNotifyOff}">
+                        <TextBlock Text="{StaticResource UpdateNotifyOff}" TextWrapping="Wrap" />
+                    </RadioButton>
+                    <RadioButton GroupName="UpdateNotification" IsChecked="{Binding NotificationsOn, Mode=OneWay}" Command="{Binding NotificationsOnCommand}" AutomationProperties.Name="{StaticResource UpdateNotifyOn}">
+                        <TextBlock Text="{StaticResource UpdateNotifyOn}" TextWrapping="Wrap" />
+                    </RadioButton>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -120,7 +120,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         app.Launch();
         Content = app.CreateView();
         BackRequested += OnBackRequested;
-        ShowFinishWhenAsked(Intent);
+        ActivityRequests.OnIntent(Intent, app);
         ShowHealthPrivacyWhenAsked(Intent);
     }
 
@@ -129,7 +129,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        ShowFinishWhenAsked(intent);
+        ActivityRequests.OnIntent(intent, _app);
         ShowHealthPrivacyWhenAsked(intent);
     }
 
@@ -143,24 +143,16 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
     }
 
-    private void ShowFinishWhenAsked(Intent? intent)
-    {
-        if (intent?.GetBooleanExtra(RecordingNotificationBuilder.FINISH_EXTRA, defaultValue: false) == true)
-        {
-            intent.RemoveExtra(RecordingNotificationBuilder.FINISH_EXTRA);
-            _app?.RequestFinish();
-        }
-    }
-
     /// <summary>
-    /// Checks the reminders when the app comes to the front. The check sets the alarm for the next reminder again, so an
-    /// alarm that the platform lost, or a permission that the user changed in the settings, does not stay unnoticed. A
-    /// Health Connect sync starts too, so a permission change in the settings shows on Home.
+    /// Checks the reminders and the updates when the app comes to the front. The reminder check sets the alarm for the next
+    /// reminder again, so an alarm that the platform lost, or a permission that the user changed in the settings, does not
+    /// stay unnoticed. The update checker runs only a check that is due. A Health Connect sync starts too, so a
+    /// permission change in the settings shows on Home.
     /// </summary>
     protected override void OnResume()
     {
         base.OnResume();
-        _app?.CheckReminders();
+        ActivityRequests.OnResumed(_app);
         if (_app is not null)
         {
             // The user can change the Health Connect permissions in the settings while the app is in the background.

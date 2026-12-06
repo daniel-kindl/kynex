@@ -17,6 +17,41 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
+    public Task TheUpdateNotificationOpensTheUpdateScreenOnce()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            using TestWorkspace workspace = new(updates: true);
+            WorkoutApp app = new(workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Control view = app.CreateView();
+            Navigator navigator = ((ShellViewModel)view.DataContext!).Navigator;
+
+            await app.ShowUpdatesAsync().ConfigureAwait(true);
+            await app.ShowUpdatesAsync().ConfigureAwait(true);
+
+            _ = Assert.IsType<UpdateViewModel>(navigator.Current);
+            Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
+            _ = Assert.IsType<HomeViewModel>(navigator.Current);
+        });
+    }
+
+    [Fact]
+    public Task WithNoUpdaterTheUpdateRequestKeepsHome()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            WorkoutApp app = new(_workspace.Services);
+            await app.StartAsync().ConfigureAwait(true);
+            Control view = app.CreateView();
+
+            await app.ShowUpdatesAsync().ConfigureAwait(true);
+
+            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+        });
+    }
+
+    [Fact]
     public Task AViewBeforeTheStartIsRefused()
     {
         return Ui.RunAsync(() =>

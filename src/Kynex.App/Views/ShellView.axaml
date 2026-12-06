@@ -33,6 +33,9 @@
         <DataTemplate DataType="screens:SensorsViewModel">
             <views:SensorsView />
         </DataTemplate>
+        <DataTemplate DataType="screens:UpdateViewModel">
+            <views:UpdateView />
+        </DataTemplate>
         <DataTemplate DataType="screens:ScheduleViewModel">
             <views:ScheduleView />
         </DataTemplate>
