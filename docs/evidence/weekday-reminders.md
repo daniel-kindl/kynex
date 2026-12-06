@@ -12,7 +12,7 @@ This record gives the evidence for issue #17, "Add weekday reminders". It covers
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1075 of 1075. See [the test runs](#test-runs). |
+| Portable tests | PASS, 1384 of 1384 after the merge of `main`. See [the test runs](#test-runs). |
 | Format check | PASS |
 | Android host restore, build with `-warnaserror`, and format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
@@ -37,7 +37,9 @@ The procedure for the device checks is in [the device checks to run](#device-che
 
 ## Test runs
 
-The final run of the solution tests passed 1075 of 1075. One earlier full run of the solution tests had 1 failed test. The agent ran the solution tests 4 more times, and all passed. The agent did not capture the name of the failed test. Treat a headless UI test as possibly timing sensitive when the workstation is under load.
+After the merge of `main`, the solution tests passed 1384 of 1384. Before the merge, the branch alone had 1075 tests.
+
+Three earlier full runs each had 1 failed test, and the same tests passed in the next run. The agent captured the error of one failure: `IOException: Directory not empty` while a test removed its database folder. The cause was a reminder check that a schedule change started in the background and that still wrote a file. The harness and the app test workspace now wait for those checks before they remove the folder. After that fix, the full solution passed 6 runs in a row. The agent did not capture the error of the other two failures. They are probably the same fault.
 
 ## Automated tests
 
