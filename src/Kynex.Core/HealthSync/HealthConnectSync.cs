@@ -14,6 +14,9 @@ namespace Kynex.Core.HealthSync;
 /// </summary>
 public sealed class HealthConnectSync : IDisposable
 {
+    /// <summary>The shortest wait of the retry timer, so a due time in the past never starts runs one after the other.</summary>
+    private static readonly TimeSpan s_shortestWait = TimeSpan.FromSeconds(1);
+
     private readonly IHealthRecordSync _platform;
     private readonly IHealthSyncStore _store;
     private readonly TimeProvider _clock;
@@ -32,6 +35,7 @@ public sealed class HealthConnectSync : IDisposable
     private bool _again;
     private bool _force;
     private bool _disposed;
+    private int _storeFailures;
 
     /// <summary>Creates the sync.</summary>
     /// <param name="platform">The Health Connect port.</param>
@@ -218,7 +222,7 @@ public sealed class HealthConnectSync : IDisposable
         if (Status.NextAttemptAt is { } at)
         {
             TimeSpan due = at - _clock.GetUtcNow();
-            _timer = _clock.CreateTimer(static state => ((HealthConnectSync)state!).RequestSync(), this, due > TimeSpan.Zero ? due : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+            _timer = _clock.CreateTimer(static state => ((HealthConnectSync)state!).RequestSync(), this, due > s_shortestWait ? due : s_shortestWait, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -276,13 +280,25 @@ public sealed class HealthConnectSync : IDisposable
         catch (WorkoutStoreException exception)
         {
             _listener.OnStoreFailed(exception);
-            if (!run.Started)
-            {
-                return Status with { IsRunning = false };
-            }
+            return StoreFailed(run, access.Granted);
         }
 
+        _storeFailures = 0;
         HealthSyncStatus status = run.Status(access.Granted);
         return run.Import?.Apply(status) ?? status with { Import = Status.Import, HistoryLimited = Status.HistoryLimited };
+    }
+
+    /// <summary>
+    /// Gives the status after a store failure. The next attempt waits 30 seconds after the failure, and twice as long after
+    /// each next failure, up to 1 hour. An attempt time of an earlier run never applies, because it can be in the past.
+    /// </summary>
+    /// <param name="run">The run that failed.</param>
+    /// <param name="granted">The granted permissions.</param>
+    /// <returns>The status.</returns>
+    private HealthSyncStatus StoreFailed(HealthExportRun run, HealthPermissions granted)
+    {
+        _storeFailures++;
+        HealthSyncStatus status = run.Started ? run.Status(granted) with { Import = Status.Import, HistoryLimited = Status.HistoryLimited } : Status;
+        return status with { IsRunning = false, NextAttemptAt = _clock.GetUtcNow() + HealthRetry.Delay(_storeFailures) };
     }
 }

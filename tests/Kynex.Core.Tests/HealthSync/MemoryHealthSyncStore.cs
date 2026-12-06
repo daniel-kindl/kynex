@@ -27,6 +27,9 @@ internal sealed class MemoryHealthSyncStore : IHealthSyncStore
 
     public int FailNextImports { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether each read of the export state fails.</summary>
+    public bool FailReads { get; set; }
+
     public string? ChangeToken { get; private set; }
 
     public bool HistoryLimited { get; private set; }
@@ -50,12 +53,14 @@ internal sealed class MemoryHealthSyncStore : IHealthSyncStore
 
     public Task<HealthExportSnapshot> ReadExportAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new HealthExportSnapshot(
-            [.. _workouts.Values.Select(static source => new LocalRevision(source.Session.Id, source.Session.Revision))],
-            [.. _tombstones.Select(static pair => new LocalRevision(pair.Key, pair.Value))],
-            [.. _mappings.Values],
-            [.. _queue.Values],
-            ConnectedAt));
+        return FailReads
+            ? throw new WorkoutStoreException("The test store failed.", new InvalidOperationException())
+            : Task.FromResult(new HealthExportSnapshot(
+                [.. _workouts.Values.Select(static source => new LocalRevision(source.Session.Id, source.Session.Revision))],
+                [.. _tombstones.Select(static pair => new LocalRevision(pair.Key, pair.Value))],
+                [.. _mappings.Values],
+                [.. _queue.Values],
+                ConnectedAt));
     }
 
     public Task<HealthWorkoutSource?> ReadWorkoutAsync(Guid sessionId, CancellationToken cancellationToken)

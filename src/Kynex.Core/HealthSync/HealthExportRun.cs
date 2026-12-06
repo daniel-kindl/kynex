@@ -57,12 +57,17 @@ internal sealed class HealthExportRun
         Started = true;
     }
 
-    /// <summary>Gives the status of the queue of this run.</summary>
+    /// <summary>
+    /// Gives the status of the queue of this run. A blocked run has no next attempt time: only a change of the permission,
+    /// the app coming to the front or a manual retry can unblock it, and each one starts a run.
+    /// </summary>
     /// <param name="granted">The granted permissions.</param>
     /// <returns>The status.</returns>
     public HealthSyncStatus Status(HealthPermissions granted)
     {
-        return Status(Blocked ? HealthExportState.PermissionNeeded : null, granted, Queue);
+        return Blocked
+            ? Status(HealthExportState.PermissionNeeded, granted, Queue) with { NextAttemptAt = null }
+            : Status(state: null, granted, Queue);
     }
 
     private static HealthExportState StateOf(int pending, int failed, bool anyFailure)
