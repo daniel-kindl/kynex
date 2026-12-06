@@ -132,8 +132,24 @@ Device: Pixel 9a, Android 17 (API 37), on USB power. App: a Release build of com
 
 Not run on the device: a Pause from the notification during a finish, and a service that Android starts after the session ended. The timing of both is too short to make by hand. `WorkoutRecordingTests` covers the first. The second is reasoned from the Android rule that a service from `StartForegroundService` must call `StartForeground`.
 
+## Device checks on main
+
+Date: 2026-12-06. Device: Pixel 9a, Android 17 (API 37), on USB power. App: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke`, clean install. Sensor: the WHOOP 5.0 heart rate broadcast. The run checked that the merged code still behaves as in the runs above. It is not a REC-001 run.
+
+| Step | Result |
+| --- | --- |
+| Start a free workout with no Bluetooth permission. The workout runs in the app, and no service starts. | PASS |
+| Allow Bluetooth on the sensor screen. Android shows the nearby devices question. After Allow, the service starts in the foreground with `state=Active`. | PASS |
+| Select the sensor. The capture goes from `NoSensor` to `Connecting`, `Connected` and `Live` with 1 connect attempt. The shade shows "Workout in progress" with the Kynex icon. | PASS |
+| Android ends the process: a revoke of the exact alarm access ends it. Launch the app. Home shows "Unfinished workout" and "Kynex stopped recording at 12:11". | PASS |
+| Resume. The log has `HeartRateRecordingInterrupted outageMilliseconds=25199`, and the capture goes `Live` again. The workout shows "No heart rate from 12:11 to 12:11. Kynex was not recording." | PASS |
+| Finish through the question. The service stops with `expected=True`, and the notification goes away. | PASS |
+
+The workout notification uses a low importance channel. Android shows it in the Silent group of the shade, with no status bar icon.
+
+The REC-001 transmitter side, REC-001 on Android 16, and a REC-001 run on battery stay NOT RUN. The screen-off check was not repeated: a screen lock needs the owner to unlock the phone again.
+
 ## Known limits
 
-- The notification uses a generic system icon. Kynex has no monochrome app icon yet.
 - The service does not restart on its own after Android ends the process (`NotSticky`). The next launch offers recovery.
 - With notifications blocked, the workout shows one line, and the service still runs. Android then hides the notification.
