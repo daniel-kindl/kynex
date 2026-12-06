@@ -98,7 +98,7 @@ internal sealed class MemoryDownloadStore : IUpdateDownloadStore
 
     public Task<bool> HasFilesAsync(CancellationToken cancellationToken)
     {
-        return Task.FromResult(_partial is not null || Verified is not null || OrphanFile);
+        return Task.FromResult(Record is not null || _partial is not null || Verified is not null || OrphanFile);
     }
 
     public Task DeleteAllAsync(CancellationToken cancellationToken)

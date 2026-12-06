@@ -10,6 +10,10 @@ internal sealed class QuietTransferScheduler : IUpdateTransferScheduler
         return true;
     }
 
+    public bool IsPending => false;
+
+    public bool StoppedByUser => false;
+
     public void Cancel()
     {
     }

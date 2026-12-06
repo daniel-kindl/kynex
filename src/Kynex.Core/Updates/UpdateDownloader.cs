@@ -138,17 +138,34 @@ public sealed class UpdateDownloader(
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
-            CleanupReason? reason = record is null
-                ? await OrphanFilesAsync(cancellationToken).ConfigureAwait(false)
-                : await StaleReasonAsync(record, status, installed, cancellationToken).ConfigureAwait(false);
-            if (reason is null)
-            {
-                return record;
-            }
+            return await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+    }
 
-            await RemoveAsync(record?.Tag, reason.Value, cancellationToken).ConfigureAwait(false);
-            return null;
+    /// <summary>
+    /// Runs the cleanup of <see cref="CleanUpAsync"/> only when no download run works on the storage. A check or an app
+    /// start never waits for a transfer: the transfer runs the cleanup at its end.
+    /// </summary>
+    /// <param name="status">The last update status, or null when there is none.</param>
+    /// <param name="installed">The installed app.</param>
+    /// <param name="cancellationToken">Cancels the cleanup.</param>
+    /// <returns>Ran is false when a run works on the storage. Kept is the record that stays, or null.</returns>
+    /// <exception cref="UpdateDownloadStoreException">The store failed.</exception>
+    public async Task<(bool Ran, DownloadRecord? Kept)> TryCleanUpAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        if (!await _gate.WaitAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
+        {
+            return (false, null);
+        }
+
+        try
+        {
+            return (true, await CleanUpHeldAsync(status, installed, cancellationToken).ConfigureAwait(false));
         }
         finally
         {
@@ -229,6 +246,21 @@ public sealed class UpdateDownloader(
         };
     }
 
+    private async Task<DownloadRecord?> CleanUpHeldAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    {
+        DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
+        CleanupReason? reason = record is null
+            ? await OrphanFilesAsync(cancellationToken).ConfigureAwait(false)
+            : await StaleReasonAsync(record, status, installed, cancellationToken).ConfigureAwait(false);
+        if (reason is null)
+        {
+            return record;
+        }
+
+        await RemoveAsync(record?.Tag, reason.Value, cancellationToken).ConfigureAwait(false);
+        return null;
+    }
+
     private async Task<DownloadRecord> TrimAsync(DownloadRecord record, CancellationToken cancellationToken)
     {
         long length = await _store.GetPartialLengthAsync(cancellationToken).ConfigureAwait(false);
@@ -284,7 +316,7 @@ public sealed class UpdateDownloader(
     {
         bool hasFile = record.IsVerified
             ? await _store.GetVerifiedLengthAsync(cancellationToken).ConfigureAwait(false) == record.ApkSize
-            : await _store.HasFilesAsync(cancellationToken).ConfigureAwait(false);
+            : await _store.GetPartialLengthAsync(cancellationToken).ConfigureAwait(false) > 0;
         bool fresh = status is { Outcome: UpdateCheckOutcome.Completed, Revocation: RevocationState.Fresh, IsCached: false };
         bool offered = string.Equals(status?.Candidate?.Manifest.Digest, record.ManifestDigest, StringComparison.Ordinal);
         return record switch

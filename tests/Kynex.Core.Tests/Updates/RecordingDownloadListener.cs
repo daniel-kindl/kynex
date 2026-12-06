@@ -15,6 +15,13 @@ internal sealed class RecordingDownloadListener : IUpdateDownloadListener
 
     public List<(string? Tag, CleanupReason Reason)> CleanedUp { get; } = [];
 
+    public List<(string? Tag, TransferRecovery Recovery)> Recovered { get; } = [];
+
+    public void OnRecovered(string? tag, TransferRecovery recovery)
+    {
+        Recovered.Add((tag, recovery));
+    }
+
     public void OnRetry(DownloadRetry retry)
     {
         Retries.Add(retry);

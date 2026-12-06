@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Android.App;
 using Android.App.Job;
 using Android.Content;
 using Kynex.Core.Updates;
@@ -20,7 +22,11 @@ internal sealed class JobTransferScheduler(Context context) : IUpdateTransferSch
         using JobInfo.Builder builder = new(UpdateTransferJob.JOB_ID, component);
         _ = builder.SetUserInitiated(userInitiated: true);
         _ = builder.SetRequiredNetworkType(NetworkType.Any);
-        _ = builder.SetEstimatedNetworkBytes(estimatedBytes, 0);
+        if (estimatedBytes > 0)
+        {
+            _ = builder.SetEstimatedNetworkBytes(estimatedBytes, 0);
+        }
+
         try
         {
             using JobInfo job = builder.Build() ?? throw new InvalidOperationException("Android did not build the job.");
@@ -30,6 +36,28 @@ internal sealed class JobTransferScheduler(Context context) : IUpdateTransferSch
         {
             // Android refuses the job, for example when the app is not visible. The screen tells the user to try again.
             return false;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsPending
+    {
+        get
+        {
+            JobScheduler scheduler = (JobScheduler)context.GetSystemService(Context.JobSchedulerService)!;
+            using JobInfo? job = scheduler.GetPendingJob(UpdateTransferJob.JOB_ID);
+            return job is not null;
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool StoppedByUser
+    {
+        get
+        {
+            ActivityManager manager = (ActivityManager)context.GetSystemService(Context.ActivityService)!;
+            IList<ApplicationExitInfo>? exits = manager.GetHistoricalProcessExitReasons(packageName: null, pid: 0, maxNum: 1);
+            return exits is [{ } last, ..] && (ApplicationExitInfoReason)last.Reason == ApplicationExitInfoReason.UserRequested;
         }
     }
 

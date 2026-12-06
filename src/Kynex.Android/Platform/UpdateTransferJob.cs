@@ -11,7 +11,9 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// The user-initiated data transfer job of the update download. It runs the transfer that the user asked for: a manual
 /// check, the freshness gate, then the download (UPD-001 step 5). When Android stops the job, the partial file stays
-/// and the job runs again later. When the user stops it in the task manager, Kynex removes the partial file.
+/// and the job runs again later. The Cancel action of the notification cancels only the download. A stop in the Task
+/// Manager ends the process with no callback. The next app start then finds the partial file and removes it
+/// (<see cref="UpdateCenter.StartAsync"/>).
 /// </summary>
 [Service(Name = "dev.danielkindl.kynex.UpdateTransferJob", Permission = "android.permission.BIND_JOB_SERVICE", Exported = false)]
 public sealed class UpdateTransferJob : JobService
@@ -40,6 +42,7 @@ public sealed class UpdateTransferJob : JobService
             SetNotification(@params, UpdateNotifier.DOWNLOAD_ID, notification, JobEndNotificationPolicy.Remove);
         }
 
+        UpdateHost.Log?.OnJobStarted();
         _ = RunAsync(@params);
         return true;
     }
@@ -59,7 +62,9 @@ public sealed class UpdateTransferJob : JobService
             // The transfer ended.
         }
 
-        if (@params?.StopReason is int reason && (StopReason)reason == StopReason.User)
+        StopReason? reason = @params?.StopReason is int code ? (StopReason)code : null;
+        UpdateHost.Log?.OnJobStopped(reason?.ToString() ?? "Unknown");
+        if (reason == StopReason.User)
         {
             _ = Task.Run(UpdateHost.CancelAsync, CancellationToken.None);
             return false;

@@ -53,7 +53,7 @@ public interface IUpdateDownloadStore
     /// <returns>The length, or null when there is no verified file.</returns>
     Task<long?> GetVerifiedLengthAsync(CancellationToken cancellationToken);
 
-    /// <summary>Tells whether the storage has a file of any kind.</summary>
+    /// <summary>Tells whether the storage has a file of any kind, the record included.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>True when a file is there.</returns>
     Task<bool> HasFilesAsync(CancellationToken cancellationToken);

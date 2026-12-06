@@ -63,6 +63,22 @@ public sealed class UpdateScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task AfterDismissAFreeWorkoutStarts()
+    {
+        Updates.Snapshot = FakeUpdateCenter.Offered(_candidate);
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator));
+        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        await home.DismissUpdateCommand.ExecuteAsync();
+
+        await home.StartFreeCommand.ExecuteAsync();
+
+        _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        Assert.False(home.IsUpdateBannerVisible);
+        Assert.Equal(["Dismiss"], Updates.Calls);
+    }
+
+    [Fact]
     public async Task TheBannerFollowsTheUpdaterOnEachTick()
     {
         HomeViewModel home = await StartHomeAsync();

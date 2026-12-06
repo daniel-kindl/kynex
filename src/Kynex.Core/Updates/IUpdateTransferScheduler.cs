@@ -13,4 +13,13 @@ public interface IUpdateTransferScheduler
 
     /// <summary>Cancels a scheduled or running transfer.</summary>
     void Cancel();
+
+    /// <summary>Gets a value indicating whether the host keeps a scheduled transfer that has not run to its end.</summary>
+    bool IsPending { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the last process of the app ended because the user stopped the app, for example in
+    /// the Android Task Manager. Android then calls no stop callback and does not run the job again.
+    /// </summary>
+    bool StoppedByUser { get; }
 }

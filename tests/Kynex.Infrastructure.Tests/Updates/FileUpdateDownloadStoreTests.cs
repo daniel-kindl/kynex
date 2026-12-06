@@ -142,6 +142,19 @@ public sealed class FileUpdateDownloadStoreTests : IDisposable
         _ = Assert.Throws<ArgumentException>(() => new FileUpdateDownloadStore("updates"));
     }
 
+    [Fact]
+    public async Task TheCleanupRemovesAPartialRecordWhosePartialFileIsGoneAsync()
+    {
+        await _store.SaveRecordAsync(Record() with { EntityTag = "\"apk-1\"", PartialBytes = 1000 }, CancellationToken.None);
+        using UpdateDownloader downloader = new(new NoApkSource(), _store, new ManualTimeProvider(new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero)), new UpdateDownloadLog(new CollectingLogger<UpdateDownloadLog>()));
+
+        DownloadRecord? kept = await downloader.CleanUpAsync(status: null, new InstalledRelease(ReleaseVersion.Parse("1.0.0")!, 10, 36, ["arm64-v8a"]), CancellationToken.None);
+
+        Assert.Null(kept);
+        Assert.Null(await _store.ReadRecordAsync(CancellationToken.None));
+        Assert.False(await _store.HasFilesAsync(CancellationToken.None));
+    }
+
     private static DownloadRecord Record()
     {
         byte[] apk = SyntheticApk.Bytes(5000);
@@ -169,6 +182,15 @@ public sealed class FileUpdateDownloadStoreTests : IDisposable
                 await read.CopyToAsync(copy, TestContext.Current.CancellationToken).ConfigureAwait(false);
                 return copy.ToArray();
             }
+        }
+    }
+
+    /// <summary>An APK source that the cleanup must never call.</summary>
+    private sealed class NoApkSource : IApkSource
+    {
+        public Task<ApkResponse> OpenAsync(ReleaseAsset apk, ApkRange? range, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("The cleanup sends no request.");
         }
     }
 }

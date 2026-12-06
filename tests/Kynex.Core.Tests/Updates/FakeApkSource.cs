@@ -43,6 +43,19 @@ internal sealed class FakeApkSource(byte[] content) : IApkSource
         });
     }
 
+    /// <summary>The next answer sends the bytes up to a limit, signals <paramref name="reached"/>, and waits for <paramref name="release"/>.</summary>
+    /// <param name="bytes">The bytes before the hold.</param>
+    /// <param name="reached">Completes when the body holds.</param>
+    /// <param name="release">Ends the hold.</param>
+    public void ThenHoldAfter(long bytes, TaskCompletionSource reached, Task release)
+    {
+        Then((range, _) =>
+        {
+            ApkResponse correct = Answer(range);
+            return Wrap(correct, new HoldingStream(correct.Body!, bytes, reached, release));
+        });
+    }
+
     public static ApkResponse Full(byte[] body, string? entityTag = ENTITY_TAG, long? length = null)
     {
         return ApkResponse.WithBody(ApkResponseStatus.Full, new MemoryStream(body), new ApkHeaders { EntityTag = entityTag, Length = length ?? body.Length });
@@ -127,6 +140,78 @@ internal sealed class FakeApkSource(byte[] content) : IApkSource
             }
 
             int read = await inner.ReadAsync(buffer[..(int)Math.Min(buffer.Length, limit - _read)], cancellationToken).ConfigureAwait(false);
+            _read += read;
+            return read;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>A body that holds after a number of bytes until a release, as a slow network.</summary>
+    /// <param name="inner">The real body.</param>
+    /// <param name="limit">The bytes before the hold.</param>
+    /// <param name="reached">Completes at the hold.</param>
+    /// <param name="release">Ends the hold.</param>
+    private sealed class HoldingStream(Stream inner, long limit, TaskCompletionSource reached, Task release) : Stream
+    {
+        private long _read;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            return ReadAsync(buffer.AsMemory(offset, count), CancellationToken.None).AsTask().GetAwaiter().GetResult();
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (_read >= limit && !release.IsCompleted)
+            {
+                _ = reached.TrySetResult();
+                await release.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            int allowed = release.IsCompleted ? buffer.Length : (int)Math.Min(buffer.Length, limit - _read);
+            int read = await inner.ReadAsync(buffer[..allowed], cancellationToken).ConfigureAwait(false);
             _read += read;
             return read;
         }

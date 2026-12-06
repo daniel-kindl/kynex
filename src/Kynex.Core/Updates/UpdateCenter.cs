@@ -9,8 +9,9 @@ namespace Kynex.Core.Updates;
 /// downloads an APK only after the user asked for it. An update check never starts a download (AC-045). A request
 /// stores the consent for one release and schedules the transfer. The transfer first runs a manual check. It downloads
 /// only when that check confirms a fresh revocation ledger online and offers the same release (UPD-F05). After each
-/// check, Kynex removes the download files that it must not keep. A store failure never stops the app. The center owns the
-/// checker and the downloader.
+/// check, Kynex removes the download files that it must not keep. A check or a start never waits for a transfer. The
+/// center reads the preferences once per process and changes them one at a time, so that no change is lost. A store
+/// failure never stops the app. The center owns the checker and the downloader.
 /// </summary>
 /// <param name="checker">The update checker.</param>
 /// <param name="downloader">The downloader.</param>
@@ -36,6 +37,8 @@ public sealed class UpdateCenter(
     private readonly IUpdateDownloadListener _listener = listener ?? throw new ArgumentNullException(nameof(listener));
     private readonly Func<CancellationToken, Task<InstalledRelease>> _installed = installed ?? throw new ArgumentNullException(nameof(installed));
     private readonly Lock _lock = new();
+    private readonly SemaphoreSlim _preferencesGate = new(1, 1);
+    private bool _preferencesLoaded;
     private UpdateSnapshot _snapshot = UpdateSnapshot.Initial;
     private CancellationTokenSource? _transfer;
     private int _generation;
@@ -55,21 +58,23 @@ public sealed class UpdateCenter(
         }
     }
 
-    /// <summary>Reads the preferences and the stored download, removes the files that Kynex must not keep, and runs a scheduled check.</summary>
+    /// <summary>
+    /// Reads the preferences and the stored download, removes the files that Kynex must not keep, recovers a download that
+    /// the user asked for and that no run works on, and runs a scheduled check.
+    /// </summary>
     /// <param name="cancellationToken">Cancels the work.</param>
     /// <returns>A task that completes after the check.</returns>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        UpdatePreferences stored = await LoadPreferencesAsync(cancellationToken).ConfigureAwait(false);
+        _ = await EnsurePreferencesAsync(cancellationToken).ConfigureAwait(false);
         InstalledRelease device = await _installed(cancellationToken).ConfigureAwait(false);
-        DownloadRecord? kept = await CleanUpAsync(status: null, device, cancellationToken).ConfigureAwait(false);
-        UpdatePhase phase = kept switch
+        (bool ran, DownloadRecord? kept) = await TryCleanUpAsync(status: null, device, cancellationToken).ConfigureAwait(false);
+        if (ran)
         {
-            { IsVerified: true } => UpdatePhase.Ready,
-            not null when stored.ConsentedDigest is not null => UpdatePhase.Interrupted,
-            _ => UpdatePhase.Idle,
-        };
-        Publish(snapshot => snapshot with { Preferences = stored, Download = kept, Phase = phase });
+            Publish(snapshot => snapshot with { Download = kept, Phase = PhaseAtStart(snapshot.Phase, kept) });
+        }
+
+        await RecoverAsync(cancellationToken).ConfigureAwait(false);
         _ = await CheckAsync(UpdateCheckTrigger.Scheduled, cancellationToken).ConfigureAwait(false);
     }
 
@@ -93,6 +98,11 @@ public sealed class UpdateCenter(
     /// <inheritdoc/>
     public Task SetNotificationsAsync(bool enabled, CancellationToken cancellationToken)
     {
+        if (enabled)
+        {
+            _notifier.RequestAccess();
+        }
+
         return ChangePreferencesAsync(current => current with { NotificationsEnabled = enabled }, cancellationToken);
     }
 
@@ -122,7 +132,7 @@ public sealed class UpdateCenter(
     /// <returns>The result, or null when the user asked for no download.</returns>
     public async Task<DownloadResult?> RunTransferAsync(CancellationToken cancellationToken)
     {
-        UpdatePreferences stored = await LoadPreferencesAsync(cancellationToken).ConfigureAwait(false);
+        UpdatePreferences stored = await EnsurePreferencesAsync(cancellationToken).ConfigureAwait(false);
         if (stored.ConsentedDigest is not { } digest)
         {
             return null;
@@ -131,7 +141,7 @@ public sealed class UpdateCenter(
         int generation = Volatile.Read(ref _generation);
         using CancellationTokenSource transfer = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Interlocked.Exchange(ref _transfer, transfer)?.Dispose();
-        Publish(snapshot => snapshot with { Preferences = stored, Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None });
+        Publish(snapshot => snapshot with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None });
         try
         {
             return await TransferAsync(digest, stored.ConsentedTag, generation, transfer.Token).ConfigureAwait(false);
@@ -171,6 +181,7 @@ public sealed class UpdateCenter(
     public void Dispose()
     {
         Interlocked.Exchange(ref _transfer, value: null)?.Dispose();
+        _preferencesGate.Dispose();
         _checker.Dispose();
         _downloader.Dispose();
     }
@@ -185,6 +196,17 @@ public sealed class UpdateCenter(
             { Candidate: null } => DownloadFailure.NoCandidate,
             _ when !string.Equals(status.Candidate.Manifest.Digest, digest, StringComparison.Ordinal) => DownloadFailure.CandidateChanged,
             _ => DownloadFailure.None,
+        };
+    }
+
+    private static UpdatePhase PhaseAtStart(UpdatePhase current, DownloadRecord? kept)
+    {
+        return current switch
+        {
+            UpdatePhase.Waiting or UpdatePhase.Downloading => current,
+            _ when kept is { IsVerified: true } => UpdatePhase.Ready,
+            UpdatePhase.Idle or UpdatePhase.Ready or UpdatePhase.Failed or UpdatePhase.Interrupted => UpdatePhase.Idle,
+            _ => UpdatePhase.Idle,
         };
     }
 
@@ -238,8 +260,10 @@ public sealed class UpdateCenter(
         {
             InstalledRelease device = await _installed(cancellationToken).ConfigureAwait(false);
             UpdateStatus status = await _checker.CheckAsync(trigger, device, cancellationToken).ConfigureAwait(false);
-            DownloadRecord? kept = await CleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
-            Publish(snapshot => snapshot with { Status = status, Download = kept, Phase = PhaseAfterCleanup(snapshot.Phase, kept) });
+            (bool ran, DownloadRecord? kept) = await TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
+            Publish(snapshot => ran
+                ? snapshot with { Status = status, Download = kept, Phase = PhaseAfterCleanup(snapshot.Phase, kept) }
+                : snapshot with { Status = status });
             return status;
         }
         finally
@@ -285,30 +309,102 @@ public sealed class UpdateCenter(
         }
     }
 
-    private async Task<UpdatePreferences> LoadPreferencesAsync(CancellationToken cancellationToken)
+    private async Task RecoverAsync(CancellationToken cancellationToken)
+    {
+        UpdateSnapshot snapshot = Snapshot;
+        string? tag = snapshot.Preferences.ConsentedTag;
+        if (snapshot.Preferences.ConsentedDigest is null || snapshot.Download is { IsVerified: true } || Volatile.Read(ref _transfer) is not null)
+        {
+            return;
+        }
+
+        if (_scheduler.StoppedByUser)
+        {
+            _listener.OnRecovered(tag, TransferRecovery.StoppedByUser);
+            await CancelDownloadAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (_scheduler.IsPending)
+        {
+            _listener.OnRecovered(tag, TransferRecovery.JobPending);
+            Publish(current => current with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None });
+            return;
+        }
+
+        DownloadRecord? record = snapshot.Download;
+        long remaining = record is null ? 0 : record.ApkSize - record.PartialBytes;
+        bool scheduled = _scheduler.Schedule(remaining);
+        _listener.OnRecovered(tag, scheduled ? TransferRecovery.Rescheduled : TransferRecovery.NotRescheduled);
+        Publish(current => current with { Phase = scheduled ? UpdatePhase.Waiting : UpdatePhase.Interrupted, Failure = DownloadFailure.None });
+    }
+
+    private async Task<(bool Ran, DownloadRecord? Kept)> TryCleanUpAsync(UpdateStatus? status, InstalledRelease device, CancellationToken cancellationToken)
     {
         try
         {
-            return await _preferences.LoadAsync(cancellationToken).ConfigureAwait(false);
+            return await _downloader.TryCleanUpAsync(status, device, cancellationToken).ConfigureAwait(false);
         }
-        catch (UpdateStateException)
+        catch (UpdateDownloadStoreException)
         {
+            return (false, null);
+        }
+    }
+
+    private async Task<UpdatePreferences> EnsurePreferencesAsync(CancellationToken cancellationToken)
+    {
+        await _preferencesGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await LoadOnceAsync(cancellationToken).ConfigureAwait(false);
             return Snapshot.Preferences;
+        }
+        finally
+        {
+            _ = _preferencesGate.Release();
         }
     }
 
     private async Task ChangePreferencesAsync(Func<UpdatePreferences, UpdatePreferences> change, CancellationToken cancellationToken)
     {
-        UpdatePreferences changed = change(Snapshot.Preferences);
-        Publish(snapshot => snapshot with { Preferences = change(snapshot.Preferences) });
+        await _preferencesGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await LoadOnceAsync(cancellationToken).ConfigureAwait(false);
+            UpdatePreferences changed = change(Snapshot.Preferences);
+            Publish(snapshot => snapshot with { Preferences = changed });
             await _preferences.SaveAsync(changed, cancellationToken).ConfigureAwait(false);
         }
         catch (UpdateStateException)
         {
             // The choice stays for this process. The next save tries again.
         }
+        finally
+        {
+            _ = _preferencesGate.Release();
+        }
+    }
+
+    /// <summary>Reads the stored preferences the first time. The caller holds the preference gate.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    private async Task LoadOnceAsync(CancellationToken cancellationToken)
+    {
+        if (_preferencesLoaded)
+        {
+            return;
+        }
+
+        try
+        {
+            UpdatePreferences stored = await _preferences.LoadAsync(cancellationToken).ConfigureAwait(false);
+            Publish(snapshot => snapshot with { Preferences = stored });
+        }
+        catch (UpdateStateException)
+        {
+            // The defaults stay for this process.
+        }
+
+        _preferencesLoaded = true;
     }
 
     private async Task CancelTransferAsync()

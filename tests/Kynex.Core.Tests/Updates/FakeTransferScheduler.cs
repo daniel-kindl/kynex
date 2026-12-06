@@ -11,6 +11,10 @@ internal sealed class FakeTransferScheduler : IUpdateTransferScheduler
 
     public bool Accepts { get; set; } = true;
 
+    public bool IsPending { get; set; }
+
+    public bool StoppedByUser { get; set; }
+
     public bool Schedule(long estimatedBytes)
     {
         if (Accepts)

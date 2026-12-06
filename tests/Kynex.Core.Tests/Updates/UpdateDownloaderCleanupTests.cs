@@ -179,6 +179,19 @@ public sealed class UpdateDownloaderCleanupTests : IDisposable
     }
 
     [Fact]
+    public async Task APartialRecordWhosePartialFileIsGoneIsRemovedAsync()
+    {
+        UpdateCandidate candidate = _h.Candidate(_h.Apk);
+        _h.Store.Record = DownloadRecord.Start(candidate.Manifest, DownloadHarness.Start) with { PartialBytes = 1000 };
+
+        DownloadRecord? kept = await _h.Downloader.CleanUpAsync(status: null, _installed, CancellationToken.None);
+
+        Assert.Null(kept);
+        Assert.Null(_h.Store.Record);
+        Assert.Equal(("v1.2.0", CleanupReason.Orphan), Assert.Single(_h.Listener.CleanedUp));
+    }
+
+    [Fact]
     public async Task NothingToRemoveReportsNothingAsync()
     {
         DownloadRecord? kept = await _h.Downloader.CleanUpAsync(status: null, _installed, CancellationToken.None);

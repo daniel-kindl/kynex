@@ -5,8 +5,9 @@ using Microsoft.Extensions.Logging;
 namespace Kynex.Infrastructure.Updates;
 
 /// <summary>
-/// The log events of the update downloads: retries, restarts, results, refusals and cleanups. An event has the release
-/// tag and categories. It has no URL, no entity tag, no path and no exception text.
+/// The log events of the update downloads: retries, restarts, results, refusals, cleanups, the recovery at the app start,
+/// and the start and stop of the download job. An event has the release tag and categories. It has no URL, no entity
+/// tag, no path and no exception text.
 /// </summary>
 /// <param name="logger">The logger.</param>
 public sealed partial class UpdateDownloadLog(ILogger<UpdateDownloadLog> logger) : IUpdateDownloadListener
@@ -56,7 +57,27 @@ public sealed partial class UpdateDownloadLog(ILogger<UpdateDownloadLog> logger)
         CleanedUp(_logger, tag, reason);
     }
 
-    [LoggerMessage(EventId = 64, EventName = "UpdateDownloadRetry", Level = LogLevel.Information, Message = "Download of {Tag} attempt {Attempt} failed: {Category}, retry in {DelaySeconds} s")]
+    /// <inheritdoc/>
+    public void OnRecovered(string? tag, TransferRecovery recovery)
+    {
+        LogLevel level = recovery == TransferRecovery.NotRescheduled ? LogLevel.Warning : LogLevel.Information;
+        Recovered(_logger, level, tag, recovery);
+    }
+
+    /// <summary>Logs the start of the download job.</summary>
+    public void OnJobStarted()
+    {
+        JobStarted(_logger);
+    }
+
+    /// <summary>Logs a stop of the download job by Android or by the user.</summary>
+    /// <param name="stopReason">The name of the stop reason that Android gives.</param>
+    public void OnJobStopped(string stopReason)
+    {
+        JobStopped(_logger, stopReason);
+    }
+
+    [LoggerMessage(EventId = 64, EventName = "UpdateDownloadRetry", Level = LogLevel.Debug, Message = "Download of {Tag} attempt {Attempt} failed: {Category}, retry in {DelaySeconds} s")]
     private static partial void Retry(ILogger logger, string tag, int attempt, RetryCategory category, long delaySeconds);
 
     [LoggerMessage(EventId = 65, EventName = "UpdateDownloadRestarted", Level = LogLevel.Warning, Message = "Download of {Tag} started again: {Reason}")]
@@ -70,4 +91,13 @@ public sealed partial class UpdateDownloadLog(ILogger<UpdateDownloadLog> logger)
 
     [LoggerMessage(EventId = 68, EventName = "UpdateDownloadCleanedUp", Level = LogLevel.Information, Message = "Download files of {Tag} removed: {Reason}")]
     private static partial void CleanedUp(ILogger logger, string? tag, CleanupReason reason);
+
+    [LoggerMessage(EventId = 70, EventName = "UpdateTransferRecovered", Message = "Download of {Tag} found at the app start: {Recovery}")]
+    private static partial void Recovered(ILogger logger, LogLevel level, string? tag, TransferRecovery recovery);
+
+    [LoggerMessage(EventId = 71, EventName = "UpdateTransferJobStarted", Level = LogLevel.Information, Message = "Download job started")]
+    private static partial void JobStarted(ILogger logger);
+
+    [LoggerMessage(EventId = 72, EventName = "UpdateTransferJobStopped", Level = LogLevel.Warning, Message = "Download job stopped: {StopReason}")]
+    private static partial void JobStopped(ILogger logger, string stopReason);
 }

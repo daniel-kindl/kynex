@@ -17,4 +17,5 @@
   <string name="update_available_text">Tap to read what is new. Kynex downloads an update only when you tap Download.</string>
   <string name="update_download_title">Downloading the Kynex update</string>
   <string name="update_download_text">Kynex checks the file before it keeps it.</string>
+  <string name="update_download_cancel">Cancel download</string>
 </resources>

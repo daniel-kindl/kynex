@@ -30,4 +30,9 @@ public interface IUpdateDownloadListener
     /// <param name="tag">The release tag of the record, or null when there was no record.</param>
     /// <param name="reason">Why.</param>
     void OnCleanedUp(string? tag, CleanupReason reason);
+
+    /// <summary>Reports what the app start did with a download that the user asked for and that no run works on.</summary>
+    /// <param name="tag">The release tag that the user chose, or null.</param>
+    /// <param name="recovery">What Kynex did.</param>
+    void OnRecovered(string? tag, TransferRecovery recovery);
 }

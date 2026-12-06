@@ -10,7 +10,8 @@ namespace Kynex.Android.Platform;
 /// Android allows notifications for Kynex.
 /// </summary>
 /// <param name="context">The application context.</param>
-internal sealed class UpdateNotifier(Context context) : IUpdateNotifier
+/// <param name="access">Asks for the notification permission through the activity that shows.</param>
+internal sealed class UpdateNotifier(Context context, ActivityNotificationAccess access) : IUpdateNotifier
 {
     /// <summary>The intent extra that asks the activity to show the update screen.</summary>
     public const string UPDATES_EXTRA = "dev.danielkindl.kynex.extra.UPDATES";
@@ -21,6 +22,7 @@ internal sealed class UpdateNotifier(Context context) : IUpdateNotifier
     private const string CHANNEL_ID = "updates";
     private const int AVAILABLE_ID = 2101;
     private const int OPEN_REQUEST = 20;
+    private const int CANCEL_REQUEST = 21;
     private const int PERCENT = 100;
 
     /// <inheritdoc/>
@@ -47,6 +49,16 @@ internal sealed class UpdateNotifier(Context context) : IUpdateNotifier
         manager.Notify(AVAILABLE_ID, notification);
     }
 
+    /// <inheritdoc/>
+    public void RequestAccess()
+    {
+        NotificationManager manager = (NotificationManager)context.GetSystemService(Context.NotificationService)!;
+        if (!manager.AreNotificationsEnabled())
+        {
+            access.RequestOnce();
+        }
+    }
+
     /// <summary>Creates the notification channel of the updates. A second call changes nothing.</summary>
     /// <param name="context">The context.</param>
     public static void CreateChannel(Context context)
@@ -64,8 +76,12 @@ internal sealed class UpdateNotifier(Context context) : IUpdateNotifier
     {
         int percent = progress is { Total: > 0 } known ? (int)(PERCENT * known.Bytes / known.Total) : 0;
         using PendingIntent open = OpenUpdates(context);
+        using PendingIntent cancel = CancelDownload(context);
+        using Notification.Action.Builder action = new(icon: null, context.GetString(Resource.String.update_download_cancel), cancel);
+        using Notification.Action cancelAction = action.Build();
         using Notification.Builder builder = new(context, CHANNEL_ID);
         _ = builder
+            .AddAction(cancelAction)
             .SetContentTitle(context.GetString(Resource.String.update_download_title))
             .SetContentText(context.GetString(Resource.String.update_download_text))
             .SetSmallIcon(Resource.Drawable.ic_stat_kynex)
@@ -74,6 +90,12 @@ internal sealed class UpdateNotifier(Context context) : IUpdateNotifier
             .SetOnlyAlertOnce(onlyAlertOnce: true)
             .SetProgress(PERCENT, percent, progress is null);
         return builder.Build();
+    }
+
+    private static PendingIntent CancelDownload(Context context)
+    {
+        using Intent intent = new(context, typeof(UpdateCancelReceiver));
+        return PendingIntent.GetBroadcast(context, CANCEL_REQUEST, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
     private static PendingIntent OpenUpdates(Context context)

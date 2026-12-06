@@ -8,4 +8,8 @@ internal sealed class QuietUpdateNotifier : IUpdateNotifier
     public void ShowAvailable(UpdateCandidate candidate)
     {
     }
+
+    public void RequestAccess()
+    {
+    }
 }

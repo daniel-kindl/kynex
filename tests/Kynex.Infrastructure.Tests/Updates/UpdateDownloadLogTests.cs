@@ -24,7 +24,7 @@ public sealed class UpdateDownloadLogTests
 
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Equal(64, entry.EventId.Id);
-        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(LogLevel.Debug, entry.Level);
         Assert.Equal(["Tag", "Attempt", "Category", "DelaySeconds"], entry.FieldNames);
     }
 
@@ -75,5 +75,42 @@ public sealed class UpdateDownloadLogTests
         Assert.Equal(68, entry.EventId.Id);
         Assert.Equal(LogLevel.Information, entry.Level);
         Assert.Equal(["Tag", "Reason"], entry.FieldNames);
+    }
+
+    [Theory]
+    [InlineData(TransferRecovery.JobPending, LogLevel.Information)]
+    [InlineData(TransferRecovery.Rescheduled, LogLevel.Information)]
+    [InlineData(TransferRecovery.NotRescheduled, LogLevel.Warning)]
+    [InlineData(TransferRecovery.StoppedByUser, LogLevel.Information)]
+    public void ARecoveryHasItsResult(TransferRecovery recovery, LogLevel level)
+    {
+        _log.OnRecovered("v1.2.0", recovery);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(70, entry.EventId.Id);
+        Assert.Equal(level, entry.Level);
+        Assert.Equal(["Tag", "Recovery"], entry.FieldNames);
+    }
+
+    [Fact]
+    public void AJobStartIsLogged()
+    {
+        _log.OnJobStarted();
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(71, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+    }
+
+    [Fact]
+    public void AJobStopHasTheStopReason()
+    {
+        _log.OnJobStopped("Timeout");
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(72, entry.EventId.Id);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(["StopReason"], entry.FieldNames);
+        Assert.Contains("Timeout", entry.Message, StringComparison.Ordinal);
     }
 }

@@ -296,7 +296,7 @@
     <x:String x:Key="UpdateNotesSource">The notes come from GitHub. They are not part of the signed release data.</x:String>
     <x:String x:Key="UpdateCheck">Check for updates</x:String>
     <x:String x:Key="UpdateWaiting">The download waits for Android to start it.</x:String>
-    <x:String x:Key="UpdateInterrupted">The download stopped. Android continues it later.</x:String>
+    <x:String x:Key="UpdateInterrupted">The download stopped. Tap Download to continue it.</x:String>
     <x:String x:Key="UpdateReady">The update is downloaded and verified. Kynex cannot install it yet.</x:String>
     <x:String x:Key="UpdateCancel">Cancel download</x:String>
     <x:String x:Key="UpdateDelete">Delete download</x:String>
