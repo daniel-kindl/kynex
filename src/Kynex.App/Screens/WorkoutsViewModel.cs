@@ -80,10 +80,19 @@ internal sealed class WorkoutsViewModel : Screen
     /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
+        // The last workout and the routines are read apart, so that a failed read of one still shows the other.
         try
         {
-            IReadOnlyList<WorkoutSession> completed = await Context.Services.Sessions.ListCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            SetLast(completed.Count > 0 ? completed[0] : null);
+            SetLast(await Context.Services.Sessions.FindNewestCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+        }
+        catch (WorkoutStoreException)
+        {
+            SetLast(session: null);
+            Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
+        }
+
+        try
+        {
             IReadOnlyList<Routine> routines = await Context.Services.Routines.ListAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             Routines.Clear();
             foreach (Routine routine in routines)

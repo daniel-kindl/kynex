@@ -67,6 +67,15 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return [.. ids.Select(id => Find(id)!)];
     }
 
+    public WorkoutSession? FindNewestCompleted()
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT s.id FROM workout_session AS s WHERE s.state = 'completed' "
+            + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) DESC, s.id LIMIT 1;";
+        return command.ExecuteScalar() is string id ? Find(Guid.Parse(id)) : null;
+    }
+
     public void SaveRoutine(Routine routine)
     {
         Routines.Save(routine);

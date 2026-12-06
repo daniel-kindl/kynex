@@ -99,6 +99,37 @@ public sealed class RepeatAndSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task WorkoutsReadsOnlyTheNewestFinishedWorkoutAndNotTheHistory()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        await _navigator.StartAsync(_workspace.Context(_navigator));
+        _workspace.Sessions.Reads.Clear();
+
+        await _navigator.ShowTabAsync(Tab.Workouts);
+
+        Assert.True(Assert.IsType<WorkoutsViewModel>(_navigator.Current).HasLastWorkout);
+        Assert.Contains("find-newest-completed", _workspace.Sessions.Reads, StringComparer.Ordinal);
+        Assert.DoesNotContain("list-completed", _workspace.Sessions.Reads, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFailedReadOfTheLastWorkoutKeepsTheRoutineList()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        Assert.Equal(RoutineCommandOutcome.Applied, (await _workspace.Services.Routines.CreateAsync(Guid.NewGuid(), "Legs", TestWorkspace.Cancel)).Outcome);
+        _ = _workspace.Sessions.FailedReads.Add("find-newest-completed");
+        _ = _workspace.Sessions.FailedReads.Add("list-completed");
+        await _navigator.StartAsync(_workspace.Context(_navigator));
+
+        await _navigator.ShowTabAsync(Tab.Workouts);
+
+        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(_navigator.Current);
+        Assert.Equal("Legs", Assert.Single(workouts.Routines).Name);
+        Assert.False(workouts.HasLastWorkout);
+        Assert.Equal("[StatusReadFailed]", workouts.Status);
+    }
+
+    [Fact]
     public async Task SaveAsRoutineStoresARoutineWithTheActivitiesAndTargetsAndStartsAfterARestart()
     {
         WorkoutDetailViewModel summary = await FinishFreeWorkoutAsync();
