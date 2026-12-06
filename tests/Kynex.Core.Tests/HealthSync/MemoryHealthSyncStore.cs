@@ -130,16 +130,6 @@ internal sealed class MemoryHealthSyncStore : IHealthSyncStore
         }
 
         int removed = 0;
-        if (batch.FullReadWindow is { } window)
-        {
-            HashSet<(string Package, string RecordId)> kept = [.. batch.Upserted.Select(static session => (session.OriginPackage, session.RecordId))];
-            foreach ((string Package, string RecordId) key in _imported.Where(pair => pair.Value.Time.Start >= window.Start && pair.Value.Time.Start <= window.End && !kept.Contains(pair.Key)).Select(static pair => pair.Key).ToArray())
-            {
-                _ = _imported.Remove(key);
-                removed++;
-            }
-        }
-
         foreach (string recordId in batch.DeletedRecordIds)
         {
             foreach ((string Package, string RecordId) key in _imported.Keys.Where(key => string.Equals(key.RecordId, recordId, StringComparison.Ordinal)).ToArray())

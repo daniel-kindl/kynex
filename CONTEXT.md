@@ -172,7 +172,7 @@ _Avoid_: PR, best
 
 **Change token**: The point in the change log of Health Connect after which Kynex reads the next changes of exercise sessions.
 
-**Limited history**: The state after an expired change token. Kynex reads the sessions of the last 30 days again and removes the copies of that period that the read no longer returns. History says that older sessions of other apps can be missing or out of date.
+**Limited history**: The state after an expired change token. Kynex reads the sessions of the last 30 days again. History says that older sessions of other apps can be missing or out of date.
 
 ### Brand
 

@@ -20,7 +20,7 @@ This record gives the evidence for issue #18, "Reconcile Health Connect records"
 | AC-030: a revoked permission blocks the sync but not the local workouts (`HC`) | PASS with the fake Health Connect. NOT RUN on a device. |
 | AC-030: read back the exported exercise and heart rate records (`HC`) | NOT RUN |
 | AC-031: a correction and a delete change only the Kynex-owned records (`HC`) | PASS with the fake Health Connect. NOT RUN on a device. |
-| AC-032: imports by source identity, refresh, removal only on a confirmed delete or a complete full read, permission loss is not a delete (`IT`) | PASS |
+| AC-032: imports by source identity, refresh, removal only on a confirmed delete, permission loss is not a delete (`IT`) | PASS |
 | AC-032: no change to a record of another app (`HC`) | PASS with the fake Health Connect and the source guard. NOT RUN on a device. |
 | AC-033: the queue survives a restart, and a retry resolves it once (`IT`) | PASS |
 | AC-033: revoke, offline and process end on a device (`HC`) | NOT RUN |
@@ -41,8 +41,8 @@ The procedure for the device checks is in [the device checks to run](#device-che
 - The local workout tables stay the authority. A local command writes no sync data. The sync plans from the completed workouts, the tombstones and the ownership mapping.
 - Each workout gives one exercise session record and heart rate records of at most 500 samples. The client record IDs come from the workout ID. The version is the revision.
 - Before a write, the store keeps the number of heart rate records. A crash after the write and before the commit therefore leaves no record that a later delete cannot find.
-- The import reads the exercise sessions of the last 30 days, then the change log. Each page of changes commits with its token. A delete in the change log removes a projection.
-- After an expired token, the import reads the last 30 days again. When it reads each page, it removes each projection that starts in those 30 days and that the read no longer returns. A failed read, a missing permission or a read that stops before its last page removes nothing. A projection before the 30 days stays, and History says that older sessions can be missing or out of date.
+- The import reads the exercise sessions of the last 30 days, then the change log. Each page of changes commits with its token. Only a delete in the change log removes a projection (plan decision D9, HC-001 step 3).
+- After an expired token, the import reads the last 30 days again. It adds and replaces projections, but a projection that the read does not return stays. History says that older sessions can be missing or out of date.
 - The import skips a record of the Kynex package and a record whose client record ID is in the ownership mapping.
 - A failed attempt waits 30 seconds, and each next attempt waits twice as long, up to 1 hour. A rejected change stops after its first attempt. A correction or a manual retry tries it again.
 - A missing write permission blocks the export and starts no timer. A permission answer, the app coming to the front and Retry each start a run. A store failure waits 30 seconds after the failure, then twice as long after each next failure, up to 1 hour. The timer always waits at least 1 second.
@@ -58,10 +58,10 @@ The procedure for the device checks is in [the device checks to run](#device-che
 | A revoked permission blocks the export, keeps the queue and counts no attempt. A grant resolves the queue once. A transient failure waits for its next attempt time. The wait doubles up to 1 hour. A rejected change is terminal, and the other changes go on. | AC-030, AC-033 | `HealthSyncRetryTests` |
 | A request returns at once while Health Connect waits. A fault goes to the listener, and the next request runs. A failed attempt starts a timer for its next attempt. | AC-033 | `HealthSyncBackgroundTests` |
 | A blocked export with a past attempt time starts no timer. On the system clock, a blocked export runs at most twice in 300 ms. A store failure waits 30 seconds, then 60 seconds, from the time of the failure, and a run that succeeds starts the count again. An attempt time in the past waits at least 1 second. | AC-033, R-033 | `HealthSyncLoopTests` |
-| Two apps with the same times give two projections, and the Kynex workout stays. A Kynex record is never imported. An update replaces its projection. A change log delete removes a projection. A permission loss keeps the projections as stale. A failed read deletes nothing. An expired token runs one full read, removes only the missing projections of its 30 days and limits the history. A full read that fails on a later page removes nothing. An interrupted read keeps the token of the last committed page. | AC-032, HC-001 steps 1 to 5 | `HealthImportTests` |
+| Two apps with the same times give two projections, and the Kynex workout stays. A Kynex record is never imported. An update replaces its projection. Only a change log delete removes a projection. A permission loss keeps the projections as stale. A failed read deletes nothing. An expired token runs one full read, keeps the projections that it does not return and limits the history. A full read that fails on a later page removes nothing. An interrupted read keeps the token of the last committed page. | AC-032, HC-001 steps 1 to 5 | `HealthImportTests` |
 | The sync writes each completed workout once, also after a restart. The queue and its retry state survive a restart. The export tables keep no health data. A migration from schema 16 adds empty tables, and the old workouts sync. | AC-030, AC-033 | `HealthSyncStoreTests` |
 | An open workout is not exported. A delete through the commands removes only the records of that workout. A command does not wait for a Health Connect that hangs. A store failure is reported once. | AC-030, AC-031, AC-033 | `HealthSyncCommandTests` |
-| The projections and the token survive a restart. Imports with the times of a Kynex workout change no workout row. A full read removes each projection of its window that it does not return, by the full identity, and keeps the projections outside the window. A failed commit keeps the old token. | AC-032 | `HealthImportStoreTests` |
+| The projections and the token survive a restart. Imports with the times of a Kynex workout change no workout row. A failed commit keeps the old token. | AC-032 | `HealthImportStoreTests` |
 | The log has the permission state, each retry outcome and the failure category. A sync run logs no record ID, workout ID, package or app name. | Observability, AC-036 | `HealthSyncLogTests` |
 | Home shows each state with text, a tone with its own icon and one action. The state changes at the next tick with no user input. Connect asks for the permissions, and Retry tries again before the next attempt time. When Android shows no request, Connect and Allow access open the Health Connect permissions of Kynex. A request that the user denies opens no other screen. History shows the sessions of other apps on their local date with their origin and no action. The privacy screen opens and Back returns. | AC-033, AC-059, HC-001 step 5 | `HealthConnectScreenTests` |
 | The Health Connect line, the imported rows and the privacy screen meet the 48 dp target rule, have accessible names, and fit at 320 dp, 411 dp and 200 percent text. An imported row is not a button. | AC-027, AC-060 | `HealthConnectViewTests` |
@@ -81,8 +81,6 @@ The agent also changed the code of each review fix by hand. The named tests fail
 - A blocked run keeps its past attempt time: `ABlockedExportWithAPastAttemptTimeStartsNoTimer` fails.
 - The timer has no shortest wait: `AnAttemptTimeInThePastWaitsAtLeastOneSecond` fails.
 - A store failure keeps the old attempt time, or the count of store failures does not start again: `AFailingStoreWaitsLongerAfterEachFailureFromTheTimeOfTheFailure` fails.
-- The full read sends no window: the expired token test of `HealthImportTests` fails.
-- The store keeps the missing projections, matches by record ID only, or changes the window: `AFullReadWindowRemovesEachCopyOfTheWindowThatTheBatchDoesNotHave` fails.
 - The heart rate samples stay in ledger order: two tests of `HealthRecordMappingTests` fail.
 - The panel does not open the settings after an answer with no prompt: two tests of `HealthConnectScreenTests` fail.
 - The old receiver and the old access fail the two new source guards of `HealthConnectManifestTests`.
@@ -117,11 +115,10 @@ Run these checks on an Android 16 or 17 phone with synthetic data only. Record t
 10. Open the Kynex privacy link from the Health Connect permission screen. Check that the privacy screen shows. Select Back, then select Allow access on Home again. Check that the permission request shows.
 11. Deny the permission request two times. Select Connect again. Check that the Health Connect permission screen of Kynex opens.
 12. Remove the write permission after a failed attempt. Check in the log that the sync stops until the permission changes or the app comes to the front.
-13. While the change token of Kynex is expired, delete a session of another app from the last 30 days. Open Kynex. Check that History no longer shows that session.
 
 ## Known limits
 
 - The framework API has no flag for an expired change token. The adapter reads an invalid argument error of the change log as an expired token. A device check must confirm this.
 - When Android does not show an app to Kynex, History says "From another app".
 - After the user denies the permission request twice, Android shows no prompt. Kynex then opens the Health Connect permission screen of Kynex. The decision uses the rationale of Android, so a request that the user closes with no choice can also open that screen. A device check must confirm this.
-- After an expired token, a session older than 30 days that the other app changed or deleted can stay out of date in History. History says so.
+- After an expired token, a session that the other app deleted while the token was expired stays in History. Only a delete in the change log is a proof of deletion. History says that older sessions can be missing or out of date.

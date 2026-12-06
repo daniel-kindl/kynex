@@ -15,8 +15,7 @@ namespace Kynex.Infrastructure.Tests.HealthSync;
 /// <summary>
 /// AC-032 and HC-001 (`IT`): the SQLite store keeps one projection per origin package, record type and record ID, and
 /// the change token, across a restart. Imports with the same times as a Kynex workout change no workout row. An update
-/// replaces a projection, and a change log deletion removes it. A full read removes each projection of its window that it
-/// no longer returns, and keeps the others. A failed commit keeps the projections and the old token.
+/// replaces a projection, and a change log deletion removes it. A failed commit keeps the projections and the old token.
 /// </summary>
 public sealed class HealthImportStoreTests : IDisposable
 {
@@ -90,26 +89,6 @@ public sealed class HealthImportStoreTests : IDisposable
         _ = await _test.RunAsync();
 
         Assert.Equal([updated.ToProjection()], await new SqliteHealthSyncStore(_test.Store.Open()).ListImportedAsync(Cancel));
-    }
-
-    [Fact]
-    public async Task AFullReadWindowRemovesEachCopyOfTheWindowThatTheBatchDoesNotHave()
-    {
-        SqliteHealthSyncStore store = new(_test.Store.Open());
-        HealthInterval window = new(T0.AddDays(-30), T0);
-        ImportedSession before = FakeHealthPlatform.Session(RUNNER, "r-0", window.Start.AddMinutes(-1), TimeSpan.FromMinutes(40)).ToProjection();
-        ImportedSession atStart = FakeHealthPlatform.Session(RUNNER, "r-start", window.Start, TimeSpan.FromMinutes(40)).ToProjection();
-        ImportedSession missing = FakeHealthPlatform.Session(RUNNER, "r-1", T0.AddDays(-2), TimeSpan.FromMinutes(40)).ToProjection();
-        ImportedSession returned = FakeHealthPlatform.Session(WATCH, "r-1", T0.AddDays(-1), TimeSpan.FromMinutes(40)).ToProjection();
-        ImportedSession atEnd = FakeHealthPlatform.Session(WATCH, "w-end", window.End, TimeSpan.FromMinutes(40)).ToProjection();
-        ImportedSession after = FakeHealthPlatform.Session(WATCH, "w-after", window.End.AddMinutes(1), TimeSpan.FromMinutes(40)).ToProjection();
-        _ = await store.ApplyImportAsync(new HealthImportBatch([before, atStart, missing, returned, atEnd, after], [], "t-1", HistoryLimited: false), Cancel);
-
-        int removed = await store.ApplyImportAsync(new HealthImportBatch([returned], [], "t-2", HistoryLimited: true, window), Cancel);
-
-        Assert.Equal(3, removed);
-        Assert.Equal([after, returned, before], await store.ListImportedAsync(Cancel));
-        Assert.Equal(new HealthImportSnapshot("t-2", HistoryLimited: true, Projections: 3), await store.ReadImportAsync(Cancel));
     }
 
     [Fact]
