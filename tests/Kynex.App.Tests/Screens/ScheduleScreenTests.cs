@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -266,6 +267,57 @@ public sealed class ScheduleScreenTests : IDisposable
         Assert.True(schedule.RemindersOn);
         Assert.True(schedule.NotificationsBlocked);
         Assert.Equal(1, _workspace.Reminders.Access.Requests);
+    }
+
+    [Fact]
+    public async Task ARejectedAlarmShowsOneLineUntilALaterCheckSetsTheAlarm()
+    {
+        _ = await RoutineAsync("Legs");
+        _workspace.Reminders.Scheduler.Outcome = ReminderScheduleOutcome.Rejected;
+        (_, ScheduleViewModel schedule) = await OpenAsync();
+        await PlanAsync(schedule, "Legs", DayOfWeek.Saturday);
+        await Day(schedule, DayOfWeek.Saturday).Items[0].TimeCommand.ExecuteAsync();
+        schedule.Sheet.TimeText = "19:00";
+        await schedule.Sheet.SaveTimeCommand.ExecuteAsync();
+        Assert.False(schedule.AlarmRejected);
+
+        await schedule.ToggleRemindersCommand.ExecuteAsync();
+
+        Assert.True(schedule.RemindersOn);
+        Assert.True(schedule.AlarmRejected);
+        Assert.Equal("The alarm of the next reminder was not set.", schedule.AlarmRejectedText);
+
+        _workspace.Reminders.Scheduler.Outcome = ReminderScheduleOutcome.Exact;
+        await _workspace.Services.Reminders.CheckAsync(ReminderTrigger.Launch, TestWorkspace.Cancel);
+        await schedule.ActivateAsync();
+
+        Assert.False(schedule.AlarmRejected);
+        Assert.NotNull(_workspace.Reminders.Scheduler.Alarm);
+    }
+
+    [Fact]
+    public async Task AnInexactAlarmShowsNoAlarmLineAndTurningTheRemindersOffClearsIt()
+    {
+        _ = await RoutineAsync("Legs");
+        _workspace.Reminders.Scheduler.Outcome = ReminderScheduleOutcome.Rejected;
+        (_, ScheduleViewModel schedule) = await OpenAsync();
+        await PlanAsync(schedule, "Legs", DayOfWeek.Saturday);
+        await Day(schedule, DayOfWeek.Saturday).Items[0].TimeCommand.ExecuteAsync();
+        schedule.Sheet.TimeText = "19:00";
+        await schedule.Sheet.SaveTimeCommand.ExecuteAsync();
+        await schedule.ToggleRemindersCommand.ExecuteAsync();
+        Assert.True(schedule.AlarmRejected);
+
+        await schedule.ToggleRemindersCommand.ExecuteAsync();
+
+        Assert.False(schedule.RemindersOn);
+        Assert.False(schedule.AlarmRejected);
+
+        _workspace.Reminders.Scheduler.Outcome = ReminderScheduleOutcome.Inexact;
+        await schedule.ToggleRemindersCommand.ExecuteAsync();
+
+        Assert.True(schedule.RemindersOn);
+        Assert.False(schedule.AlarmRejected);
     }
 
     [Fact]

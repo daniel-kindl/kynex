@@ -265,6 +265,7 @@
     <x:String x:Key="RemindersTurnOn">Turn reminders on</x:String>
     <x:String x:Key="RemindersTurnOff">Turn reminders off</x:String>
     <x:String x:Key="RemindersBlocked">Notifications are off for Kynex. Allow them in the Android settings to get a reminder.</x:String>
+    <x:String x:Key="RemindersAlarmRejected">Android did not set the alarm for your next reminder. Kynex tries again when you open it.</x:String>
     <x:String x:Key="StatusSensorSaveFailed">Kynex could not save the sensor. Try again.</x:String>
     <x:String x:Key="UnitSymbolKilometres">km</x:String>
     <x:String x:Key="UnitSymbolMiles">mi</x:String>

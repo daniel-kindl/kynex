@@ -62,6 +62,12 @@ internal sealed class ScheduleViewModel : Screen
     /// <summary>Gets the text that tells the user how to allow the notifications.</summary>
     public string RemindersBlockedText => Context.Formatter.Format(TextKey.REMINDERS_BLOCKED);
 
+    /// <summary>Gets a value indicating whether the reminders are on and the platform did not set the alarm for the next reminder.</summary>
+    public bool AlarmRejected => RemindersOn && Context.Services.Reminders.LastScheduled == ReminderScheduleOutcome.Rejected;
+
+    /// <summary>Gets the text that tells the user that the alarm was not set and that Kynex tries again.</summary>
+    public string AlarmRejectedText => Context.Formatter.Format(TextKey.REMINDERS_ALARM_REJECTED);
+
     /// <summary>Gets the question that waits for an answer, or null.</summary>
     public Confirmation? Confirmation
     {
@@ -149,6 +155,7 @@ internal sealed class ScheduleViewModel : Screen
     {
         try
         {
+            await Context.Services.Reminders.WhenIdleAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             ScheduleOverview overview = await Context.Services.Schedule.ReadAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             foreach (ScheduleDay day in Days)
             {
@@ -157,6 +164,7 @@ internal sealed class ScheduleViewModel : Screen
 
             RemindersOn = overview.RemindersEnabled;
             OnPropertyChanged(nameof(NotificationsBlocked));
+            OnPropertyChanged(nameof(AlarmRejected));
         }
         catch (WorkoutStoreException)
         {

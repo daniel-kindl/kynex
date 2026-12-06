@@ -33,6 +33,10 @@
                                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                                 <TextBlock Grid.Column="1" Text="{Binding RemindersBlockedText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding AlarmRejected}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding AlarmRejectedText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </Grid>
                             <Button HorizontalAlignment="Stretch" Command="{Binding ToggleRemindersCommand}" Content="{Binding RemindersToggleLabel}" />
                         </StackPanel>
                     </Border>

@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.Core.Schedule;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -48,6 +49,7 @@ public sealed class ScheduleViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("RemindersTurnOff"));
             _ = UiTree.Find<TextBlock>(window, "Reminder at 19:00");
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RemindersBlocked"));
+            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("RemindersAlarmRejected")));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Schedule-{width:F0}x{height:F0}-{textScale * 100:F0}"));
         });
     }
@@ -162,6 +164,22 @@ public sealed class ScheduleViewTests : IDisposable
         });
     }
 
+    [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
+    [InlineData(UiTree.NARROW, 640, 2)]
+    [InlineData(UiTree.WIDE, 914, 1)]
+    public Task ARejectedAlarmLineShowsAndMeetsTheTargetRulesAndFits(double width, double height, double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            Window window = await ShowScheduleAsync(width, height, textScale, ReminderScheduleOutcome.Rejected).ConfigureAwait(true);
+
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RemindersAlarmRejected"));
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+        });
+    }
+
     [Fact]
     public Task TheTimeSheetShowsTheErrorForATextThatIsNotATimeAndSavesAValidTime()
     {
@@ -179,12 +197,13 @@ public sealed class ScheduleViewTests : IDisposable
         });
     }
 
-    private async Task<Window> ShowScheduleAsync(double width, double height, double textScale)
+    private async Task<Window> ShowScheduleAsync(double width, double height, double textScale, ReminderScheduleOutcome alarm = ReminderScheduleOutcome.Exact)
     {
         _ = await _workspace.PlanAsync("Legs", DayOfWeek.Saturday, new TimeOnly(19, 0)).ConfigureAwait(true);
         _ = await _workspace.PlanAsync("Pull", DayOfWeek.Monday, time: null).ConfigureAwait(true);
         _workspace.Reminders.Access.NotificationsAllowed = false;
-        Assert.Equal(Core.Schedule.ScheduleCommandOutcome.Applied, await _workspace.Services.Schedule.SetRemindersEnabledAsync(enabled: true, TestWorkspace.Cancel).ConfigureAwait(true));
+        _workspace.Reminders.Scheduler.Outcome = alarm;
+        Assert.Equal(ScheduleCommandOutcome.Applied, await _workspace.Services.Schedule.SetRemindersEnabledAsync(enabled: true, TestWorkspace.Cancel).ConfigureAwait(true));
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
         await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"))).ConfigureAwait(true);
         _ = Assert.IsType<ScheduleViewModel>(navigator.Current);

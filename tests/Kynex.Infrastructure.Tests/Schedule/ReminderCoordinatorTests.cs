@@ -333,6 +333,29 @@ public sealed class ReminderCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCheckKeepsTheOutcomeOfTheLastAlarmRequestForTheScreen()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        Assert.Equal(ReminderScheduleOutcome.None, reminders.LastScheduled);
+        _harness.Scheduler.Outcome = ReminderScheduleOutcome.Rejected;
+
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(19, 0));
+        await reminders.WhenIdleAsync(Cancel);
+
+        Assert.Equal(ReminderScheduleOutcome.Rejected, reminders.LastScheduled);
+
+        _harness.Scheduler.Outcome = ReminderScheduleOutcome.Exact;
+        await reminders.CheckAsync(ReminderTrigger.Launch, Cancel);
+
+        Assert.Equal(ReminderScheduleOutcome.Exact, reminders.LastScheduled);
+
+        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SetRemindersEnabledAsync(enabled: false, Cancel));
+        await reminders.WhenIdleAsync(Cancel);
+
+        Assert.Equal(ReminderScheduleOutcome.None, reminders.LastScheduled);
+    }
+
+    [Fact]
     public async Task AnInexactAlarmIsReported()
     {
         (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();

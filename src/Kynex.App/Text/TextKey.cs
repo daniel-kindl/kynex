@@ -369,6 +369,9 @@ internal static class TextKey
     /// <summary>The text when reminders are on and the notifications of Kynex are blocked.</summary>
     internal const string REMINDERS_BLOCKED = "RemindersBlocked";
 
+    /// <summary>The text when reminders are on and the platform did not set the alarm for the next reminder.</summary>
+    internal const string REMINDERS_ALARM_REJECTED = "RemindersAlarmRejected";
+
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>
     /// <returns>For example "ExerciseName.back-squat".</returns>

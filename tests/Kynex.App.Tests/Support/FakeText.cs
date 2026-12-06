@@ -43,6 +43,7 @@ internal sealed class FakeText : ITextSource
         [TextKey.REMINDERS_TURN_ON] = "Turn reminders on",
         [TextKey.REMINDERS_TURN_OFF] = "Turn reminders off",
         [TextKey.REMINDERS_BLOCKED] = "Notifications are off for Kynex.",
+        [TextKey.REMINDERS_ALARM_REJECTED] = "The alarm of the next reminder was not set.",
         [TextKey.SCHEDULE_ADD_NAME] = "Add routine on {0}",
         [TextKey.SCHEDULE_MOVE_NAME] = "Move {0}",
         [TextKey.SCHEDULE_TIME_NAME] = "Time of the reminder for {0}",

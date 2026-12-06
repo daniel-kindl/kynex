@@ -64,6 +64,13 @@ public sealed class ReminderCoordinator
     }
 
     /// <summary>
+    /// Gets what the platform did with the last request for the next alarm. It is <see cref="ReminderScheduleOutcome.None"/>
+    /// before the first check ended. The schedule screen reads it, after the queue is idle, to tell the user when the
+    /// platform rejected the alarm.
+    /// </summary>
+    public ReminderScheduleOutcome LastScheduled { get; private set; }
+
+    /// <summary>
     /// Checks the reminders: shows each reminder that is due and not decided, stores its decision, and sets the alarm for
     /// the next reminder. A failure goes to the listener, and the task still completes.
     /// </summary>
@@ -142,7 +149,9 @@ public sealed class ReminderCoordinator
             _listener.OnShown(Show(occurrence));
         }
 
-        _listener.OnScheduled(trigger, Schedule(decided.Plan.Next));
+        ReminderScheduleOutcome scheduled = Schedule(decided.Plan.Next);
+        LastScheduled = scheduled;
+        _listener.OnScheduled(trigger, scheduled);
     }
 
     private static Decided Decide(IWorkoutSessionUnit unit, DateTimeOffset now, TimeZoneInfo zone, bool blocked, bool catchUp, ScheduleChangedEventArgs? arm)
