@@ -13,7 +13,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1030 of 1030 |
+| Portable tests | PASS, 1339 of 1339, after the merge of `origin/main` with #56 |
 | Format check | PASS |
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, focus, 200% text | PASS |
