@@ -204,7 +204,10 @@ public sealed class WeeklySchedule
         RemindersEnabled = enabled;
     }
 
-    private static void RequireDay(DayOfWeek day)
+    /// <summary>Checks that a weekday is a defined value.</summary>
+    /// <param name="day">The weekday.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The weekday is not a defined value.</exception>
+    internal static void RequireDay(DayOfWeek day)
     {
         if (!Enum.IsDefined(day))
         {

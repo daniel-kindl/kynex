@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Kynex.Core.HeartRate;
+using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
@@ -105,6 +106,21 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     public void ForgetPreferredSensor()
     {
         HeartRates.ForgetPreferred();
+    }
+
+    public WeeklySchedule ReadSchedule()
+    {
+        return Schedule.Read();
+    }
+
+    public void SaveSchedule(WeeklySchedule schedule)
+    {
+        Schedule.Save(schedule);
+    }
+
+    public IReadOnlyList<DateTimeOffset> ListCompletedStarts(DateTimeOffset since)
+    {
+        return Schedule.ListCompletedStarts(since);
     }
 
     public DisplayUnits? FindDisplayUnits()
@@ -311,6 +327,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     private RoutineRows Routines => field ??= new(CreateCommand);
 
     private HeartRateRows HeartRates => field ??= new(CreateCommand);
+
+    private ScheduleRows Schedule => field ??= new(CreateCommand);
 
     private SqliteCommand CreateCommand()
     {

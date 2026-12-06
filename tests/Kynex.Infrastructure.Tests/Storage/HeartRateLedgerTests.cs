@@ -218,7 +218,7 @@ public sealed class HeartRateLedgerTests : IDisposable
         }
 
         Assert.Equal(before, await ReadAsync(sessionId));
-        Assert.Equal(13, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET beats_per_minute = 60;"));
         _ = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _database.Execute("UPDATE heart_rate_entry SET kind = 'unknown' WHERE sequence = 1;"));
     }
