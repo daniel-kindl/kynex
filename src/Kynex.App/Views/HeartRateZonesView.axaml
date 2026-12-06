@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.HeartRateZonesView"
+             x:DataType="screens:HeartRateZonesViewModel">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource ZonesTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource ZonesFutureOnly}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <!-- The saved zones. The not configured state shows no zone. -->
+                <Border Classes="surface">
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock Classes="heading" Text="{StaticResource ZonesPreviewTitle}" AutomationProperties.HeadingLevel="2" />
+                        <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Zones}" IsVisible="{Binding HasZones}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="screens:DetailLine">
+                                    <!-- The zone name is short. The range takes the rest of the row and wraps with a large font. -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                                        <TextBlock Classes="secondary" Text="{Binding Label}" />
+                                        <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock x:Name="AgeLabel" Classes="label" Text="{StaticResource LabelZoneAge}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding AgeText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelZoneAge}" AutomationProperties.LabeledBy="{Binding #AgeLabel}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock x:Name="MaximumLabel" Classes="label" Text="{StaticResource LabelZoneMaximum}" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding MaximumText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelZoneMaximum}" AutomationProperties.LabeledBy="{Binding #MaximumLabel}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <TextBlock Classes="heading" Text="{StaticResource ZoneLimitsTitle}" AutomationProperties.HeadingLevel="2" />
+                    <ItemsControl ItemsSource="{Binding Limits}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space3}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:ZoneLimitEntry">
+                                <StackPanel Spacing="{StaticResource Space1}">
+                                    <TextBlock x:Name="LimitLabel" Classes="label" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding Text}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{Binding Label}" AutomationProperties.LabeledBy="{Binding #LimitLabel}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button HorizontalAlignment="Stretch" Command="{Binding DefaultsCommand}" Content="{StaticResource UseDefaultZones}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8">
+            <Button Classes="primary" Command="{Binding SaveCommand}" Content="{StaticResource SaveZones}" />
+        </Border>
+    </Grid>
+</UserControl>

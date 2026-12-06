@@ -22,7 +22,18 @@ public sealed record Weight
     public decimal Kilograms { get; }
 
     /// <summary>Gets the weight in pounds.</summary>
-    public decimal Pounds => Kilograms / KILOGRAMS_PER_POUND;
+    public decimal Pounds => ToPounds(Kilograms);
+
+    /// <summary>
+    /// Converts a mass in kilograms to pounds with the exact factor of the international pound. Use it also for a value
+    /// that is not one weight, such as a lifted volume in kg x reps.
+    /// </summary>
+    /// <param name="kilograms">The value in kilograms.</param>
+    /// <returns>The value in pounds.</returns>
+    public static decimal ToPounds(decimal kilograms)
+    {
+        return kilograms / KILOGRAMS_PER_POUND;
+    }
 
     /// <summary>Creates a weight from kilograms. A valid weight is from 0 kg to 1000 kg.</summary>
     /// <param name="kilograms">The weight in kilograms.</param>

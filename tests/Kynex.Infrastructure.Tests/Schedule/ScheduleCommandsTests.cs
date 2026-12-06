@@ -306,7 +306,11 @@ public sealed class ScheduleCommandsTests : IDisposable
         SqliteWorkoutStore fifteen = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(15)]);
         Guid routineId = Guid.NewGuid();
         _ = await new RoutineCommands(fifteen).CreateAsync(routineId, "Legs", Cancel);
-        Guid sessionId = (await new WorkoutSessionCommands(fifteen, _clock).StartAsync(Cancel)).Session!.Id;
+        // The current start also writes the zone snapshot of schema step 17, so the workout of schema 15 is a row.
+        Guid sessionId = Guid.NewGuid();
+        _database.Execute(
+            $"INSERT INTO workout_session (id, state, revision) VALUES ('{sessionId}', 'active', 1);"
+            + $"INSERT INTO session_active_period (session_id, ordinal, started_utc) VALUES ('{sessionId}', 0, '{_clock.GetUtcNow():O}');");
 
         ScheduleOverview overview = await _store.Schedule().ReadAsync(Cancel);
 
