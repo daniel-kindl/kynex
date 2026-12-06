@@ -12,7 +12,7 @@ This record gives the evidence for issue #17, "Add weekday reminders". It covers
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1559 of 1559 after the merge of `main`. See [the test runs](#test-runs). |
+| Portable tests | PASS, 1559 of 1559 at the merge of #57. PASS, 1707 of 1707 on 2026-12-06 at `6ddefd8`, after #59. See [the test runs](#test-runs). |
 | Format check | PASS |
 | Android host restore, build with `-warnaserror`, and format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
@@ -40,6 +40,8 @@ This record gives the evidence for issue #17, "Add weekday reminders". It covers
 AC-023 is a device criterion. It stays open, because the reboot and the clock change did not run on a device. The [device checks](#device-checks) give the results of 2026-12-06.
 
 ## Test runs
+
+On 2026-12-06, the device verification agent ran the solution tests at `6ddefd8` (pull request #62, after #59). They passed 1707 of 1707. The counts below are from the work on #17.
 
 The solution tests passed 1559 of 1559 in 5 runs in a row. These runs came after the review fixes and the merge of `main`. That merge brought schema steps 14 and 15 of issue #14.
 
@@ -124,7 +126,7 @@ The run has three parts. Part A used SQL for its setup. Parts B and C used only 
 
 ### Part A: delivery and suppression, 11:42 to 11:58
 
-The app has no UI to create a routine. Also, the theft protection of the phone locked the screen at 11:39, and only the owner can unlock it. So the agent stopped the app and wrote the setup into the store with SQL. The table gives each SQL step and the check that needed it.
+The app has no UI to create a routine. Also, the theft protection of the phone locked the screen at 11:39, and the agent cannot unlock it. So the agent stopped the app and wrote the setup into the store with SQL. The table gives each SQL step and the check that needed it.
 
 | SQL setup | Check that needed it |
 | --- | --- |
@@ -143,7 +145,7 @@ The app has no UI to create a routine. Also, the theft protection of the phone l
 | A3. After SQL step A1, install the same APK again (`MY_PACKAGE_REPLACED`) and start the activity. The log has `ReminderAlarmInexact` with `trigger=Restart` and `trigger=Launch`. `dumpsys alarm` has the alarm for 11:47 with a window of about 3 minutes. | PASS |
 | A4. At 11:47:11, the alarm runs. The log has `ReminderDecided ... WorkoutOpen`. No notification shows. The store has the decision `workout-open`. | PASS |
 | A5. After SQL steps A3 and A4, start the activity. The alarm is for 11:53. At 11:57:06, the alarm runs. The log has `ReminderDecided ... Shown` and `ReminderShown`. `dumpsys notification` has one notification on the `reminders` channel with the visibility `PRIVATE` and a public version. | PASS |
-| A6. Someone unlocked the phone at about 11:57. The shade shows "Time to train" and "Synthetic push is scheduled for today." | PASS |
+| A6. A person with the phone unlocked it at about 11:57. The owner was present in the session. The agent did not unlock the phone. The shade shows "Time to train" and "Synthetic push is scheduled for today." | PASS |
 | A7. Open the notification. MainActivity comes to the front, and the notification goes away. The launch check runs and shows no second notification. | PASS |
 
 Because of SQL step A2, part A has no device result for "no alert for a done occurrence". The step removed the done state on purpose.
@@ -178,7 +180,7 @@ The receiver maps the grant broadcast to the trigger name `Launch`. In C3, no la
 | Change the time zone with `adb` and check that the next reminder moves. | NOT RUN |
 | A reminder that is due while the notifications are blocked, and a Reminders channel that is off. | NOT RUN |
 
-The reboot and the zone change are NOT RUN. The Pixel 9a is the owner's personal phone, and it runs other apps that must keep running. After a reboot, Android keeps those apps stopped until the owner unlocks the phone. A zone change can also affect them. The agent could not confirm that the owner was present, so it did not take these risks.
+The reboot and the zone change are NOT RUN. The Pixel 9a is the owner's personal phone, and it runs other apps that must keep running. After a reboot, Android keeps those apps stopped until the owner unlocks the phone. A zone change can also affect them. The rules of the lead for this run did not allow a reboot or a zone change of the owner's personal phone.
 
 The inexact alarm showed the reminder 4 minutes after its time, inside the 70 minute tolerance.
 

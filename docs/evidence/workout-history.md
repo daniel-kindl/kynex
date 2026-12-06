@@ -122,7 +122,9 @@ The images below come from a second run at 12:29 to 12:34, with two synthetic wo
 
 ![History after the correction to 12:00 to 12:05. The list order changes.](workout-history/device-history-after.png)
 
-![The delete question. Cancel kept the workout, and the store had no tombstone.](workout-history/device-delete-question.png)
+![The delete question of the second run. Cancel kept the workout, and the store had no tombstone.](workout-history/device-delete-question.png)
+
+In the second run, the agent opened this question on the 12:29 workout and selected Cancel. Then the store had no tombstone, and History still showed the workout.
 
 ## Raw observations
 
@@ -140,7 +142,7 @@ The active period moved to 11:00 to 11:05 UTC. Each ledger row stayed the same, 
 | Item | Reason |
 | --- | --- |
 | Device checks on Android 16 (API 36) | No Android 16 device is available. |
-| A zone change on a device | The Pixel 9a is the owner's personal phone, and a zone change can affect its other apps. The agent could not confirm that the owner was present, so it did not change the zone. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
+| A zone change on a device | The Pixel 9a is the owner's personal phone, and a zone change can affect its other apps. The rules of the lead for this run did not allow a reboot or a zone change of the owner's personal phone. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
 | TalkBack speech | A person must listen to the questions and the status announcements. |
 | Mutation tests | The run did not take place for this change. |
 

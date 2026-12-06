@@ -1,6 +1,6 @@
 # Offline workout evidence
 
-This record gives the device evidence for issue #16, "Verify offline workouts". It covers AC-001, AC-006 (`DT`) and AC-028 of the Kynex v0.6 specification in issue #5.
+This record gives the device evidence for issue #16, "Verify offline workouts". It covers AC-001, AC-006 (`DT`) and AC-028 of the Kynex v0.6 specification in issue #5. The large text check also covers AC-027 and AC-060.
 
 - Date: 2026-12-06.
 - Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`, on USB power.
@@ -20,9 +20,10 @@ This record gives the device evidence for issue #16, "Verify offline workouts". 
 | Free start in airplane mode | AC-006 | PASS |
 | Repeat a completed workout on the device | AC-006 | FAIL. The app has no Repeat action. |
 | Save a finished workout as a routine, restart, start the routine | AC-006 | FAIL. The app has no Save as routine action. |
-| Workout with the notification and Bluetooth permissions denied | AC-001 | PASS. See [Denied permissions](#denied-permissions). |
+| Strength workout with the notification and Bluetooth permissions denied | AC-028 | PASS, with the network on. See [Denied permissions](#denied-permissions). |
+| Basic cardio workout in airplane mode with the notification and Bluetooth permissions denied | AC-028 | PASS. See [Denied permissions](#denied-permissions). |
 | Data after a restart | AC-001 | PASS |
-| Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-028 | PASS. See [Large text](#large-text). |
+| Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-027, AC-060 | PASS. See [Large text](#large-text). |
 | Edit a completed workout and reopen it from History | AC-001 | PASS with the network on, in the #14 run. NOT RUN in airplane mode. See [workout history evidence](workout-history.md#device-checks). |
 | The same flows on Android 16 (API 36) | All | NOT RUN. No Android 16 device is available. |
 
@@ -44,7 +45,7 @@ AC-006 stays open. The core has the repeat and save as routine commands, and the
 | Look for Repeat and Save as routine in History, the workout detail, the summary and Workouts. | FAIL. No such action. Workouts has no way to create a routine. |
 | Set `font_scale` to 2.0. Start a free workout, add Back squat, type in Reps. Complete set stays above the keyboard. Restore `font_scale` 1.0. | PASS. See [Large text](#large-text). |
 
-The airplane mode runs were short bursts: 11:34 to 11:39, 11:59 to 12:01, 12:02 to 12:03 and 12:31 to 12:32 local time. After about 5 minutes in airplane mode, the Android theft protection "offline device lock" locked the phone. Only the owner can unlock it, so the agent kept the later runs shorter than 3 minutes. Kynex has no network code, so a longer run would test the same paths.
+The airplane mode runs were short bursts: 11:34 to 11:39, 11:59 to 12:01, 12:02 to 12:03, 12:31 to 12:32 and 12:51 to 12:52 local time. After about 5 minutes in airplane mode, the Android theft protection "offline device lock" locked the phone. The agent cannot unlock the phone. A person with the phone unlocks it. So the agent kept the later runs shorter than 3 minutes. Kynex has no network code, so a longer run would test the same paths.
 
 ## Denied permissions
 
@@ -61,6 +62,19 @@ Second run, 12:28 to 12:30, with the network on.
 | Finish through the question. The store has the completed workout and its set. | PASS |
 
 The Health Connect permissions were not granted. The workout does not ask for them.
+
+Third run, 12:51:13 to 12:52:50, all in airplane mode:
+
+| Step | Result |
+| --- | --- |
+| Revoke `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` with `pm revoke`. `dumpsys package` shows each with `granted=false` and `USER_SET`. The Health Connect permissions stay not granted. | Done |
+| Turn on airplane mode. Start a free workout and add Walking. Start it, stop it after 20 s. | PASS |
+| The workout shows "Notifications are off" and "The Bluetooth permission is off. Kynex does not record heart rate." | PASS |
+| Type 1,2 in the distance box and select Save values. The workout shows 1,2 km. | PASS |
+| Finish through the question at 12:52:48. The summary shows Walking, 0:20 and 1,2 km. Then turn off airplane mode. | PASS |
+| `dumpsys activity services` has no `RecordingService`, and `dumpsys notification` has no Kynex notification. The store has the completed workout with `walking`, 1200 m and the start and stop instants. | PASS |
+
+![A cardio workout in airplane mode with the permissions denied](offline-workouts/cardio-permissions-denied.png)
 
 ![A workout with the permissions denied](offline-workouts/permissions-denied.png)
 

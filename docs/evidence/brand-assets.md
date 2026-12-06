@@ -4,7 +4,7 @@ This record gives the evidence for issue #24, "Add Kynex brand assets". It cover
 
 - Date: 2026-12-05.
 - Branch: `feat/24-brand-assets`.
-- Run by: the agent on the owner's workstation. No device was used. The [device checks](#device-checks) ran on 2026-12-06.
+- Run by: the agent on the owner's workstation. No device was used on 2026-12-05. The [device checks](#device-checks) ran on a device on 2026-12-06.
 
 ## Summary
 
@@ -135,13 +135,13 @@ The notification icon is a heavier K on a 24 dp grid. It does not reuse the laun
 | The K is readable at the launcher size, about 48 dp. | PASS |
 | The reminder notification puts the white K in the status bar. It is readable at the status bar size, about 24 dp. | PASS |
 | The shade shows the reminder notification and the "Workout in progress" notification with the Kynex icon. | PASS |
-| Themed icon: the agent set the Pixel icon style to "Minimal". That style changes only the home screen icons, not the app drawer. Two drags from the drawer search to an empty home page did not place the icon. The agent did not change the owner's home screen in another way. The agent set the style back to "Default". | NOT RUN |
+| Themed icon: the agent set the Pixel icon style to "Minimal". That style changes only the home screen icons, not the app drawer. Two drags from the drawer search to an empty home page did not place the icon. The agent did not change the owner's home screen in another way. The agent set the style back to "Default" and checked it: the Icons screen of Wallpaper and style showed Default selected before Apply, and after Apply a home screen screenshot showed the dock icons in color again. | NOT RUN |
 
 The workout notification uses the `workout` channel with low importance. Android puts a low importance notification in the Silent group and shows no status bar icon for it. The status bar check therefore used the reminder notification, which has the same small icon `ic_stat_kynex`.
 
 ![The launcher icon in the Pixel app drawer](brand-assets/device-launcher.png)
 
-![The notification icon in the status bar, at device size](brand-assets/device-status-bar.png)
+![The left end of the status bar at 11:57: the clock and the Kynex K of the reminder notification. The crop ends before the icons of other apps. The source screenshot was one third of the device size, and the crop is enlarged 3 times.](brand-assets/device-status-bar.png)
 
 ![The reminder notification in the shade](brand-assets/device-shade-reminder.png)
 
