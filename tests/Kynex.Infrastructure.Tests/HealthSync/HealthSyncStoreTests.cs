@@ -92,9 +92,9 @@ public sealed class HealthSyncStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task AMigrationFromSchemaFifteenAddsEmptySyncTablesAndTheOldWorkoutsSync()
+    public async Task AMigrationFromSchemaSixteenAddsEmptySyncTablesAndTheOldWorkoutsSync()
     {
-        _ = SqliteWorkoutStore.Open(_database.Path, _test.Logger, [.. StoreSchema.Migrations.Take(15)]);
+        _ = SqliteWorkoutStore.Open(_database.Path, _test.Logger, [.. StoreSchema.Migrations.Take(16)]);
         Guid sessionId = Guid.NewGuid();
         _database.Execute(
             $"INSERT INTO workout_session (id, state, revision) VALUES ('{sessionId}', 'completed', 3);"

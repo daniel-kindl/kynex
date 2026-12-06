@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.ScheduleView"
+             x:DataType="screens:ScheduleViewModel">
+    <Grid>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowsSchedule}">
+            <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+                <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                    <Path Classes="icon" Data="{StaticResource IconBack}" />
+                </Button>
+                <TextBlock Grid.Column="1" Classes="heading" Margin="12,0,0,0" Text="{StaticResource ScheduleTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1">
+                <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                    <TextBlock Classes="secondary" Text="{StaticResource ScheduleHint}" TextWrapping="Wrap" />
+
+                    <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
+                    </Border>
+
+                    <!-- The reminders are off until the user turns them on. -->
+                    <Border Classes="surface">
+                        <StackPanel Spacing="{StaticResource Space3}">
+                            <TextBlock Classes="heading" Text="{StaticResource RemindersTitle}" AutomationProperties.HeadingLevel="2" />
+                            <TextBlock Classes="secondary" Text="{StaticResource RemindersHint}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding RemindersStateText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding NotificationsBlocked}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding RemindersBlockedText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding AlarmRejected}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding AlarmRejectedText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </Grid>
+                            <Button HorizontalAlignment="Stretch" Command="{Binding ToggleRemindersCommand}" Content="{Binding RemindersToggleLabel}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Days}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space6}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:ScheduleDay">
+                                <StackPanel Spacing="{StaticResource Space2}">
+                                    <TextBlock Classes="heading" Text="{Binding Name}" AutomationProperties.HeadingLevel="2" />
+                                    <TextBlock Classes="secondary" Text="{StaticResource ScheduleDayEmpty}" IsVisible="{Binding IsEmpty}" />
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{StaticResource Space2}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="screens:ScheduleItem">
+                                                <Border Classes="surface">
+                                                    <StackPanel Spacing="{StaticResource Space2}">
+                                                        <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="secondary tabular" Text="{Binding ReminderText}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="secondary tabular" Text="{Binding StateText}" TextWrapping="Wrap" />
+                                                        <WrapPanel>
+                                                            <Button Margin="0,0,8,8" Command="{Binding MoveCommand}" Content="{StaticResource ScheduleMove}" AutomationProperties.Name="{Binding MoveName}" />
+                                                            <Button Margin="0,0,8,8" Command="{Binding TimeCommand}" Content="{StaticResource ScheduleTime}" AutomationProperties.Name="{Binding TimeName}" />
+                                                            <Button Margin="0,0,8,8" Command="{Binding SkipCommand}" Content="{Binding SkipLabel}" AutomationProperties.Name="{Binding SkipName}" />
+                                                            <Button Margin="0,0,8,8" Classes="quiet" Command="{Binding RemoveCommand}" Content="{StaticResource ScheduleRemove}" AutomationProperties.Name="{Binding RemoveName}" />
+                                                        </WrapPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button HorizontalAlignment="Stretch" Command="{Binding AddCommand}" Content="{StaticResource ScheduleAdd}" AutomationProperties.Name="{Binding AddName}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- The sheet: the routines to plan, the weekdays to move to, or the reminder time. -->
+        <Border Background="{StaticResource CanvasBrush}" IsVisible="{Binding IsOpen}" DataContext="{Binding Sheet}" x:DataType="screens:ScheduleSheet">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
+                    <TextBlock Classes="heading" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <Button x:Name="CloseSheet" Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ScheduleClose}">
+                        <Path Classes="icon" Data="{StaticResource IconClose}" />
+                    </Button>
+                </Grid>
+                <ScrollViewer Grid.Row="1">
+                    <StackPanel Margin="16,0,16,16" Spacing="{StaticResource Space4}">
+                        <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowsList}">
+                            <TextBlock Classes="secondary" Text="{StaticResource ScheduleNoRoutines}" TextWrapping="Wrap" IsVisible="{Binding ShowsNoChoices}" />
+                            <ItemsControl ItemsSource="{Binding Choices}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{StaticResource Space2}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="screens:ScheduleChoice">
+                                        <Button Classes="row" Command="{Binding SelectCommand}" Content="{Binding Name}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding EditsTime}">
+                            <TextBlock x:Name="TimeLabel" Classes="label" Text="{StaticResource ScheduleTimeLabel}" TextWrapping="Wrap" />
+                            <TextBox x:Name="TimeBox" Text="{Binding TimeText}" PlaceholderText="{StaticResource ScheduleTimeHint}" AutomationProperties.Name="{StaticResource ScheduleTimeLabel}" AutomationProperties.LabeledBy="{Binding #TimeLabel}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasTimeError}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding TimeError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                            </Grid>
+                            <Button Classes="primary" Command="{Binding SaveTimeCommand}" Content="{StaticResource ScheduleSave}" />
+                            <Button HorizontalAlignment="Stretch" Command="{Binding ClearTimeCommand}" Content="{StaticResource ScheduleClearTime}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- A question before an action that removes something (AC-063). -->
+        <Grid IsVisible="{Binding HasConfirmation}">
+            <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
+                <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="{StaticResource Space2}">
+                        <Button HorizontalAlignment="Stretch"
+                                Classes.danger="{Binding Confirmation.IsDestructive, FallbackValue=False}"
+                                Classes.primary="{Binding !Confirmation.IsDestructive, FallbackValue=False}"
+                                Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
+                                Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

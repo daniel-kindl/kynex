@@ -26,6 +26,8 @@ internal sealed class HomeViewModel : Screen
         DiscardCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Discard), () => IsRecovering);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
+        OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
+        Planned = new PlannedTodayPanel(context, status => Status = status, () => OnPropertyChanged(nameof(ShowsPlanned)));
         UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
         UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
         UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
@@ -87,8 +89,17 @@ internal sealed class HomeViewModel : Screen
     /// <summary>Gets a value indicating whether distances show in kilometres.</summary>
     public bool UseKilometres => !UseMiles;
 
+    /// <summary>Gets the routines that the weekly schedule plans for today.</summary>
+    public PlannedTodayPanel Planned { get; }
+
+    /// <summary>Gets a value indicating whether the planned routines show: a routine is planned and no workout is open.</summary>
+    public bool ShowsPlanned => Planned.HasItems && CanStart;
+
     /// <summary>Gets the command that opens the sensor screen.</summary>
     public AsyncCommand OpenSensorsCommand { get; }
+
+    /// <summary>Gets the command that opens the weekly schedule.</summary>
+    public AsyncCommand OpenScheduleCommand { get; }
 
     /// <summary>Gets the command that shows weights in kilograms.</summary>
     public AsyncCommand UseKilogramsCommand { get; }
@@ -127,6 +138,7 @@ internal sealed class HomeViewModel : Screen
             SetOpen(open);
             await SetRecoveryAsync(open).ConfigureAwait(true);
             SetUnits(await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+            await Planned.LoadAsync().ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -191,6 +203,7 @@ internal sealed class HomeViewModel : Screen
             : string.Empty;
         OnPropertyChanged(nameof(HasOpenWorkout));
         OnPropertyChanged(nameof(CanStart));
+        OnPropertyChanged(nameof(ShowsPlanned));
         StartFreeCommand.RaiseCanExecuteChanged();
         ResumeCommand.RaiseCanExecuteChanged();
     }

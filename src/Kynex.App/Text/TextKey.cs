@@ -405,6 +405,87 @@ internal static class TextKey
     /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
 
+    /// <summary>The reminder of a planned routine. {0} is the time of day.</summary>
+    internal const string SCHEDULE_REMINDER_AT = "ScheduleReminderAt";
+
+    /// <summary>A planned routine with no reminder time.</summary>
+    internal const string SCHEDULE_NO_REMINDER = "ScheduleNoReminder";
+
+    /// <summary>The next date of a planned routine. {0} is the date.</summary>
+    internal const string SCHEDULE_NEXT = "ScheduleNext";
+
+    /// <summary>A planned routine whose next date the user skipped. {0} is the date.</summary>
+    internal const string SCHEDULE_SKIPPED = "ScheduleSkipped";
+
+    /// <summary>A planned routine that the user already trained on its next date. {0} is the date.</summary>
+    internal const string SCHEDULE_DONE = "ScheduleDone";
+
+    /// <summary>The label of the button that skips the next date of a planned routine.</summary>
+    internal const string SCHEDULE_SKIP = "ScheduleSkip";
+
+    /// <summary>The label of the button that takes back the skip of the next date.</summary>
+    internal const string SCHEDULE_UNSKIP = "ScheduleUnskip";
+
+    /// <summary>The accessible name of the button that adds a routine to a weekday. {0} is the weekday.</summary>
+    internal const string SCHEDULE_ADD_NAME = "ScheduleAddName";
+
+    /// <summary>The accessible name of the button that moves a planned routine. {0} is the routine.</summary>
+    internal const string SCHEDULE_MOVE_NAME = "ScheduleMoveName";
+
+    /// <summary>The accessible name of the button that sets the reminder time. {0} is the routine.</summary>
+    internal const string SCHEDULE_TIME_NAME = "ScheduleTimeName";
+
+    /// <summary>The accessible name of the button that skips a date. {0} is the routine, {1} is the date.</summary>
+    internal const string SCHEDULE_SKIP_NAME = "ScheduleSkipName";
+
+    /// <summary>The accessible name of the button that takes back a skip. {0} is the routine, {1} is the date.</summary>
+    internal const string SCHEDULE_UNSKIP_NAME = "ScheduleUnskipName";
+
+    /// <summary>The accessible name of the button that removes a planned routine. {0} is the routine, {1} is the weekday.</summary>
+    internal const string SCHEDULE_REMOVE_NAME = "ScheduleRemoveName";
+
+    /// <summary>The title of the list of routines to add to a weekday. {0} is the weekday.</summary>
+    internal const string SCHEDULE_CHOOSE_ROUTINE = "ScheduleChooseRoutine";
+
+    /// <summary>The title of the list of weekdays to move a routine to. {0} is the routine.</summary>
+    internal const string SCHEDULE_CHOOSE_DAY = "ScheduleChooseDay";
+
+    /// <summary>The title of the reminder time entry. {0} is the routine.</summary>
+    internal const string SCHEDULE_SET_TIME = "ScheduleSetTime";
+
+    /// <summary>The error for a typed reminder time that is not a time of the day.</summary>
+    internal const string SCHEDULE_TIME_INVALID = "ScheduleTimeInvalid";
+
+    /// <summary>The status when a routine is already planned on a weekday.</summary>
+    internal const string SCHEDULE_DUPLICATE = "ScheduleDuplicate";
+
+    /// <summary>The question before a planned routine goes. {0} is the routine.</summary>
+    internal const string SCHEDULE_REMOVE_TITLE = "ScheduleRemoveTitle";
+
+    /// <summary>What removing a planned routine does and does not do.</summary>
+    internal const string SCHEDULE_REMOVE_MESSAGE = "ScheduleRemoveMessage";
+
+    /// <summary>The name of the action that removes a planned routine.</summary>
+    internal const string SCHEDULE_CONFIRM_REMOVE = "ScheduleConfirmRemove";
+
+    /// <summary>The state text when reminders are on.</summary>
+    internal const string REMINDERS_ON = "RemindersOnText";
+
+    /// <summary>The state text when reminders are off.</summary>
+    internal const string REMINDERS_OFF = "RemindersOffText";
+
+    /// <summary>The label of the button that turns reminders on.</summary>
+    internal const string REMINDERS_TURN_ON = "RemindersTurnOn";
+
+    /// <summary>The label of the button that turns reminders off.</summary>
+    internal const string REMINDERS_TURN_OFF = "RemindersTurnOff";
+
+    /// <summary>The text when reminders are on and the notifications of Kynex are blocked.</summary>
+    internal const string REMINDERS_BLOCKED = "RemindersBlocked";
+
+    /// <summary>The text when reminders are on and the platform did not set the alarm for the next reminder.</summary>
+    internal const string REMINDERS_ALARM_REJECTED = "RemindersAlarmRejected";
+
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>
     /// <returns>For example "ExerciseName.back-squat".</returns>

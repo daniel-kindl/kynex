@@ -119,6 +119,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new SensorsViewModel(Context));
     }
 
+    /// <summary>Shows the weekly schedule on the current screen. Back returns to it.</summary>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowScheduleAsync()
+    {
+        return PushAsync(new ScheduleViewModel(Context));
+    }
+
     /// <summary>Shows Home with nothing on it.</summary>
     /// <returns>A task that completes when Home has its data.</returns>
     public Task ShowHomeAsync()
