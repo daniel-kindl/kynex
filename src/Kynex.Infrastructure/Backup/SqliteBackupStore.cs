@@ -235,7 +235,10 @@ public sealed class SqliteBackupStore : IBackupStore
         return (3 * storeBytes) + (2 * incomingBytes);
     }
 
-    private static long IncomingBytes(string archive)
+    /// <summary>Gives the uncompressed size of the data in a backup file: the sum of its entries.</summary>
+    /// <param name="archive">The path of the validated ZIP file.</param>
+    /// <returns>The size in bytes.</returns>
+    internal static long IncomingBytes(string archive)
     {
         using ZipArchive zip = ZipFile.OpenRead(archive);
         return zip.Entries.Sum(static entry => entry.Length);

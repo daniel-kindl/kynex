@@ -831,6 +831,18 @@ internal static class TextKey
     /// <summary>The preview label of the deletions that the backup adds.</summary>
     internal const string RESTORE_COUNT_ADD_TOMBSTONE = "RestoreCountAddTombstone";
 
+    /// <summary>The change of one record that the restore adds.</summary>
+    internal const string RESTORE_NAMED_ADD = "RestoreNamedAdd";
+
+    /// <summary>The change of one record that the backup deleted.</summary>
+    internal const string RESTORE_NAMED_DELETE_LOCAL = "RestoreNamedDeleteLocal";
+
+    /// <summary>The change of one record that the restore replaces.</summary>
+    internal const string RESTORE_NAMED_REPLACE_LOCAL = "RestoreNamedReplaceLocal";
+
+    /// <summary>The change of one record that the backup does not have.</summary>
+    internal const string RESTORE_NAMED_REMOVE_LOCAL = "RestoreNamedRemoveLocal";
+
     /// <summary>The title of a workout with two versions. {0} is the date.</summary>
     internal const string CONFLICT_WORKOUT = "ConflictWorkout";
 

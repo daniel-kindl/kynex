@@ -254,7 +254,7 @@ internal sealed class RestorePanel : ObservableObject
         {
             foreach (RestoreItem item in _preview.Items.Where(item => item.Action == action && IsNamed(item)))
             {
-                Named.Add(new NamedChange(BackupText.Count(_context.Formatter, action), BackupText.Title(_context.Formatter, item, _context.TimeZone)));
+                Named.Add(new NamedChange(BackupText.Named(_context.Formatter, action), BackupText.Title(_context.Formatter, item, _context.TimeZone)));
             }
         }
 

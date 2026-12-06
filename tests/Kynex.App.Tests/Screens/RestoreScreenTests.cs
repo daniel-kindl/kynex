@@ -110,7 +110,7 @@ public sealed class RestoreScreenTests : IDisposable
         await restore.ChooseCommand.ExecuteAsync();
 
         Assert.True(restore.HasNamed);
-        Assert.Equal([new NamedChange("[RestoreCountAdd]", "Routine: Legs")], restore.Named);
+        Assert.Equal([new NamedChange("[RestoreNamedAdd]", "Routine: Legs")], restore.Named);
     }
 
     [Fact]
@@ -126,9 +126,44 @@ public sealed class RestoreScreenTests : IDisposable
         await restore.ChooseCommand.ExecuteAsync();
         await restore.ReplaceCommand.ExecuteAsync();
 
-        Assert.Contains(new NamedChange("[RestoreCountRemoveLocal]", "Routine: Push"), restore.Named);
-        Assert.Contains(new NamedChange("[RestoreCountRemoveLocal]", "[ConflictWorkout]"), restore.Named);
-        Assert.DoesNotContain(new NamedChange("[RestoreCountAdd]", "[ConflictWorkout]"), restore.Named);
+        Assert.Contains(new NamedChange("[RestoreNamedRemoveLocal]", "Routine: Push"), restore.Named);
+        Assert.Contains(new NamedChange("[RestoreNamedRemoveLocal]", "[ConflictWorkout]"), restore.Named);
+        Assert.DoesNotContain(new NamedChange("[RestoreNamedAdd]", "[ConflictWorkout]"), restore.Named);
+    }
+
+    [Fact]
+    public async Task AReplaceNamesARecordThatItReplaces()
+    {
+        // Plan D7: the preview names each replacement.
+        Guid workout = await _oldPhone.FinishedWorkoutAsync(sets: 1);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+        RestorePanel restore = (await OpenAsync()).Restore;
+        await restore.ChooseCommand.ExecuteAsync();
+        await restore.RestoreCommand.ExecuteAsync();
+        _ = await _workspace.Services.Sessions.Corrections.ReplaceNotesAsync(workout, "Changed here", TestWorkspace.Cancel);
+
+        await restore.ChooseCommand.ExecuteAsync();
+        await restore.ReplaceCommand.ExecuteAsync();
+
+        Assert.Equal([new NamedChange("[RestoreNamedReplaceLocal]", "[ConflictWorkout]")], restore.Named);
+    }
+
+    [Fact]
+    public async Task AMergeNamesARecordThatTheBackupDeleted()
+    {
+        // Plan D7: the preview names each deletion, also one that a newer tombstone in the file makes.
+        Guid workout = await _oldPhone.FinishedWorkoutAsync(sets: 1);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+        RestorePanel restore = (await OpenAsync()).Restore;
+        await restore.ChooseCommand.ExecuteAsync();
+        await restore.RestoreCommand.ExecuteAsync();
+        _ = await _oldPhone.Services.Sessions.DeleteAsync(workout, TestWorkspace.Cancel);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+
+        await restore.ChooseCommand.ExecuteAsync();
+
+        Assert.True(restore.IsMerge);
+        Assert.Equal([new NamedChange("[RestoreNamedDeleteLocal]", "[ConflictWorkout]")], restore.Named);
     }
 
     [Fact]

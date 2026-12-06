@@ -1,3 +1,5 @@
+using System.IO;
+using System.IO.Compression;
 using Kynex.Infrastructure.Backup;
 using Xunit;
 
@@ -18,5 +20,31 @@ public sealed class RestoreSpaceTests
     public void TheEstimateCountsTheStoreThreeTimesAndTheDataOfTheFileTwice(long store, long incoming, long expected)
     {
         Assert.Equal(expected, SqliteBackupStore.SpaceNeeded(store, incoming));
+    }
+
+    [Fact]
+    public void TheDataOfTheFileIsTheSumOfItsUncompressedEntries()
+    {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            using (ZipArchive zip = ZipFile.Open(path, ZipArchiveMode.Create))
+            {
+                Write(zip, "library.json", new string('a', 1_000));
+                Write(zip, "workouts.jsonl", new string('b', 2_500));
+            }
+
+            Assert.Equal(3_500, SqliteBackupStore.IncomingBytes(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static void Write(ZipArchive zip, string name, string text)
+    {
+        using StreamWriter writer = new(zip.CreateEntry(name, CompressionLevel.Optimal).Open());
+        writer.Write(text);
     }
 }

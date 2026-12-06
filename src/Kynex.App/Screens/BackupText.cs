@@ -32,6 +32,26 @@ internal static class BackupText
         return formatter.Format(key);
     }
 
+    /// <summary>Gives the change of one named record, in the singular.</summary>
+    /// <param name="formatter">The formatter.</param>
+    /// <param name="action">The action of the record: add, delete, replace or remove.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The preview does not name a record with this action.</exception>
+    public static string Named(ValueFormatter formatter, RestoreAction action)
+    {
+        string key = action switch
+        {
+            RestoreAction.Add => TextKey.RESTORE_NAMED_ADD,
+            RestoreAction.DeleteLocal => TextKey.RESTORE_NAMED_DELETE_LOCAL,
+            RestoreAction.ReplaceLocal => TextKey.RESTORE_NAMED_REPLACE_LOCAL,
+            RestoreAction.RemoveLocal => TextKey.RESTORE_NAMED_REMOVE_LOCAL,
+            RestoreAction.Identical or RestoreAction.Conflict or RestoreAction.DeletedOnPhone or RestoreAction.AddTombstone
+                => throw new ArgumentOutOfRangeException(nameof(action), action, message: null),
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, message: null),
+        };
+        return formatter.Format(key);
+    }
+
     /// <summary>Gives the preview label of an action.</summary>
     /// <param name="formatter">The formatter.</param>
     /// <param name="action">The action.</param>

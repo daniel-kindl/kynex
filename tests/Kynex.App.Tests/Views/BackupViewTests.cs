@@ -135,6 +135,8 @@ public sealed class BackupViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
+    [InlineData(UiTree.WIDE, 914, 1)]
+    [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task ThePreviewNamesTheRecordsAndMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {
