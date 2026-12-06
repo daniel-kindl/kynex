@@ -141,16 +141,22 @@ internal static class StrengthProgress
         return context.Formatter.Format(key);
     }
 
+    /// <summary>Shows a value of a trend that is not a time. A time trend uses <see cref="ProgressChart.ShowTime"/>.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="measure">The measure of the trend: a volume, an assistance or a number of reps.</param>
+    /// <param name="value">The value.</param>
+    /// <param name="unit">The display unit.</param>
+    /// <returns>The value with no unit.</returns>
     private static string Value(ScreenContext context, StrengthMeasure measure, decimal value, WeightUnit unit)
     {
-        return measure switch
-        {
-            StrengthMeasure.Volume => VolumeNumber(context, value, unit),
-            StrengthMeasure.LeastAssistance => context.Formatter.Number(unit == WeightUnit.Pounds ? Weight.ToPounds(value) : value),
-            StrengthMeasure.Repetitions => context.Formatter.Count((int)value),
-            StrengthMeasure.Duration => context.Formatter.Duration(TimeSpan.FromSeconds((double)value)),
-            _ => context.Formatter.Number(value),
-        };
+        return measure == StrengthMeasure.Volume ? VolumeNumber(context, value, unit) : AssistanceOrRepetitions(context, measure, value, unit);
+    }
+
+    private static string AssistanceOrRepetitions(ScreenContext context, StrengthMeasure measure, decimal value, WeightUnit unit)
+    {
+        return measure == StrengthMeasure.LeastAssistance
+            ? context.Formatter.Number(unit == WeightUnit.Pounds ? Weight.ToPounds(value) : value)
+            : context.Formatter.Count((int)value);
     }
 
     private static string RecordLabel(ScreenContext context, StrengthRecord record)

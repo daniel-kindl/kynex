@@ -25,19 +25,12 @@
 
             <StackPanel Spacing="{StaticResource Space2}">
                 <TextBlock Classes="heading" Text="{StaticResource PeriodTitle}" AutomationProperties.HeadingLevel="2" />
-                <ItemsControl ItemsSource="{Binding Periods}">
+                <ItemsControl ItemsSource="{Binding Periods}" ItemTemplate="{StaticResource ChoiceTemplate}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="screens:ProgressChoice">
-                            <RadioButton GroupName="Period" Margin="0,0,16,0" MinWidth="{StaticResource TargetSize}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}">
-                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                            </RadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
 

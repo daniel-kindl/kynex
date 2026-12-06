@@ -71,6 +71,35 @@ public sealed class ProgressFullViewTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task EachGroupOfChoicesHasItsOwnRadioButtonGroup()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.WIDE, FULL_HEIGHT).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            string[] checkedBefore = CheckedChoices(window);
+            Assert.Equal([UiTree.Text("PeriodFourWeeks"), "Back squat", UiTree.Text("Muscle.Quadriceps"), UiTree.Text("CardioRunning"), UiTree.Text("SeriesTime")], checkedBefore, StringComparer.Ordinal);
+
+            UiTree.Find<RadioButton>(window, UiTree.Text("Muscle.Glutes")).IsChecked = true;
+            UiTree.Settle();
+
+            Assert.Equal([UiTree.Text("PeriodFourWeeks"), "Back squat", UiTree.Text("Muscle.Glutes"), UiTree.Text("CardioRunning"), UiTree.Text("SeriesTime")], CheckedChoices(window), StringComparer.Ordinal);
+        });
+    }
+
+    /// <summary>Gives the accessible name of each checked radio button, from the top of the screen.</summary>
+    /// <param name="window">The window.</param>
+    /// <returns>The names.</returns>
+    private static string[] CheckedChoices(Window window)
+    {
+        return [.. UiTree.All<RadioButton>(window)
+            .Where(static radio => radio.IsEffectivelyVisible && radio.IsChecked == true)
+            .Select(static radio => UiTree.NameOf(radio) ?? string.Empty)];
+    }
+
     /// <summary>
     /// Finds each visible text of the screen that ends past the right edge of the window. A text in the bars of a chart is
     /// left out, because the bars scroll sideways.

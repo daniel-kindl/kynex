@@ -117,6 +117,8 @@ public sealed class ProgressScreenTests : IDisposable
         _ = await RecordStrengthAsync(TestWorkspace.Bench, (80m, 5, false));
         _workspace.Clock.Advance(TimeSpan.FromDays(1));
         _ = await RecordStrengthAsync(TestWorkspace.Squat, (110m, 5, false), (60m, 5, true));
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        await RecordRunAsync(metres: 5000, averageBpm: null);
 
         ProgressViewModel progress = await ShowProgressAsync();
         ProgressChoice quadriceps = progress.MuscleGroups.Single(static group => string.Equals(group.Label, "[Muscle.Quadriceps]", StringComparison.Ordinal));
@@ -160,6 +162,17 @@ public sealed class ProgressScreenTests : IDisposable
 
         Assert.Equal("[ChartTimeHours]", progress.CardioChart.Title);
         Assert.Equal(["0:20:00", "1:05:00"], progress.CardioChart.Bars.Select(static bar => bar.ValueText), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARunOfExactlyOneHourUsesTheHourFormat()
+    {
+        await TimedRunAsync(TimeSpan.FromHours(1));
+
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.Equal("[ChartTimeHours]", progress.CardioChart.Title);
+        Assert.Equal(["1:00:00"], progress.CardioChart.Bars.Select(static bar => bar.ValueText), StringComparer.Ordinal);
     }
 
     [Fact]
