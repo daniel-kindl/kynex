@@ -11,7 +11,8 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
-internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction)
+    : SqliteZoneUnit(connection, transaction), IWorkoutSessionUnit
 {
     public WorkoutSession? Find(Guid sessionId)
     {
@@ -330,13 +331,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 
     private HeartRateRows HeartRates => field ??= new(CreateCommand);
 
-    private SqliteCommand CreateCommand()
-    {
-        SqliteCommand command = connection.CreateCommand();
-        command.Transaction = transaction;
-        return command;
-    }
-
     private List<ActivePeriod> ReadActivePeriods(string sessionId)
     {
         using SqliteCommand command = CreateCommand();
@@ -384,7 +378,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "SELECT s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc "
+            "SELECT s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc, s.warmup "
             + "FROM working_set AS s JOIN session_activity AS a ON a.id = s.activity_id "
             + "WHERE a.session_id = $id ORDER BY a.ordinal, s.ordinal;";
         _ = command.Parameters.AddWithValue("$id", sessionId);
@@ -402,7 +396,15 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             activitySets.Add(new WorkingSet(
                 Guid.Parse(reader.GetString(1)),
                 StoredMeasurement.ReadMeasurement(reader),
-                StoredValue.ToInstant(reader.GetString(6))));
+                StoredValue.ToInstant(reader.GetString(6)))
+            {
+                IsWarmup = reader.GetInt64(7) switch
+                {
+                    0 => false,
+                    1 => true,
+                    _ => throw new InvalidDataException("The store has a set with a warm-up value that is not 0 or 1."),
+                },
+            });
         }
 
         return sets;
@@ -520,20 +522,22 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     {
         using SqliteCommand command = CreateCommand();
         command.CommandText =
-            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc) "
-            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed) "
+            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc, warmup) "
+            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed, $warmup) "
             + "ON CONFLICT (id) DO UPDATE SET "
             + "ordinal = excluded.ordinal, "
             + "weight_kilograms = excluded.weight_kilograms, "
             + "repetitions = excluded.repetitions, "
             + "duration_seconds = excluded.duration_seconds, "
-            + "completed_utc = excluded.completed_utc "
+            + "completed_utc = excluded.completed_utc, "
+            + "warmup = excluded.warmup "
             + "WHERE working_set.activity_id = excluded.activity_id;";
         _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
         _ = command.Parameters.AddWithValue("$ordinal", ordinal);
         StoredMeasurement.AddMeasurement(command, set.Measurement);
         _ = command.Parameters.AddWithValue("$completed", StoredValue.ToText(set.CompletedAt));
+        _ = command.Parameters.AddWithValue("$warmup", set.IsWarmup ? 1 : 0);
         StoredValue.RequireOneRow(command);
     }
 }
