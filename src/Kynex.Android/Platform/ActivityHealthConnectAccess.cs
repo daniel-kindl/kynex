@@ -8,8 +8,8 @@ using Kynex.App;
 namespace Kynex.Android.Platform;
 
 /// <summary>
-/// Asks for the Health Connect permissions of the sync through the activity that shows. Health Connect shows its own
-/// permission screen. Without an activity, the request completes at once and changes nothing. Before a request, the
+/// Asks for the Health Connect permissions of the sync through <see cref="HealthPermissionActivity"/>, in a task of its own.
+/// Health Connect shows its own permission screen. Without an activity, the request completes at once and changes nothing. Before a request, the
 /// access decides with <see cref="HealthPermissionRule"/> whether Android shows it. It keeps the record of each permission
 /// that had a rationale in its private preferences, so the record survives a process end and goes with the app data.
 /// </summary>
@@ -56,7 +56,7 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         _ = _pending?.TrySetResult(HealthPermissionAnswer.Denied);
         TaskCompletionSource<HealthPermissionAnswer> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending = pending;
-        activity.RequestPermissions(HealthConnectPermissions.Requested, REQUEST_CODE);
+        StartRequest(activity);
         return pending.Task;
     }
 
@@ -124,6 +124,31 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
 
         editor?.Apply();
         return states;
+    }
+
+    /// <summary>
+    /// Reports that the user came back to the app. A request that still waits then got no answer: the user left it, or
+    /// Android ended the request activity with the process. The request ends with the answer that the permission states
+    /// give, as for a closed request, so the user can ask again (issue #71).
+    /// </summary>
+    public void Returned()
+    {
+        if (_pending is not null)
+        {
+            Answered();
+        }
+    }
+
+    /// <summary>
+    /// Starts the request in a task of its own, so it never stays in the task of the launcher (issue #71). The start
+    /// clears an old request task, so the new request activity gets the answer.
+    /// </summary>
+    /// <param name="activity">The activity that shows.</param>
+    private static void StartRequest(Activity activity)
+    {
+        using Intent intent = new(activity, typeof(HealthPermissionActivity));
+        _ = intent.AddFlags(ActivityFlags.NewTask | ActivityFlags.ClearTask);
+        activity.StartActivity(intent);
     }
 
     private Activity? Activity()

@@ -68,6 +68,38 @@ public sealed partial class HealthConnectManifestTests
     }
 
     [Fact]
+    public void TheHealthConnectRequestShowsInItsOwnTaskThatIsNotInRecents()
+    {
+        string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
+        string host = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "HealthPermissionActivity.cs"));
+
+        // Issue #71: Android puts a permission request in the task of the activity that asks. After a force-stop, the
+        // request then became the root of the Kynex task. The access asks through its own activity in a separate task.
+        Assert.Matches(RequestInOwnTask, access);
+        Assert.DoesNotContain("RequestPermissions(", access, StringComparison.Ordinal);
+
+        Assert.Contains("TaskAffinity = \":health\",", host, StringComparison.Ordinal);
+        Assert.Contains("ExcludeFromRecents = true,", host, StringComparison.Ordinal);
+        Assert.Contains("Exported = false,", host, StringComparison.Ordinal);
+        Assert.Matches(AskOnlyOnFirstCreate, host);
+        Assert.Matches(AnswerThenFinish, host);
+        Assert.Matches(FinishWhenNothingWaits, host);
+    }
+
+    [Fact]
+    public void ARequestThatTheUserLeftEndsWhenTheAppComesToTheFrontAgain()
+    {
+        string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
+        string requests = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityRequests.cs"));
+
+        // Issue #71: the request task is not in the recent apps. When the user leaves the request and opens Kynex again,
+        // or the process of the request activity ends, no answer comes. The waiting request then ends with the answer
+        // that the permission states give, so Connect works again, and the next request clears the old request task.
+        Assert.Contains("HealthConnectHost.Access.Returned();", OnResumed.Match(requests).Value, StringComparison.Ordinal);
+        Assert.Matches(ReturnedAnswers, access);
+    }
+
+    [Fact]
     public void TheAdapterChangesOnlyRecordsOfKynexByTheirClientRecordId()
     {
         string platform = Path.Combine(BrandFiles.Host, "Platform");
@@ -170,7 +202,25 @@ public sealed partial class HealthConnectManifestTests
     [GeneratedRegex(@"protected override void OnResume\(\)[\s\S]*?if \(_app is not null && !_privacyOnly\)\s*\{\s*(?://[^\n]*\s*)*AppHost\.Attach\(this\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AttachOnResume { get; }
 
-    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(ReadStates\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"using Intent intent = new\(activity, typeof\(HealthPermissionActivity\)\);\s*_ = intent\.AddFlags\(ActivityFlags\.NewTask \| ActivityFlags\.ClearTask\);\s*activity\.StartActivity\(intent\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RequestInOwnTask { get; }
+
+    [GeneratedRegex(@"if \(savedInstanceState is null\)\s*\{\s*_asked = true;\s*RequestPermissions\(HealthConnectPermissions\.Requested, ActivityHealthConnectAccess\.REQUEST_CODE\);\s*\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AskOnlyOnFirstCreate { get; }
+
+    [GeneratedRegex(@"OnRequestPermissionsResult\([\s\S]*?_ = HealthConnectHost\.Answered\(requestCode\);\s*Finish\(\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AnswerThenFinish { get; }
+
+    [GeneratedRegex(@"protected override void OnResume\(\)\s*\{\s*base\.OnResume\(\);\s*if \(!_asked\)\s*\{\s*Finish\(\);\s*\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex FinishWhenNothingWaits { get; }
+
+    [GeneratedRegex(@"public static void OnResumed\([\s\S]*?\n    \}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex OnResumed { get; }
+
+    [GeneratedRegex(@"public void Returned\(\)\s*\{\s*if \(_pending is not null\)\s*\{\s*Answered\(\);\s*\}\s*\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ReturnedAnswers { get; }
+
+    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(ReadStates\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*?typeof\(HealthPermissionActivity\)", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NoPromptBeforeRequest { get; }
 
     [GeneratedRegex(@"public void Answered\(\)[\s\S]*?\n    \}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
