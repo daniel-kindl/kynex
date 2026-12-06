@@ -29,7 +29,7 @@ Kynex downloads the APK only when the user taps Download on the update screen. A
 2. The job runs a manual check. The check must complete and offer the same manifest digest. The revocation ledger must be fresh and not cached. Otherwise Kynex refuses the download and the user must tap Download again.
 3. Kynex reads the APK from the release download URL on `github.com` with no token. It follows the redirect to the asset host. It resumes a partial download only with a strong ETag, with `Range` and `If-Range`. It appends only to a 206 answer with the expected `Content-Range` and the same ETag. Any other answer starts again from byte 0.
 4. Kynex keeps the APK only when its size and SHA-256 match the manifest. It never writes past the size in the manifest.
-5. The job notification has Cancel download. It cancels only the download. A process can end with no callback, for example at a restart of the device. Then the next app start schedules the job again. When the user stopped the app in the Task Manager, the next app start removes the download.
+5. The job notification has Cancel download. It cancels only the download. A process can end with no callback, for example at a restart of the device. Then the next app start schedules the job again. The user can end the app in the Task Manager, with a force stop or with a swipe from Recents. If no job waits after that, the next app start keeps the partial file. The user taps Download to resume it.
 
 The release notes are the `body` of the GitHub release. They are not signed, and Kynex shows them as plain text, at most 8000 characters. Write them for the users.
 
@@ -165,5 +165,5 @@ The download files and the update preferences are in the no-backup app files fol
 - Kynex reads at most three pages of 100 releases, and at most 2 MiB for each page.
 - A download job makes at most 5 attempts after offline, 429 and 5xx failures. The delay starts at 2 seconds and doubles, at most 1 minute, with jitter. Kynex waits for `Retry-After` up to 15 minutes. A longer wait stops the run. Another 4xx answer, an invalid answer, or a size or hash mismatch does not retry.
 - Before each attempt, the free space must be at least the remaining bytes plus 64 MiB.
-- A partial download older than 7 days expires. A pending APK does not expire.
+- A partial download older than 7 days expires, and the user must tap Download again. A pending APK does not expire.
 - The asset host answers a range request with 206 also when `If-Range` does not match. Kynex compares the ETag of the 206 answer with the stored ETag, and the SHA-256 check stays the last guard.

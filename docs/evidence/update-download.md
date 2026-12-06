@@ -36,7 +36,9 @@ This record gives the evidence for issue #21, "Download APKs on request". It cov
 | Offline, 429 and 5xx retry with backoff and jitter, at most 5 attempts. `Retry-After` sets the delay, and a wait longer than 15 minutes stops the run. Another failure does not retry. | AC-046 | `UpdateDownloaderRecoveryTests`, `GitHubApkSourceFailureTests` |
 | Too little free space sends no request and keeps the partial file. A write failure removes the partial file. | AC-046, AC-054 | `UpdateDownloaderRecoveryTests` |
 | A cancel by the user removes the partial file, the consent and the job. An interruption keeps the consent for the resume. | AC-046 | `UpdateCenterTests`, `UpdateDownloaderRecoveryTests`, `UpdateScreenTests` |
-| At the app start, a download that the user asked for and that no run works on is resumed: Kynex waits for a pending job, or schedules the job again. When Android refuses the job, the screen says to tap Download. When the last process ended because the user stopped the app, Kynex removes the download as a cancel. | AC-046, plan D6 | `UpdateCenterRecoveryTests` |
+| At the app start, a download that the user asked for and that no run works on is resumed: Kynex waits for a pending job, or schedules the job again. When Android refuses the job, the screen says to tap Download. When the user ended the app (Task Manager, force stop or a swipe from Recents) and no job waits, Kynex keeps the partial file and waits for a tap. A start never schedules the job again while it runs, or when the APK is verified. | AC-046, plan D6 | `UpdateCenterRecoveryTests`, `UpdateCenterConcurrencyTests` |
+| When the cleanup removes a download because it expired, or because the release is installed, revoked or no longer offered, the consent goes too, with no failure shown. A new download needs a new tap. | AC-054, UPD-001 steps 5 and 6 | `UpdateCenterRecoveryTests` |
+| A schema step opens the update state file outside the connection pool, so it reads the current schema. The migration test passed 20 of 20 runs on 2 CPUs after the fix and failed 20 of 20 before it. | AC-044 | `SqliteUpdateStateStoreTests` |
 | A check or an app start during a transfer does not wait for the transfer. An app start does not bring back a consent that the transfer cleared. Two preference changes at the same time keep both. | AC-046 | `UpdateCenterConcurrencyTests` |
 | A partial record whose partial file is gone is removed, with the memory store and with the file store. | AC-054 | `UpdateDownloaderCleanupTests`, `FileUpdateDownloadStoreTests` |
 | Turning on the notification asks for the notification permission. After Not now, a free workout starts. | AC-045 | `UpdateCenterRecoveryTests`, `UpdateScreenTests` |
@@ -84,7 +86,7 @@ Not run. A later run must check these on Android 16 or later, with a synthetic s
 
 1. Tap Download. The job notification shows the progress. Workouts stay usable.
 2. Turn off the network during the download, then turn it on. The download resumes from the partial file.
-3. Stop the app in the Task Manager. Android ends the process with no callback. Open the app. Kynex removes the partial file and logs `UpdateTransferRecovered` with `StoppedByUser`.
+3. Stop the app in the Task Manager. Android ends the process with no callback. Open the app. The screen says to tap Download, the partial file stays, and the log has `UpdateTransferRecovered` with `StoppedByUser`. Tap Download. The download resumes.
 4. End the process during the download, then open the app. Kynex resumes the partial file in a job.
 5. Turn on the notification. Android asks for the notification permission. A new version posts it once, and a tap opens the update screen.
 6. Start a workout, then tap Download, then tap Cancel download in the job notification. The download stops and its partial file goes. The workout goes on recording.
