@@ -43,6 +43,33 @@ internal static class TargetAudit
         return findings;
     }
 
+    /// <summary>
+    /// WCAG 2.5.3: the accessible name of each visible button contains its visible label, so a voice command that says
+    /// the label reaches the button. The label is the text content, or the first text inside the button.
+    /// </summary>
+    /// <param name="root">The window or the control to check.</param>
+    /// <returns>One finding per button whose name does not contain its label.</returns>
+    public static IReadOnlyList<string> LabelsNotInName(Visual root)
+    {
+        List<string> findings = [];
+        foreach (Button button in UiTree.All<Button>(root))
+        {
+            string? name = UiTree.NameOf(button);
+            string? label = button.Content switch
+            {
+                string text => text,
+                Control content => UiTree.All<TextBlock>(content).Select(static block => block.Text).FirstOrDefault(),
+                _ => null,
+            };
+            if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(label) && !name.Contains(label, System.StringComparison.OrdinalIgnoreCase))
+            {
+                findings.Add($"Button \"{name}\" does not contain its label \"{label}\".");
+            }
+        }
+
+        return findings;
+    }
+
     /// <summary>AC-060: finds each visible text that is wider than its box, so part of it is cut off.</summary>
     /// <param name="root">The window or the control to check.</param>
     /// <returns>One finding per text that is cut off.</returns>

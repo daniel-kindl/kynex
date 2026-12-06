@@ -33,6 +33,9 @@ internal sealed class WorkoutDetailViewModel : Screen
         EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
         DeleteCommand = new AsyncCommand(AskDeleteAsync);
         HeartRate = new WorkoutHeartRate(context, sessionId, canRecalculate: !isSummary);
+        RepeatCommand = new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.RepeatAsync(SessionId, ScreenContext.NoCancel), Context).ConfigureAwait(true));
+        NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
+        SaveAsRoutineCommand = new AsyncCommand(AskRoutineNameAsync);
     }
 
     /// <summary>Gets the session.</summary>
@@ -100,6 +103,31 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the command that asks to delete the workout.</summary>
     public AsyncCommand DeleteCommand { get; }
 
+    /// <summary>Gets the command that starts a new workout that repeats this one (AC-006).</summary>
+    public AsyncCommand RepeatCommand { get; }
+
+    /// <summary>Gets the command that asks for a name and saves the workout as a new routine (UC-02).</summary>
+    public AsyncCommand SaveAsRoutineCommand { get; }
+
+    /// <summary>Gets the sheet that asks for the name of the new routine.</summary>
+    public RoutineNameSheet NameSheet { get; }
+
+    /// <summary>Gets the text that says that Kynex saved the workout as a routine, or null.</summary>
+    public string? SavedText
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasSavedText));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the text about the saved routine shows.</summary>
+    public bool HasSavedText => SavedText is not null;
+
     /// <summary>Gets the question that waits for an answer, or null.</summary>
     public Confirmation? Confirmation
     {
@@ -109,7 +137,7 @@ internal sealed class WorkoutDetailViewModel : Screen
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasConfirmation));
-                OnPropertyChanged(nameof(ShowsDetail));
+                OnOverlayChanged();
             }
         }
     }
@@ -117,11 +145,11 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets a value indicating whether a question shows.</summary>
     public bool HasConfirmation => Confirmation is not null;
 
-    /// <summary>Gets a value indicating whether the detail shows: no question covers it.</summary>
-    public bool ShowsDetail => Confirmation is null;
+    /// <summary>Gets a value indicating whether the detail shows: no question and no sheet covers it.</summary>
+    public bool ShowsDetail => !HasOverlay;
 
     /// <inheritdoc/>
-    public override bool HasOverlay => Confirmation is not null;
+    public override bool HasOverlay => Confirmation is not null || NameSheet.IsOpen;
 
     /// <inheritdoc/>
     public override async Task ActivateAsync()
@@ -154,11 +182,40 @@ internal sealed class WorkoutDetailViewModel : Screen
     {
         if (Confirmation is null)
         {
-            return false;
+            return NameSheet.Close();
         }
 
         Confirmation = null;
         return true;
+    }
+
+    private void OnOverlayChanged()
+    {
+        OnPropertyChanged(nameof(HasOverlay));
+        OnPropertyChanged(nameof(ShowsDetail));
+    }
+
+    private Task AskRoutineNameAsync()
+    {
+        string title = Context.Formatter.Format(TextKey.SAVE_AS_ROUTINE);
+        NameSheet.Show(title, Context.Formatter.Format(TextKey.SAVE_ROUTINE), string.Empty, SaveAsRoutineAsync);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Saves the workout as a new routine. The workout does not change.</summary>
+    /// <param name="name">The name of the routine.</param>
+    /// <returns>Null when the store saved the routine, else the text of the error.</returns>
+    private async Task<string?> SaveAsRoutineAsync(string name)
+    {
+        Guid routineId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
+        RoutineCommandOutcome outcome = (await Context.Services.Routines.SaveSessionAsRoutineAsync(SessionId, routineId, name, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
+        string? error = RoutineStatus.For(Context, outcome);
+        if (error is null)
+        {
+            SavedText = Context.Formatter.Format(TextKey.ROUTINE_SAVED, name);
+        }
+
+        return error;
     }
 
     /// <summary>
