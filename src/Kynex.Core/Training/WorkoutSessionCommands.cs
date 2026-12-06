@@ -93,8 +93,9 @@ public sealed class WorkoutSessionCommands
     }
 
     /// <summary>
-    /// Starts a new workout session from a routine. The session gets the activities of the routine in order, each
-    /// with its exercise snapshot and its targets, and new activity identifiers. A later change to the routine does
+    /// Starts a new workout session from a routine. The session gets the activities of the routine in order, and new
+    /// activity identifiers. A strength activity has its exercise snapshot and its targets. A cardio activity has its
+    /// cardio type and no values. A later change to the routine does
     /// not change the session. When a session is active or paused, returns that session.
     /// </summary>
     /// <param name="routineId">The routine identifier.</param>
@@ -431,7 +432,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>
     /// <param name="unit">The store unit.</param>
-    /// <param name="activities">The routine activities, in order: each with its exercise snapshot, targets and rest override.</param>
+    /// <param name="activities">The routine activities, in order: each strength activity with its exercise snapshot, targets and rest override, and each cardio activity with its type.</param>
     /// <returns>The result.</returns>
     private SessionCommandResult StartWithActivities(IWorkoutSessionUnit unit, IEnumerable<RoutineActivity> activities)
     {
@@ -439,7 +440,9 @@ public sealed class WorkoutSessionCommands
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(now));
         foreach (RoutineActivity activity in activities)
         {
-            RequireApplied(session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
+            RequireApplied(activity.IsCardio
+                ? session.AddCardioActivity(Guid.CreateVersion7(now), activity.CardioType.Value)
+                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.Targets, activity.Rest));
         }
 
         RequireApplied(session.Start(Local(now)));

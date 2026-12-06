@@ -15,6 +15,7 @@ public sealed class RoutineCommands
     private const string LIST = "list-routines";
     private const string RENAME_ROUTINE = "rename-routine";
     private const string ADD_ROUTINE_ACTIVITY = "add-routine-activity";
+    private const string ADD_ROUTINE_CARDIO = "add-routine-cardio";
     private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
     private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
     private const string SET_TARGETS = "set-targets";
@@ -154,6 +155,23 @@ public sealed class RoutineCommands
                 };
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds a cardio activity as the last activity of a routine. It has the cardio type only. A workout from the routine
+    /// gets a cardio activity with that type and no values.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public Task<RoutineCommandResult> AddCardioActivityAsync(Guid routineId, Guid activityId, CardioType type, CancellationToken cancellationToken)
+    {
+        return Enum.IsDefined(type)
+            ? ChangeAsync(ADD_ROUTINE_CARDIO, routineId, routine => routine.AddCardioActivity(activityId, type), cancellationToken)
+            : throw new ArgumentOutOfRangeException(nameof(type), type, "The cardio type is not defined.");
     }
 
     /// <summary>Removes an activity and its targets from a routine.</summary>

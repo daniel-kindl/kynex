@@ -239,7 +239,7 @@ public sealed class StoredCardioTests : IDisposable
         RoutineCommandResult saved = await _store.Routines().SaveSessionAsRoutineAsync(sessionId, Guid.NewGuid(), "Leg day", Cancel);
 
         Assert.Equal(RoutineCommandOutcome.Applied, saved.Outcome);
-        Assert.Equal("Back squat", Assert.Single(saved.Routine!.Activities).Exercise.Name);
+        Assert.Equal("Back squat", Assert.Single(saved.Routine!.Activities).Exercise?.Name);
     }
 
     [Fact]

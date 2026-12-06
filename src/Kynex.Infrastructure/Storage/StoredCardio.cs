@@ -90,7 +90,11 @@ internal static class StoredCardio
         };
     }
 
-    private static CardioType ToType(string text)
+    /// <summary>Gives the cardio type of a stored text.</summary>
+    /// <param name="text">The stored text.</param>
+    /// <returns>The cardio type.</returns>
+    /// <exception cref="InvalidDataException">The text is not a cardio type that this build knows.</exception>
+    public static CardioType ToType(string text)
     {
         return text switch
         {

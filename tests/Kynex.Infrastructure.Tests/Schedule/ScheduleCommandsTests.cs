@@ -303,10 +303,13 @@ public sealed class ScheduleCommandsTests : IDisposable
     [Fact]
     public async Task AMigrationFromSchemaFifteenKeepsTheRoutinesAndTheWorkoutsAndGivesAnEmptySchedule()
     {
-        SqliteWorkoutStore fifteen = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(15)]);
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(15)]);
         Guid routineId = Guid.NewGuid();
-        _ = await new RoutineCommands(fifteen).CreateAsync(routineId, "Legs", Cancel);
-        Guid sessionId = (await new WorkoutSessionCommands(fifteen, _clock).StartAsync(Cancel)).Session!.Id;
+        Guid sessionId = Guid.NewGuid();
+        _database.Execute(
+            $"INSERT INTO routine (id, name) VALUES ('{routineId}', 'Legs');"
+            + $"INSERT INTO workout_session (id, state) VALUES ('{sessionId}', 'active');"
+            + $"INSERT INTO session_active_period VALUES ('{sessionId}', 0, '{_clock.GetUtcNow():O}', NULL);");
 
         ScheduleOverview overview = await _store.Schedule().ReadAsync(Cancel);
 

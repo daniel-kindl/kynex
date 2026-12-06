@@ -18,7 +18,7 @@ public enum RoutineCommandOutcome
     /// <summary>A routine or an activity with the given identifier already exists. Nothing changed.</summary>
     DuplicateIdentifier = 3,
 
-    /// <summary>The measurement form of a target is not the form of its activity. Nothing changed.</summary>
+    /// <summary>The measurement form of a target is not the form of its activity, or the activity is a cardio activity, which has no targets or rest. Nothing changed.</summary>
     FormMismatch = 4,
 
     /// <summary>The position is outside the activities of the routine. Nothing changed.</summary>
