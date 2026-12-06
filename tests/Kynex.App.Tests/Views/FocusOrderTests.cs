@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -70,6 +71,36 @@ public sealed class FocusOrderTests : IDisposable
 
             Assert.Same(save, order[^1]);
             Assert.True(order.Count >= 10, $"Tab reached only {order.Count} controls.");
+            for (int index = 1; index < order.Count; index++)
+            {
+                AssertAfter(order[index - 1], order[index], content);
+            }
+        });
+    }
+
+    [Fact]
+    public Task TabMovesFocusInTheVisualOrderOfProgress()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            ScrollViewer content = UiTree.All<TextBlock>(window)
+                .Single(static block => string.Equals(block.Text, UiTree.Text("ProgressTitle"), StringComparison.Ordinal) && AutomationProperties.GetHeadingLevel(block) == 1)
+                .FindAncestorOfType<ScrollViewer>()!;
+
+            object? first = window.FocusManager?.GetFocusedElement();
+
+            // The first choice has the focus when the screen opens, so the cycle of Tab ends at it.
+            List<Control> order = [.. TabOrder(window).Where(control => control.GetVisualAncestors().Contains(content))];
+            Assert.Same(first, order[^1]);
+            order.Insert(0, order[^1]);
+            order.RemoveAt(order.Count - 1);
+
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("EditZones")), order[^1]);
+            Assert.True(order.Count >= 6, $"Tab reached only {order.Count} controls.");
             for (int index = 1; index < order.Count; index++)
             {
                 AssertAfter(order[index - 1], order[index], content);

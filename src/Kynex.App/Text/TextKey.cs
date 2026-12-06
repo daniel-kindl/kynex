@@ -1,3 +1,5 @@
+using Kynex.Core.Progress;
+
 namespace Kynex.App.Text;
 
 /// <summary>The keys of the string resources that code reads. Views refer to their keys directly.</summary>
@@ -389,6 +391,113 @@ internal static class TextKey
 
     /// <summary>The status after a recalculation.</summary>
     internal const string STATUS_ZONES_RECALCULATED = "StatusZonesRecalculated";
+
+    /// <summary>The period choice of the last 4 weeks.</summary>
+    internal const string PERIOD_FOUR_WEEKS = "PeriodFourWeeks";
+
+    /// <summary>The period choice of the last 12 weeks.</summary>
+    internal const string PERIOD_TWELVE_WEEKS = "PeriodTwelveWeeks";
+
+    /// <summary>The period choice of all workouts.</summary>
+    internal const string PERIOD_ALL = "PeriodAll";
+
+    /// <summary>The summary of a period. {0} is the number of workouts, {1} is the volume.</summary>
+    internal const string PROGRESS_SUMMARY = "ProgressSummary";
+
+    /// <summary>A lifted volume in kilograms. {0} is the number.</summary>
+    internal const string VOLUME_KILOGRAMS = "VolumeKilograms";
+
+    /// <summary>A lifted volume in pounds. {0} is the number.</summary>
+    internal const string VOLUME_POUNDS = "VolumePounds";
+
+    /// <summary>The title of a volume chart in kilograms.</summary>
+    internal const string CHART_VOLUME_KILOGRAMS = "ChartVolumeKilograms";
+
+    /// <summary>The title of a volume chart in pounds.</summary>
+    internal const string CHART_VOLUME_POUNDS = "ChartVolumePounds";
+
+    /// <summary>The title of an assistance chart in kilograms.</summary>
+    internal const string CHART_ASSISTANCE_KILOGRAMS = "ChartAssistanceKilograms";
+
+    /// <summary>The title of an assistance chart in pounds.</summary>
+    internal const string CHART_ASSISTANCE_POUNDS = "ChartAssistancePounds";
+
+    /// <summary>The title of a repetitions chart.</summary>
+    internal const string CHART_REPETITIONS = "ChartRepetitions";
+
+    /// <summary>The title of a time chart.</summary>
+    internal const string CHART_TIME = "ChartTime";
+
+    /// <summary>The title of a distance chart in kilometres.</summary>
+    internal const string CHART_DISTANCE_KILOMETRES = "ChartDistanceKilometres";
+
+    /// <summary>The title of a distance chart in miles.</summary>
+    internal const string CHART_DISTANCE_MILES = "ChartDistanceMiles";
+
+    /// <summary>The title of an average heart rate chart.</summary>
+    internal const string CHART_HEART_RATE = "ChartHeartRate";
+
+    /// <summary>The text alternative of a chart. {0} title, {1} workouts, {2} and {3} lowest value and date, {4} and {5} highest value and date, {6} newest value.</summary>
+    internal const string CHART_SUMMARY = "ChartSummary";
+
+    /// <summary>The text alternative of a chart with no value.</summary>
+    internal const string CHART_NO_VALUES = "ChartNoValues";
+
+    /// <summary>The value of a workout that has no value.</summary>
+    internal const string CHART_NO_VALUE = "ChartNoValue";
+
+    /// <summary>The cue for missing values. {0} is the number of workouts.</summary>
+    internal const string CHART_MISSING = "ChartMissing";
+
+    /// <summary>The accessible name of a bar. {0} is the date, {1} is the value.</summary>
+    internal const string CHART_BAR_NAME = "ChartBarName";
+
+    /// <summary>The cardio series choice of time.</summary>
+    internal const string SERIES_TIME = "SeriesTime";
+
+    /// <summary>The cardio series choice of distance.</summary>
+    internal const string SERIES_DISTANCE = "SeriesDistance";
+
+    /// <summary>The cardio series choice of the average heart rate.</summary>
+    internal const string SERIES_AVERAGE_HEART_RATE = "SeriesAverageHeartRate";
+
+    /// <summary>The value of a personal record. {0} is the set, {1} is the date.</summary>
+    internal const string RECORD_VALUE = "RecordValue";
+
+    /// <summary>The heaviest load for a rep count. {0} is the reps.</summary>
+    internal const string RECORD_HEAVIEST_FOR_REPETITIONS = "RecordHeaviestForRepetitions";
+
+    /// <summary>The least assistance for a rep count. {0} is the reps.</summary>
+    internal const string RECORD_LEAST_ASSISTANCE = "RecordLeastAssistance";
+
+    /// <summary>The record of the most reps.</summary>
+    internal const string RECORD_MOST_REPETITIONS = "RecordMostRepetitions";
+
+    /// <summary>The record of the longest time.</summary>
+    internal const string RECORD_LONGEST_DURATION = "RecordLongestDuration";
+
+    /// <summary>The record of the heaviest weight.</summary>
+    internal const string RECORD_HEAVIEST_LOAD = "RecordHeaviestLoad";
+
+    /// <summary>The volume share of a muscle group. {0} is the volume, {1} is the percent.</summary>
+    internal const string MUSCLE_SHARE = "MuscleShare";
+
+    /// <summary>The volume of exercises with no muscle group.</summary>
+    internal const string MUSCLE_UNASSIGNED = "MuscleUnassigned";
+
+    /// <summary>The newest value and the value before it. {0} is the newest, {1} is the one before.</summary>
+    internal const string PROGRESS_COMPARISON = "ProgressComparison";
+
+    /// <summary>The workouts with zone times. {0} is the number with zone times, {1} is all workouts.</summary>
+    internal const string PROGRESS_ZONE_COVERAGE = "ProgressZoneCoverage";
+
+    /// <summary>Gets the key of the name of a muscle group.</summary>
+    /// <param name="group">The muscle group.</param>
+    /// <returns>For example "Muscle.Chest".</returns>
+    internal static string Muscle(MuscleGroup group)
+    {
+        return "Muscle." + group.ToString();
+    }
 
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>

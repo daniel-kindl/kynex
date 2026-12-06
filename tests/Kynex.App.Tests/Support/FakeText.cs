@@ -40,6 +40,18 @@ internal sealed class FakeText : ITextSource
         [TextKey.COVERAGE_VALUE] = "{0} of {1} ({2}%)",
         [TextKey.ZONES_FROM_START] = "From the start, maximum {0} bpm",
         [TextKey.ZONES_RECALCULATED] = "Recalculated on {0}, maximum {1} bpm",
+        [TextKey.PROGRESS_SUMMARY] = "{0} workouts, {1}",
+        [TextKey.VOLUME_KILOGRAMS] = "{0} kg × reps",
+        [TextKey.VOLUME_POUNDS] = "{0} lb × reps",
+        [TextKey.CHART_SUMMARY] = "{0}: {1} workouts, lowest {2} on {3}, highest {4} on {5}, newest {6}",
+        [TextKey.CHART_MISSING] = "{0} workouts have no value",
+        [TextKey.CHART_BAR_NAME] = "{0}: {1}",
+        [TextKey.RECORD_VALUE] = "{0} on {1}",
+        [TextKey.RECORD_HEAVIEST_FOR_REPETITIONS] = "Heaviest for {0} reps",
+        [TextKey.RECORD_LEAST_ASSISTANCE] = "Least assistance for {0} reps",
+        [TextKey.MUSCLE_SHARE] = "{0} ({1}%)",
+        [TextKey.PROGRESS_COMPARISON] = "Newest {0}, before {1}",
+        [TextKey.PROGRESS_ZONE_COVERAGE] = "{0} of {1} workouts have zone times",
     };
 
     public string Get(string key)

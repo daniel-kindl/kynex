@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.ProgressChartView"
+             x:DataType="screens:ProgressChart">
+    <StackPanel Spacing="{StaticResource Space2}">
+        <TextBlock Classes="label" Text="{Binding Title}" TextWrapping="Wrap" />
+
+        <!-- The bars. The axis shows zero and the highest value. A screen reader reads the summary in place of the bars. -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding ShowsBars}" AutomationProperties.Name="{Binding Summary}">
+            <Grid RowDefinitions="Auto,*,Auto" VerticalAlignment="Bottom">
+                <TextBlock Classes="secondary tabular" Text="{Binding AxisTopText}" HorizontalAlignment="Right" />
+                <Border Grid.Row="1" Height="{x:Static screens:ProgressChart.PlotHeight}" />
+                <TextBlock Grid.Row="2" Classes="secondary tabular" Text="{Binding AxisBottomText}" HorizontalAlignment="Right" />
+            </Grid>
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Bars}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="screens:ChartBar">
+                            <StackPanel MinWidth="64" Spacing="{StaticResource Space1}" AutomationProperties.Name="{Binding Name}">
+                                <TextBlock Classes="tabular" Text="{Binding ValueText}" HorizontalAlignment="Center" TextAlignment="Center" />
+                                <Panel Height="{x:Static screens:ProgressChart.PlotHeight}">
+                                    <Border Height="{Binding Height}" VerticalAlignment="Bottom" Margin="8,0" Background="{StaticResource ActionBrush}" CornerRadius="4,4,0,0" IsVisible="{Binding HasValue}" />
+                                    <!-- A missing value is an empty dashed outline, not a bar of zero. -->
+                                    <Rectangle Height="32" VerticalAlignment="Bottom" Margin="8,0" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1" StrokeDashArray="4,2" IsVisible="{Binding IsMissing}" />
+                                </Panel>
+                                <Border Height="1" Background="{StaticResource ControlBorderBrush}" />
+                                <TextBlock Classes="secondary tabular" Text="{Binding Label}" HorizontalAlignment="Center" TextAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- The table: the same values as text. -->
+        <ItemsControl ItemsSource="{Binding Bars}" IsVisible="{Binding ShowsTable}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="screens:ChartBar">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                        <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding ValueText}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="secondary" Text="{Binding MissingText}" IsVisible="{Binding HasMissing}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
+        <ToggleButton HorizontalAlignment="Stretch" IsChecked="{Binding ShowsTable}" AutomationProperties.Name="{StaticResource ShowTable}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding ShowsTable}" Stroke="{Binding $parent[ToggleButton].Foreground}" />
+                <TextBlock Text="{StaticResource ShowTable}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+            </StackPanel>
+        </ToggleButton>
+    </StackPanel>
+</UserControl>

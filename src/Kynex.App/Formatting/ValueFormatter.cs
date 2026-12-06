@@ -263,6 +263,15 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return ExerciseName(exercise.BuiltInKey, exercise.Name);
     }
 
+    /// <summary>Gets the name that the UI shows for the exercise of a workout.</summary>
+    /// <param name="exercise">The exercise as the workout recorded it.</param>
+    /// <returns>The name from the string resource of its built-in key, else the recorded name.</returns>
+    public string ExerciseName(ExerciseSnapshot exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return ExerciseName(exercise.BuiltInKey, exercise.Name);
+    }
+
     /// <summary>Gets the name that the UI shows for the exercise of a recorded activity.</summary>
     /// <param name="activity">The activity.</param>
     /// <returns>The name, or null for a cardio activity, which has no exercise.</returns>
