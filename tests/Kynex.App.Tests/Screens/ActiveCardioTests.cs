@@ -158,10 +158,28 @@ public sealed class ActiveCardioTests : IDisposable
 
         await active.SaveCardioCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidCardio]", active.Status);
+        Assert.Equal("[StatusInvalidCardio]", active.InputStatus);
+        Assert.True(active.HasInputStatus);
+        Assert.Null(active.Status);
         CardioEntry entry = Assert.Single((await SessionAsync(active)).Activities).Cardio!;
         Assert.Null(entry.Distance);
         Assert.Null(entry.Resistance);
+    }
+
+    [Fact]
+    public async Task ARejectedValueShowsItsErrorNextToTheFieldUntilTheNextSave()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        active.Cardio.DistanceText = "abc";
+        await active.SaveCardioCommand.ExecuteAsync();
+        Assert.True(active.HasInputStatus);
+
+        active.Cardio.DistanceText = "3.1";
+        await active.SaveCardioCommand.ExecuteAsync();
+
+        Assert.False(active.HasInputStatus);
+        Assert.Null(active.InputStatus);
+        Assert.Equal(3100, Assert.Single((await SessionAsync(active)).Activities).Cardio!.Distance!.Metres);
     }
 
     [Fact]

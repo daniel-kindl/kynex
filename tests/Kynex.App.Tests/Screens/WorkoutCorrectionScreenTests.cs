@@ -194,7 +194,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
 
         await correction.SaveSetCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidSet]", correction.Status);
+        Assert.Equal("[StatusInvalidSet]", correction.InputStatus);
         Assert.Equal(1, (await FindAsync(sessionId)).Revision);
     }
 
@@ -295,7 +295,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
 
         await correction.SaveCardioCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidCardioCorrection]", correction.Status);
+        Assert.Equal("[StatusInvalidCardioCorrection]", correction.InputStatus);
         Assert.Equal(revision, (await FindAsync(sessionId)).Revision);
     }
 

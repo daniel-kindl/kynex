@@ -299,7 +299,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
 
         if (!Entry.TryRead(out SetMeasurement? measurement))
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_SET);
+            RejectInput(Context.Formatter.Format(TextKey.STATUS_INVALID_SET));
             return;
         }
 
@@ -366,7 +366,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
 
         if (Cardio.CreateSave(Corrections, SessionId, selected.ActivityId) is not { } save)
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO_CORRECTION);
+            RejectInput(Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO_CORRECTION));
             return;
         }
 

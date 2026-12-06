@@ -327,7 +327,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         if (!Entry.TryRead(out SetMeasurement? measurement))
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_SET);
+            RejectInput(Context.Formatter.Format(TextKey.STATUS_INVALID_SET));
             return;
         }
 

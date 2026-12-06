@@ -151,7 +151,7 @@ public sealed class ActiveStrengthTests : IDisposable
 
         await active.CompleteSetCommand.ExecuteAsync();
 
-        Assert.True(active.HasStatus);
+        Assert.True(active.HasInputStatus);
         Assert.Equal("heavy", active.Entry.WeightText);
         Assert.Empty(Assert.Single((await SessionAsync(active)).Activities).Sets);
     }

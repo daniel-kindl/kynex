@@ -49,7 +49,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     public bool TryParseWeight(string? typed, WeightUnit unit, [NotNullWhen(true)] out Weight? weight)
     {
         weight = null;
-        return decimal.TryParse(typed, TYPED_NUMBER, culture, out decimal value)
+        return TryParseDecimal(typed, out decimal value)
             && (unit == WeightUnit.Pounds
                 ? Core.Training.Weight.TryFromPounds(value, out weight)
                 : Core.Training.Weight.TryFromKilograms(value, out weight));
@@ -84,7 +84,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     public bool TryParseDistance(string? typed, DistanceUnit unit, [NotNullWhen(true)] out Distance? distance)
     {
         distance = null;
-        return decimal.TryParse(typed, TYPED_NUMBER, culture, out decimal value)
+        return TryParseDecimal(typed, out decimal value)
             && value <= int.MaxValue / METRES_PER_MILE
             && Core.Training.Distance.TryFromMetres((int)decimal.Round(value * MetresPer(unit), MidpointRounding.AwayFromZero), out distance);
     }
@@ -182,7 +182,20 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     /// <returns>True when the text is a number.</returns>
     public bool TryParseNumber(string? typed, out decimal value)
     {
-        return decimal.TryParse(typed, TYPED_NUMBER, culture, out value);
+        return TryParseDecimal(typed, out value);
+    }
+
+    /// <summary>
+    /// Reads a typed decimal with the separator of the locale, or with a dot. The numeric keyboard of Android offers a dot
+    /// whatever the locale is, so a locale with a comma accepts both.
+    /// </summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="value">The number.</param>
+    /// <returns>True when the text is a number.</returns>
+    private bool TryParseDecimal(string? typed, out decimal value)
+    {
+        return decimal.TryParse(typed, TYPED_NUMBER, culture, out value)
+            || decimal.TryParse(typed, TYPED_NUMBER, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>Shows a decimal number with at most two decimals, for an input field.</summary>
