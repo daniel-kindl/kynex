@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.ExercisePickerView"
+             x:DataType="screens:ExercisePicker"
+             Background="{StaticResource CanvasBrush}">
+    <!-- The exercise picker. The active workout, the correction and the routine editor share it. -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="ChoiceTemplate" x:DataType="screens:ExerciseChoice">
+            <Button Classes="row" Command="{Binding PickCommand}" AutomationProperties.Name="{Binding AccessibleName}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                    <TextBlock Classes="secondary" Text="{Binding Detail}" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
+            <TextBlock Classes="heading" Text="{StaticResource PickerTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
+            <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
+                <Path Classes="icon" Data="{StaticResource IconClose}" />
+            </Button>
+        </Grid>
+        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="16,0,16,8" Text="{Binding SearchText}" PlaceholderText="{StaticResource SearchExercises}" AutomationProperties.Name="{StaticResource SearchExercises}" />
+        <ScrollViewer Grid.Row="2">
+            <StackPanel Margin="16,0,16,16" Spacing="{StaticResource Space4}">
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasRecentChoices}">
+                    <TextBlock Classes="label" Text="{StaticResource RecentTitle}" />
+                    <ItemsControl ItemsSource="{Binding RecentChoices}" ItemTemplate="{StaticResource ChoiceTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space2}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasCardioChoices}">
+                    <TextBlock Classes="label" Text="{StaticResource CardioTitle}" />
+                    <ItemsControl ItemsSource="{Binding CardioChoices}" ItemTemplate="{StaticResource ChoiceTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space2}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="label" Text="{StaticResource AllExercisesTitle}" />
+                    <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource ChoiceTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space2}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

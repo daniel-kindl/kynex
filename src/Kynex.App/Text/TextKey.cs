@@ -740,4 +740,100 @@ internal static class TextKey
     {
         return "ExerciseName." + builtInKey;
     }
+
+    /// <summary>The action that starts a new workout from a finished one.</summary>
+    internal const string REPEAT_WORKOUT = "RepeatWorkout";
+
+    /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
+    internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
+
+    /// <summary>The save button of the name sheet when it saves a finished workout as a routine.</summary>
+    internal const string SAVE_ROUTINE = "SaveRoutine";
+
+    /// <summary>The error when the typed routine name is empty.</summary>
+    internal const string ROUTINE_NAME_REQUIRED = "RoutineNameRequired";
+
+    /// <summary>The text after Kynex saved a workout as a routine. {0} is the name.</summary>
+    internal const string ROUTINE_SAVED = "RoutineSaved";
+
+    /// <summary>The status when the weekly schedule plans a routine that the user deletes.</summary>
+    internal const string ROUTINE_SCHEDULED = "RoutineScheduled";
+
+    /// <summary>The status when a routine command did not apply.</summary>
+    internal const string STATUS_ROUTINE_NOT_APPLIED = "StatusRoutineNotApplied";
+
+    /// <summary>The newest finished workout on Workouts. {0} is the date, {1} is the size.</summary>
+    internal const string LAST_WORKOUT = "LastWorkout";
+
+    /// <summary>The accessible name of the repeat of the newest finished workout. {0} is the date.</summary>
+    internal const string REPEAT_LAST_NAME = "RepeatLastName";
+
+    /// <summary>The number of targets of a routine activity. {0} is the number.</summary>
+    internal const string ROUTINE_TARGETS = "RoutineTargets";
+
+    /// <summary>The title of the name sheet when it renames a routine.</summary>
+    internal const string RENAME_ROUTINE = "RenameRoutine";
+
+    /// <summary>The save button of the name sheet when it renames a routine.</summary>
+    internal const string SAVE_NAME = "SaveName";
+
+    /// <summary>The title of the name sheet when it creates a routine.</summary>
+    internal const string NEW_ROUTINE = "NewRoutine";
+
+    /// <summary>The save button of the name sheet when it creates a routine.</summary>
+    internal const string CREATE_ROUTINE = "CreateRoutine";
+
+    /// <summary>The accessible name of the edit action of a routine row. {0} is the name.</summary>
+    internal const string EDIT_ROUTINE_NAME = "EditRoutineName";
+
+    /// <summary>The question before the delete of a routine. {0} is the name.</summary>
+    internal const string DELETE_ROUTINE_TITLE = "DeleteRoutineTitle";
+
+    /// <summary>What the delete of a routine does.</summary>
+    internal const string DELETE_ROUTINE_MESSAGE = "DeleteRoutineMessage";
+
+    /// <summary>The confirm button of the delete of a routine.</summary>
+    internal const string CONFIRM_DELETE_ROUTINE = "ConfirmDeleteRoutine";
+
+    /// <summary>The primary action that adds a target to a routine activity.</summary>
+    internal const string ADD_TARGET = "AddTarget";
+
+    /// <summary>The primary action that saves a changed target.</summary>
+    internal const string SAVE_TARGET = "SaveTarget";
+
+    /// <summary>The number of a target. {0} is the number.</summary>
+    internal const string TARGET_NUMBER = "TargetNumber";
+
+    /// <summary>The accessible name of the change action of a target. {0} is the target number text.</summary>
+    internal const string CORRECT_TARGET_NAME = "CorrectTargetName";
+
+    /// <summary>The accessible name of the remove action of a target. {0} is the target number text.</summary>
+    internal const string REMOVE_TARGET_NAME = "RemoveTargetName";
+
+    /// <summary>The question before the remove of a target. {0} is the target number text.</summary>
+    internal const string REMOVE_TARGET_TITLE = "RemoveTargetTitle";
+
+    /// <summary>What the remove of a target does.</summary>
+    internal const string REMOVE_TARGET_MESSAGE = "RemoveTargetMessage";
+
+    /// <summary>The confirm button of the remove of a target.</summary>
+    internal const string CONFIRM_REMOVE_TARGET = "ConfirmRemoveTarget";
+
+    /// <summary>The question before the remove of a routine activity. {0} is the exercise name.</summary>
+    internal const string REMOVE_ROUTINE_ACTIVITY_TITLE = "RemoveRoutineActivityTitle";
+
+    /// <summary>What the remove of a routine activity does.</summary>
+    internal const string REMOVE_ROUTINE_ACTIVITY_MESSAGE = "RemoveRoutineActivityMessage";
+
+    /// <summary>The confirm button of the remove of a routine activity.</summary>
+    internal const string CONFIRM_REMOVE_ROUTINE_ACTIVITY = "ConfirmRemoveRoutineActivity";
+
+    /// <summary>The stored rest of a routine activity. {0} is the duration.</summary>
+    internal const string REST_IS = "RestIs";
+
+    /// <summary>The text when a routine activity uses the exercise or global rest default.</summary>
+    internal const string REST_USES_DEFAULT = "RestUsesDefault";
+
+    /// <summary>The status when the typed rest is not a duration from zero to one day.</summary>
+    internal const string STATUS_INVALID_REST = "StatusInvalidRest";
 }

@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the summary and the detail of a finished workout. The code moves the focus only: into the delete
-/// question when it opens, and back to the detail when it closes (AC-060).
+/// question or the name sheet when it opens, and back to the button that opened it when it closes (AC-060).
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -21,6 +21,7 @@ namespace Kynex.App.Views;
 public sealed partial class WorkoutDetailView : UserControl
 {
     private WorkoutDetailViewModel? _screen;
+    private Control? _opener;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutDetailView"/> class.</summary>
     public WorkoutDetailView()
@@ -47,9 +48,21 @@ public sealed partial class WorkoutDetailView : UserControl
 
     private void MoveFocus()
     {
-        Control? target = _screen is { HasConfirmation: true }
-            ? CancelQuestion
-            : this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
-        _ = target?.Focus(NavigationMethod.Unspecified);
+        switch (_screen)
+        {
+            case { HasConfirmation: true }:
+                _opener = DeleteButton;
+                _ = CancelQuestion.Focus(NavigationMethod.Unspecified);
+                return;
+            case { NameSheet.IsOpen: true }:
+                _opener = SaveAsRoutineButton;
+                NameSheetView.FocusName();
+                return;
+            default:
+                Control? target = _opener is { IsEffectivelyVisible: true } ? _opener : this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
+                _opener = null;
+                _ = target?.Focus(NavigationMethod.Unspecified);
+                return;
+        }
     }
 }

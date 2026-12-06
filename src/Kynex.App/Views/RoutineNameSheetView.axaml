@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.RoutineNameSheetView"
+             x:DataType="screens:RoutineNameSheet"
+             Background="{StaticResource CanvasBrush}">
+    <!-- The name of a routine: for a new routine, for a finished workout to save as a routine, or a new name. -->
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
+            <TextBlock Classes="heading" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+            <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource CloseSheet}">
+                <Path Classes="icon" Data="{StaticResource IconClose}" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,0,16,16" Spacing="{StaticResource Space3}">
+                <TextBlock x:Name="NameLabel" Classes="label" Text="{StaticResource RoutineNameLabel}" TextWrapping="Wrap" />
+                <TextBox x:Name="NameBox" Text="{Binding NameText}" AutomationProperties.Name="{StaticResource RoutineNameLabel}" AutomationProperties.LabeledBy="{Binding #NameLabel}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasNameError}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding NameError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                </Grid>
+                <Button Classes="primary" Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
