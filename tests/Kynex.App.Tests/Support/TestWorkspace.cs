@@ -43,6 +43,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeNotificationController Notifications { get; } = new();
 
+    public ReminderFakes Reminders { get; } = new();
+
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -89,6 +91,7 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.Dispose();
         WorkoutSessionCommands sessions = new(Sessions, Clock);
         _recording = new WorkoutRecording(sessions, _capture, Notifications);
+        ReminderServices reminders = Reminders.Create(Sessions, Clock);
         return new AppServices(
             sessions,
             new RoutineCommands(store),
@@ -96,6 +99,9 @@ internal sealed class TestWorkspace : IDisposable
             new TrainingSettingsCommands(store),
             _capture,
             _recording,
+            reminders.Schedule,
+            reminders.Coordinator,
+            Reminders.Access,
             Permission,
             Clock);
     }

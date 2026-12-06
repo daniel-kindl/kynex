@@ -202,6 +202,52 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return TimeZoneInfo.ConvertTime(instant, zone).ToString("d", culture);
     }
 
+    /// <summary>Shows a time of the day in 24-hour time (P-001), for example the time of a reminder.</summary>
+    /// <param name="time">The time of the day.</param>
+    /// <returns>For example "07:05".</returns>
+    public string TimeOfDay(TimeOnly time)
+    {
+        return time.ToString("HH:mm", culture);
+    }
+
+    /// <summary>Shows a calendar date in the short date format of the locale.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>For example "12/7/2026".</returns>
+    public string Date(DateOnly date)
+    {
+        return date.ToString("d", culture);
+    }
+
+    /// <summary>Gets the first day of the week in the locale. The weekly schedule starts on it.</summary>
+    public DayOfWeek FirstDayOfWeek => culture.DateTimeFormat.FirstDayOfWeek;
+
+    /// <summary>Shows the name of a weekday in the locale.</summary>
+    /// <param name="day">The weekday.</param>
+    /// <returns>For example "Monday".</returns>
+    public string DayName(DayOfWeek day)
+    {
+        return culture.DateTimeFormat.GetDayName(day);
+    }
+
+    /// <summary>Reads a typed time of the day in 24-hour time: hours, a colon and two digits for the minutes.</summary>
+    /// <param name="typed">The typed text, for example "18:30" or "7:05".</param>
+    /// <param name="time">The time, with no seconds.</param>
+    /// <returns>True when the text is a time from 00:00 to 23:59.</returns>
+    public bool TryParseTimeOfDay(string? typed, out TimeOnly time)
+    {
+        time = TimeOnly.MinValue;
+        string[] parts = (typed ?? string.Empty).Trim().Split(':');
+        if (parts.Length != 2 || parts[1].Length != 2
+            || !int.TryParse(parts[0], NumberStyles.None, culture, out int hour) || hour > 23
+            || !int.TryParse(parts[1], NumberStyles.None, culture, out int minute) || minute > 59)
+        {
+            return false;
+        }
+
+        time = new TimeOnly(hour, minute);
+        return true;
+    }
+
     /// <summary>Formats the text of a key with values in the locale.</summary>
     /// <param name="key">A <see cref="TextKey"/> value with placeholders.</param>
     /// <param name="values">The values.</param>

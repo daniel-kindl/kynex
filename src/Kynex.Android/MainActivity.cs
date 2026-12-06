@@ -68,13 +68,9 @@ public sealed class MainActivity : AvaloniaMainActivity
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == ActivityBluetoothAccess.REQUEST_CODE)
+        if (AppHost.Answered(requestCode))
         {
-            AppHost.BluetoothAccess.Answered();
-        }
-        else if (requestCode == ActivityNotificationAccess.REQUEST_CODE)
-        {
-            ActivityNotificationAccess.Answered();
+            // A permission request of the app is answered.
         }
         else if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
@@ -113,8 +109,7 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
-        AppHost.BluetoothAccess.Attach(this);
-        AppHost.NotificationAccess.Attach(this);
+        AppHost.Attach(this);
         WorkoutApp app = new(services);
         _app = app;
         app.SetTextScale(ToFontSize);
@@ -139,6 +134,16 @@ public sealed class MainActivity : AvaloniaMainActivity
             intent.RemoveExtra(RecordingNotificationBuilder.FINISH_EXTRA);
             _app?.RequestFinish();
         }
+    }
+
+    /// <summary>
+    /// Checks the reminders when the app comes to the front. The check sets the alarm for the next reminder again, so an
+    /// alarm that the platform lost, or a permission that the user changed in the settings, does not stay unnoticed.
+    /// </summary>
+    protected override void OnResume()
+    {
+        base.OnResume();
+        _app?.CheckReminders();
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>

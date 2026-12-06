@@ -137,6 +137,50 @@ public sealed class ValueFormatterTests
         Assert.Equal("18:07", Formatter(English).TimeOfDay(instant, TimeZoneInfo.Utc));
     }
 
+    [Fact]
+    public void ATimeOfTheDayAndADateOfTheScheduleUseTheLocale()
+    {
+        Assert.Equal("07:05", Formatter(English).TimeOfDay(new TimeOnly(7, 5)));
+        Assert.Equal("18:30", Formatter(Czech).TimeOfDay(new TimeOnly(18, 30)));
+        Assert.Equal("12/7/2026", Formatter(English).Date(new DateOnly(2026, 12, 7)));
+        Assert.Equal("07.12.2026", Formatter(Czech).Date(new DateOnly(2026, 12, 7)));
+    }
+
+    [Fact]
+    public void AWeekdayShowsItsNameInTheLocaleAndTheWeekStartsOnTheFirstDayOfTheLocale()
+    {
+        Assert.Equal("Monday", Formatter(English).DayName(DayOfWeek.Monday));
+        Assert.Equal("pondělí", Formatter(Czech).DayName(DayOfWeek.Monday));
+        Assert.Equal(DayOfWeek.Sunday, Formatter(English).FirstDayOfWeek);
+        Assert.Equal(DayOfWeek.Monday, Formatter(Czech).FirstDayOfWeek);
+    }
+
+    [Theory]
+    [InlineData("18:30", 18, 30)]
+    [InlineData("7:05", 7, 5)]
+    [InlineData(" 00:00 ", 0, 0)]
+    [InlineData("23:59", 23, 59)]
+    public void ATypedTimeOfTheDayIsHoursAndMinutes(string text, int hour, int minute)
+    {
+        Assert.True(Formatter(English).TryParseTimeOfDay(text, out TimeOnly time));
+
+        Assert.Equal(new TimeOnly(hour, minute), time);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("18")]
+    [InlineData("24:00")]
+    [InlineData("18:60")]
+    [InlineData("18:5")]
+    [InlineData("18:30:15")]
+    [InlineData("-1:30")]
+    [InlineData("six")]
+    public void ATypedTimeOfTheDayThatIsNotAWholeMinuteOfTheDayIsRefused(string text)
+    {
+        Assert.False(Formatter(English).TryParseTimeOfDay(text, out _));
+    }
+
     [Theory]
     [InlineData("90", 90)]
     [InlineData("1:30", 90)]
