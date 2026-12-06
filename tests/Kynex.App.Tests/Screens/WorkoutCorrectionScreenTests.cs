@@ -289,10 +289,13 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     {
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         WorkoutCorrectionViewModel correction = await OpenCorrectionAsync();
+        await correction.AddCardioAsync(CardioType.Walking);
+        await correction.Activities[0].SelectCommand.ExecuteAsync();
         correction.Entry.RepsText = "many";
         await correction.SaveSetCommand.ExecuteAsync();
         Assert.True(correction.HasInputStatus);
-        await correction.AddCardioAsync(CardioType.Walking);
+
+        await correction.Activities[1].SelectCommand.ExecuteAsync();
 
         Assert.False(correction.HasInputStatus);
     }

@@ -428,8 +428,9 @@ public sealed class ActiveStrengthTests : IDisposable
     public async Task AfterARemoveOfTheSelectedActivityTheFirstActivityIsSelected()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat, TestWorkspace.Bench, TestWorkspace.PullUp);
-        await active.Activities[1].SelectCommand.ExecuteAsync();
+        await active.Activities[2].SelectCommand.ExecuteAsync();
         await CompleteAsync(active, "80", "8");
+        await active.Activities[1].SelectCommand.ExecuteAsync();
         await active.Activities[1].RemoveCommand.ExecuteAsync();
         await active.Confirmation!.ConfirmCommand.ExecuteAsync();
 
