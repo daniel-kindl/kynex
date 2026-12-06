@@ -10,9 +10,9 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The routine editor (UC-01, AC-007): the user renames and deletes a routine, adds, removes and reorders its activities,
-/// and changes their targets and their rest. A routine is separate from each workout, so no change here changes a
-/// workout. Each change goes to the store first. The screen then reads the routine again, so it shows only what the
+/// The routine editor (R-006, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
+/// strength and cardio activities, and changes the targets and the rest of a strength activity. A routine is separate
+/// from each workout, so no change here changes a workout. Each change goes to the store first. The screen then reads the routine again, so it shows only what the
 /// store keeps. A remove and a delete ask first. Back returns to Workouts.
 /// </summary>
 internal sealed class RoutineEditorViewModel : Screen
@@ -33,17 +33,17 @@ internal sealed class RoutineEditorViewModel : Screen
         Picker = ExercisePicker.ForCatalog(
             context,
             ToChoice,
-            static () => [],
+            CardioOptions,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnOverlayChanged);
         BackCommand = CreateBackCommand();
         RenameCommand = new AsyncCommand(AskNameAsync);
         DeleteCommand = new AsyncCommand(AskDeleteAsync);
         OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
-        SaveTargetCommand = new AsyncCommand(SaveTargetAsync, () => HasSelection);
+        SaveTargetCommand = new AsyncCommand(SaveTargetAsync, () => IsStrengthSelected);
         CancelTargetCommand = new AsyncCommand(CancelTargetAsync, () => IsEditingTarget);
-        SaveRestCommand = new AsyncCommand(SaveRestAsync, () => HasSelection);
-        UseDefaultRestCommand = new AsyncCommand(() => SetRestAsync(rest: null), () => HasSelection);
+        SaveRestCommand = new AsyncCommand(SaveRestAsync, () => IsStrengthSelected);
+        UseDefaultRestCommand = new AsyncCommand(() => SetRestAsync(rest: null), () => IsStrengthSelected);
     }
 
     /// <summary>Gets the routine.</summary>
@@ -71,6 +71,7 @@ internal sealed class RoutineEditorViewModel : Screen
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasSelection));
+                OnPropertyChanged(nameof(IsStrengthSelected));
                 SaveTargetCommand.RaiseCanExecuteChanged();
                 SaveRestCommand.RaiseCanExecuteChanged();
                 UseDefaultRestCommand.RaiseCanExecuteChanged();
@@ -81,11 +82,17 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <summary>Gets a value indicating whether an activity is selected.</summary>
     public bool HasSelection => Selected is not null;
 
+    /// <summary>
+    /// Gets a value indicating whether the selected activity is a strength activity. Only a strength activity has
+    /// targets and a rest. A cardio activity of a routine has neither.
+    /// </summary>
+    public bool IsStrengthSelected => Selected is { IsCardio: false };
+
     /// <summary>Gets the targets of the selected activity, in order.</summary>
     public ObservableCollection<TargetItem> Targets { get; } = [];
 
     /// <summary>Gets a value indicating whether the selected activity has no target.</summary>
-    public bool HasNoTargets => HasSelection && Targets.Count == 0;
+    public bool HasNoTargets => IsStrengthSelected && Targets.Count == 0;
 
     /// <summary>Gets the activity action whose button takes the focus after a move or a select, or null.</summary>
     public ActivityFocus? FocusRequest { get; private set; }
@@ -224,6 +231,19 @@ internal sealed class RoutineEditorViewModel : Screen
     {
         Guid activityId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         if (await RunAsync(() => Context.Services.Routines.AddActivityAsync(RoutineId, activityId, exerciseId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+        {
+            _ = Picker.Close();
+            await SelectAsync(activityId).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Adds a cardio activity of a kind as the last activity and selects it.</summary>
+    /// <param name="type">The cardio kind.</param>
+    /// <returns>A task that completes when the screen shows the result.</returns>
+    public async Task AddCardioAsync(CardioType type)
+    {
+        Guid activityId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
+        if (await RunAsync(() => Context.Services.Routines.AddCardioActivityAsync(RoutineId, activityId, type, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
             _ = Picker.Close();
             await SelectAsync(activityId).ConfigureAwait(true);
@@ -524,6 +544,19 @@ internal sealed class RoutineEditorViewModel : Screen
             Context.Formatter.Format(ActiveWorkoutViewModel.FormKey(exercise.Form)),
             Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
             new AsyncCommand(() => AddExerciseAsync(exerciseId)));
+    }
+
+    private IEnumerable<ExerciseChoice> CardioOptions()
+    {
+        return Enum.GetValues<CardioType>().Select(type =>
+        {
+            string name = CardioNames.Of(Context.Formatter, type);
+            return new ExerciseChoice(
+                name,
+                Context.Formatter.Format(TextKey.FORM_CARDIO),
+                Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
+                new AsyncCommand(() => AddCardioAsync(type)));
+        });
     }
 
     private Task AskNameAsync()

@@ -72,7 +72,7 @@
                 </StackPanel>
 
                 <!-- The selected activity: its targets, the inputs of a target to add or change, and its rest. -->
-                <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding HasSelection}">
+                <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsStrengthSelected}">
                     <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
 
                     <StackPanel Spacing="{StaticResource Space2}">

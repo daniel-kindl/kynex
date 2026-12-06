@@ -32,7 +32,6 @@ public sealed class RoutineEditorTests : IDisposable
         await editor.OpenPickerCommand.ExecuteAsync();
         Assert.True(editor.IsPickerOpen);
         Assert.False(editor.ShowsEditor);
-        Assert.False(editor.Picker.HasCardioChoices);
         await PickAsync(editor, "Bench press");
 
         Assert.False(editor.IsPickerOpen);
