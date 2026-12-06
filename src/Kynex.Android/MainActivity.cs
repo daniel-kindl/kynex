@@ -21,7 +21,9 @@ namespace Kynex.Android;
 /// <summary>
 /// Hosts the workout app. In a smoke build (application ID suffix ".smoke") with the intent extra "smoke", it shows the
 /// smoke harness and runs the smoke checks once per process in place of the app (scripts/android-smoke.sh). Another
-/// app cannot start the harness in the real app.
+/// app cannot start the harness in the real app. Health Connect starts this activity through its
+/// ViewPermissionUsageActivity alias for the privacy screen. That instance shows only the privacy screen, and Back closes
+/// it (issue #71). A launch from the launcher clears the task down to the root activity, so it always shows Home.
 /// </summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
@@ -30,6 +32,7 @@ namespace Kynex.Android;
     MainLauncher = true,
     Exported = true,
     LaunchMode = LaunchMode.SingleTop,
+    ClearTaskOnLaunch = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.FontScale,
     WindowSoftInputMode = SoftInput.AdjustResize)]
 public sealed class MainActivity : AvaloniaMainActivity
@@ -42,9 +45,6 @@ public sealed class MainActivity : AvaloniaMainActivity
 
     /// <summary>The application ID suffix of a smoke build. Only a smoke build runs the harness.</summary>
     private const string SMOKE_SUFFIX = ".smoke";
-
-    /// <summary>The action of the intent with which Health Connect opens the privacy rationale.</summary>
-    private const string VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE";
 
     private static readonly string[] s_devicePermissions =
     [
@@ -63,6 +63,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     private readonly TaskCompletionSource _devicePermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _healthPermissions = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private WorkoutApp? _app;
+    private bool _privacyOnly;
 
     /// <summary>Reports the permission results to the Bluetooth request of the app or to the running smoke checks.</summary>
     /// <param name="requestCode">The request code of the permission request.</param>
@@ -101,6 +102,14 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
+        // Android restores the activity at the top of the task after a process end. The privacy screen is never that screen.
+        bool privacyOnly = ActivityRequests.IsHealthPrivacy(Intent);
+        if (privacyOnly && savedInstanceState is not null)
+        {
+            Finish();
+            return;
+        }
+
         AppServices services;
         try
         {
@@ -113,15 +122,29 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
-        AppHost.Attach(this);
         WorkoutApp app = new(services);
         _app = app;
+        _privacyOnly = privacyOnly;
         app.SetTextScale(ToFontSize);
-        app.Launch();
+
+        // Health Connect starts the alias in the task of its permission request. That instance shows only the privacy
+        // screen and does not take the permission requests of the app from the main instance.
+        if (privacyOnly)
+        {
+            ActivityRequests.LaunchHealthPrivacy(this, app);
+        }
+        else
+        {
+            AppHost.Attach(this);
+            app.Launch();
+        }
+
         Content = app.CreateView();
         BackRequested += OnBackRequested;
-        ActivityRequests.OnIntent(Intent, app);
-        ShowHealthPrivacyWhenAsked(Intent);
+        if (!privacyOnly)
+        {
+            ActivityRequests.OnIntent(Intent, app);
+        }
     }
 
     /// <summary>Shows the finish question when the Finish action of the workout notification opened the app.</summary>
@@ -129,19 +152,14 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
+        if (_privacyOnly)
+        {
+            return;
+        }
+
         ActivityRequests.OnIntent(intent, _app);
-        ShowHealthPrivacyWhenAsked(intent);
     }
 
-    /// <summary>Shows how Kynex uses Health Connect when Health Connect opened the app from its permission screen.</summary>
-    /// <param name="intent">The intent.</param>
-    private void ShowHealthPrivacyWhenAsked(Intent? intent)
-    {
-        if (string.Equals(intent?.Action, VIEW_PERMISSION_USAGE, StringComparison.Ordinal))
-        {
-            _app?.RequestHealthPrivacy();
-        }
-    }
 
     /// <summary>
     /// Checks the reminders and the updates when the app comes to the front. The reminder check sets the alarm for the next
@@ -152,9 +170,12 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnResume()
     {
         base.OnResume();
-        ActivityRequests.OnResumed(_app);
-        if (_app is not null)
+        if (_app is not null && !_privacyOnly)
         {
+            // The main instance asks for the permissions again after another instance or another activity showed.
+            AppHost.Attach(this);
+            ActivityRequests.OnResumed(_app);
+
             // The user can change the Health Connect permissions in the settings while the app is in the background.
             AppHost.Services.HealthConnect?.Sync.RequestSync();
         }

@@ -37,11 +37,34 @@ public sealed partial class HealthConnectManifestTests
     {
         string manifest = File.ReadAllText(Path.Combine(BrandFiles.Host, "AndroidManifest.xml"));
         string activity = File.ReadAllText(Path.Combine(BrandFiles.Host, "MainActivity.cs"));
+        string request = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityRequests.cs"));
 
         Assert.Contains("android:permission=\"android.permission.START_VIEW_PERMISSION_USAGE\"", manifest, StringComparison.Ordinal);
         Assert.Contains("<category android:name=\"android.intent.category.HEALTH_PERMISSIONS\" />", manifest, StringComparison.Ordinal);
-        Assert.Contains("\"android.intent.action.VIEW_PERMISSION_USAGE\"", activity, StringComparison.Ordinal);
-        Assert.Contains("_app?.RequestHealthPrivacy()", activity, StringComparison.Ordinal);
+        Assert.Contains("\"android.intent.action.VIEW_PERMISSION_USAGE\"", request, StringComparison.Ordinal);
+        Assert.Contains("app.RequestHealthPrivacy();", request, StringComparison.Ordinal);
+        Assert.Contains("ActivityRequests.IsHealthPrivacy(Intent)", activity, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePrivacyRationaleAndTheHealthConnectScreensStayOutOfTheKynexTask()
+    {
+        string activity = File.ReadAllText(Path.Combine(BrandFiles.Host, "MainActivity.cs"));
+        string request = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityRequests.cs"));
+        string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
+
+        // Issue #71: a launch from the launcher clears the task down to Home.
+        Assert.Contains("ClearTaskOnLaunch = true,", activity, StringComparison.Ordinal);
+
+        // The alias that Health Connect starts shows only the privacy screen and closes on Back. It never becomes the
+        // activity of the permission requests, and Android does not restore it after a process end.
+        Assert.Matches(PrivacyOnlyStart, activity);
+        Assert.Matches(RestoredPrivacyFinishes, activity);
+        Assert.Contains("app.Left += (_, _) => activity.Finish();", request, StringComparison.Ordinal);
+        Assert.Matches(AttachOnResume, activity);
+
+        // The Health Connect settings open in the task of Health Connect.
+        Assert.Contains("_ = intent.AddFlags(ActivityFlags.NewTask);", access, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,6 +160,15 @@ public sealed partial class HealthConnectManifestTests
 
     [GeneratedRegex(@"catch\s*\{\s*receiver\.Release\(\);\s*throw;", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseOnEachException { get; }
+
+    [GeneratedRegex(@"if \(privacyOnly\)\s*\{\s*ActivityRequests\.LaunchHealthPrivacy\(this, app\);\s*\}\s*else\s*\{\s*AppHost\.Attach\(this\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex PrivacyOnlyStart { get; }
+
+    [GeneratedRegex(@"if \(privacyOnly && savedInstanceState is not null\)\s*\{\s*Finish\(\);\s*return;\s*\}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RestoredPrivacyFinishes { get; }
+
+    [GeneratedRegex(@"protected override void OnResume\(\)[\s\S]*?if \(_app is not null && !_privacyOnly\)\s*\{\s*(?://[^\n]*\s*)*AppHost\.Attach\(this\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex AttachOnResume { get; }
 
     [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(ReadStates\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NoPromptBeforeRequest { get; }

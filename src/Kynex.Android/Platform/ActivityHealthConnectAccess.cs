@@ -68,7 +68,9 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
             return false;
         }
 
+        // The settings open in the task of Health Connect, so they never stay in the Kynex task (issue #71).
         using Intent intent = new(HEALTH_HOME_SETTINGS);
+        _ = intent.AddFlags(ActivityFlags.NewTask);
         try
         {
             activity.StartActivity(intent);
