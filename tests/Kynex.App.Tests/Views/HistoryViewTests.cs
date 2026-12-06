@@ -145,6 +145,7 @@ public sealed class HistoryViewTests : IDisposable
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
         _workspace.Clock.Advance(duration);
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+        await _workspace.WhenSettledAsync().ConfigureAwait(true);
         return sessionId;
     }
 }

@@ -8,6 +8,19 @@ namespace Kynex.App.Tests.Support;
 /// <summary>Workouts that a test needs in the store of a <see cref="TestWorkspace"/>.</summary>
 internal static class TestWorkouts
 {
+    /// <summary>
+    /// Waits until the recording and then the heart rate capture handled each session change before. A start or a
+    /// completion reaches them through an event, and the capture writes the stop entry of a finished workout on its own
+    /// queue. A test that reads the store must wait for that entry.
+    /// </summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <returns>A task that completes when both are idle.</returns>
+    public static async Task WhenSettledAsync(this TestWorkspace workspace)
+    {
+        await workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel).ConfigureAwait(false);
+        await workspace.Services.HeartRate.WhenIdleAsync(TestWorkspace.Cancel).ConfigureAwait(false);
+    }
+
     public static async Task<Guid> FinishedWorkoutAsync(this TestWorkspace workspace, int sets)
     {
         WorkoutSessionCommands sessions = workspace.Services.Sessions;
@@ -24,6 +37,7 @@ internal static class TestWorkouts
         }
 
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
         return sessionId;
     }
 }

@@ -61,6 +61,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.ResumeAsync(sessionId, TestWorkspace.Cancel)).Outcome);
         _workspace.Clock.Advance(TimeSpan.FromMinutes(15));
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        await _workspace.WhenSettledAsync();
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.ReplaceNotesAsync(sessionId, "Felt strong", TestWorkspace.Cancel)).Outcome);
         HistoryViewModel history = await ShowHistoryAsync();
 
@@ -84,6 +85,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
         _workspace.Clock.Advance(TimeSpan.FromMinutes(70));
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        await _workspace.WhenSettledAsync();
         HistoryViewModel history = await ShowHistoryAsync();
 
         await history.Workouts().Single().OpenCommand.ExecuteAsync();

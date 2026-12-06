@@ -79,7 +79,9 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
 
         Assert.Contains(rows, static row => row.StartsWith("workout_session: ", StringComparison.Ordinal));
         Assert.Contains(rows, static row => row.StartsWith("working_set: ", StringComparison.Ordinal));
-        Assert.Equal(2, rows.Count(static row => row.StartsWith("heart_rate_entry: ", StringComparison.Ordinal)));
+        Assert.Equal(
+            "connected,sample,stopped",
+            string.Join(',', rows.Where(static row => row.StartsWith("heart_rate_entry: ", StringComparison.Ordinal)).Select(static row => row.Split(" | ")[2])));
     }
 
     [Fact]
@@ -117,12 +119,16 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
         Assert.Equal(before, StoreFile.ReadRows(_workspace.StorePath));
     }
 
-    /// <summary>Records a finished workout with one set and two heart rate entries in its ledger.</summary>
-    /// <returns>A task that completes when the workout is finished.</returns>
+    /// <summary>
+    /// Records a finished workout with one set and a ledger with a connected entry, a sample and the stop entry that
+    /// the capture writes.
+    /// </summary>
+    /// <returns>A task that completes when the workout is finished and the capture wrote its stop entry.</returns>
     private async Task FinishedWorkoutWithHeartRateAsync()
     {
         WorkoutSessionCommands sessions = _workspace.Services.Sessions;
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        await _workspace.WhenSettledAsync().ConfigureAwait(false);
         await _workspace.HeartRateStore.AppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Connected, s_strap, Receipt()), TestWorkspace.Cancel).ConfigureAwait(false);
         Guid activityId = Guid.NewGuid();
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, TestWorkspace.Squat, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
@@ -133,6 +139,7 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
         Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await _workspace.WhenSettledAsync().ConfigureAwait(false);
     }
 
     private HeartRateReceipt Receipt()
