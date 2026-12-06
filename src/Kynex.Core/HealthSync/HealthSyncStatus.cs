@@ -19,6 +19,12 @@ public sealed record HealthSyncStatus(
     HealthFailure LastFailure,
     bool IsRunning)
 {
+    /// <summary>Gets the state of the import of the sessions of other apps.</summary>
+    public HealthImportState Import { get; init; }
+
+    /// <summary>Gets a value indicating whether the imported history can miss older changes, after an expired token.</summary>
+    public bool HistoryLimited { get; init; }
+
     /// <summary>Gets the status before the first run.</summary>
     public static HealthSyncStatus Checking { get; } = new(
         HealthExportState.Checking,

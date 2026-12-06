@@ -11,8 +11,9 @@ using Microsoft.Data.Sqlite;
 namespace Kynex.Infrastructure.HealthSync;
 
 /// <summary>
-/// Keeps the state of the Health Connect sync in the workout store: the ownership mapping, the persisted retry queue and
-/// the first connection. It reads the completed workouts and the tombstones from the workout tables. It never writes them.
+/// Keeps the state of the Health Connect sync in the workout store: the ownership mapping, the persisted retry queue, the
+/// first connection, the change token and the imported sessions of other apps. It reads the completed workouts and the
+/// tombstones from the workout tables. It never writes them.
 /// </summary>
 /// <param name="store">The workout store.</param>
 public sealed class SqliteHealthSyncStore(SqliteWorkoutStore store) : IHealthSyncStore
@@ -64,6 +65,25 @@ public sealed class SqliteHealthSyncStore(SqliteWorkoutStore store) : IHealthSyn
     public Task MarkConnectedAsync(DateTimeOffset at, CancellationToken cancellationToken)
     {
         return store.RunAsync(WRITE, deferred: false, (connection, transaction) => MarkConnected(connection, transaction, at), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<HealthImportSnapshot> ReadImportAsync(CancellationToken cancellationToken)
+    {
+        return store.RunAsync(READ, deferred: true, HealthImportRows.ReadState, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<int> ApplyImportAsync(HealthImportBatch batch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        return store.RunAsync(WRITE, deferred: false, (connection, transaction) => HealthImportRows.Apply(connection, transaction, batch), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ImportedSession>> ListImportedAsync(CancellationToken cancellationToken)
+    {
+        return await store.RunAsync(READ, deferred: true, HealthImportRows.List, cancellationToken).ConfigureAwait(false);
     }
 
     private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction transaction)

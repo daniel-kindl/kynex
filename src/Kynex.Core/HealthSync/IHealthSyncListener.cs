@@ -30,6 +30,18 @@ public interface IHealthSyncListener
     /// <param name="failure">The category of the failure.</param>
     void OnTerminalFailure(HealthQueueOperation operation, int attempts, HealthFailure failure);
 
+    /// <summary>Reports a failed read of the import. The import tries again at the next attempt time.</summary>
+    /// <param name="attempt">The number of the failed read in a row, from 1.</param>
+    /// <param name="failure">The category of the failure.</param>
+    /// <param name="retryIn">The wait before the next read.</param>
+    void OnImportFailed(int attempt, HealthFailure failure, TimeSpan retryIn);
+
+    /// <summary>
+    /// Reports that Health Connect no longer had the changes of the stored token. The import read the sessions of the read
+    /// window again, and older changes can be missing.
+    /// </summary>
+    void OnResync();
+
     /// <summary>Reports that the local store failed during a sync. The sync stops and tries again at the next trigger.</summary>
     /// <param name="exception">The failure.</param>
     void OnStoreFailed(Exception exception);

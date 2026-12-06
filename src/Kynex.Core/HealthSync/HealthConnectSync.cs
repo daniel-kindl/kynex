@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -18,6 +19,7 @@ public sealed class HealthConnectSync : IDisposable
     private readonly TimeProvider _clock;
     private readonly IHealthSyncListener _listener;
     private readonly HealthExporter _exporter;
+    private readonly HealthImporter _importer;
     private readonly SemaphoreSlim _runGate = new(1, 1);
     private readonly Lock _gate = new();
     private readonly CancellationTokenSource _stop = new();
@@ -47,6 +49,7 @@ public sealed class HealthConnectSync : IDisposable
         _clock = clock;
         _listener = listener;
         _exporter = new HealthExporter(platform, store, clock, listener);
+        _importer = new HealthImporter(platform, store, clock, listener);
     }
 
     /// <summary>Occurs when the status changes, on the thread of the sync. A handler must not throw.</summary>
@@ -109,7 +112,7 @@ public sealed class HealthConnectSync : IDisposable
             HealthExportRun run = new();
             HealthSyncStatus status = await RunCoreAsync(run, force, cancellationToken).ConfigureAwait(false);
             SetStatus(status);
-            _listener.OnRunFinished(status, new HealthRunCounts(run.Exported, run.Deleted));
+            _listener.OnRunFinished(status, new HealthRunCounts(run.Exported, run.Deleted, run.Import?.Imported ?? 0, run.Import?.Removed ?? 0));
             return status;
         }
         finally
@@ -267,6 +270,8 @@ public sealed class HealthConnectSync : IDisposable
             {
                 await _exporter.ExportAsync(run, force, cancellationToken).ConfigureAwait(false);
             }
+
+            run.Import = await _importer.ImportAsync(access.Granted, run.Mappings.Keys.ToHashSet(), force, cancellationToken).ConfigureAwait(false);
         }
         catch (WorkoutStoreException exception)
         {
@@ -277,6 +282,7 @@ public sealed class HealthConnectSync : IDisposable
             }
         }
 
-        return run.Status(access.Granted);
+        HealthSyncStatus status = run.Status(access.Granted);
+        return run.Import?.Apply(status) ?? status with { Import = Status.Import, HistoryLimited = Status.HistoryLimited };
     }
 }

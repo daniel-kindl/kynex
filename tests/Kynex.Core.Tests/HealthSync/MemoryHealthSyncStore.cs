@@ -19,10 +19,19 @@ internal sealed class MemoryHealthSyncStore : IHealthSyncStore
     private readonly Dictionary<Guid, long> _tombstones = [];
     private readonly Dictionary<Guid, HealthExportMapping> _mappings = [];
     private readonly Dictionary<Guid, HealthQueueEntry> _queue = [];
+    private readonly Dictionary<(string Package, string RecordId), ImportedSession> _imported = [];
 
     public DateTimeOffset? ConnectedAt { get; private set; }
 
     public int FailNextCompletes { get; set; }
+
+    public int FailNextImports { get; set; }
+
+    public string? ChangeToken { get; private set; }
+
+    public bool HistoryLimited { get; private set; }
+
+    public IReadOnlyCollection<ImportedSession> Imported => _imported.Values;
 
     public IReadOnlyDictionary<Guid, HealthQueueEntry> Queue => _queue;
 
@@ -95,5 +104,43 @@ internal sealed class MemoryHealthSyncStore : IHealthSyncStore
     {
         ConnectedAt ??= at;
         return Task.CompletedTask;
+    }
+
+    public Task<HealthImportSnapshot> ReadImportAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new HealthImportSnapshot(ChangeToken, HistoryLimited, _imported.Count));
+    }
+
+    public Task<int> ApplyImportAsync(HealthImportBatch batch, CancellationToken cancellationToken)
+    {
+        if (FailNextImports > 0)
+        {
+            FailNextImports--;
+            throw new WorkoutStoreException("The test store failed.", new InvalidOperationException());
+        }
+
+        foreach (ImportedSession session in batch.Upserted)
+        {
+            _imported[(session.OriginPackage, session.RecordId)] = session;
+        }
+
+        int removed = 0;
+        foreach (string recordId in batch.DeletedRecordIds)
+        {
+            foreach ((string Package, string RecordId) key in _imported.Keys.Where(key => string.Equals(key.RecordId, recordId, StringComparison.Ordinal)).ToArray())
+            {
+                _ = _imported.Remove(key);
+                removed++;
+            }
+        }
+
+        ChangeToken = batch.ChangeToken;
+        HistoryLimited = batch.HistoryLimited;
+        return Task.FromResult(removed);
+    }
+
+    public Task<IReadOnlyList<ImportedSession>> ListImportedAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult<IReadOnlyList<ImportedSession>>([.. _imported.Values.OrderByDescending(static session => session.Time.Start)]);
     }
 }

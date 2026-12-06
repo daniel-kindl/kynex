@@ -194,7 +194,7 @@ public sealed class HealthExportTests : IDisposable
             ["access True All", "access True ExerciseRead"],
             _fixture.Listener.Events.Where(static text => text.StartsWith("access", StringComparison.Ordinal)),
             StringComparer.Ordinal);
-        Assert.Equal(new HealthRunCounts(Exported: 0, Deleted: 0), _fixture.Listener.LastCounts);
+        Assert.Equal(new HealthRunCounts(Exported: 0, Deleted: 0, Imported: 0, Removed: 0), _fixture.Listener.LastCounts);
         Assert.Equal(HealthExportState.PermissionNeeded, _sync.Status.Export);
     }
 }

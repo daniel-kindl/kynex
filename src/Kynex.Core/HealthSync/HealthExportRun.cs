@@ -25,6 +25,9 @@ internal sealed class HealthExportRun
     /// <summary>Gets or sets the deleted workouts whose records Health Connect removed in this run.</summary>
     public int Deleted { get; set; }
 
+    /// <summary>Gets or sets the outcome of the import of this run, or null when the run did not import.</summary>
+    public HealthImportOutcome? Import { get; set; }
+
     /// <summary>Gives the status of a queue.</summary>
     /// <param name="state">A state that the run set, or null to take the state from the queue.</param>
     /// <param name="granted">The granted permissions.</param>

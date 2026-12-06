@@ -28,8 +28,33 @@ CREATE TABLE health_queue (
 ) STRICT;
 
 -- One row with the state of the sync. connected_utc is the first time that the user granted a Health Connect permission.
--- NULL means that the user never connected Health Connect.
+-- NULL means that the user never connected Health Connect. change_token is the Health Connect change token for exercise
+-- sessions after the last committed import. NULL means no import yet. history_limited is 1 after a full read in place
+-- of an expired token: the imported history can miss older changes.
 CREATE TABLE health_sync_state (
     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
-    connected_utc TEXT
+    connected_utc TEXT,
+    change_token TEXT,
+    history_limited INTEGER NOT NULL DEFAULT 0 CHECK (history_limited IN (0, 1))
 ) STRICT;
+
+-- The read-only projections of the exercise sessions of other apps (R-032, HC-001 step 1). The identity is the origin
+-- package, the record type and the Health Connect record ID, never the times. record_kind 0 is an exercise session.
+-- A projection is not a Kynex workout. It keeps no title and no notes. app_label is the name of the app at the import.
+-- utc_offset_minutes is the UTC offset of the local time at the start. NULL means no offset in the record.
+-- exercise_type is the Kynex exercise type. last_modified_utc is the time of the last change in Health Connect.
+CREATE TABLE health_import (
+    origin_package TEXT NOT NULL,
+    record_kind INTEGER NOT NULL CHECK (record_kind = 0),
+    record_id TEXT NOT NULL,
+    app_label TEXT,
+    start_utc TEXT NOT NULL,
+    end_utc TEXT NOT NULL,
+    utc_offset_minutes INTEGER CHECK (utc_offset_minutes BETWEEN -1080 AND 1080),
+    exercise_type INTEGER NOT NULL CHECK (exercise_type BETWEEN 0 AND 6),
+    last_modified_utc TEXT NOT NULL,
+    PRIMARY KEY (origin_package, record_kind, record_id)
+) STRICT;
+
+-- A change log deletion names only the record ID.
+CREATE INDEX health_import_record ON health_import (record_id);

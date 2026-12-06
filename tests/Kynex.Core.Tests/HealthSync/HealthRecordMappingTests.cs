@@ -237,6 +237,25 @@ public sealed class HealthRecordMappingTests
             HealthRecordMapping.HeartRateKeys(s_sessionId, from: 2, to: 3));
     }
 
+    [Fact]
+    public void TheWorkoutOfAKynexSessionKeyIsReadBack()
+    {
+        Assert.True(HealthRecordMapping.TryReadSessionId(HealthRecordMapping.SessionKey(s_sessionId).ClientRecordId, out Guid sessionId));
+        Assert.Equal(s_sessionId, sessionId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("kynex-hr-0193a5f0000070008000000000000001-0")]
+    [InlineData("kynex-session-0193a5f0-0000-7000-8000-000000000001")]
+    [InlineData("kynex-session-")]
+    [InlineData("run-0193a5f0000070008000000000000001")]
+    public void AnotherIdIsNotAKynexSessionKey(string? clientRecordId)
+    {
+        Assert.False(HealthRecordMapping.TryReadSessionId(clientRecordId, out _));
+    }
+
     [Theory]
     [InlineData(WorkoutSessionState.Draft)]
     [InlineData(WorkoutSessionState.Active)]

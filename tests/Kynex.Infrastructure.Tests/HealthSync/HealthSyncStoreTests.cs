@@ -14,7 +14,7 @@ namespace Kynex.Infrastructure.Tests.HealthSync;
 
 /// <summary>
 /// AC-030, AC-033 and invariants 8 and 9 (`IT`): the SQLite store keeps the ownership mapping and the retry queue across a
-/// restart. A migration adds empty sync tables. The sync tables hold no health data.
+/// restart. A migration adds empty sync tables. The export tables hold no health data.
 /// </summary>
 public sealed class HealthSyncStoreTests : IDisposable
 {
@@ -74,7 +74,7 @@ public sealed class HealthSyncStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task TheSyncTablesHoldNoHealthData()
+    public async Task TheExportTablesHoldNoHealthData()
     {
         TwoWorkouts workouts = await TwoWorkouts.CreateAsync(_test.Store, _test.Clock);
         _platform.UpsertFailures.Enqueue(HealthFailure.Rejected);
@@ -88,7 +88,7 @@ public sealed class HealthSyncStoreTests : IDisposable
             rows["health_export"].OrderDescending(StringComparer.Ordinal),
             StringComparer.Ordinal);
         Assert.Equal([workouts.Morning + " | 0 | 1 | 1 | NULL | 5 | 1"], rows["health_queue"], StringComparer.Ordinal);
-        Assert.Equal(["1 | " + StoredValue.ToText(_test.Clock.GetUtcNow())], rows["health_sync_state"], StringComparer.Ordinal);
+        Assert.Equal(["1 | " + StoredValue.ToText(_test.Clock.GetUtcNow()) + " | " + _platform.CurrentToken + " | 0"], rows["health_sync_state"], StringComparer.Ordinal);
     }
 
     [Fact]

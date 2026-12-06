@@ -67,6 +67,17 @@ public static class HealthRecordMapping
         return new OwnedRecordKey(HealthRecordKind.ExerciseSession, SESSION_PREFIX + Id(sessionId));
     }
 
+    /// <summary>Reads the workout of the client record ID of a Kynex exercise session record.</summary>
+    /// <param name="clientRecordId">The client record ID, or null.</param>
+    /// <param name="sessionId">The workout, when the ID has the form of a Kynex exercise session record.</param>
+    /// <returns>True when the ID has the form of a Kynex exercise session record.</returns>
+    public static bool TryReadSessionId(string? clientRecordId, out Guid sessionId)
+    {
+        sessionId = Guid.Empty;
+        return clientRecordId?.StartsWith(SESSION_PREFIX, StringComparison.Ordinal) == true
+            && Guid.TryParseExact(clientRecordId.AsSpan(SESSION_PREFIX.Length), "N", out sessionId);
+    }
+
     /// <summary>Gets the keys of a workout: the exercise session record, then each heart rate record up to a count.</summary>
     /// <param name="sessionId">The workout.</param>
     /// <param name="heartRateRecords">The number of heart rate records.</param>

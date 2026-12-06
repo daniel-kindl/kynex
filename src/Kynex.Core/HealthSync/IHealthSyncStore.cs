@@ -64,4 +64,26 @@ public interface IHealthSyncStore
     /// <returns>A task that completes after the commit.</returns>
     /// <exception cref="WorkoutStoreException">The store could not write.</exception>
     Task MarkConnectedAsync(DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>Reads the stored state of the import.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The change token, the history state and the number of imported sessions.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<HealthImportSnapshot> ReadImportAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes the projections of one import step, removes the projections of the deleted sessions and saves the next
+    /// change token, in one transaction. A failed commit keeps the old token, so the next run reads the same changes.
+    /// </summary>
+    /// <param name="batch">The changes.</param>
+    /// <param name="cancellationToken">Cancels the write before it starts.</param>
+    /// <returns>The number of removed projections.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not write.</exception>
+    Task<int> ApplyImportAsync(HealthImportBatch batch, CancellationToken cancellationToken);
+
+    /// <summary>Reads each imported session, the newest first.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The imported sessions.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    Task<IReadOnlyList<ImportedSession>> ListImportedAsync(CancellationToken cancellationToken);
 }

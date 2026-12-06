@@ -47,6 +47,16 @@ internal sealed class RecordingHealthListener : IHealthSyncListener
         Add(string.Create(CultureInfo.InvariantCulture, $"terminal {operation} {attempts} {failure}"));
     }
 
+    public void OnImportFailed(int attempt, HealthFailure failure, TimeSpan retryIn)
+    {
+        Add(string.Create(CultureInfo.InvariantCulture, $"import-failed {attempt} {failure} {retryIn.TotalSeconds}"));
+    }
+
+    public void OnResync()
+    {
+        Add("resync");
+    }
+
     public void OnStoreFailed(Exception exception)
     {
         Add("store-failed " + exception.GetType().Name);
