@@ -50,7 +50,7 @@ internal sealed class FakeText : ITextSource
         [TextKey.SCHEDULE_UNSKIP_NAME] = "Undo skip of {0} on {1}",
         [TextKey.SCHEDULE_REMOVE_NAME] = "Remove {0} from {1}",
         [TextKey.SCHEDULE_TIME_INVALID] = "Type a time from 00:00 to 23:59.",
-        [TextKey.SCHEDULE_DUPLICATE] = "This routine is already planned on this weekday.",
+        [TextKey.SCHEDULE_DUPLICATE] = "This routine is already on this weekday.",
         [TextKey.SCHEDULE_REMOVE_MESSAGE] = "Kynex keeps the routine and your workouts.",
         [TextKey.SCHEDULE_CONFIRM_REMOVE] = "Remove",
     };

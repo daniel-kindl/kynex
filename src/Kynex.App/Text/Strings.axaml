@@ -223,16 +223,16 @@
 
     <!-- Weekly schedule and reminders (UC-08) -->
     <x:String x:Key="OpenSchedule">Weekly schedule</x:String>
-    <x:String x:Key="PlannedTodayTitle">Planned for today</x:String>
+    <x:String x:Key="PlannedTodayTitle">Scheduled for today</x:String>
     <x:String x:Key="ScheduleTitle">Weekly schedule</x:String>
-    <x:String x:Key="ScheduleHint">Plan a routine on a weekday. A plan does not change your routines or your workouts.</x:String>
-    <x:String x:Key="ScheduleDayEmpty">Nothing planned</x:String>
+    <x:String x:Key="ScheduleHint">Put a routine on a weekday. The schedule does not change your routines or your workouts.</x:String>
+    <x:String x:Key="ScheduleDayEmpty">Nothing scheduled</x:String>
     <x:String x:Key="ScheduleAdd">Add routine</x:String>
     <x:String x:Key="ScheduleMove">Move</x:String>
     <x:String x:Key="ScheduleTime">Time</x:String>
     <x:String x:Key="ScheduleRemove">Remove</x:String>
     <x:String x:Key="ScheduleClose">Close</x:String>
-    <x:String x:Key="ScheduleNoRoutines">You have no routine to plan yet.</x:String>
+    <x:String x:Key="ScheduleNoRoutines">You have no routine to schedule yet.</x:String>
     <x:String x:Key="ScheduleTimeLabel">Reminder time, 24-hour, for example 18:30</x:String>
     <x:String x:Key="ScheduleTimeHint">HH:mm</x:String>
     <x:String x:Key="ScheduleSave">Save time</x:String>
@@ -254,12 +254,12 @@
     <x:String x:Key="ScheduleChooseDay">Move {0} to</x:String>
     <x:String x:Key="ScheduleSetTime">Reminder time of {0}</x:String>
     <x:String x:Key="ScheduleTimeInvalid">Type a time from 00:00 to 23:59, for example 18:30.</x:String>
-    <x:String x:Key="ScheduleDuplicate">This routine is already planned on this weekday.</x:String>
+    <x:String x:Key="ScheduleDuplicate">This routine is already on this weekday.</x:String>
     <x:String x:Key="ScheduleRemoveTitle">Remove {0} from the schedule?</x:String>
-    <x:String x:Key="ScheduleRemoveMessage">Kynex keeps the routine and your workouts. Only the plan for this weekday goes.</x:String>
+    <x:String x:Key="ScheduleRemoveMessage">Kynex keeps the routine and your workouts. Only its place on this weekday goes.</x:String>
     <x:String x:Key="ScheduleConfirmRemove">Remove</x:String>
     <x:String x:Key="RemindersTitle">Reminders</x:String>
-    <x:String x:Key="RemindersHint">Kynex can remind you on the day of a plan. Reminders are off until you turn them on. A reminder does not show during a workout or after you trained that day.</x:String>
+    <x:String x:Key="RemindersHint">Kynex can remind you on the day of a scheduled routine. Reminders are off until you turn them on. A reminder does not show during a workout or after you trained that day.</x:String>
     <x:String x:Key="RemindersOnText">Reminders are on</x:String>
     <x:String x:Key="RemindersOffText">Reminders are off</x:String>
     <x:String x:Key="RemindersTurnOn">Turn reminders on</x:String>

@@ -14,6 +14,6 @@
   <string name="workout_paused_text">Resume to go on. Finish opens Kynex to confirm.</string>
   <string name="reminder_channel_name">Reminders</string>
   <string name="reminder_title">Time to train</string>
-  <string name="reminder_text">{0} is planned for today.</string>
-  <string name="reminder_public_text">A workout is planned for today.</string>
+  <string name="reminder_text">{0} is scheduled for today.</string>
+  <string name="reminder_public_text">A workout is scheduled for today.</string>
 </resources>
