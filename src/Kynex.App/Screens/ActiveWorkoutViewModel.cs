@@ -484,7 +484,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         Replace(Activities, _session.Activities.Select((activity, index) => ToItem(activity, index, _session.Activities.Count)));
-        ActivityItem? selected = Activities.FirstOrDefault(item => item.ActivityId == _selectedId) ?? Activities.FirstOrDefault();
+        Guid? wanted = _selectedId ?? _session.MostRecentActivityId;
+        ActivityItem? selected = Activities.FirstOrDefault(item => item.ActivityId == wanted) ?? Activities.FirstOrDefault();
         foreach (ActivityItem item in Activities)
         {
             item.IsSelected = ReferenceEquals(item, selected);

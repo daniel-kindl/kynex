@@ -116,6 +116,11 @@ public sealed class SessionActivity
     /// <summary>Gets the targets, in order. A target does not change when the user records a set with other values.</summary>
     public IReadOnlyList<SetMeasurement> Targets { get; }
 
+    /// <summary>
+    /// Gets the time of the latest recorded set, or the start of the cardio block, or null when the activity has neither.
+    /// </summary>
+    public DateTimeOffset? LastLoggedAt => IsCardio ? CardioPeriod?.Start : LastSetAt();
+
     internal void Add(WorkingSet set)
     {
         _sets.Add(set);
@@ -167,5 +172,10 @@ public sealed class SessionActivity
     {
         DateTimeOffset notBefore = value < start ? start : value;
         return notBefore > end ? end : notBefore;
+    }
+
+    private DateTimeOffset? LastSetAt()
+    {
+        return _sets.Count == 0 ? null : System.Linq.Enumerable.Max(_sets, static set => set.CompletedAt);
     }
 }

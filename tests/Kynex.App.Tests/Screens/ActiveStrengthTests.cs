@@ -378,6 +378,61 @@ public sealed class ActiveStrengthTests : IDisposable
         Assert.Equal(["110 kg × 5", "100 kg × 3"], resumed.Activities[1].Sets.Select(static set => set.Values), StringComparer.Ordinal);
     }
 
+    [Fact]
+    public async Task AfterARestartTheActivityOfTheLastLoggedSetIsSelected()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat, TestWorkspace.Bench, TestWorkspace.PullUp);
+        await CompleteAsync(active, "100", "5");
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        await active.Activities[1].SelectCommand.ExecuteAsync();
+        await CompleteAsync(active, "80", "8");
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+
+        ActiveWorkoutViewModel resumed = await ResumeAfterRestartAsync();
+
+        Assert.Equal(active.Activities[1].ActivityId, resumed.Selected!.ActivityId);
+        Assert.True(resumed.Activities[1].IsSelected);
+        Assert.Equal("80", resumed.Entry.WeightText);
+    }
+
+    [Fact]
+    public async Task AfterARestartTheFirstActivityIsSelectedWhenNothingIsLogged()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat, TestWorkspace.Bench);
+        await active.Activities[1].SelectCommand.ExecuteAsync();
+
+        ActiveWorkoutViewModel resumed = await ResumeAfterRestartAsync();
+
+        Assert.Equal(active.Activities[0].ActivityId, resumed.Selected!.ActivityId);
+    }
+
+    [Fact]
+    public async Task AfterARestartTheMostRecentlyStartedCardioIsSelected()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        await active.AddCardioAsync(CardioType.Running);
+        await active.StartCardioCommand.ExecuteAsync();
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+
+        ActiveWorkoutViewModel resumed = await ResumeAfterRestartAsync();
+
+        Assert.True(resumed.IsCardioSelected);
+        Assert.Equal(active.Activities[1].ActivityId, resumed.Selected!.ActivityId);
+    }
+
+    private async Task<ActiveWorkoutViewModel> ResumeAfterRestartAsync()
+    {
+        _workspace.Restart();
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
+        await Assert.IsType<HomeViewModel>(navigator.Current).ResumeCommand.ExecuteAsync().ConfigureAwait(false);
+        return Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+    }
+
     private async Task<WorkoutSession> SessionAsync(ActiveWorkoutViewModel active)
     {
         return (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel).ConfigureAwait(false))!;
