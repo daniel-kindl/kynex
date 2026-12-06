@@ -32,7 +32,11 @@ internal sealed class HomeViewModel : Screen
         UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
         UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
         UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }), CanSaveUnits);
+        HealthConnect = new HealthConnectPanel(context);
     }
+
+    /// <summary>Gets the Health Connect line.</summary>
+    public HealthConnectPanel HealthConnect { get; }
 
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
@@ -119,8 +123,15 @@ internal sealed class HomeViewModel : Screen
     public AsyncCommand ChooseRoutineCommand { get; }
 
     /// <inheritdoc/>
+    public override void Tick()
+    {
+        HealthConnect.Refresh();
+    }
+
+    /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
+        HealthConnect.Refresh();
         try
         {
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);

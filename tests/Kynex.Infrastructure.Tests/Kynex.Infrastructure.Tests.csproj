@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
     <Compile Include="../Shared/Recording/*.cs" Link="Recording/%(Filename)%(Extension)" />
+    <Compile Include="../Shared/HealthSync/*.cs" Link="HealthSync/%(Filename)%(Extension)" />
     <Compile Include="../Shared/Schedule/*.cs" Link="Schedule/%(Filename)%(Extension)" />
     <Compile Include="../Shared/TestZones.cs" Link="TestZones.cs" />
     <Compile Include="../Shared/Updates/*.cs" Exclude="../Shared/Updates/TestJson.cs" Link="Updates/%(Filename)%(Extension)" />

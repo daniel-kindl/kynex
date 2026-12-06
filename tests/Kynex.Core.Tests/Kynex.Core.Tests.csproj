@@ -15,6 +15,7 @@
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
     <Compile Include="../Shared/TestZones.cs" Link="TestZones.cs" />
     <Compile Include="../Shared/HeartRate/*.cs" Link="HeartRate/%(Filename)%(Extension)" />
+    <Compile Include="../Shared/HealthSync/*.cs" Link="HealthSync/%(Filename)%(Extension)" />
     <Compile Include="../Shared/Updates/*.cs" Link="Updates/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>

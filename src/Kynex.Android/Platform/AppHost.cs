@@ -20,7 +20,8 @@ namespace Kynex.Android.Platform;
 /// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. A receiver clears the
 /// cached time zone after a zone change, so the clock gives the new zone at the next read. The reminders use the wall
 /// clock of the device, because a reminder follows the clock that the user sees. The reminder check has its own
-/// lazy entry, so the alarm receiver of a restarted phone does not start the Bluetooth capture.
+/// lazy entry, so the alarm receiver of a restarted phone does not start the Bluetooth capture. The Health Connect sync
+/// watches the workout commands and runs in the background, so a local command never waits for it.
 /// </summary>
 internal static class AppHost
 {
@@ -72,6 +73,7 @@ internal static class AppHost
     {
         BluetoothAccess.Attach(activity);
         NotificationAccess.Attach(activity);
+        HealthConnectHost.Access.Attach(activity);
     }
 
     /// <summary>Reports the result of a permission request of the app to the request that waits for it.</summary>
@@ -91,7 +93,7 @@ internal static class AppHost
             return true;
         }
 
-        return false;
+        return HealthConnectHost.Answered(requestCode);
     }
 
     private static SqliteWorkoutStore OpenStore()
@@ -133,6 +135,7 @@ internal static class AppHost
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         WorkoutSessionCommands sessions = new(store, Clock);
         Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess));
+        HealthConnectServices healthConnect = HealthConnectHost.Create(store, sessions);
         return new AppServices(
             sessions,
             new RoutineCommands(store),
@@ -144,6 +147,10 @@ internal static class AppHost
             Reminders,
             NotificationAccess,
             BluetoothAccess,
-            Clock);
+            Clock)
+        {
+            HealthConnect = healthConnect,
+        };
     }
+
 }

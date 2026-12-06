@@ -12,6 +12,7 @@ namespace Kynex.App.Screens;
 /// <summary>
 /// History: the finished workouts by the local date of their start, the newest date first (R-024). In a date, the
 /// newest workout is first. A workout shows in the UTC offset of its start, so a later time zone change does not move it.
+/// The sessions of other apps from Health Connect show on their own local date as text with their origin.
 /// </summary>
 internal sealed class HistoryViewModel : Screen
 {
@@ -51,10 +52,13 @@ internal sealed class HistoryViewModel : Screen
         try
         {
             IReadOnlyList<WorkoutSession> sessions = await Context.Services.Sessions.ListCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+            IReadOnlyDictionary<DateOnly, IReadOnlyList<ImportedHistoryItem>> imported = await ImportedHistory.ReadAsync(Context).ConfigureAwait(true);
+            Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(sessions, Context.TimeZone)
+                .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Sessions.Select(ToItem)]);
             Days.Clear();
-            foreach (WorkoutDay day in WorkoutCalendar.Group(sessions, Context.TimeZone))
+            foreach (DateOnly date in workouts.Keys.Union(imported.Keys).OrderDescending())
             {
-                Days.Add(new HistoryDay(Context.Formatter.LongDate(day.Date), [.. day.Sessions.Select(ToItem)]));
+                Days.Add(new HistoryDay(Context.Formatter.LongDate(date), workouts.GetValueOrDefault(date, []), imported.GetValueOrDefault(date, [])));
             }
 
             IsEmpty = Days.Count == 0;

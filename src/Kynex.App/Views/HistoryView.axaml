@@ -52,6 +52,28 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. -->
+                            <ItemsControl ItemsSource="{Binding Imported}" IsVisible="{Binding HasImported}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{StaticResource Space2}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="screens:ImportedHistoryItem">
+                                        <Border Classes="surface" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                                <StackPanel>
+                                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="secondary" Text="{Binding Kind}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

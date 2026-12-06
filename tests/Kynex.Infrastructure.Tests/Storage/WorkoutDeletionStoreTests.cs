@@ -150,7 +150,7 @@ public sealed class WorkoutDeletionStoreTests : IDisposable
 
         Assert.NotNull(await _store.Sessions().FindAsync(sessionId, Cancel));
         Assert.Empty(StoreRows.Read(_database)["workout_tombstone"]);
-        Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
