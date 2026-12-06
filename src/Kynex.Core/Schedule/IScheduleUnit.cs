@@ -23,4 +23,20 @@ public interface IScheduleUnit
     /// <param name="since">The earliest start to give.</param>
     /// <returns>The first start of each completed session that started at or after the instant, the earliest first.</returns>
     IReadOnlyList<DateTimeOffset> ListCompletedStarts(DateTimeOffset since);
+
+    /// <summary>Reads the stored decisions of the due reminders.</summary>
+    /// <param name="since">The earliest date of an occurrence to give.</param>
+    /// <returns>The decisions of the occurrences on this date or later.</returns>
+    IReadOnlyList<ReminderDecision> ListDecisions(DateOnly since);
+
+    /// <summary>
+    /// Stores the decision of a due occurrence. The store keeps the first decision of an occurrence, so a second call
+    /// for the same occurrence changes nothing.
+    /// </summary>
+    /// <param name="decision">The decision.</param>
+    void SaveDecision(ReminderDecision decision);
+
+    /// <summary>Deletes the decisions of the occurrences before a date. They cannot be due again.</summary>
+    /// <param name="before">The first date to keep.</param>
+    void PruneDecisions(DateOnly before);
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -148,16 +147,7 @@ public sealed class ScheduleCommands
             unit =>
             {
                 WeeklySchedule schedule = unit.ReadSchedule();
-                Dictionary<Guid, string> names = [];
-                foreach (ScheduleAssignment assignment in schedule.Assignments)
-                {
-                    if (unit.FindRoutine(assignment.RoutineId) is { } routine)
-                    {
-                        names[assignment.RoutineId] = routine.Name;
-                    }
-                }
-
-                return ScheduleOverview.Build(schedule, names, unit.ListCompletedStarts(now - s_lookback), now, zone);
+                return ScheduleOverview.Build(schedule, RoutineNames.Read(unit, schedule), unit.ListCompletedStarts(now - s_lookback), now, zone);
             },
             cancellationToken);
     }

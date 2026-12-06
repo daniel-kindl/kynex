@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using Kynex.Core.Schedule;
 using Microsoft.Data.Sqlite;
@@ -51,6 +52,74 @@ internal sealed class ScheduleRows(Func<SqliteCommand> createCommand)
         }
 
         return starts;
+    }
+
+    public IReadOnlyList<ReminderDecision> ListDecisions(DateOnly since)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "SELECT assignment_id, occurrence_date, outcome, decided_utc FROM reminder_decision "
+            + "WHERE occurrence_date >= $since ORDER BY rowid;";
+        _ = command.Parameters.AddWithValue("$since", since.ToString(DATE_FORMAT, CultureInfo.InvariantCulture));
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<ReminderDecision> decisions = [];
+        while (reader.Read())
+        {
+            decisions.Add(new ReminderDecision(
+                new OccurrenceKey(
+                    Guid.Parse(reader.GetString(0)),
+                    DateOnly.ParseExact(reader.GetString(1), DATE_FORMAT, CultureInfo.InvariantCulture)),
+                ToKind(reader.GetString(2)),
+                StoredValue.ToInstant(reader.GetString(3))));
+        }
+
+        return decisions;
+    }
+
+    public void SaveDecision(ReminderDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "INSERT INTO reminder_decision (assignment_id, occurrence_date, outcome, decided_utc) "
+            + "VALUES ($assignment, $date, $outcome, $decided) ON CONFLICT (assignment_id, occurrence_date) DO NOTHING;";
+        _ = command.Parameters.AddWithValue("$assignment", StoredValue.ToText(decision.Key.AssignmentId));
+        _ = command.Parameters.AddWithValue("$date", decision.Key.Date.ToString(DATE_FORMAT, CultureInfo.InvariantCulture));
+        _ = command.Parameters.AddWithValue("$outcome", ToText(decision.Kind));
+        _ = command.Parameters.AddWithValue("$decided", StoredValue.ToText(decision.Decided));
+        _ = command.ExecuteNonQuery();
+    }
+
+    public void PruneDecisions(DateOnly before)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText = "DELETE FROM reminder_decision WHERE occurrence_date < $before;";
+        _ = command.Parameters.AddWithValue("$before", before.ToString(DATE_FORMAT, CultureInfo.InvariantCulture));
+        _ = command.ExecuteNonQuery();
+    }
+
+    private static string ToText(ReminderDecisionKind kind)
+    {
+        return kind switch
+        {
+            ReminderDecisionKind.Shown => "shown",
+            ReminderDecisionKind.Blocked => "blocked",
+            ReminderDecisionKind.WorkoutOpen => "workout-open",
+            ReminderDecisionKind.Completed => "completed",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null),
+        };
+    }
+
+    private static ReminderDecisionKind ToKind(string text)
+    {
+        return text switch
+        {
+            "shown" => ReminderDecisionKind.Shown,
+            "blocked" => ReminderDecisionKind.Blocked,
+            "workout-open" => ReminderDecisionKind.WorkoutOpen,
+            "completed" => ReminderDecisionKind.Completed,
+            _ => throw new InvalidDataException("The stored reminder decision is not known."),
+        };
     }
 
     private bool ReadEnabled()

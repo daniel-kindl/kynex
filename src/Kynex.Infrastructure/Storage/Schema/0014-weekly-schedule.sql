@@ -23,3 +23,14 @@ CREATE TABLE schedule_setting (
     id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
     reminders_enabled INTEGER NOT NULL CHECK (reminders_enabled IN (0, 1))
 ) STRICT;
+
+-- What Kynex decided for a due occurrence. One row at most for each occurrence, written before the notification shows,
+-- so an occurrence never gets a second alert after a restart or a change of the clock. The rows of an occurrence go
+-- with its assignment, and a later check deletes the rows of occurrences that cannot be due again.
+CREATE TABLE reminder_decision (
+    assignment_id TEXT NOT NULL REFERENCES schedule_assignment (id) ON DELETE CASCADE,
+    occurrence_date TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN ('shown', 'blocked', 'workout-open', 'completed')),
+    decided_utc TEXT NOT NULL,
+    PRIMARY KEY (assignment_id, occurrence_date)
+) STRICT;

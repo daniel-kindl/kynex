@@ -123,6 +123,21 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return Schedule.ListCompletedStarts(since);
     }
 
+    public IReadOnlyList<ReminderDecision> ListDecisions(DateOnly since)
+    {
+        return Schedule.ListDecisions(since);
+    }
+
+    public void SaveDecision(ReminderDecision decision)
+    {
+        Schedule.SaveDecision(decision);
+    }
+
+    public void PruneDecisions(DateOnly before)
+    {
+        Schedule.PruneDecisions(before);
+    }
+
     public DisplayUnits? FindDisplayUnits()
     {
         return DisplaySettingRows.Find(CreateCommand);
