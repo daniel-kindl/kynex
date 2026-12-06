@@ -61,6 +61,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public void Restart()
     {
+        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
     }
@@ -70,8 +71,10 @@ internal sealed class TestWorkspace : IDisposable
         return new ScreenContext(Services, navigator, new ValueFormatter(text ?? new FakeText(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
     }
 
+    /// <summary>Waits for the reminder checks that a schedule change started in the background, so that none writes while the folder goes.</summary>
     public void Dispose()
     {
+        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.Dispose();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Directory.Delete(_directory, recursive: true);

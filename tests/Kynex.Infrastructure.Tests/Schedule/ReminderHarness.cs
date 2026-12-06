@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +19,7 @@ internal sealed class ReminderHarness : IDisposable
     private static readonly DateTimeOffset s_start = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
 
     private readonly CollectingLogger<SqliteWorkoutStore> _logger = new();
+    private readonly List<ReminderCoordinator> _processes = [];
 
     public ReminderHarness()
     {
@@ -41,8 +43,17 @@ internal sealed class ReminderHarness : IDisposable
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// Waits for the checks that a schedule change started in the background, then removes the database. Without the
+    /// wait, a check can write a file of the database while the folder goes.
+    /// </summary>
     public void Dispose()
     {
+        foreach (ReminderCoordinator reminders in _processes)
+        {
+            reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+
         Database.Dispose();
     }
 
@@ -55,7 +66,9 @@ internal sealed class ReminderHarness : IDisposable
     {
         SqliteWorkoutStore store = Store.Open();
         ScheduleCommands schedule = new(store, Clock);
-        return (schedule, new ReminderCoordinator(store, schedule, Clock, scheduler ?? Scheduler, notifier ?? Notifier, listener ?? Listener));
+        ReminderCoordinator reminders = new(store, schedule, Clock, scheduler ?? Scheduler, notifier ?? Notifier, listener ?? Listener);
+        _processes.Add(reminders);
+        return (schedule, reminders);
     }
 
     /// <summary>Plans a new routine on a weekday with a reminder time, and turns the reminders on.</summary>
