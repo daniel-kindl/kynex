@@ -85,6 +85,9 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     [InlineData("12/5/2026", "6 pm", "18:04")]
     [InlineData("12/5/2026", "18:00", "")]
     [InlineData("12/5/2026", "18:00", "23:00")]
+    [InlineData("12/31/9999", "18:00", "17:00")]
+    [InlineData("1/1/0001", "00:10", "00:20")]
+    [InlineData("12/31/1999", "18:00", "18:30")]
     public async Task ADateOrTimeThatIsNotValidShowsAStatusAndChangesNothing(string date, string start, string end)
     {
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
