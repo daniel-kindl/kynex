@@ -85,7 +85,7 @@ _Avoid_: deleted exercise
 
 ### Routines
 
-**Routine**: A reusable workout definition. It has a name and ordered routine activities. A routine is separate from each workout session: a change to one never changes the other.
+**Routine**: A reusable workout definition. It has a name and ordered routine activities. A routine is separate from each workout session: a change to one never changes the other. A delete of a routine removes its activities and targets, and never changes a workout. Kynex refuses to delete a routine that the weekly schedule plans.
 _Avoid_: plan, program
 
 **Routine activity**: An exercise in a routine, with an exercise snapshot and targets.
