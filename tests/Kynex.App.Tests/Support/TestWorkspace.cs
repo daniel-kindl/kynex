@@ -33,6 +33,7 @@ internal sealed class TestWorkspace : IDisposable
     {
         _ = Directory.CreateDirectory(_directory);
         HeartRateSource = new FakeHeartRateSource(Clock);
+        BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
         Services = Open();
     }
 
@@ -53,6 +54,8 @@ internal sealed class TestWorkspace : IDisposable
     public FailingSessionRepository Sessions { get; private set; } = null!;
 
     public AppServices Services { get; private set; }
+
+    public TestBackup BackupKit { get; }
 
     public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -120,6 +123,7 @@ internal sealed class TestWorkspace : IDisposable
             Clock)
         {
             HealthConnect = _healthConnect,
+            Backup = BackupKit.Create(store, Clock),
         };
     }
 }
