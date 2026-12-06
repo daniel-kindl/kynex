@@ -49,12 +49,23 @@ internal sealed class ReminderHarness : IDisposable
     /// </summary>
     public void Dispose()
     {
-        foreach (ReminderCoordinator reminders in _processes)
-        {
-            reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
-        }
-
+        SettleAsync(CancellationToken.None).GetAwaiter().GetResult();
         Database.Dispose();
+    }
+
+    /// <summary>
+    /// Waits until each process that the harness started has ended the checks that it has queued. A schedule change starts
+    /// a check in the background. A test that opens a second process calls this first, so that the checks of the first
+    /// process cannot write to the listener, the scheduler and the store of the second process.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when no process has a queued check.</returns>
+    public async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        foreach (ReminderCoordinator reminders in _processes.ToArray())
+        {
+            await reminders.WhenIdleAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Opens the store as a new process does, and builds the schedule commands and the reminder check on it.</summary>
@@ -71,7 +82,10 @@ internal sealed class ReminderHarness : IDisposable
         return (schedule, reminders);
     }
 
-    /// <summary>Plans a new routine on a weekday with a reminder time, and turns the reminders on.</summary>
+    /// <summary>
+    /// Plans a new routine on a weekday with a reminder time, and turns the reminders on. Each change starts a check in the
+    /// background. The method returns after those checks ended, so the test starts from a quiet state.
+    /// </summary>
     /// <param name="schedule">The schedule commands.</param>
     /// <param name="day">The weekday.</param>
     /// <param name="time">The reminder time.</param>
@@ -84,6 +98,7 @@ internal sealed class ReminderHarness : IDisposable
         Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.AssignAsync(id, routineId, day, Cancel).ConfigureAwait(false));
         Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SetReminderTimeAsync(id, time, Cancel).ConfigureAwait(false));
         Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SetRemindersEnabledAsync(enabled: true, Cancel).ConfigureAwait(false));
+        await SettleAsync(Cancel).ConfigureAwait(false);
         return id;
     }
 
