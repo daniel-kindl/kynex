@@ -275,8 +275,14 @@ internal static class TextKey
     /// <summary>The label of the resistance of a cardio block.</summary>
     internal const string DETAIL_RESISTANCE = "DetailResistance";
 
-    /// <summary>The label of the average heart rate of a cardio block.</summary>
+    /// <summary>The label of the measured average heart rate of a workout (HR-001).</summary>
     internal const string DETAIL_HEART_RATE = "DetailHeartRate";
+
+    /// <summary>The label of the average heart rate that the user typed for a cardio block.</summary>
+    internal const string DETAIL_TYPED_AVERAGE_HEART_RATE = "DetailTypedAverageHeartRate";
+
+    /// <summary>The label of the peak heart rate that the user typed for a cardio block.</summary>
+    internal const string DETAIL_TYPED_PEAK_HEART_RATE = "DetailTypedPeakHeartRate";
 
     /// <summary>The label of the peak heart rate of a cardio block.</summary>
     internal const string DETAIL_PEAK_HEART_RATE = "DetailPeakHeartRate";
@@ -506,8 +512,20 @@ internal static class TextKey
     /// <summary>The title of a repetitions chart.</summary>
     internal const string CHART_REPETITIONS = "ChartRepetitions";
 
-    /// <summary>The title of a time chart.</summary>
+    /// <summary>The title of a time chart with values below one hour, as m:ss.</summary>
     internal const string CHART_TIME = "ChartTime";
+
+    /// <summary>The title of a time chart with a value of one hour or more, as h:mm:ss.</summary>
+    internal const string CHART_TIME_HOURS = "ChartTimeHours";
+
+    /// <summary>The title of the volume chart of a muscle group in kilograms. {0} is the muscle group.</summary>
+    internal const string CHART_MUSCLE_KILOGRAMS = "ChartMuscleKilograms";
+
+    /// <summary>The title of the volume chart of a muscle group in pounds. {0} is the muscle group.</summary>
+    internal const string CHART_MUSCLE_POUNDS = "ChartMusclePounds";
+
+    /// <summary>The label of the muscle group choices of the muscle trend.</summary>
+    internal const string MUSCLE_GROUP_TITLE = "MuscleGroupTitle";
 
     /// <summary>The title of a distance chart in kilometres.</summary>
     internal const string CHART_DISTANCE_KILOMETRES = "ChartDistanceKilometres";

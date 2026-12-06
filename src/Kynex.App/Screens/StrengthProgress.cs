@@ -13,9 +13,6 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal static class StrengthProgress
 {
-    /// <summary>The exact factor of the international pound.</summary>
-    private const decimal KILOGRAMS_PER_POUND = 0.45359237m;
-
     /// <summary>Shows a lifted volume in the display unit.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="kilograms">The volume in kg x reps.</param>
@@ -38,15 +35,54 @@ internal static class StrengthProgress
         StrengthMeasure measure = StrengthMetrics.MeasureOf(exercise.Form);
         List<ChartPoint> points = [.. StrengthMetrics.Trend(sessions, ExerciseKey.Of(exercise))
             .Select(point => new ChartPoint(SessionText.Date(context, byId[point.SessionId]), point.Value))];
+        if (measure == StrengthMeasure.Duration)
+        {
+            chart.ShowTime(points);
+            return;
+        }
+
         chart.Show(Title(context, measure, unit), points, value => Value(context, measure, value, unit));
+    }
+
+    /// <summary>Gets the muscle groups with a share of the volume, the largest share first.</summary>
+    /// <param name="volume">The volume of the period.</param>
+    /// <returns>The muscle groups.</returns>
+    public static IReadOnlyList<MuscleGroup> MuscleGroups(StrengthVolume volume)
+    {
+        return [.. volume.ByMuscle.Where(static pair => pair.Value > 0m).OrderByDescending(static pair => pair.Value).ThenBy(static pair => pair.Key).Select(static pair => pair.Key)];
+    }
+
+    /// <summary>
+    /// Shows the volume trend of a muscle group (R-025): one bar for each workout of the period with lifted volume. A
+    /// workout that trained other muscle groups only shows 0 for this group.
+    /// </summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="chart">The chart.</param>
+    /// <param name="sessions">The completed workouts of the period, the oldest first.</param>
+    /// <param name="group">The muscle group.</param>
+    /// <param name="unit">The display unit.</param>
+    public static void ShowMuscleTrend(ScreenContext context, ProgressChart chart, IReadOnlyList<WorkoutSession> sessions, MuscleGroup group, WeightUnit unit)
+    {
+        List<ChartPoint> points = [];
+        foreach (WorkoutSession session in sessions)
+        {
+            StrengthVolume volume = StrengthMetrics.Volume([session]);
+            if (volume.Total > 0m)
+            {
+                points.Add(new ChartPoint(SessionText.Date(context, session), volume.ByMuscle.GetValueOrDefault(group)));
+            }
+        }
+
+        string title = context.Formatter.Format(unit == WeightUnit.Pounds ? TextKey.CHART_MUSCLE_POUNDS : TextKey.CHART_MUSCLE_KILOGRAMS, context.Formatter.Format(TextKey.Muscle(group)));
+        chart.Show(title, points, value => VolumeNumber(context, value, unit));
     }
 
     /// <summary>Gets the personal records of an exercise as lines.</summary>
     /// <param name="context">The screen context.</param>
-    /// <param name="sessions">The completed workouts of the period.</param>
+    /// <param name="sessions">All completed workouts, not only the workouts of the period: a record has no period.</param>
     /// <param name="exercise">The exercise.</param>
     /// <param name="unit">The display unit.</param>
-    /// <returns>One line for each record.</returns>
+    /// <returns>One line for each record, with the date of the record.</returns>
     public static IEnumerable<DetailLine> Records(ScreenContext context, IReadOnlyList<WorkoutSession> sessions, ExerciseSnapshot exercise, WeightUnit unit)
     {
         return StrengthMetrics.Records(sessions, ExerciseKey.Of(exercise)).Select(record => new DetailLine(
@@ -88,7 +124,7 @@ internal static class StrengthProgress
 
     private static string VolumeNumber(ScreenContext context, decimal kilograms, WeightUnit unit)
     {
-        decimal shown = unit == WeightUnit.Pounds ? kilograms / KILOGRAMS_PER_POUND : kilograms;
+        decimal shown = unit == WeightUnit.Pounds ? Weight.ToPounds(kilograms) : kilograms;
         return context.Formatter.Count((int)Math.Round(shown, MidpointRounding.AwayFromZero));
     }
 
@@ -100,8 +136,7 @@ internal static class StrengthProgress
             (StrengthMeasure.Volume, _) => TextKey.CHART_VOLUME_KILOGRAMS,
             (StrengthMeasure.LeastAssistance, WeightUnit.Pounds) => TextKey.CHART_ASSISTANCE_POUNDS,
             (StrengthMeasure.LeastAssistance, _) => TextKey.CHART_ASSISTANCE_KILOGRAMS,
-            (StrengthMeasure.Repetitions, _) => TextKey.CHART_REPETITIONS,
-            _ => TextKey.CHART_TIME,
+            _ => TextKey.CHART_REPETITIONS,
         };
         return context.Formatter.Format(key);
     }
@@ -111,7 +146,7 @@ internal static class StrengthProgress
         return measure switch
         {
             StrengthMeasure.Volume => VolumeNumber(context, value, unit),
-            StrengthMeasure.LeastAssistance => context.Formatter.Number(unit == WeightUnit.Pounds ? value / KILOGRAMS_PER_POUND : value),
+            StrengthMeasure.LeastAssistance => context.Formatter.Number(unit == WeightUnit.Pounds ? Weight.ToPounds(value) : value),
             StrengthMeasure.Repetitions => context.Formatter.Count((int)value),
             StrengthMeasure.Duration => context.Formatter.Duration(TimeSpan.FromSeconds((double)value)),
             _ => context.Formatter.Number(value),

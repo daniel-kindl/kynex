@@ -16,6 +16,8 @@ namespace Kynex.App.Screens;
 /// <param name="formatter">The formatter of the texts.</param>
 internal sealed class ProgressChart(ValueFormatter formatter) : ObservableObject
 {
+    private const decimal SECONDS_PER_HOUR = 3600m;
+
     /// <summary>Gets the height of the plot area in dp. The highest value fills it.</summary>
     public static double PlotHeight => 120d;
 
@@ -105,6 +107,21 @@ internal sealed class ProgressChart(ValueFormatter formatter) : ObservableObject
         HasMissing = missing > 0;
         MissingText = formatter.Format(TextKey.CHART_MISSING, formatter.Count(missing));
         Summary = Summarize(title, points, format);
+    }
+
+    /// <summary>
+    /// Shows a series of times in seconds. Below one hour each value is m:ss. With a value of one hour or more, each value
+    /// is h:mm:ss and the title says h:mm:ss, so that the title agrees with each value.
+    /// </summary>
+    /// <param name="points">The times in seconds, the oldest workout first.</param>
+    public void ShowTime(IReadOnlyList<ChartPoint> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        bool hours = points.Any(static point => point.Value >= SECONDS_PER_HOUR);
+        Show(
+            formatter.Format(hours ? TextKey.CHART_TIME_HOURS : TextKey.CHART_TIME),
+            points,
+            value => hours ? formatter.DurationWithHours(TimeSpan.FromSeconds((double)value)) : formatter.Duration(TimeSpan.FromSeconds((double)value)));
     }
 
     private string Summarize(string title, IReadOnlyList<ChartPoint> points, Func<decimal, string> format)

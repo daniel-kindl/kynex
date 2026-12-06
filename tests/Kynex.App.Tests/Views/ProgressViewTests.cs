@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
-using Kynex.Core.Training;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -35,7 +34,7 @@ public sealed class ProgressViewTests : IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            await RecordWorkoutsAsync().ConfigureAwait(true);
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
             await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
@@ -89,7 +88,7 @@ public sealed class ProgressViewTests : IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            await RecordWorkoutsAsync().ConfigureAwait(true);
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
             await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
@@ -102,36 +101,5 @@ public sealed class ProgressViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
         });
-    }
-
-    /// <summary>Two squat workouts, a run with a distance and a run without one, and a workout with heart rate zones.</summary>
-    private async Task RecordWorkoutsAsync()
-    {
-        _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
-        _workspace.Clock.Advance(TimeSpan.FromDays(1));
-        _ = await _workspace.FinishedWorkoutAsync(sets: 3).ConfigureAwait(true);
-        await RunAsync(5000).ConfigureAwait(true);
-        _workspace.Clock.Advance(TimeSpan.FromDays(1));
-        await RunAsync(metres: null).ConfigureAwait(true);
-        await _workspace.SaveMaximumAsync(200).ConfigureAwait(true);
-        _ = await _workspace.FinishedWithReadingsAsync().ConfigureAwait(true);
-    }
-
-    private async Task RunAsync(int? metres)
-    {
-        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
-        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
-        _workspace.Clock.Advance(TimeSpan.FromMinutes(30));
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
-        await _workspace.WhenSettledAsync().ConfigureAwait(true);
-        Guid run = Guid.NewGuid();
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.AddCardioActivityAsync(sessionId, run, CardioType.Running, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
-        Distance? distance = null;
-        if (metres is { } value)
-        {
-            Assert.True(Distance.TryFromMetres(value, out distance));
-        }
-
-        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.RecordCardioAsync(sessionId, run, distance, resistance: null, averageHeartRate: null, peakHeartRate: null, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
     }
 }

@@ -294,6 +294,8 @@
     <x:String x:Key="DetailResistance">Resistance</x:String>
     <x:String x:Key="DetailHeartRate">Average heart rate</x:String>
     <x:String x:Key="DetailPeakHeartRate">Peak heart rate</x:String>
+    <x:String x:Key="DetailTypedAverageHeartRate">Average heart rate, typed</x:String>
+    <x:String x:Key="DetailTypedPeakHeartRate">Peak heart rate, typed</x:String>
     <x:String x:Key="EditWorkout">Edit workout</x:String>
     <x:String x:Key="DeleteWorkout">Delete workout</x:String>
     <x:String x:Key="DeleteWorkoutTitle">Delete the workout of {0} at {1}?</x:String>
@@ -378,9 +380,13 @@
     <x:String x:Key="ChartAssistancePounds">Least assistance per workout (lb)</x:String>
     <x:String x:Key="ChartRepetitions">Reps per workout</x:String>
     <x:String x:Key="ChartTime">Time per workout (m:ss)</x:String>
+    <x:String x:Key="ChartTimeHours">Time per workout (h:mm:ss)</x:String>
+    <x:String x:Key="ChartMuscleKilograms">{0}: volume per workout (kg × reps)</x:String>
+    <x:String x:Key="ChartMusclePounds">{0}: volume per workout (lb × reps)</x:String>
+    <x:String x:Key="MuscleGroupTitle">Muscle group</x:String>
     <x:String x:Key="ChartDistanceKilometres">Distance per workout (km)</x:String>
     <x:String x:Key="ChartDistanceMiles">Distance per workout (mi)</x:String>
-    <x:String x:Key="ChartHeartRate">Average heart rate per workout (bpm)</x:String>
+    <x:String x:Key="ChartHeartRate">Measured average heart rate per workout (bpm)</x:String>
     <x:String x:Key="ChartSummary">{0}: {1} workouts. Lowest: {2} on {3}. Highest: {4} on {5}. Newest: {6}.</x:String>
     <x:String x:Key="ChartNoValues">No workout in this period has this value.</x:String>
     <x:String x:Key="ChartNoValue">No value</x:String>

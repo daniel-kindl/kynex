@@ -109,6 +109,15 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
             : string.Create(culture, $"{value.Minutes}:{value.Seconds:00}");
     }
 
+    /// <summary>Shows a duration as h:mm:ss, also below one hour. A negative duration shows as zero.</summary>
+    /// <param name="duration">The duration.</param>
+    /// <returns>For example "0:20:00" or "1:05:00".</returns>
+    public string DurationWithHours(TimeSpan duration)
+    {
+        TimeSpan value = duration < TimeSpan.Zero ? TimeSpan.Zero : duration;
+        return string.Create(culture, $"{(int)value.TotalHours}:{value.Minutes:00}:{value.Seconds:00}");
+    }
+
     /// <summary>Reads a typed duration: whole seconds, m:ss or h:mm:ss.</summary>
     /// <param name="typed">The typed text.</param>
     /// <param name="duration">The duration.</param>

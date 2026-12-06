@@ -239,16 +239,14 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TIME), time is { } value ? Context.Formatter.Duration(value) : absent),
             new(Context.Formatter.Format(TextKey.DETAIL_DISTANCE), Context.Formatter.Distance(cardio.Distance, unit)),
             new(Context.Formatter.Format(TextKey.DETAIL_RESISTANCE), cardio.Resistance is { } resistance ? Context.Formatter.Count(resistance.Level) : absent),
-            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), BeatsText(cardio.AverageHeartRate)),
-            new(Context.Formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), BeatsText(cardio.PeakHeartRate)),
+            new(Context.Formatter.Format(TextKey.DETAIL_TYPED_AVERAGE_HEART_RATE), TypedBeatsText(cardio.AverageHeartRate, absent)),
+            new(Context.Formatter.Format(TextKey.DETAIL_TYPED_PEAK_HEART_RATE), TypedBeatsText(cardio.PeakHeartRate, absent)),
         ];
         return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines);
     }
 
-    private string BeatsText(HeartRateBpm? heartRate)
+    private string TypedBeatsText(HeartRateBpm? heartRate, string absent)
     {
-        return heartRate is { } value
-            ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(value.BeatsPerMinute))
-            : Context.Formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);
+        return heartRate is { } value ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(value.BeatsPerMinute)) : absent;
     }
 }

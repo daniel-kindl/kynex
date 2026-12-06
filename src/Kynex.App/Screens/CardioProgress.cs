@@ -9,8 +9,9 @@ namespace Kynex.App.Screens;
 
 /// <summary>
 /// The cardio trend of Progress: one value for each workout with a cardio type, the oldest first. Time and distance add
-/// the blocks of the type. The average heart rate is the typed value of the block, else the measured average of the
-/// workout. A workout with no value keeps its place as a missing value.
+/// the blocks of the type. The average heart rate is the measured average of the workout by HR-001 (AC-026), the same
+/// value as the detail. A typed heart rate is not a measurement, so it is not in the chart. A workout with no value
+/// keeps its place as a missing value.
 /// </summary>
 internal static class CardioProgress
 {
@@ -47,7 +48,15 @@ internal static class CardioProgress
             }
         }
 
-        chart.Show(Title(context, series, unit), points, value => Format(context, series, value, unit));
+        if (series == CardioSeries.Time)
+        {
+            chart.ShowTime(points);
+        }
+        else
+        {
+            chart.Show(Title(context, series, unit), points, value => Format(context, series, value, unit));
+        }
+
         return points;
     }
 
@@ -74,8 +83,7 @@ internal static class CardioProgress
         {
             CardioSeries.Time => Sum(blocks.Select(block => workout.Session.GetCardioElapsed(block.Id, DateTimeOffset.MaxValue) is { } time ? (decimal?)(decimal)time.TotalSeconds : null)),
             CardioSeries.Distance => Sum(blocks.Select(static block => (decimal?)block.Cardio!.Distance?.Metres)),
-            CardioSeries.AverageHeartRate => blocks.Select(static block => block.Cardio!.AverageHeartRate?.BeatsPerMinute).FirstOrDefault(static bpm => bpm is not null)
-                ?? workout.HeartRate.RoundedAverageBpm,
+            CardioSeries.AverageHeartRate => workout.HeartRate.RoundedAverageBpm,
             _ => null,
         };
     }
@@ -92,8 +100,7 @@ internal static class CardioProgress
         {
             (CardioSeries.Distance, DistanceUnit.Miles) => TextKey.CHART_DISTANCE_MILES,
             (CardioSeries.Distance, _) => TextKey.CHART_DISTANCE_KILOMETRES,
-            (CardioSeries.AverageHeartRate, _) => TextKey.CHART_HEART_RATE,
-            _ => TextKey.CHART_TIME,
+            _ => TextKey.CHART_HEART_RATE,
         };
         return context.Formatter.Format(key);
     }

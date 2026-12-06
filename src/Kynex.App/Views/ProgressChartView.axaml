@@ -53,10 +53,11 @@
         <TextBlock Classes="secondary" Text="{Binding MissingText}" IsVisible="{Binding HasMissing}" TextWrapping="Wrap" />
         <TextBlock Classes="secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
         <ToggleButton HorizontalAlignment="Stretch" IsChecked="{Binding ShowsTable}" AutomationProperties.Name="{StaticResource ShowTable}">
-            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+            <!-- A grid, not a horizontal stack, so that the label wraps in the width of the button at 200% text. -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                 <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding ShowsTable}" Stroke="{Binding $parent[ToggleButton].Foreground}" />
-                <TextBlock Text="{StaticResource ShowTable}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
-            </StackPanel>
+                <TextBlock Grid.Column="1" Text="{StaticResource ShowTable}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+            </Grid>
         </ToggleButton>
     </StackPanel>
 </UserControl>

@@ -116,8 +116,8 @@ public sealed class WorkoutDetailTests : IDisposable
                 ("[DetailTime]", "25:00"),
                 ("[DetailDistance]", "2.5 km"),
                 ("[DetailResistance]", "Not recorded"),
-                ("[DetailHeartRate]", "[HeartRateUnavailable]"),
-                ("[DetailPeakHeartRate]", "[HeartRateUnavailable]"),
+                ("[DetailTypedAverageHeartRate]", "Not recorded"),
+                ("[DetailTypedPeakHeartRate]", "Not recorded"),
             ],
             walk.Lines.Select(static line => (line.Label, line.Value)));
     }

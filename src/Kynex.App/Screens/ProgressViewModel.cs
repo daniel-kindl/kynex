@@ -25,6 +25,7 @@ internal sealed class ProgressViewModel : Screen
     private ExerciseKey? _exercise;
     private CardioType? _cardioType;
     private CardioSeries _series;
+    private readonly MuscleProgress _muscles;
 
     /// <summary>Initializes a new instance of the <see cref="ProgressViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -35,18 +36,19 @@ internal sealed class ProgressViewModel : Screen
         for (int index = 0; index < periods.Length; index++)
         {
             int period = index;
-            Periods.Add(new ProgressChoice(context.Formatter.Format(periods[index]), () => SelectAsync(() => _period = period)));
+            Periods.Add(new ProgressChoice(nameof(Periods), context.Formatter.Format(periods[index]), () => SelectAsync(() => _period = period)));
         }
 
         string[] series = [TextKey.SERIES_TIME, TextKey.SERIES_DISTANCE, TextKey.SERIES_AVERAGE_HEART_RATE];
         for (int index = 0; index < series.Length; index++)
         {
             CardioSeries value = (CardioSeries)index;
-            CardioSeries.Add(new ProgressChoice(context.Formatter.Format(series[index]), () => SelectAsync(() => _series = value)));
+            CardioSeries.Add(new ProgressChoice(nameof(CardioSeries), context.Formatter.Format(series[index]), () => SelectAsync(() => _series = value)));
         }
 
         StrengthChart = new ProgressChart(context.Formatter);
         CardioChart = new ProgressChart(context.Formatter);
+        _muscles = new MuscleProgress(context, SelectAsync);
         EditZonesCommand = new AsyncCommand(context.Navigator.ShowZonesAsync);
     }
 
@@ -83,11 +85,17 @@ internal sealed class ProgressViewModel : Screen
     /// <summary>Gets the trend of the selected exercise.</summary>
     public ProgressChart StrengthChart { get; }
 
-    /// <summary>Gets the personal records of the selected exercise in the period.</summary>
+    /// <summary>Gets the personal records of the selected exercise in all completed workouts, each with its date.</summary>
     public ObservableCollection<DetailLine> Records { get; } = [];
 
     /// <summary>Gets the volume of each muscle group in the period.</summary>
-    public ObservableCollection<DetailLine> Muscles { get; } = [];
+    public ObservableCollection<DetailLine> Muscles => _muscles.Lines;
+
+    /// <summary>Gets the muscle groups with volume in the period, the largest share first.</summary>
+    public ObservableCollection<ProgressChoice> MuscleGroups => _muscles.Groups;
+
+    /// <summary>Gets the volume trend of the selected muscle group.</summary>
+    public ProgressChart MuscleChart => _muscles.Chart;
 
     /// <summary>Gets a value indicating whether the period has a cardio block.</summary>
     public bool HasCardio
@@ -181,12 +189,13 @@ internal sealed class ProgressViewModel : Screen
         StrengthVolume volume = StrengthMetrics.Volume(sessions);
         IsEmpty = workouts.Count == 0;
         SummaryText = Context.Formatter.Format(TextKey.PROGRESS_SUMMARY, Context.Formatter.Count(workouts.Count), StrengthProgress.Volume(Context, volume.Total, _units.Weight));
-        RefreshStrength(sessions, volume);
+        RefreshStrength(sessions);
+        _muscles.Show(sessions, volume, _units.Weight);
         RefreshCardio(workouts);
         RefreshZones(workouts);
     }
 
-    private void RefreshStrength(List<WorkoutSession> sessions, StrengthVolume volume)
+    private void RefreshStrength(List<WorkoutSession> sessions)
     {
         List<ExerciseSnapshot> exercises = [.. StrengthMetrics.Exercises(sessions)
             .OrderBy(Context.Formatter.ExerciseName, Comparer<string>.Create(Context.Formatter.CompareNames))];
@@ -199,17 +208,11 @@ internal sealed class ProgressViewModel : Screen
         foreach (ExerciseSnapshot exercise in exercises)
         {
             ExerciseKey key = ExerciseKey.Of(exercise);
-            Exercises.Add(new ProgressChoice(Context.Formatter.ExerciseName(exercise), () => SelectAsync(() => _exercise = key)) { IsSelected = key == _exercise });
+            Exercises.Add(new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectAsync(() => _exercise = key)) { IsSelected = key == _exercise });
         }
 
         HasStrength = exercises.Count > 0;
         Records.Clear();
-        Muscles.Clear();
-        foreach (DetailLine line in StrengthProgress.Muscles(Context, volume, _units.Weight))
-        {
-            Muscles.Add(line);
-        }
-
         if (exercises.Find(exercise => ExerciseKey.Of(exercise) == _exercise) is not { } selected)
         {
             StrengthChart.Show(string.Empty, [], Context.Formatter.Number);
@@ -217,7 +220,7 @@ internal sealed class ProgressViewModel : Screen
         }
 
         StrengthProgress.ShowTrend(Context, StrengthChart, sessions, selected, _units.Weight);
-        foreach (DetailLine line in StrengthProgress.Records(Context, sessions, selected, _units.Weight))
+        foreach (DetailLine line in StrengthProgress.Records(Context, [.. _all.Select(static workout => workout.Session)], selected, _units.Weight))
         {
             Records.Add(line);
         }
@@ -245,7 +248,7 @@ internal sealed class ProgressViewModel : Screen
         CardioTypes.Clear();
         foreach (CardioType type in types.Order())
         {
-            CardioTypes.Add(new ProgressChoice(CardioNames.Of(Context.Formatter, type), () => SelectAsync(() => _cardioType = type)) { IsSelected = type == _cardioType });
+            CardioTypes.Add(new ProgressChoice(nameof(CardioTypes), CardioNames.Of(Context.Formatter, type), () => SelectAsync(() => _cardioType = type)) { IsSelected = type == _cardioType });
         }
 
         for (int index = 0; index < CardioSeries.Count; index++)
@@ -269,22 +272,13 @@ internal sealed class ProgressViewModel : Screen
 
     private void RefreshZones(List<WorkoutProgress> workouts)
     {
-        List<ZoneTimes> calculated = [.. workouts.Select(static workout => workout.HeartRate.Zones).Where(static zones => zones.State == ZoneState.Calculated)];
         ZoneTotals.Clear();
-        HasZoneTotals = calculated.Count > 0;
-        ZoneCoverageText = Context.Formatter.Format(TextKey.PROGRESS_ZONE_COVERAGE, Context.Formatter.Count(calculated.Count), Context.Formatter.Count(workouts.Count));
-        if (!HasZoneTotals)
+        int calculated = ProgressZones.Count(workouts);
+        HasZoneTotals = calculated > 0;
+        ZoneCoverageText = Context.Formatter.Format(TextKey.PROGRESS_ZONE_COVERAGE, Context.Formatter.Count(calculated), Context.Formatter.Count(workouts.Count));
+        foreach (DetailLine line in ProgressZones.Lines(Context, workouts))
         {
-            return;
+            ZoneTotals.Add(line);
         }
-
-        for (int index = 0; index < ZoneSettings.ZoneCount; index++)
-        {
-            TimeSpan total = calculated.Aggregate(TimeSpan.Zero, (sum, zones) => sum + zones.Durations[index]);
-            ZoneTotals.Add(new DetailLine(Context.Formatter.Format(TextKey.ZONE_NAME, Context.Formatter.Count(index + 1)), Context.Formatter.Duration(total)));
-        }
-
-        TimeSpan outside = calculated.Aggregate(TimeSpan.Zero, static (sum, zones) => sum + zones.OutOfRange);
-        ZoneTotals.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_OUT_OF_RANGE), Context.Formatter.Duration(outside)));
     }
 }

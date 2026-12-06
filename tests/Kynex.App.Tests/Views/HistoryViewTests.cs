@@ -54,7 +54,7 @@ public sealed class HistoryViewTests : IDisposable
             _ = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
             _ = UiTree.Find<TextBlock>(window, "Felt strong");
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("NotesTitle"));
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DetailPeakHeartRate"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DetailTypedPeakHeartRate"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Detail-" + size);

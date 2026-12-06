@@ -96,6 +96,73 @@ public sealed class ProgressScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task APersonalRecordComesFromAllWorkoutsAndNotOnlyFromThePeriod()
+    {
+        _ = await RecordStrengthAsync(TestWorkspace.Squat, (100m, 5, false));
+        _workspace.Clock.Advance(TimeSpan.FromDays(40));
+        _ = await RecordStrengthAsync(TestWorkspace.Squat, (90m, 5, false));
+
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.True(progress.Periods[0].IsSelected);
+        Assert.Equal([("1/14/2027", "450")], progress.StrengthChart.Bars.Select(static bar => (bar.Label, bar.ValueText)));
+        Assert.Equal([("Heaviest for 5 reps", "100 kg × 5 on 12/5/2026")], progress.Records.Select(static line => (line.Label, line.Value)));
+    }
+
+    [Fact]
+    public async Task TheMuscleTrendShowsTheVolumeOfTheSelectedMuscleGroupInEachWorkout()
+    {
+        _ = await RecordStrengthAsync(TestWorkspace.Squat, (100m, 5, false));
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        _ = await RecordStrengthAsync(TestWorkspace.Bench, (80m, 5, false));
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        _ = await RecordStrengthAsync(TestWorkspace.Squat, (110m, 5, false), (60m, 5, true));
+
+        ProgressViewModel progress = await ShowProgressAsync();
+        ProgressChoice quadriceps = progress.MuscleGroups.Single(static group => string.Equals(group.Label, "[Muscle.Quadriceps]", StringComparison.Ordinal));
+        await quadriceps.SelectCommand.ExecuteAsync();
+
+        Assert.True(quadriceps.IsSelected);
+        Assert.Equal("[ChartMuscleKilograms]", progress.MuscleChart.Title);
+        Assert.Equal(
+            [("12/5/2026", "250", false), ("12/6/2026", "0", false), ("12/7/2026", "275", false)],
+            progress.MuscleChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
+    }
+
+    [Fact]
+    public async Task TheAverageHeartRateSeriesUsesTheMeasuredAverageAndNotATypedValue()
+    {
+        Guid measured = await _workspace.FinishedWithReadingsAsync();
+        await AddRunAsync(measured, metres: null, averageBpm: 120);
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        await RecordRunAsync(metres: 5000, averageBpm: 150);
+
+        ProgressViewModel progress = await ShowProgressAsync();
+        await progress.CardioSeries[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal("[ChartHeartRate]", progress.CardioChart.Title);
+        Assert.Equal(
+            [("12/5/2026", "161", false), ("12/6/2026", "[ChartNoValue]", true)],
+            progress.CardioChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
+    }
+
+    [Fact]
+    public async Task ATimeOfOneHourOrMoreGivesTheHourFormatToTheTitleAndToEachValue()
+    {
+        await TimedRunAsync(TimeSpan.FromMinutes(20));
+        ProgressViewModel progress = await ShowProgressAsync();
+        Assert.Equal("[ChartTime]", progress.CardioChart.Title);
+        Assert.Equal(["20:00"], progress.CardioChart.Bars.Select(static bar => bar.ValueText), StringComparer.Ordinal);
+
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        await TimedRunAsync(TimeSpan.FromMinutes(65));
+        await progress.ActivateAsync();
+
+        Assert.Equal("[ChartTimeHours]", progress.CardioChart.Title);
+        Assert.Equal(["0:20:00", "1:05:00"], progress.CardioChart.Bars.Select(static bar => bar.ValueText), StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task PoundsShowTheVolumeAndTheRecordsInPounds()
     {
         await _workspace.Services.Settings.SetDisplayUnitsAsync(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), TestWorkspace.Cancel);
@@ -154,7 +221,8 @@ public sealed class ProgressScreenTests : IDisposable
         Assert.True(progress.HasComparison);
 
         await progress.CardioSeries[2].SelectCommand.ExecuteAsync();
-        Assert.Equal([("12/5/2026", "150"), ("12/6/2026", "[ChartNoValue]"), ("12/7/2026", "155")], progress.CardioChart.Bars.Select(static bar => (bar.Label, bar.ValueText)));
+        Assert.Equal("[ChartHeartRate]", progress.CardioChart.Title);
+        Assert.All(progress.CardioChart.Bars, static bar => Assert.True(bar.IsMissing));
     }
 
     [Fact]
@@ -243,6 +311,16 @@ public sealed class ProgressScreenTests : IDisposable
         _workspace.Clock.Advance(TimeSpan.FromMinutes(30));
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         await _workspace.WhenSettledAsync().ConfigureAwait(false);
+        await AddRunAsync(sessionId, metres, averageBpm).ConfigureAwait(false);
+    }
+
+    /// <summary>Adds a run with typed values to a completed workout. The run has no start and no stop.</summary>
+    /// <param name="sessionId">The completed workout.</param>
+    /// <param name="metres">The typed distance, or null.</param>
+    /// <param name="averageBpm">The typed average heart rate, or null.</param>
+    private async Task AddRunAsync(Guid sessionId, int? metres, int? averageBpm)
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
         Guid run = Guid.NewGuid();
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.AddCardioActivityAsync(sessionId, run, CardioType.Running, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         Distance? distance = null;
@@ -258,6 +336,21 @@ public sealed class ProgressScreenTests : IDisposable
         }
 
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.RecordCardioAsync(sessionId, run, distance, resistance: null, average, peakHeartRate: null, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+    }
+
+    /// <summary>Records a finished workout with a run that the user started and stopped.</summary>
+    /// <param name="time">The time from the start to the stop of the run.</param>
+    private async Task TimedRunAsync(TimeSpan time)
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        Guid run = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, run, CardioType.Running, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.StartCardioAsync(sessionId, run, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        _workspace.Clock.Advance(time);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.StopCardioAsync(sessionId, run, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await _workspace.WhenSettledAsync().ConfigureAwait(false);
     }
 
     private async Task<ProgressViewModel> ShowProgressAsync()
