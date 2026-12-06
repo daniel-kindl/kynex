@@ -3,6 +3,10 @@
   <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
 
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Reminders: the alarms of the platform are gone after a restart, so the receiver sets the next one again. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Android 14 and newer deny this access until the user allows it. Without it, the reminder uses an inexact alarm. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />

@@ -25,6 +25,35 @@
                 <Button HorizontalAlignment="Stretch" Command="{Binding ChooseRoutineCommand}" Content="{StaticResource StartRoutine}" />
             </StackPanel>
 
+            <!-- The routines that the weekly schedule plans for today (UC-08). -->
+            <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowsPlanned}">
+                <TextBlock Classes="heading" Text="{StaticResource PlannedTodayTitle}" AutomationProperties.HeadingLevel="2" />
+                <ItemsControl ItemsSource="{Binding Planned.Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource Space2}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="screens:RoutineItem">
+                            <Border Classes="surface">
+                                <!-- The button sits under the text, so a long name or the largest font never breaks a word. -->
+                                <StackPanel Spacing="{StaticResource Space3}">
+                                    <StackPanel>
+                                        <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button HorizontalAlignment="Stretch"
+                                            Command="{Binding StartCommand}"
+                                            Content="{StaticResource StartRoutineButton}"
+                                            AutomationProperties.Name="{Binding Name, StringFormat={StaticResource StartRoutineName}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                     <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -32,6 +61,7 @@
                 </Grid>
             </Border>
 
+            <Button HorizontalAlignment="Stretch" Command="{Binding OpenScheduleCommand}" Content="{StaticResource OpenSchedule}" />
             <Button HorizontalAlignment="Stretch" Command="{Binding OpenSensorsCommand}" Content="{StaticResource OpenSensors}" />
 
             <StackPanel Spacing="{StaticResource Space3}">
