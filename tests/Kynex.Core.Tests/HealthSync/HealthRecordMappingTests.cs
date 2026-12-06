@@ -154,6 +154,35 @@ public sealed class HealthRecordMappingTests
     }
 
     [Fact]
+    public void AClockStepBackGivesSamplesInTimeOrderInsideTheirRecord()
+    {
+        WorkoutSession session = Workout(Strength);
+
+        // The wall clock stepped back by 50 s after the second sample, so the ledger order is not the time order.
+        HeartRateExport record = Assert.Single(HealthRecordMapping.Map(session, [Sample(100, 100), Sample(160, 110), Sample(115, 120), Sample(130, 125)]).HeartRate);
+
+        Assert.Equal([T0.AddSeconds(100), T0.AddSeconds(115), T0.AddSeconds(130), T0.AddSeconds(160)], record.Samples.Select(static sample => sample.Time));
+        Assert.Equal([100, 120, 125, 110], record.Samples.Select(static sample => sample.BeatsPerMinute));
+        Assert.Equal(T0.AddSeconds(100), record.Start);
+        Assert.Equal(T0.AddSeconds(161), record.End);
+    }
+
+    [Fact]
+    public void SamplesWithTheSameTimeKeepTheirLedgerOrderAndEachRecordCoversItsSamples()
+    {
+        WorkoutSession session = Workout(Strength);
+        HeartRateEntry[] ledger = [.. Enumerable.Range(0, 600).Select(index => Sample(600 - index, 100 + (index % 7))), Sample(1, 90), Sample(1, 91)];
+
+        IReadOnlyList<HeartRateExport> records = HealthRecordMapping.Map(session, ledger).HeartRate;
+
+        HeartRatePoint[] samples = [.. records.SelectMany(static record => record.Samples)];
+        Assert.Equal(samples.OrderBy(static sample => sample.Time), samples);
+        Assert.Equal([90, 91], samples.Where(static sample => sample.Time == T0.AddSeconds(1)).Select(static sample => sample.BeatsPerMinute).Skip(1));
+        Assert.All(records, static record => Assert.All(record.Samples, sample => Assert.InRange(sample.Time, record.Start, record.End)));
+        Assert.Equal(records, HealthRecordMapping.Map(session, ledger).HeartRate);
+    }
+
+    [Fact]
     public void ManySamplesSplitIntoRecordsOfAtMostFiveHundredWithStableIds()
     {
         WorkoutSession session = Workout(Strength);

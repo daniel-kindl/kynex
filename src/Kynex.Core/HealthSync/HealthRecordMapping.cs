@@ -50,9 +50,13 @@ public static class HealthRecordMapping
             session.UtcOffset,
             ExerciseType(session.Activities),
             Pauses(session.ActivePeriods));
+        // Health Connect refuses a sample outside its record. The ledger is in the order of receipt, and a wall clock that
+        // steps back gives a later sample an earlier time, so the samples go in time order. The sort is stable: samples
+        // with the same time keep their ledger order, so the same ledger always gives the same records.
         HeartRatePoint[] samples = [.. HeartRateWindow.Samples(session, ledger)
             .Where(IsValid)
-            .Select(static entry => new HeartRatePoint(entry.Receipt.Utc, entry.BeatsPerMinute!.Value))];
+            .Select(static entry => new HeartRatePoint(entry.Receipt.Utc, entry.BeatsPerMinute!.Value))
+            .OrderBy(static point => point.Time)];
         HeartRateExport[] heartRate = [.. samples
             .Chunk(MAX_SAMPLES_PER_RECORD)
             .Select((chunk, index) => HeartRateRecord(session, end, chunk, index))];
