@@ -5,40 +5,43 @@ This record gives the evidence for issue #17, "Add weekday reminders". It covers
 - Date: 2026-12-06.
 - Branch: `feat/17-weekday-reminders`.
 - Run by: the agent on the owner's workstation.
-- Data: the tests use synthetic routines and workouts only. No device ran the app, so this record keeps no device data.
+- Data: the tests use synthetic routines and workouts only. The [device checks](#device-checks) of 2026-12-06 also use synthetic routines.
 
 ## Summary
 
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1559 of 1559 after the merge of `main`. See [the test runs](#test-runs). |
+| Portable tests | PASS, 1559 of 1559 at the merge of #57. PASS, 1707 of 1707 on 2026-12-06 at `6ddefd8`, after #59. See [the test runs](#test-runs). |
 | Format check | PASS |
 | Android host restore, build with `-warnaserror`, and format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
 | AC-022: moving or skipping an occurrence changes no routine and no workout (`IT`, `UI`) | PASS in the headless tests. |
-| AC-023: reminders are off by default (`DT`) | PASS in the headless tests. NOT RUN on a device. |
-| AC-023: no alert for a done occurrence or an open workout (`DT`) | PASS in the headless tests. NOT RUN on a device. |
-| AC-023: the alarm is set again after a restart and after a clock change (`DT`) | PASS in the headless tests, with the platform as a fake. NOT RUN on a device. |
-| AC-023: a late alarm of an inexact alarm still shows, and a lost reminder is stored and logged (`DT`) | PASS in the headless tests. NOT RUN on a device. |
-| AC-023: a launch or an edit keeps a reminder that is pending today (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| AC-023: reminders are off by default (`DT`) | PASS in the headless tests and on the Pixel 9a (A1, B3). |
+| AC-023: no alert for an open workout (`DT`) | PASS in the headless tests and on the Pixel 9a (A4). The setup used SQL. |
+| AC-023: no alert for a done occurrence (`DT`) | PASS in the headless tests. NOT RUN on a device. SQL step A2 removed the done state for part A. |
+| AC-023: the alarm is set again after a package update (`DT`) | PASS on the Pixel 9a (A3). |
+| AC-023: the alarm is set again after a reboot and after a clock change (`DT`) | PASS in the headless tests, with the platform as a fake. NOT RUN on a device. |
+| AC-023: a late alarm of an inexact alarm still shows (`DT`) | PASS in the headless tests and on the Pixel 9a (A5). The alarm for 11:53 showed at 11:57, inside its window. |
+| AC-023: a lost reminder is stored and logged (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| AC-023: a launch keeps a reminder that is pending today, with no second alert (`DT`) | PASS in the headless tests and on the Pixel 9a (A5, A7). An edit is PASS in the headless tests only. |
 | The schedule screen says when the platform rejected the alarm (`UI`) | PASS in the headless tests. |
-| Device: a real restart sets the alarm again | NOT RUN |
-| Device: a notification shows at the set time, and the notification permission prompt works | NOT RUN |
-| Device: the exact alarm access on Android 16 and 17 | NOT RUN |
-| Device: a change of the clock or the time zone on a phone | NOT RUN |
+| Device: a notification shows once at the set time, and opens the app | PASS on the Pixel 9a (A5 to A7). The setup used SQL. |
+| Device: the notification permission prompt, Allow and Don't allow | PASS on the Pixel 9a (B4, C1). |
+| Device: the exact alarm access on Android 17: grant broadcast with no app open, grant with the app open, revoke | PASS on the Pixel 9a (C3, B1, B2). |
+| Device: the exact alarm access on Android 16 | NOT RUN. No Android 16 device is available. |
+| Device: a real reboot sets the alarm again | NOT RUN. See [Device checks](#device-checks). |
+| Device: a change of the clock or the time zone on a phone | NOT RUN. See [Device checks](#device-checks). |
+| Device: the schedule screen says that the notifications are blocked | PASS on the Pixel 9a (C1). |
+| Device: a due reminder while the notifications are blocked, and a Reminders channel that is off | NOT RUN |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
 
-AC-023 is a device criterion. It stays open until the device checks run. The device checks are NOT RUN for these reasons.
-
-- The Pixel 9a is the reference device, and the brief for this work does not allow its use.
-- The other available phone runs Android 15 (API 35). The app needs API 36, so the phone cannot install it.
-- The owner does not allow the Android emulator, because it makes the workstation slow.
-
-The procedure for the device checks is in [the device checks to run](#device-checks-to-run).
+AC-023 is a device criterion. It stays open, because the reboot and the clock change did not run on a device. The [device checks](#device-checks) give the results of 2026-12-06.
 
 ## Test runs
+
+On 2026-12-06, the device verification agent ran the solution tests at `6ddefd8` (pull request #62, after #59). They passed 1707 of 1707. The counts below are from the work on #17.
 
 The solution tests passed 1559 of 1559 in 5 runs in a row. These runs came after the review fixes and the merge of `main`. That merge brought schema steps 14 and 15 of issue #14.
 
@@ -112,9 +115,80 @@ The owner was not in the session. The agent made these choices. Each one is easy
 
 The plan listed the screen before the Android host. The agent built the Android host first. The new arguments of the app services would not compile in the host without it, and a commit that does not compile is not reviewable.
 
+## Device checks
+
+- Date: 2026-12-06.
+- Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`, zone Europe/Prague, on USB power.
+- App: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`. Clean install. The app did not have the exact alarm access, so it used inexact alarms.
+- Run by: the device verification agent, with `adb`, screenshots, logcat (tag `Kynex`), `dumpsys alarm`, `dumpsys notification` and the store through `run-as`.
+
+The run has three parts. Part A used SQL for its setup. Parts B and C used only the app UI, `appops` and `pm`.
+
+### Part A: delivery and suppression, 11:42 to 11:58
+
+The app has no UI to create a routine. Also, the theft protection of the phone locked the screen at 11:39, and the agent cannot unlock it. So the agent stopped the app and wrote the setup into the store with SQL. The table gives each SQL step and the check that needed it.
+
+| SQL setup | Check that needed it |
+| --- | --- |
+| A1. Routine "Synthetic legs", its assignment on Sunday at 11:47, and `reminders_enabled` 1. | A3, A4 |
+| A2. The completed strength workout of the day (11:34) set to discarded. | A4 and A5. Without it, the occurrences of the day were done, and the check decides `completed` for each. |
+| A3. The open indoor cycling workout set to discarded, its open period and its cardio period closed. | A5. The phone was locked, so the agent could not end the workout in the UI. |
+| A4. Routine "Synthetic push" and its assignment on Sunday at 11:53. | A5 |
+| A5. The workout of A2 set back to completed, at 11:58. | The History checks of #14. |
+
+`pm grant` gave the notification permission before step A3.
+
+| Step | Result |
+| --- | --- |
+| A1. After the clean install, the store has no `schedule_setting` row. | PASS |
+| A2. The open workout of A4 is the indoor cycling workout. The agent started it in the UI at 11:39. | Done |
+| A3. After SQL step A1, install the same APK again (`MY_PACKAGE_REPLACED`) and start the activity. The log has `ReminderAlarmInexact` with `trigger=Restart` and `trigger=Launch`. `dumpsys alarm` has the alarm for 11:47 with a window of about 3 minutes. | PASS |
+| A4. At 11:47:11, the alarm runs. The log has `ReminderDecided ... WorkoutOpen`. No notification shows. The store has the decision `workout-open`. | PASS |
+| A5. After SQL steps A3 and A4, start the activity. The alarm is for 11:53. At 11:57:06, the alarm runs. The log has `ReminderDecided ... Shown` and `ReminderShown`. `dumpsys notification` has one notification on the `reminders` channel with the visibility `PRIVATE` and a public version. | PASS |
+| A6. A person with the phone unlocked it at about 11:57. The owner was present in the session. The agent did not unlock the phone. The shade shows "Time to train" and "Synthetic push is scheduled for today." | PASS |
+| A7. Open the notification. MainActivity comes to the front, and the notification goes away. The launch check runs and shows no second notification. | PASS |
+
+Because of SQL step A2, part A has no device result for "no alert for a done occurrence". The step removed the done state on purpose.
+
+### Part B: settings and the exact alarm access, 12:11 to 12:14
+
+| Step | Result |
+| --- | --- |
+| B1. Grant the exact alarm access (`appops set ... SCHEDULE_EXACT_ALARM allow`) with the app open in the front. The log has `ReminderAlarmSet ... trigger=Launch`, and `dumpsys alarm` has an exact alarm with `exactAllowReason=permission`. | PASS for a grant while the app is open |
+| B2. Revoke the access (`appops set ... default`). Android ends the process and sends no broadcast. Launch the app. The log has `ReminderAlarmInexact ... trigger=Launch`. | PASS |
+| B3. `pm clear`, launch, open the schedule. The screen shows "Reminders are off" and "Turn reminders on". | PASS |
+| B4. Turn reminders on with no notification permission. Android shows "Allow Kynex to send you notifications?". Allow. The screen shows "Reminders are on", and the store has `reminders_enabled` 1. | PASS |
+
+### Part C: denied notifications, the schedule screen and the grant broadcast, 12:28 to 12:35
+
+Part C started from `pm clear`. SQL wrote only the routine "Synthetic legs", because the app has no UI to create a routine.
+
+| Step | Result |
+| --- | --- |
+| C1. Turn reminders on and select Don't allow at the notification question. The schedule screen shows "Reminders are on" and "Notifications are off for Kynex. Allow them in the Android settings to get a reminder." | PASS |
+| C2. On the schedule screen, add "Synthetic legs" on Monday and set the time 07:30. The store has weekday 1 and 450 minutes. `dumpsys alarm` has the alarm for 2026-12-07 07:30 with a window of 1 hour. The image below shows this state. | PASS |
+| C3. Press Home and end the process with `am kill`. `pidof` finds no process. Grant the exact alarm access. A new process starts with no activity. The log has `ReminderAlarmSet ... trigger=Launch`. `dumpsys alarm` has the 07:30 alarm with `window=0` and `exactAllowReason=permission`. The top activity stays the launcher. | PASS |
+| C4. Revoke the access again (`appops set ... default`). | Done |
+
+The receiver maps the grant broadcast to the trigger name `Launch`. In C3, no launch ran, so the broadcast set the exact alarm.
+
+### Not run
+
+| Step | Result |
+| --- | --- |
+| Reboot the phone and check that the reminder shows once. | NOT RUN |
+| Change the time zone with `adb` and check that the next reminder moves. | NOT RUN |
+| A reminder that is due while the notifications are blocked, and a Reminders channel that is off. | NOT RUN |
+
+The reboot and the zone change are NOT RUN. The Pixel 9a is the owner's personal phone, and it runs other apps that must keep running. After a reboot, Android keeps those apps stopped until the owner unlocks the phone. A zone change can also affect them. The rules of the lead for this run did not allow a reboot or a zone change of the owner's personal phone.
+
+The inexact alarm showed the reminder 4 minutes after its time, inside the 70 minute tolerance.
+
+![The weekly schedule on the Pixel 9a after step C2: reminders on and Synthetic legs on Monday at 07:30](weekday-reminders/device-schedule.png)
+
 ## Device checks to run
 
-An owner or an agent with a device on API 36 or newer runs these checks. Use synthetic routines only.
+The checks above ran steps 1 to 3 (part A), 5 (A4), 6 (B2) and 7 (C3), and the screen part of step 9 (C1). Steps 4, 8, 10, 11 and the rest of step 9 stay to run on a device on API 36 or newer. Use synthetic routines only.
 
 1. Install the app. Put a routine on today with a reminder two minutes ahead. Turn the reminders on. Allow the notifications.
 2. Wait. Check that one notification shows at the set time and that the log has `ReminderShown`.
@@ -130,9 +204,9 @@ An owner or an agent with a device on API 36 or newer runs these checks. Use syn
 
 ## Known risks
 
-- The platform behavior of the alarm, the broadcasts and the notification is not run on a device. The fakes follow the documented API.
+- The reboot, the clock change, the zone change and a blocked channel did not run on a device. The fakes follow the documented API for them.
 - A phone maker can stop an app that the user does not open for a long time, and then it gets no alarm. The reminder check runs again when the user opens the app.
 - Android can delay an inexact alarm. The log says when the host used one. A reminder that comes more than 70 minutes late is dropped, and the log has event 49.
 - When the user takes the exact alarm access back, Android cancels the alarms and sends no broadcast. No reminder shows until the user opens Kynex, which then sets an inexact alarm.
 - The reminders use schema step 16. Issue #14 took steps 14 and 15, and the step was renumbered after that merge.
-- The host classes have no unit test, because the host is outside the solution. The source text tests guard their structure only. The device checks cover their behavior and are NOT RUN.
+- The host classes have no unit test, because the host is outside the solution. The source text tests guard their structure only. The device checks cover part of their behavior.

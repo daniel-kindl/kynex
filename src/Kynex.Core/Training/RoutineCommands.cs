@@ -16,6 +16,7 @@ public sealed class RoutineCommands
     private const string LIST = "list-routines";
     private const string RENAME_ROUTINE = "rename-routine";
     private const string ADD_ROUTINE_ACTIVITY = "add-routine-activity";
+    private const string ADD_ROUTINE_CARDIO = "add-routine-cardio";
     private const string REMOVE_ROUTINE_ACTIVITY = "remove-routine-activity";
     private const string MOVE_ROUTINE_ACTIVITY = "move-routine-activity";
     private const string SET_TARGETS = "set-targets";
@@ -59,8 +60,8 @@ public sealed class RoutineCommands
 
     /// <summary>
     /// Saves a completed workout session as a new routine. The routine gets the activities of the session in order,
-    /// with new identifiers, and the values of the recorded sets of each activity as its targets. The session does not
-    /// change, and a routine that the session started from does not change.
+    /// with new identifiers. A strength activity has the values of its recorded sets as targets. A cardio activity has its
+    /// cardio type and no values. The session does not change, and a routine that the session started from does not change.
     /// </summary>
     /// <param name="sessionId">The completed session.</param>
     /// <param name="routineId">The stable identifier of the new routine.</param>
@@ -91,9 +92,11 @@ public sealed class RoutineCommands
                     return new RoutineCommandResult(RoutineCommandOutcome.DuplicateIdentifier, Routine: null);
                 }
 
-                foreach ((ExerciseSnapshot exercise, IReadOnlyList<SetMeasurement> targets) in session.RecordedSetsAsTargets())
+                foreach (SessionActivity activity in session.Activities)
                 {
-                    RoutineChange change = routine.AddActivity(Guid.CreateVersion7(), exercise, targets);
+                    RoutineChange change = activity.IsCardio
+                        ? routine.AddCardioActivity(Guid.CreateVersion7(), activity.Cardio.Type)
+                        : routine.AddActivity(Guid.CreateVersion7(), activity.Exercise, activity.WorkingSetTargets());
                     if (change != RoutineChange.Applied)
                     {
                         throw new InvalidOperationException("A new routine refused an activity of its session: " + change + ".");
@@ -156,6 +159,23 @@ public sealed class RoutineCommands
                 };
             },
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Adds a cardio activity as the last activity of a routine. It has the cardio type only. A workout from the routine
+    /// gets a cardio activity with that type and no values.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="activityId">The stable identifier of the new activity.</param>
+    /// <param name="type">The kind of cardio.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public Task<RoutineCommandResult> AddCardioActivityAsync(Guid routineId, Guid activityId, CardioType type, CancellationToken cancellationToken)
+    {
+        return Enum.IsDefined(type)
+            ? ChangeAsync(ADD_ROUTINE_CARDIO, routineId, routine => routine.AddCardioActivity(activityId, type), cancellationToken)
+            : throw new ArgumentOutOfRangeException(nameof(type), type, "The cardio type is not defined.");
     }
 
     /// <summary>Removes an activity and its targets from a routine.</summary>

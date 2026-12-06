@@ -41,7 +41,7 @@ public sealed class RoutineEditorTests : IDisposable
         Assert.True(editor.Activities[1].IsSelected);
         Assert.True(editor.HasNoTargets);
         Routine stored = await FindAsync();
-        Assert.Equal(TestWorkspace.Bench, stored.Activities[1].Exercise.ExerciseId);
+        Assert.Equal(TestWorkspace.Bench, stored.Activities[1].Exercise!.ExerciseId);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class RoutineEditorTests : IDisposable
         string[] expected = ["Pull-up", "Back squat", "Bench press"];
         Assert.Equal(expected, editor.Activities.Select(static activity => activity.Name), StringComparer.Ordinal);
         _workspace.Restart();
-        Assert.Equal(expected, (await FindAsync()).Activities.Select(static activity => activity.Exercise.Name), StringComparer.Ordinal);
+        Assert.Equal(expected, (await FindAsync()).Activities.Select(static activity => activity.Exercise!.Name), StringComparer.Ordinal);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class RoutineEditorTests : IDisposable
 
         Assert.Equal(["Bench press"], editor.Activities.Select(static activity => activity.Name), StringComparer.Ordinal);
         Assert.Same(editor.Activities[0], editor.Selected);
-        Assert.Equal(["Bench press"], (await FindAsync()).Activities.Select(static activity => activity.Exercise.Name), StringComparer.Ordinal);
+        Assert.Equal(["Bench press"], (await FindAsync()).Activities.Select(static activity => activity.Exercise!.Name), StringComparer.Ordinal);
     }
 
     [Fact]

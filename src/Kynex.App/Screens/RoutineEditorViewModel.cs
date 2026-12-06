@@ -321,12 +321,16 @@ internal sealed class RoutineEditorViewModel : Screen
     private ActivityItem ToItem(RoutineActivity activity, int index, int count)
     {
         Guid activityId = activity.Id;
-        string name = Context.Formatter.ExerciseName(activity.Exercise);
+        string name = activity.Exercise is { } exercise
+            ? Context.Formatter.ExerciseName(exercise)
+            : CardioNames.Of(Context.Formatter, activity.CardioType!.Value);
         return new ActivityItem(
             activityId,
             name,
-            Context.Formatter.Format(TextKey.ROUTINE_TARGETS, Context.Formatter.Count(activity.Targets.Count)),
-            isCardio: false,
+            activity.IsCardio
+                ? Context.Formatter.Format(TextKey.FORM_CARDIO)
+                : Context.Formatter.Format(TextKey.ROUTINE_TARGETS, Context.Formatter.Count(activity.Targets.Count)),
+            activity.IsCardio,
             [],
             (
                 Context.Formatter.Format(TextKey.SELECT_ACTIVITY_NAME, name),

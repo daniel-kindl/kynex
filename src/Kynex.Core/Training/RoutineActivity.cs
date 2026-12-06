@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// An exercise in a routine, with its targets. A target is a proposed set: the starting values that a workout
-/// from the routine offers to the user.
+/// A strength exercise or a cardio block in a routine. A strength activity has its targets: a target is a proposed set,
+/// the starting values that a workout from the routine offers to the user. A cardio activity has only its cardio type,
+/// and no exercise, targets or rest. It shares the activity order with the strength activities.
 /// </summary>
 public sealed class RoutineActivity
 {
@@ -41,16 +43,40 @@ public sealed class RoutineActivity
         }
     }
 
+    /// <summary>Creates a cardio activity.</summary>
+    /// <param name="id">The stable identifier of the activity.</param>
+    /// <param name="cardioType">The kind of cardio.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The cardio type is not defined.</exception>
+    public RoutineActivity(Guid id, CardioType cardioType)
+    {
+        if (!Enum.IsDefined(cardioType))
+        {
+            throw new ArgumentOutOfRangeException(nameof(cardioType), cardioType, "The cardio type is not defined.");
+        }
+
+        Id = id;
+        CardioType = cardioType;
+        _targets = [];
+    }
+
     /// <summary>Gets the stable identifier of the activity.</summary>
     public Guid Id { get; }
 
-    /// <summary>Gets the snapshot of the exercise.</summary>
-    public ExerciseSnapshot Exercise { get; }
+    /// <summary>Gets the snapshot of the exercise, or null for a cardio activity.</summary>
+    public ExerciseSnapshot? Exercise { get; }
 
-    /// <summary>Gets the measurement form of each target.</summary>
-    public MeasurementForm Form => Exercise.Form;
+    /// <summary>Gets the kind of cardio, or null for a strength activity.</summary>
+    public CardioType? CardioType { get; }
 
-    /// <summary>Gets the targets, in order.</summary>
+    /// <summary>Gets a value indicating whether the activity is a cardio block.</summary>
+    [MemberNotNullWhen(true, nameof(CardioType))]
+    [MemberNotNullWhen(false, nameof(Exercise), nameof(Form))]
+    public bool IsCardio => CardioType is not null;
+
+    /// <summary>Gets the measurement form of each target, or null for a cardio activity.</summary>
+    public MeasurementForm? Form => Exercise?.Form;
+
+    /// <summary>Gets the targets, in order. A cardio activity has none.</summary>
     public IReadOnlyList<SetMeasurement> Targets => _targets;
 
     /// <summary>Gets the rest after each set of this activity, or null when the exercise or global default applies.</summary>

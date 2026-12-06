@@ -44,7 +44,7 @@ _Avoid_: tracking type, set type
 
 **Cardio entry**: The values of one cardio block: its cardio type, and an optional distance, resistance, average heart rate and peak heart rate. A value that the user did not give stays absent. Kynex never stores it as zero.
 
-**Cardio activity**: An activity with a cardio entry. It has no exercise, no sets and no targets. It shares the activity order with the strength activities. A repeat copies its cardio type with no values. A routine has no cardio activities, so a saved routine leaves them out.
+**Cardio activity**: An activity with a cardio entry. It has no exercise, no sets and no targets. It shares the activity order with the strength activities. A repeat copies its cardio type with no values. A routine can hold cardio activities, and a saved routine copies them.
 
 **Cardio period**: The own start and stop of a cardio activity in its session. The user starts it once and stops it once. Completing or discarding the session stops a cardio activity that runs. Its elapsed time includes paused session time. Its active time is only the part in which the session was active.
 
@@ -85,10 +85,10 @@ _Avoid_: deleted exercise
 
 ### Routines
 
-**Routine**: A reusable workout definition. It has a name and ordered routine activities. A routine is separate from each workout session: a change to one never changes the other. A delete of a routine removes its activities and targets, and never changes a workout. Kynex refuses to delete a routine that the weekly schedule plans.
+**Routine**: A reusable workout definition. It has a name and ordered routine activities, strength and cardio. A routine is separate from each workout session: a change to one never changes the other. A delete of a routine removes its activities and targets, and never changes a workout. Kynex refuses to delete a routine that the weekly schedule plans.
 _Avoid_: plan, program
 
-**Routine activity**: An exercise in a routine, with an exercise snapshot and targets.
+**Routine activity**: An activity in a routine. A strength routine activity has an exercise snapshot and targets. A cardio routine activity has a cardio type and no values, targets or rest. Both share one order. A workout from the routine gets the activities in that order, and a cardio activity has no values and has not started.
 
 **Free workout**: A workout session that starts with no activities. The user adds each activity.
 
