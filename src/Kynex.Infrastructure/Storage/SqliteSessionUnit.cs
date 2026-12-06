@@ -72,6 +72,11 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         Routines.Save(routine);
     }
 
+    public void DeleteRoutine(Guid routineId)
+    {
+        Routines.Delete(routineId);
+    }
+
     public TimeSpan? FindExerciseRest(Guid exerciseId)
     {
         return Rests.FindExercise(exerciseId);

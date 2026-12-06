@@ -38,4 +38,7 @@ public enum RoutineCommandOutcome
 
     /// <summary>The state of the workout session does not allow the command. Only a completed session becomes a routine. Nothing changed.</summary>
     InvalidState = 10,
+
+    /// <summary>The weekly schedule plans the routine on a weekday, so the routine stays. Nothing changed.</summary>
+    Scheduled = 11,
 }
