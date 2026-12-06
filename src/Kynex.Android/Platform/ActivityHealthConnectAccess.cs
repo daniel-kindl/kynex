@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Android.App;
 using Android.Content;
@@ -10,7 +9,9 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// Asks for the Health Connect permissions of the sync through the activity that shows. Health Connect shows its own
-/// permission screen. Without an activity, the request completes at once and changes nothing.
+/// permission screen. Without an activity, the request completes at once and changes nothing. Before a request, the
+/// access decides with <see cref="HealthPermissionRule"/> whether Android shows it. It keeps the record of each permission
+/// that had a rationale in its private preferences, so the record survives a process end and goes with the app data.
 /// </summary>
 internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
 {
@@ -23,6 +24,10 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
     /// later. MANAGE_HEALTH_PERMISSIONS needs GRANT_RUNTIME_PERMISSIONS there, which no normal app holds.
     /// </summary>
     private const string HEALTH_HOME_SETTINGS = "android.health.connect.action.HEALTH_HOME_SETTINGS";
+
+    private const string PREFERENCES = "health_connect_access";
+
+    private const string RATIONALE_BEFORE = "rationale_before:";
 
     private WeakReference<Activity>? _activity;
     private TaskCompletionSource<HealthPermissionAnswer>? _pending;
@@ -40,6 +45,12 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         if (Activity() is not { } activity)
         {
             return Task.FromResult(HealthPermissionAnswer.Denied);
+        }
+
+        // A deny removes the rationale, so only the state before the request tells whether Android shows it (issue #72).
+        if (!HealthPermissionRule.ShowsRequest(ReadStates(activity)))
+        {
+            return Task.FromResult(HealthPermissionAnswer.NoPrompt);
         }
 
         _ = _pending?.TrySetResult(HealthPermissionAnswer.Denied);
@@ -78,27 +89,39 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         _pending = null;
     }
 
-    /// <summary>
-    /// Reads the answer after the request. Android does not show the request of a permission again when the user denied
-    /// it twice. It then gives no rationale for that permission, so a missing permission with no rationale gives
-    /// <see cref="HealthPermissionAnswer.NoPrompt"/>.
-    /// </summary>
+    /// <summary>Reads the answer after the request: granted, denied or no rationale, never no prompt (issue #72).</summary>
     /// <returns>The answer.</returns>
     private HealthPermissionAnswer Answer()
     {
-        if (Activity() is not { } activity)
+        return Activity() is { } activity
+            ? HealthPermissionRule.AnswerAfterRequest(ReadStates(activity))
+            : HealthPermissionAnswer.Denied;
+    }
+
+    /// <summary>
+    /// Reads each permission with its record, and saves the record that <see cref="HealthPermissionRule.Record"/> gives.
+    /// The access reads before and after each request, so a deny that removes the rationale finds it in the record.
+    /// </summary>
+    /// <param name="activity">The activity.</param>
+    /// <returns>The state of each permission of the sync, with the record from before this read.</returns>
+    private static HealthPermissionState[] ReadStates(Activity activity)
+    {
+        using ISharedPreferences? preferences = activity.GetSharedPreferences(PREFERENCES, FileCreationMode.Private);
+        using ISharedPreferencesEditor? editor = preferences?.Edit();
+        HealthPermissionState[] states = new HealthPermissionState[HealthConnectPermissions.Requested.Length];
+        for (int index = 0; index < states.Length; index++)
         {
-            return HealthPermissionAnswer.Denied;
+            string permission = HealthConnectPermissions.Requested[index];
+            HealthPermissionState state = new(
+                activity.CheckSelfPermission(permission) == Permission.Granted,
+                activity.ShouldShowRequestPermissionRationale(permission),
+                preferences?.GetBoolean(RATIONALE_BEFORE + permission, defValue: false) == true);
+            _ = editor?.PutBoolean(RATIONALE_BEFORE + permission, HealthPermissionRule.Record(state));
+            states[index] = state;
         }
 
-        string[] missing = [.. HealthConnectPermissions.Requested.Where(permission => activity.CheckSelfPermission(permission) != Permission.Granted)];
-        bool noPrompt = missing.Any(permission => !activity.ShouldShowRequestPermissionRationale(permission));
-        return (missing.Length == 0, noPrompt) switch
-        {
-            (true, _) => HealthPermissionAnswer.Granted,
-            (false, true) => HealthPermissionAnswer.NoPrompt,
-            (false, false) => HealthPermissionAnswer.Denied,
-        };
+        editor?.Apply();
+        return states;
     }
 
     private Activity? Activity()
