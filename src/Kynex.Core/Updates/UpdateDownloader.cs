@@ -1,0 +1,248 @@
+using System;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Kynex.Core.Updates;
+
+/// <summary>
+/// Downloads the APK of one update candidate into the app-private download store (R-046, UPD-001 steps 5 and 6). It
+/// resumes a partial file only with a strong entity tag and a valid partial response, else it starts again from byte 0
+/// (UPD-F02). It retries a transient failure with exponential backoff and jitter, at most <see cref="MaxAttempts"/>
+/// times (UPD-F01). It checks the free space before each attempt and never writes past the size of the signed manifest
+/// (AC-054). It marks the file ready only when its size and SHA-256 match the signed manifest (UPD-F03). It keeps at most
+/// one download: a download of another release removes the old files first. The caller decides that the user asked for
+/// the download and that the revocation ledger is fresh. A ready APK still needs the checks of the installer (invariant
+/// 13). Only one run or removal works at a time.
+/// </summary>
+/// <param name="source">The APK source.</param>
+/// <param name="store">The download store.</param>
+/// <param name="time">The clock.</param>
+/// <param name="listener">The receiver of the diagnostic events.</param>
+/// <param name="jitter">A source of numbers from 0 to 1 for the backoff jitter, or null for a random source.</param>
+/// <param name="delay">Waits before a retry, or null to wait on the clock.</param>
+public sealed class UpdateDownloader(
+    IApkSource source,
+    IUpdateDownloadStore store,
+    TimeProvider time,
+    IUpdateDownloadListener listener,
+    Func<double>? jitter = null,
+    Func<TimeSpan, CancellationToken, Task>? delay = null) : IDisposable
+{
+    private const int JITTER_STEPS = 1000;
+
+    private readonly IUpdateDownloadStore _store = store ?? throw new ArgumentNullException(nameof(store));
+    private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
+    private readonly IUpdateDownloadListener _listener = listener ?? throw new ArgumentNullException(nameof(listener));
+    private readonly ApkTransferPolicy _policy = new(
+        source ?? throw new ArgumentNullException(nameof(source)),
+        jitter ?? (() => RandomNumberGenerator.GetInt32(JITTER_STEPS) / (double)JITTER_STEPS),
+        delay ?? ((wait, cancellationToken) => Task.Delay(wait, time, cancellationToken)));
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>Gets the most attempts of one run.</summary>
+    public static int MaxAttempts => 5;
+
+    /// <summary>Gets the delay before the first retry. Each next retry waits twice as long.</summary>
+    public static TimeSpan FirstDelay => TimeSpan.FromSeconds(2);
+
+    /// <summary>Gets the longest delay between two attempts.</summary>
+    public static TimeSpan MaxDelay => TimeSpan.FromMinutes(1);
+
+    /// <summary>Gets the longest "Retry-After" that Kynex waits for. A longer one stops the run.</summary>
+    public static TimeSpan MaxRetryAfter => TimeSpan.FromMinutes(15);
+
+    /// <summary>Gets the free space that must stay after the rest of the APK, in bytes.</summary>
+    public static long ReserveBytes => 64L * 1024 * 1024;
+
+    /// <summary>Gets how long a partial download stays after its start (UPD-001 step 6). The default is 7 days.</summary>
+    public static TimeSpan PartialTimeToLive => TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Downloads the APK of a candidate, or resumes its partial file. A stop of the token keeps the partial file and
+    /// returns <see cref="DownloadOutcome.Interrupted"/>.
+    /// </summary>
+    /// <param name="candidate">The candidate that the user chose, with its verified manifest.</param>
+    /// <param name="progress">Receives the measured progress, or null.</param>
+    /// <param name="cancellationToken">Stops the run and keeps the partial file.</param>
+    /// <returns>The result.</returns>
+    public async Task<DownloadResult> DownloadAsync(UpdateCandidate candidate, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        string tag = candidate.Manifest.Tag;
+        DownloadResult result;
+        try
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            result = new DownloadResult(DownloadOutcome.Interrupted, DownloadFailure.None, 0);
+            _listener.OnFinished(tag, result);
+            return result;
+        }
+
+        try
+        {
+            result = await RunAsync(candidate, progress, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+
+        _listener.OnFinished(tag, result);
+        return result;
+    }
+
+    /// <summary>Removes the record and each download file, for example after a cancel by the user.</summary>
+    /// <param name="reason">Why.</param>
+    /// <param name="cancellationToken">Cancels the wait for a run that works.</param>
+    /// <returns>True when files were there.</returns>
+    /// <exception cref="UpdateDownloadStoreException">The store could not remove the files.</exception>
+    public async Task<bool> DiscardAsync(CleanupReason reason, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
+            if (record is null && !await _store.HasFilesAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            await RemoveAsync(record?.Tag, reason, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _gate.Dispose();
+    }
+
+    private async Task<DownloadResult> RunAsync(UpdateCandidate candidate, IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
+    {
+        long bytes = 0;
+        try
+        {
+            DownloadRecord record = await PrepareAsync(candidate.Manifest, cancellationToken).ConfigureAwait(false);
+            bytes = record.PartialBytes;
+            if (record.IsVerified)
+            {
+                return new DownloadResult(DownloadOutcome.Ready, DownloadFailure.None, record.ApkSize);
+            }
+
+            ApkTransfer transfer = new(_policy, _store, _listener, candidate.Apk, record, progress);
+            DownloadResult result = await transfer.RunAsync(cancellationToken).ConfigureAwait(false);
+            if (result.Outcome == DownloadOutcome.Failed && IsPermanent(result.Failure))
+            {
+                await RemoveAsync(record.Tag, CleanupReason.Failed, cancellationToken).ConfigureAwait(false);
+            }
+
+            return result;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            long kept = await KeptBytesAsync().ConfigureAwait(false);
+            return new DownloadResult(DownloadOutcome.Interrupted, DownloadFailure.None, kept);
+        }
+        catch (UpdateDownloadStoreException)
+        {
+            await TryRemoveAsync(candidate.Manifest.Tag).ConfigureAwait(false);
+            return new DownloadResult(DownloadOutcome.Failed, DownloadFailure.StorageFailed, bytes);
+        }
+    }
+
+    private async Task<DownloadRecord> PrepareAsync(UpdateManifest manifest, CancellationToken cancellationToken)
+    {
+        DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
+        DateTimeOffset now = _time.GetUtcNow();
+        CleanupReason? cleanup = await CheckRecordAsync(record, manifest, now, cancellationToken).ConfigureAwait(false);
+        if (cleanup is null && record is not null)
+        {
+            return record.IsVerified ? record : await TrimAsync(record, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (cleanup is { } reason)
+        {
+            await RemoveAsync(record?.Tag, reason, cancellationToken).ConfigureAwait(false);
+        }
+
+        DownloadRecord started = DownloadRecord.Start(manifest, now);
+        await _store.SaveRecordAsync(started, cancellationToken).ConfigureAwait(false);
+        await _store.SetPartialLengthAsync(0, cancellationToken).ConfigureAwait(false);
+        return started;
+    }
+
+    private async Task<CleanupReason?> CheckRecordAsync(DownloadRecord? record, UpdateManifest manifest, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        bool hasFiles = record is null && await _store.HasFilesAsync(cancellationToken).ConfigureAwait(false);
+        long? verifiedLength = record is { IsVerified: true } ? await _store.GetVerifiedLengthAsync(cancellationToken).ConfigureAwait(false) : null;
+        return record switch
+        {
+            null => hasFiles ? CleanupReason.Orphan : null,
+            _ when !record.IsFor(manifest) => CleanupReason.Obsolete,
+            { IsVerified: true } => verifiedLength == record.ApkSize ? null : CleanupReason.Orphan,
+            _ => now - record.StartedAt > PartialTimeToLive ? CleanupReason.Expired : null,
+        };
+    }
+
+    private async Task<DownloadRecord> TrimAsync(DownloadRecord record, CancellationToken cancellationToken)
+    {
+        long length = await _store.GetPartialLengthAsync(cancellationToken).ConfigureAwait(false);
+        long confirmed = Math.Clamp(Math.Min(record.PartialBytes, length), 0, record.ApkSize);
+        await _store.SetPartialLengthAsync(confirmed, cancellationToken).ConfigureAwait(false);
+        if (confirmed == record.PartialBytes)
+        {
+            return record;
+        }
+
+        DownloadRecord trimmed = record with { PartialBytes = confirmed };
+        await _store.SaveRecordAsync(trimmed, cancellationToken).ConfigureAwait(false);
+        return trimmed;
+    }
+
+    private async Task RemoveAsync(string? tag, CleanupReason reason, CancellationToken cancellationToken)
+    {
+        await _store.DeleteAllAsync(cancellationToken).ConfigureAwait(false);
+        _listener.OnCleanedUp(tag, reason);
+    }
+
+    private async Task TryRemoveAsync(string tag)
+    {
+        try
+        {
+            await RemoveAsync(tag, CleanupReason.Failed, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (UpdateDownloadStoreException)
+        {
+            // The next cleanup tries again. The record has no confirmed bytes beyond the file.
+        }
+    }
+
+    private async Task<long> KeptBytesAsync()
+    {
+        try
+        {
+            DownloadRecord? record = await _store.ReadRecordAsync(CancellationToken.None).ConfigureAwait(false);
+            return record?.PartialBytes ?? 0;
+        }
+        catch (UpdateDownloadStoreException)
+        {
+            return 0;
+        }
+    }
+
+    private static bool IsPermanent(DownloadFailure failure)
+    {
+        return failure is DownloadFailure.ClientError or DownloadFailure.InvalidResponse or DownloadFailure.SizeMismatch
+            or DownloadFailure.HashMismatch or DownloadFailure.StorageFailed;
+    }
+}
