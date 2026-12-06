@@ -13,7 +13,7 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1705 of 1705 after the review fixes |
+| Portable tests | PASS, 1707 of 1707 after the second review fixes |
 | Format check | PASS |
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, headings, focus order, 200% text | PASS |
