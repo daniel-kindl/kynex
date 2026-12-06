@@ -69,7 +69,7 @@
     <x:String x:Key="HealthPending">Workout changes that wait: {0}.</x:String>
     <x:String x:Key="HealthImportStale">Kynex cannot read sessions from other apps now. Those sessions in History can be out of date.</x:String>
     <x:String x:Key="HealthImportRetrying">Kynex could not read sessions from other apps. It tries again at {0}.</x:String>
-    <x:String x:Key="HealthHistoryLimited">Some older sessions from other apps can be missing in History.</x:String>
+    <x:String x:Key="HealthHistoryLimited">Some older sessions from other apps can be missing or out of date in History.</x:String>
     <x:String x:Key="HealthConnectAction">Connect</x:String>
     <x:String x:Key="HealthAllowAction">Allow access</x:String>
     <x:String x:Key="HealthRetryAction">Try again</x:String>

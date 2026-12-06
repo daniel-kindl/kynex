@@ -8,10 +8,12 @@ namespace Kynex.Core.HealthSync;
 
 /// <summary>
 /// Imports the exercise sessions of other apps as read-only projections (R-032, HC-001). The first import gets a change
-/// token, then reads the sessions of the read window. A later import reads the changes after the stored token. Only a
-/// deletion in the change log removes a projection. A failed read, a missing permission or an absent session never does.
-/// An expired token starts one full read of the read window, and the history becomes limited. The import skips each
-/// record of Kynex. It only reads, so it never writes or deletes a record of another app.
+/// token, then reads the sessions of the read window. A later import reads the changes after the stored token. A
+/// deletion in the change log removes a projection. An expired token starts one full read of the read window, and the
+/// history becomes limited. A full read that reads each page removes each projection of its window that it no longer
+/// returns, because the other app deleted that session while the token was expired. A failed read, a missing permission
+/// or a full read that stops before its last page never removes a projection, and a projection before the read window
+/// stays. The import skips each record of Kynex. It only reads, so it never writes or deletes a record of another app.
 /// </summary>
 /// <param name="platform">The Health Connect port.</param>
 /// <param name="store">The durable sync state.</param>
@@ -86,7 +88,7 @@ internal sealed class HealthImporter(IHealthRecordSync platform, IHealthSyncStor
                 return page.Failure == HealthFailure.None ? HealthFailure.Transient : page.Failure;
             }
 
-            await pass.CommitAsync(store, page.Upserted, page.DeletedRecordIds, page.NextToken, cancellationToken).ConfigureAwait(false);
+            await pass.CommitAsync(store, page.Upserted, page.DeletedRecordIds, page.NextToken, fullReadWindow: null, cancellationToken).ConfigureAwait(false);
             if (!page.HasMore)
             {
                 return HealthFailure.None;
@@ -98,7 +100,9 @@ internal sealed class HealthImporter(IHealthRecordSync platform, IHealthSyncStor
 
     /// <summary>
     /// Gets a change token, then reads each session of the read window, and commits both in one transaction. A change
-    /// during the read comes again in the next change read, and the projection of the same identity takes it.
+    /// during the read comes again in the next change read, and the projection of the same identity takes it. The commit
+    /// removes each projection that starts in the read window and that the read did not return. A session that starts in
+    /// the window is in the read, because the read takes each session that ends after the start of the window.
     /// </summary>
     /// <param name="pass">The import.</param>
     /// <param name="limited">True when the full read replaces an expired token.</param>
@@ -112,7 +116,8 @@ internal sealed class HealthImporter(IHealthRecordSync platform, IHealthSyncStor
             return token.Failure == HealthFailure.None ? HealthFailure.Transient : token.Failure;
         }
 
-        DateTimeOffset from = clock.GetUtcNow() - s_readWindow;
+        DateTimeOffset now = clock.GetUtcNow();
+        DateTimeOffset from = now - s_readWindow;
         List<ExternalExerciseSession> sessions = [];
         string? pageToken = null;
         do
@@ -129,7 +134,7 @@ internal sealed class HealthImporter(IHealthRecordSync platform, IHealthSyncStor
         while (pageToken is not null);
 
         pass.Outcome.HistoryLimited |= limited;
-        await pass.CommitAsync(store, sessions, [], token.Token, cancellationToken).ConfigureAwait(false);
+        await pass.CommitAsync(store, sessions, [], token.Token, new HealthInterval(from, now), cancellationToken).ConfigureAwait(false);
         return HealthFailure.None;
     }
 
@@ -141,10 +146,16 @@ internal sealed class HealthImporter(IHealthRecordSync platform, IHealthSyncStor
     {
         public HealthImportOutcome Outcome => outcome;
 
-        public async Task CommitAsync(IHealthSyncStore store, IReadOnlyList<ExternalExerciseSession> sessions, IReadOnlyList<string> deleted, string token, CancellationToken cancellationToken)
+        public async Task CommitAsync(
+            IHealthSyncStore store,
+            IReadOnlyList<ExternalExerciseSession> sessions,
+            IReadOnlyList<string> deleted,
+            string token,
+            HealthInterval? fullReadWindow,
+            CancellationToken cancellationToken)
         {
             ImportedSession[] projections = [.. sessions.Where(IsExternal).Select(static session => session.ToProjection())];
-            HealthImportBatch batch = new(projections, deleted, token, outcome.HistoryLimited);
+            HealthImportBatch batch = new(projections, deleted, token, outcome.HistoryLimited, fullReadWindow);
             outcome.Removed += await store.ApplyImportAsync(batch, cancellationToken).ConfigureAwait(false);
             outcome.Imported += projections.Length;
         }

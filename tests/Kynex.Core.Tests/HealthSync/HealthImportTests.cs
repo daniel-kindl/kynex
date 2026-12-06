@@ -12,8 +12,9 @@ namespace Kynex.Core.Tests.HealthSync;
 /// <summary>
 /// AC-032 and HC-001: the import keeps one read-only projection per origin package, record type and record ID. Two apps
 /// with the same times give two projections, and a Kynex workout at the same time does not change. An update replaces
-/// its projection. Only a change log deletion removes one. A missing permission keeps the projections as stale. An
-/// expired token runs one full read and limits the history. An interruption keeps the old token.
+/// its projection. A change log deletion removes one, and so does a complete full read that no longer returns a session
+/// of its read window. A missing permission keeps the projections as stale. An expired token runs one full read and
+/// limits the history. An interruption keeps the old token.
 /// </summary>
 public sealed class HealthImportTests : IDisposable
 {
@@ -223,27 +224,56 @@ public sealed class HealthImportTests : IDisposable
     }
 
     [Fact]
-    public async Task AnExpiredTokenRunsOneFullReadKeepsTheProjectionsAndLimitsTheHistory()
+    public async Task AnExpiredTokenRunsOneFullReadThatRemovesOnlyTheMissingCopiesOfItsWindowAndLimitsTheHistory()
     {
+        DateTimeOffset now = _fixture.Clock.GetUtcNow();
         _platform.Write(FakeHealthPlatform.Session(RUNNER, "r-1", T0, TimeSpan.FromMinutes(40)));
-        _platform.Write(FakeHealthPlatform.Session(RUNNER, "r-2", T0.AddHours(2), TimeSpan.FromMinutes(40)));
+        _platform.Write(FakeHealthPlatform.Session(RUNNER, "r-2", T0.AddHours(1), TimeSpan.FromMinutes(40)));
         _ = await _sync.RunAsync(force: false, Cancel);
+        _platform.Write(FakeHealthPlatform.Session(WATCH, "w-old", now.AddDays(-40), TimeSpan.FromMinutes(40)));
+        _ = await _sync.RunAsync(force: false, Cancel);
+        Assert.Equal(3, _store.Imported.Count);
         _ = _platform.ExpiredTokens.Add(_store.ChangeToken!);
         _platform.Remove("r-1");
-        ExternalExerciseSession added = FakeHealthPlatform.Session(WATCH, "w-1", T0.AddHours(4), TimeSpan.FromMinutes(40));
+        _platform.Remove("w-old");
+        ExternalExerciseSession added = FakeHealthPlatform.Session(WATCH, "w-1", T0.AddMinutes(90), TimeSpan.FromMinutes(20));
         _platform.Write(added);
         _platform.Calls.Clear();
 
         HealthSyncStatus status = await _sync.RunAsync(force: false, Cancel);
+        int? removed = _fixture.Listener.LastCounts?.Removed;
         HealthSyncStatus next = await _sync.RunAsync(force: false, Cancel);
 
-        Assert.Equal(["r-1", "r-2", "w-1"], _store.Imported.Select(static session => session.RecordId).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        // The other app deleted r-1 inside the read window, so the complete full read removes its copy. The full read
+        // cannot see w-old, which is older than the read window, so its copy stays, and the history is limited.
+        Assert.Equal(["r-2", "w-1", "w-old"], _store.Imported.Select(static session => session.RecordId).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        Assert.Equal(1, removed);
         Assert.True(status.HistoryLimited);
         Assert.True(next.HistoryLimited);
         Assert.Equal(HealthImportState.UpToDate, status.Import);
         _ = Assert.Single(_fixture.Listener.Events, static text => string.Equals(text, "resync", StringComparison.Ordinal));
         _ = Assert.Single(_platform.Calls, static call => call.StartsWith("sessions", StringComparison.Ordinal));
         Assert.Equal(_platform.CurrentToken, _store.ChangeToken);
+    }
+
+    [Fact]
+    public async Task AFullReadThatFailsOnALaterPageRemovesNoCopy()
+    {
+        _platform.Write(FakeHealthPlatform.Session(RUNNER, "r-1", T0, TimeSpan.FromMinutes(40)));
+        _platform.Write(FakeHealthPlatform.Session(RUNNER, "r-2", T0.AddHours(1), TimeSpan.FromMinutes(40)));
+        _ = await _sync.RunAsync(force: false, Cancel);
+        string expired = _store.ChangeToken!;
+        _ = _platform.ExpiredTokens.Add(expired);
+        _platform.PageSize = 1;
+        _platform.ReadFailures.Enqueue(HealthFailure.None);
+        _platform.ReadFailures.Enqueue(HealthFailure.None);
+        _platform.ReadFailures.Enqueue(HealthFailure.Transient);
+
+        HealthSyncStatus status = await _sync.RunAsync(force: false, Cancel);
+
+        Assert.Equal(["r-1", "r-2"], _store.Imported.Select(static session => session.RecordId).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        Assert.Equal(HealthImportState.Retrying, status.Import);
+        Assert.Equal(expired, _store.ChangeToken);
     }
 
     [Fact]
