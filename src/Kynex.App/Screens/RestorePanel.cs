@@ -91,6 +91,12 @@ internal sealed class RestorePanel : ObservableObject
     /// <summary>Gets the count of each change of the preview.</summary>
     public ObservableCollection<DetailLine> Counts { get; } = [];
 
+    /// <summary>Gets the records that the restore adds, removes or replaces, by name.</summary>
+    public ObservableCollection<NamedChange> Named { get; } = [];
+
+    /// <summary>Gets a value indicating whether the preview names a record.</summary>
+    public bool HasNamed => Named.Count > 0;
+
     /// <summary>Gets a value indicating whether the backup changes nothing.</summary>
     public bool ChangesNothing => _preview is { } preview && preview.Items.All(static item => item.Action is RestoreAction.Identical or RestoreAction.DeletedOnPhone);
 
@@ -243,6 +249,15 @@ internal sealed class RestorePanel : ObservableObject
             Counts.Add(new DetailLine(BackupText.Count(_context.Formatter, action), _context.Formatter.Count(_preview.Count(action))));
         }
 
+        Named.Clear();
+        foreach (RestoreAction action in s_shownActions)
+        {
+            foreach (RestoreItem item in _preview.Items.Where(item => item.Action == action && IsNamed(item)))
+            {
+                Named.Add(new NamedChange(BackupText.Count(_context.Formatter, action), BackupText.Title(_context.Formatter, item, _context.TimeZone)));
+            }
+        }
+
         Conflicts.Clear();
         foreach (RestoreItem item in _preview.Conflicts)
         {
@@ -250,6 +265,24 @@ internal sealed class RestorePanel : ObservableObject
         }
 
         OnPreviewChanged();
+    }
+
+    /// <summary>
+    /// Tells whether the preview names a record (plan D6 and D7): each record that the restore removes or replaces on the
+    /// phone, and each added record that is not a workout. An added workout has a count only, so a restore on a new phone
+    /// does not list each workout.
+    /// </summary>
+    /// <param name="item">The record in the preview.</param>
+    /// <returns>True when the preview names the record.</returns>
+    private static bool IsNamed(RestoreItem item)
+    {
+        return item.Action switch
+        {
+            RestoreAction.ReplaceLocal or RestoreAction.DeleteLocal or RestoreAction.RemoveLocal => true,
+            RestoreAction.Add => item.Key.Kind != RestoreKind.Workout,
+            RestoreAction.Identical or RestoreAction.Conflict or RestoreAction.DeletedOnPhone or RestoreAction.AddTombstone => false,
+            _ => false,
+        };
     }
 
     private ConflictItem CreateConflict(RestoreItem item)
@@ -332,6 +365,7 @@ internal sealed class RestorePanel : ObservableObject
         OnPropertyChanged(nameof(IsReplace));
         OnPropertyChanged(nameof(ChangesNothing));
         OnPropertyChanged(nameof(HasConflicts));
+        OnPropertyChanged(nameof(HasNamed));
         MergeCommand.RaiseCanExecuteChanged();
         ReplaceCommand.RaiseCanExecuteChanged();
         OnChoiceChanged();

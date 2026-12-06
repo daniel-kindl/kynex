@@ -532,6 +532,7 @@
     <x:String x:Key="RestoreCountReplaceLocal">Replaced with the version in the backup</x:String>
     <x:String x:Key="RestoreCountRemoveLocal">Removed, because the backup does not have them</x:String>
     <x:String x:Key="RestoreCountAddTombstone">Deletions that the backup adds</x:String>
+    <x:String x:Key="RestoreNamedTitle">By name</x:String>
     <x:String x:Key="RestoreConflictsTitle">Choose a version</x:String>
     <x:String x:Key="RestoreConflictsHint">The phone and the backup have a different version of these items. Choose one for each item.</x:String>
     <x:String x:Key="ConflictWorkout">Workout on {0}</x:String>

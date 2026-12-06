@@ -97,6 +97,20 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Restore.HasNamed}">
+                                        <TextBlock Classes="heading" Text="{StaticResource RestoreNamedTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="4" />
+                                        <ItemsControl ItemsSource="{Binding Restore.Named}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="screens:NamedChange">
+                                                    <!-- The name comes first, then what the restore does to the record. -->
+                                                    <StackPanel Margin="0,4">
+                                                        <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="secondary" Text="{Binding Change}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 

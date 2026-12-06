@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -131,7 +133,7 @@ public sealed class SqliteBackupStore : IBackupStore
         ArgumentNullException.ThrowIfNull(plan);
         return _store.RunExclusiveAsync(() => Guard(() =>
         {
-            RequireSpace();
+            RequireSpace(PlainPath(staged));
             _restore.Run(PlainPath(staged), plan, now, _limits);
             return true;
         }), cancellationToken);
@@ -221,9 +223,27 @@ public sealed class SqliteBackupStore : IBackupStore
         return staged.IsEncrypted ? _files.Decrypted(staged.Id) : _files.Picked(staged.Id);
     }
 
-    private void RequireSpace()
+    /// <summary>
+    /// Estimates the free storage that a restore needs: a snapshot and a staging copy of the store, the data of the file in
+    /// the staging copy, and the same data again as the growth of the live store.
+    /// </summary>
+    /// <param name="storeBytes">The size of the store on the phone.</param>
+    /// <param name="incomingBytes">The uncompressed size of the data in the file.</param>
+    /// <returns>The bytes that the restore needs.</returns>
+    internal static long SpaceNeeded(long storeBytes, long incomingBytes)
     {
-        long needed = 3 * new FileInfo(_store.DatabasePath).Length;
+        return (3 * storeBytes) + (2 * incomingBytes);
+    }
+
+    private static long IncomingBytes(string archive)
+    {
+        using ZipArchive zip = ZipFile.OpenRead(archive);
+        return zip.Entries.Sum(static entry => entry.Length);
+    }
+
+    private void RequireSpace(string archive)
+    {
+        long needed = SpaceNeeded(new FileInfo(_store.DatabasePath).Length, IncomingBytes(archive));
         long available;
         try
         {

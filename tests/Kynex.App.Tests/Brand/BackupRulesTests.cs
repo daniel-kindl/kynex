@@ -54,6 +54,24 @@ public sealed class BackupRulesTests
     }
 
     [Fact]
+    public void TheLaunchRecoversAnInterruptedRestoreThenChecksTheInstallationBeforeTheAppUsesTheStore()
+    {
+        string app = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "AppHost.cs"));
+        string backup = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "BackupHost.cs"));
+
+        // Without the call, a restore that stopped stays half done, and a store from another install keeps its sync state.
+        int open = app.IndexOf("SqliteWorkoutStore.Open(", StringComparison.Ordinal);
+        int check = app.IndexOf("BackupHost.CheckAtLaunch(store);", StringComparison.Ordinal);
+        int returned = app.IndexOf("return store;", StringComparison.Ordinal);
+        Assert.True(open >= 0 && check > open && returned > check, "AppHost must call BackupHost.CheckAtLaunch(store) after it opens the store and before it returns it.");
+
+        int recover = backup.IndexOf("RecoverAsync(", StringComparison.Ordinal);
+        int installation = backup.IndexOf("StoreInstallation.Check(", StringComparison.Ordinal);
+        Assert.True(recover >= 0 && installation > recover, "CheckAtLaunch must recover an interrupted restore before the installation check.");
+        Assert.Equal(1, backup.Split("RecoverAsync(", StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
     public void TheWorkFilesAndTheInstallationIdentifierAreInTheNoBackupFolder()
     {
         string host = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "BackupHost.cs"));

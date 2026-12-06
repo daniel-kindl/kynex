@@ -75,18 +75,18 @@ The reader counts the real bytes, not only the sizes in the manifest. It refuses
 - A record with the same identifier and other content is a conflict. The user chooses Keep local, Use backup or Keep both. Keep both gives the copy from the file new identifiers for the record and its rows. The settings and the weekly schedule are one record each, so they offer only Keep local and Use backup.
 - A tombstone in the file deletes the workout on the phone when the phone revision is lower. Else it is a conflict.
 - A workout in the file that the phone deleted does not come back. The preview counts it as "deleted on this phone".
-- Replace makes the file the complete local history. A completed workout that the file does not have gets a tombstone. The phone loses the routines, custom exercises, settings and schedule that the file does not have. The device state stays. The preview names each deletion, and Replace asks first.
+- Replace makes the file the complete local history. A completed workout that the file does not have gets a tombstone. The phone loses the routines, custom exercises, settings and schedule that the file does not have. The device state stays. The preview names each record that the restore removes or replaces, and Replace asks first.
 - Some workouts get a new revision: a workout that the restore writes over the phone, and a workout whose identifier the phone knows. The phone knows an identifier from a row, a tombstone or the Health Connect mapping. The new revision is above all of them. Health Connect then replaces its record. A new workout keeps its revision.
 
 ### A routine deleted on one side
 
-Routines have no tombstone. Pull request #67 deletes a routine with no tombstone. So a routine that the phone deleted and an older backup file still has shows as an addition, with its name, in the merge preview. The user can cancel, or restore and delete it again. A routine that the file does not have stays on the phone in a merge, and goes in a replace. The reasons: routines are not health data and do not go to Health Connect. BK-001 asks for tombstones for the deletes that a sync must carry. And this rule never loses data.
+Routines have no tombstone. Pull request #67 deletes a routine with no tombstone. The preview counts each change. Under the counts, it names each record that the restore removes or replaces, and each added record that is not a workout. An added workout has a count only, so a restore on a new phone does not list each workout. So a routine that the phone deleted and an older backup file still has shows as an addition, with its name, in the merge preview. The user can cancel, or restore and delete it again. A routine that the file does not have stays on the phone in a merge, and goes in a replace. The reasons: routines are not health data and do not go to Health Connect. BK-001 asks for tombstones for the deletes that a sync must carry. And this rule never loses data.
 
 ### Atomic restore
 
 1. The store holds back all other work on the file.
 2. Kynex refuses the restore while a workout is active or paused, or when the phone changed after the preview. A change gives a new preview.
-3. Kynex checks the free space: 3 times the size of the store.
+3. Kynex checks the free space: 3 times the store, plus 2 times the uncompressed data of the file.
 4. Kynex writes a rollback snapshot and a staging copy.
 5. Kynex applies the plan to the staging copy in one transaction, with a restore marker row.
 6. Kynex checks the staging copy: integrity, foreign keys and a read of each restored record.
@@ -118,17 +118,18 @@ The restore writes no Health Connect record. It asks for a sync and checks the r
 | The planner adds, skips identical records, makes conflicts, keeps a deleted workout deleted, applies a newer tombstone, keeps a local workout in a merge, deletes it in a replace, gives a higher revision to a workout that the sync knows, and refuses a missing choice. Routines, exercises, settings and the schedule follow the rules, and a routine that the phone deleted shows by name. | AC-034, BK-001 steps 1 to 4 | `RestorePlannerTests`, `RestoreLibraryPlanTests` |
 | A fresh install gets the same history. A second restore of the same file changes nothing. A merge keeps each local workout and its ledger. Use backup, Keep local and Keep both do what they say, also for the ledger. A deleted workout does not come back, and a newer tombstone deletes the local workout with its ledger. | AC-034, AC-041 | `RestoreMergeTests` |
 | A replace makes the history the same as the file, deletes a local workout with a tombstone, removes a local routine and resets the settings and the schedule for an empty file. | AC-034 | `RestoreReplaceTests` |
-| An interruption before the copy keeps the state from before. An interruption after the copy keeps the restored state. A failure at each stage keeps the state from before. An open workout and a change after the preview stop the restore. | AC-034, BK-001 step 5 | `RestoreAtomicityTests` |
+| An interruption before the copy keeps the state from before. An interruption after the copy keeps the restored state. A failure at each stage keeps the state from before. An open workout and a change after the preview stop the restore. A live store that fails its check after the copy gets the snapshot back at the next launch. | AC-034, BK-001 step 5 | `RestoreAtomicityTests` |
 | An encrypted file needs its password, a file above the size limit is not copied, and a cancel deletes the staged copy. | AC-034, AC-041 | `RestoreStagingTests` |
 | A restore on a new phone writes no duplicate and deletes no record of another app. A replace deletes only the records of the workouts that it deletes. A workout that the file replaces gets a new version with the same record IDs. | Ownership-safe sync | `RestoreHealthSyncTests` |
 | A store from another installation gets its sync state reset, and the new phone gets each workout once and deletes only Kynex records. The same installation and an update from an older version keep the state. | AC-035, ownership-safe sync | `StoreInstallationTests` |
+| The free space estimate counts the store 3 times and the data of the file 2 times. | AC-034 | `RestoreSpaceTests` |
 | Schema step 20 keeps each row of schema 19 and adds two empty tables. It runs once. | BK-001 step 5 | `BackupMigrationStoreTests` |
 | The commands give a result or a failure category, keep the staged file after a wrong password, delete it after another failure or a cancel, ask for a sync after a restore and report an interrupted restore at launch. A password has 8 characters, typed twice. | AC-034, AC-041 | `BackupCommandsTests` |
 | The log has one event for each outcome. A password, a folder, a note and an identifier never go to the log. | Observability | `BackupLogTests`, `BackupLogPrivacyTests`, `StoreInstallationTests` |
 | The export saves an encrypted file and clears the passwords, needs the choice for a file without a password, saves nothing for a short or different password or a cancelled picker, and shows what to do after a failure. | AC-041 | `BackupExportScreenTests` |
-| The restore screen adds the workouts on a new phone and asks for a sync, keeps the password step after a wrong password, holds back Restore until each choice, asks before a replace, deletes the copy after a cancel, and shows each failure with what to do. A change after the preview shows a new preview. | AC-034 | `RestoreScreenTests`, `RestoreFailureScreenTests` |
-| The screen, the choice without a password, the password step, the preview with a choice and the replace question meet the 48 dp target rule, have names and headings, and show no clipped text at 320 dp, 411 dp, in landscape and at 200 percent text. | AC-034, AC-035, AC-041 | `BackupViewTests` |
-| The manifest allows the backup with the rules, both paths copy only the store, the cloud backup needs encryption, and the work files and the identifier are in the no-backup folder. These tests read the source text of the host, because the host is outside the solution. | AC-035 | `BackupRulesTests` |
+| The restore screen adds the workouts on a new phone and asks for a sync, keeps the password step after a wrong password, holds back Restore until each choice, asks before a replace, deletes the copy after a cancel, and shows each failure with what to do. The preview names an added routine and each record that a replace removes, and gives an added workout as a count only. A change after the preview shows a new preview. | AC-034 | `RestoreScreenTests`, `RestoreFailureScreenTests` |
+| The screen, the choice without a password, the password step, the preview with a choice, the preview with names and the replace question meet the 48 dp target rule, have names and headings, and show no clipped text at 320 dp, 411 dp, in landscape and at 200 percent text. | AC-034, AC-035, AC-041 | `BackupViewTests` |
+| The manifest allows the backup with the rules, both paths copy only the store, the cloud backup needs encryption, and the work files and the identifier are in the no-backup folder. The launch recovers an interrupted restore, then checks the installation, before the app uses the store. These tests read the source text of the host, because the host is outside the solution. | AC-035 | `BackupRulesTests` |
 
 ## Visual checks
 
@@ -141,6 +142,10 @@ The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/cap
 ![The preview with a choice at 411 dp](backup-restore/Restore-preview-411x914-100.png)
 
 ![The replace question at 320 dp and 200 percent text](backup-restore/Restore-replace-320x640-200.png)
+
+![The preview with names at 320 dp](backup-restore/Restore-named-320x640-100.png)
+
+![The preview with names at 320 dp and 200 percent text](backup-restore/Restore-named-320x640-200.png)
 
 ## Android host
 

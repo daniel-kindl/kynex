@@ -39,6 +39,9 @@ public sealed class RestoreScreenTests : IDisposable
         Assert.True(restore.IsMerge);
         Assert.Contains(new DetailLine("[RestoreCountAdd]", "1"), restore.Counts);
         Assert.False(restore.HasConflicts);
+
+        // An added workout has a count only, so a restore on a new phone does not list each workout.
+        Assert.False(restore.HasNamed);
         await restore.RestoreCommand.ExecuteAsync();
         await kit.Sync.WhenIdleAsync();
 
@@ -94,6 +97,38 @@ public sealed class RestoreScreenTests : IDisposable
         WorkoutSession restored = (await _workspace.Services.Sessions.FindAsync(workout, TestWorkspace.Cancel))!;
         Assert.Null(restored.Notes);
         Assert.Equal("[RestoreDone]", restore.Done);
+    }
+
+    [Fact]
+    public async Task AMergeNamesARoutineThatTheBackupAdds()
+    {
+        // Plan D6: routines have no tombstone, so a routine that the phone deleted shows by name as an addition.
+        _ = await _oldPhone.Services.Routines.CreateAsync(Guid.NewGuid(), "Legs", TestWorkspace.Cancel);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+        RestorePanel restore = (await OpenAsync()).Restore;
+
+        await restore.ChooseCommand.ExecuteAsync();
+
+        Assert.True(restore.HasNamed);
+        Assert.Equal([new NamedChange("[RestoreCountAdd]", "Routine: Legs")], restore.Named);
+    }
+
+    [Fact]
+    public async Task AReplaceNamesEachRecordThatItRemovesFromThePhone()
+    {
+        // Plan D7: the preview names each deletion and replacement.
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _ = await _workspace.Services.Routines.CreateAsync(Guid.NewGuid(), "Push", TestWorkspace.Cancel);
+        _ = await _oldPhone.FinishedWorkoutAsync(sets: 1);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+        RestorePanel restore = (await OpenAsync()).Restore;
+
+        await restore.ChooseCommand.ExecuteAsync();
+        await restore.ReplaceCommand.ExecuteAsync();
+
+        Assert.Contains(new NamedChange("[RestoreCountRemoveLocal]", "Routine: Push"), restore.Named);
+        Assert.Contains(new NamedChange("[RestoreCountRemoveLocal]", "[ConflictWorkout]"), restore.Named);
+        Assert.DoesNotContain(new NamedChange("[RestoreCountAdd]", "[ConflictWorkout]"), restore.Named);
     }
 
     [Fact]

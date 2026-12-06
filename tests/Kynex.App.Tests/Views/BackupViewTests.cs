@@ -136,6 +136,34 @@ public sealed class BackupViewTests : IDisposable
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
+    public Task ThePreviewNamesTheRecordsAndMeetsTheTargetAndTextRules(double width, double height, double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _ = await _oldPhone.Services.Routines.CreateAsync(Guid.NewGuid(), "Upper body strength", TestWorkspace.Cancel).ConfigureAwait(true);
+            _ = await _workspace.Services.Routines.CreateAsync(Guid.NewGuid(), "Legs", TestWorkspace.Cancel).ConfigureAwait(true);
+            _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            await navigator.ShowBackupAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            RestorePanel restore = Assert.IsType<BackupViewModel>(navigator.Current).Restore;
+            await restore.ChooseCommand.ExecuteAsync().ConfigureAwait(true);
+            await restore.ReplaceCommand.ExecuteAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal(4, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, UiTree.Text("RestoreNamedTitle"))));
+            _ = UiTree.Find<TextBlock>(window, "Routine: Upper body strength");
+            _ = UiTree.Find<TextBlock>(window, "Routine: Legs");
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Find<TextBlock>(window, "Routine: Legs").BringIntoView();
+            UiTree.Capture(window, "Restore-named-" + Size(width, height, textScale));
+        });
+    }
+
+    [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
+    [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheQuestionBeforeAReplaceMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {
         return Ui.RunAsync(async () =>

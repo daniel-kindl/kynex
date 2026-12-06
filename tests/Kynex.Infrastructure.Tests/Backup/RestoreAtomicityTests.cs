@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Kynex.Core.Backup;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Backup;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Backup;
@@ -67,6 +68,21 @@ public sealed class RestoreAtomicityTests : IDisposable
     }
 
     [Fact]
+    public async Task ALiveStoreThatFailsItsCheckAfterTheCopyGetsTheSnapshotBackAtLaunch()
+    {
+        _ = await FillLocalAsync();
+        string before = _phone.Dump();
+        await _phone.RestoreAsync(await BackupFiles.ExportFixtureAsync(), RestoreMode.Replace, fault: StopAt(RestoreStage.Copy));
+        BreakForeignKey(_phone.Database.Path);
+
+        RestoreRecovery found = await _phone.Backup().RecoverAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(RestoreRecovery.RolledBack, found);
+        Assert.Equal(before, _phone.Dump());
+        Assert.Empty(Directory.EnumerateFiles(_phone.WorkFolder));
+    }
+
+    [Fact]
     public async Task AnOpenWorkoutStopsTheRestore()
     {
         WorkoutSessionCommands sessions = new(_phone.Store(), new ManualTimeProvider(BackupFiles.Now));
@@ -107,6 +123,17 @@ public sealed class RestoreAtomicityTests : IDisposable
     private static Func<RestoreStage, RestoreFault> FailAt(RestoreStage stage)
     {
         return current => current == stage ? RestoreFault.Fail : RestoreFault.None;
+    }
+
+    /// <summary>Adds a routine activity of no routine, so the foreign key check of the live store fails.</summary>
+    /// <param name="path">The path of the live store.</param>
+    private static void BreakForeignKey(string path)
+    {
+        using SqliteConnection connection = new(new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = false, Pooling = false }.ToString());
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO routine_activity (id, routine_id, ordinal, exercise_name, measurement_form) VALUES ('orphan', 'no-routine', 0, 'Squat', 'reps');";
+        _ = command.ExecuteNonQuery();
     }
 
     private Task<bool> FillLocalAsync()
