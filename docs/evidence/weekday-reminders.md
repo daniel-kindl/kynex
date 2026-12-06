@@ -12,7 +12,7 @@ This record gives the evidence for issue #17, "Add weekday reminders". It covers
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1384 of 1384 after the merge of `main`. See [the test runs](#test-runs). |
+| Portable tests | PASS, 1559 of 1559 after the merge of `main`. See [the test runs](#test-runs). |
 | Format check | PASS |
 | Android host restore, build with `-warnaserror`, and format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
@@ -40,9 +40,9 @@ The procedure for the device checks is in [the device checks to run](#device-che
 
 ## Test runs
 
-After the merge of `main`, the solution tests passed 1384 of 1384. Before the merge, the branch alone had 1075 tests.
+The solution tests passed 1559 of 1559 in 5 runs in a row. These runs came after the review fixes and the merge of `main`. That merge brought schema steps 14 and 15 of issue #14.
 
-Three earlier full runs each had 1 failed test, and the same tests passed in the next run. The agent captured the error of one failure: `IOException: Directory not empty` while a test removed its database folder. The cause was a reminder check that a schedule change started in the background and that still wrote a file. The harness and the app test workspace now wait for those checks before they remove the folder. After that fix, the full solution passed 6 runs in a row. The agent did not capture the error of the other two failures. They are probably the same fault.
+Three earlier full runs each had 1 failed test, and the same tests passed in the next run. The agent captured the error of one failure: `IOException: Directory not empty` while a test removed its database folder. The cause was a reminder check that a schedule change started in the background and that still wrote a file. The harness and the app test workspace now wait for those checks before they remove the folder. After that fix, the full solution passed 6 runs in a row, and it passed 5 more runs after the review fixes. The agent did not capture the error of the other two failures. They are probably the same fault.
 
 ## Automated tests
 
