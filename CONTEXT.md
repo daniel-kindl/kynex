@@ -135,6 +135,24 @@ _Avoid_: calendar, program
 
 **Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 70 minutes, because Android can delay an inexact alarm by up to 60 minutes. A later reminder is dropped and not shown.
 
+### Health Connect
+
+**Health Connect sync**: The background work that writes the completed workout sessions of Kynex to Health Connect and reads the exercise sessions of other apps. A local command never waits for it and never fails because of it.
+
+**Kynex-owned record**: A Health Connect record that Kynex wrote for one of its workout sessions: an exercise session or a heart rate record. Kynex changes and deletes only these records.
+
+**Client record ID**: The stable identifier of a Kynex-owned record in Health Connect. It comes from the identifier of the workout session. Its version is the revision, so Health Connect keeps one record for each identifier.
+
+**Ownership mapping**: The stored link from a workout session to its Kynex-owned records. It keeps the last revision that Health Connect confirmed and the number of heart rate records.
+
+**Sync queue**: The stored list of the workout sessions that Health Connect does not have in their current revision or deletion. Each entry keeps its attempts, its next attempt time and its last failure category. The queue survives a restart.
+
+**Projection**: The read-only copy of an exercise session of another app. It keeps the origin app and the time, with no heart rate. History shows it with its origin, and Kynex never changes it.
+
+**Change token**: The point in the change log of Health Connect after which Kynex reads the next changes of exercise sessions.
+
+**Limited history**: The state after an expired change token. Kynex reads the sessions of the last 30 days again, and History says that older sessions of other apps can be missing.
+
 ### Brand
 
 **Brand asset**: A source-controlled vector file of the Kynex identity: the logo, the launcher icon or the notification icon. The owner reviews each one alone.
