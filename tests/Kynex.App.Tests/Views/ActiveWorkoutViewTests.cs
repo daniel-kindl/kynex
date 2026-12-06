@@ -231,7 +231,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             active.Entry.WeightText = "abc";
             await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
 
-            TextBlock status = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, UiTree.Text("StatusInvalidSet"), System.StringComparison.Ordinal));
+            TextBlock status = UiTree.All<TextBlock>(window).Single(block => block.IsVisible && string.Equals(block.Text, UiTree.Text("StatusInvalidSet"), System.StringComparison.Ordinal));
             Point? origin = status.TranslatePoint(new Point(0, 0), window);
             _ = Assert.NotNull(origin);
             Assert.True(origin.Value.X + status.Bounds.Width <= window.Bounds.Width, "The status goes past the right edge.");

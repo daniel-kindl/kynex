@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
+using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Screens;
+using Kynex.App.Tests.Support;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -43,6 +46,7 @@ public sealed class ExercisePickerTests
     private static ExercisePicker Picker(Func<string, Task<IReadOnlyList<ExerciseDefinition>>> search)
     {
         return new ExercisePicker(
+            new ValueFormatter(new FakeText(), CultureInfo.GetCultureInfo("en-US")),
             search,
             static () => Task.FromResult(s_none),
             static exercise => new ExerciseChoice(exercise.Name, string.Empty, exercise.Name, new AsyncCommand(static () => Task.CompletedTask)),
