@@ -48,6 +48,9 @@ public sealed class AppServices(
     /// <summary>Gets the permission request for Bluetooth.</summary>
     public IBluetoothAccess Permission { get; } = permission ?? throw new ArgumentNullException(nameof(permission));
 
+    /// <summary>Gets the Health Connect sync and its permission request, or null on a phone with no Health Connect.</summary>
+    public HealthConnectServices? HealthConnect { get; init; }
+
     /// <summary>Gets the process clock.</summary>
     public TimeProvider Clock { get; } = clock ?? throw new ArgumentNullException(nameof(clock));
 }

@@ -97,6 +97,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new WorkoutDetailViewModel(Context, sessionId, isSummary: false));
     }
 
+    /// <summary>Shows how Kynex uses Health Connect on the current screen. Back returns to it.</summary>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task ShowHealthPrivacyAsync()
+    {
+        return Current is HealthPrivacyViewModel ? Task.CompletedTask : PushAsync(new HealthPrivacyViewModel(Context));
+    }
+
     /// <summary>Shows the correction of a finished workout on its detail. Back returns to the detail.</summary>
     /// <param name="sessionId">The finished session.</param>
     /// <returns>A task that completes when the screen has its data.</returns>

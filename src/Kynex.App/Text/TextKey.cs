@@ -30,6 +30,81 @@ internal static class TextKey
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
 
+    /// <summary>The source of a session of another app in History. {0} is the name of the app.</summary>
+    internal const string HISTORY_IMPORTED_FROM = "HistoryImportedFrom";
+
+    /// <summary>The source of a session of another app whose name the phone does not know.</summary>
+    internal const string HISTORY_IMPORTED_FROM_UNKNOWN = "HistoryImportedFromUnknown";
+
+    /// <summary>The accessible text of a session of another app. {0} date, {1} times, {2} type, {3} duration, {4} source.</summary>
+    internal const string HISTORY_IMPORTED_ROW = "HistoryImportedRow";
+
+    /// <summary>The Health Connect line before the first check.</summary>
+    internal const string HEALTH_CHECKING = "HealthChecking";
+
+    /// <summary>The Health Connect line when the phone has no Health Connect.</summary>
+    internal const string HEALTH_UNAVAILABLE = "HealthUnavailable";
+
+    /// <summary>The Health Connect line when the user never connected it.</summary>
+    internal const string HEALTH_OFF = "HealthOff";
+
+    /// <summary>The Health Connect line when a write permission is missing.</summary>
+    internal const string HEALTH_PERMISSION_NEEDED = "HealthPermissionNeeded";
+
+    /// <summary>The Health Connect line while changes wait with no failure.</summary>
+    internal const string HEALTH_WAITING = "HealthWaiting";
+
+    /// <summary>The Health Connect line after a failed attempt. {0} is the time of the next attempt.</summary>
+    internal const string HEALTH_RETRYING = "HealthRetrying";
+
+    /// <summary>The Health Connect line when Health Connect refused changes. {0} is the number of changes.</summary>
+    internal const string HEALTH_FAILED = "HealthFailed";
+
+    /// <summary>The Health Connect line when Health Connect has each workout.</summary>
+    internal const string HEALTH_UP_TO_DATE = "HealthUpToDate";
+
+    /// <summary>The number of workout changes that wait for Health Connect. {0} is the number.</summary>
+    internal const string HEALTH_PENDING = "HealthPending";
+
+    /// <summary>The detail when the read permission is missing and imported sessions stay.</summary>
+    internal const string HEALTH_IMPORT_STALE = "HealthImportStale";
+
+    /// <summary>The detail after a failed read of the sessions of other apps. {0} is the time of the next read.</summary>
+    internal const string HEALTH_IMPORT_RETRYING = "HealthImportRetrying";
+
+    /// <summary>The detail after an expired change token: older sessions of other apps can be missing.</summary>
+    internal const string HEALTH_HISTORY_LIMITED = "HealthHistoryLimited";
+
+    /// <summary>The action that asks for the Health Connect permissions for the first time.</summary>
+    internal const string HEALTH_CONNECT_ACTION = "HealthConnectAction";
+
+    /// <summary>The action that asks again for a missing Health Connect permission.</summary>
+    internal const string HEALTH_ALLOW_ACTION = "HealthAllowAction";
+
+    /// <summary>The action that tries the Health Connect sync again now.</summary>
+    internal const string HEALTH_RETRY_ACTION = "HealthRetryAction";
+
+    /// <summary>The name of the strength training type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_STRENGTH = "HealthTypeStrength";
+
+    /// <summary>The name of the stationary biking type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_STATIONARY_BIKING = "HealthTypeStationaryBiking";
+
+    /// <summary>The name of the treadmill running type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_TREADMILL = "HealthTypeTreadmill";
+
+    /// <summary>The name of the walking type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_WALKING = "HealthTypeWalking";
+
+    /// <summary>The name of a Health Connect type that Kynex does not show by name.</summary>
+    internal const string HEALTH_TYPE_OTHER = "HealthTypeOther";
+
+    /// <summary>The name of the biking type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_BIKING = "HealthTypeBiking";
+
+    /// <summary>The name of the running type of Health Connect.</summary>
+    internal const string HEALTH_TYPE_RUNNING = "HealthTypeRunning";
+
     /// <summary>The status when the store could not read.</summary>
     internal const string STATUS_READ_FAILED = "StatusReadFailed";
 
