@@ -189,30 +189,6 @@ internal sealed class WorkoutDetailViewModel : Screen
         return true;
     }
 
-    /// <summary>Gives the text for the outcome of a routine command, or null when the store applied it.</summary>
-    /// <param name="context">The screen context.</param>
-    /// <param name="outcome">The outcome.</param>
-    /// <returns>The status text, or null.</returns>
-    internal static string? RoutineStatus(ScreenContext context, RoutineCommandOutcome outcome)
-    {
-        return outcome switch
-        {
-            RoutineCommandOutcome.Applied => null,
-            RoutineCommandOutcome.StoreFailed => context.Formatter.Format(TextKey.STATUS_SAVE_FAILED),
-            RoutineCommandOutcome.Scheduled => context.Formatter.Format(TextKey.ROUTINE_SCHEDULED),
-            RoutineCommandOutcome.NotFound
-                or RoutineCommandOutcome.UnknownActivity
-                or RoutineCommandOutcome.DuplicateIdentifier
-                or RoutineCommandOutcome.FormMismatch
-                or RoutineCommandOutcome.InvalidPosition
-                or RoutineCommandOutcome.UnknownExercise
-                or RoutineCommandOutcome.ArchivedExercise
-                or RoutineCommandOutcome.UnknownSession
-                or RoutineCommandOutcome.InvalidState => context.Formatter.Format(TextKey.STATUS_ROUTINE_NOT_APPLIED),
-            _ => context.Formatter.Format(TextKey.STATUS_ROUTINE_NOT_APPLIED),
-        };
-    }
-
     private void OnOverlayChanged()
     {
         OnPropertyChanged(nameof(HasOverlay));
@@ -233,7 +209,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     {
         Guid routineId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         RoutineCommandOutcome outcome = (await Context.Services.Routines.SaveSessionAsRoutineAsync(SessionId, routineId, name, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
-        string? error = RoutineStatus(Context, outcome);
+        string? error = RoutineStatus.For(Context, outcome);
         if (error is null)
         {
             SavedText = Context.Formatter.Format(TextKey.ROUTINE_SAVED, name);

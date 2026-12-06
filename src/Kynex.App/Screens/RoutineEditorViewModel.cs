@@ -250,7 +250,7 @@ internal sealed class RoutineEditorViewModel : Screen
     private async Task<bool> RunAsync(Func<Task<RoutineCommandResult>> command, bool reload = true)
     {
         RoutineCommandOutcome outcome = (await command().ConfigureAwait(true)).Outcome;
-        Status = WorkoutDetailViewModel.RoutineStatus(Context, outcome);
+        Status = RoutineStatus.For(Context, outcome);
         bool applied = outcome == RoutineCommandOutcome.Applied;
         if (reload)
         {
@@ -498,7 +498,7 @@ internal sealed class RoutineEditorViewModel : Screen
     private async Task<string?> RenameAsync(string name)
     {
         RoutineCommandOutcome outcome = (await Context.Services.Routines.RenameAsync(RoutineId, name, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
-        string? error = WorkoutDetailViewModel.RoutineStatus(Context, outcome);
+        string? error = RoutineStatus.For(Context, outcome);
         if (error is null)
         {
             Status = null;
@@ -523,7 +523,7 @@ internal sealed class RoutineEditorViewModel : Screen
     private async Task DeleteAsync()
     {
         RoutineCommandOutcome outcome = (await Context.Services.Routines.DeleteAsync(RoutineId, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
-        Status = WorkoutDetailViewModel.RoutineStatus(Context, outcome);
+        Status = RoutineStatus.For(Context, outcome);
         if (outcome == RoutineCommandOutcome.Applied)
         {
             _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true);

@@ -137,7 +137,7 @@ internal sealed class WorkoutsViewModel : Screen
     {
         Guid routineId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         RoutineCommandOutcome outcome = (await Context.Services.Routines.CreateAsync(routineId, name, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
-        string? error = WorkoutDetailViewModel.RoutineStatus(Context, outcome);
+        string? error = RoutineStatus.For(Context, outcome);
         if (error is null)
         {
             _ = NameSheet.Close();
