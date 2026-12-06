@@ -398,6 +398,7 @@ internal sealed class RoutineEditorViewModel : Screen
     {
         _selectedId = activityId;
         EditingTarget = null;
+        Show(StatusPlace.Top, message: null);
         await ReloadAsync(fill: true).ConfigureAwait(true);
     }
 

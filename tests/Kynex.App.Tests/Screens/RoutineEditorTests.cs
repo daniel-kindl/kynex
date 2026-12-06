@@ -164,6 +164,28 @@ public sealed class RoutineEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task SelectingAnotherActivityHidesTheTargetAndRestMessages()
+    {
+        RoutineEditorViewModel editor = await OpenEditorAsync();
+        await editor.AddExerciseAsync(TestWorkspace.Bench);
+        editor.Entry.WeightText = "heavy";
+        editor.Entry.RepsText = "5";
+        await editor.SaveTargetCommand.ExecuteAsync();
+        Assert.True(editor.HasTargetStatus);
+
+        await editor.Activities[0].SelectCommand.ExecuteAsync();
+
+        Assert.False(editor.HasTargetStatus);
+        editor.RestText = "not a time";
+        await editor.SaveRestCommand.ExecuteAsync();
+        Assert.True(editor.HasRestStatus);
+
+        await editor.Activities[1].SelectCommand.ExecuteAsync();
+
+        Assert.False(editor.HasRestStatus);
+    }
+
+    [Fact]
     public async Task TheRestIsSavedAndClearedAndAnInvalidRestShowsAStatus()
     {
         RoutineEditorViewModel editor = await OpenEditorAsync();
