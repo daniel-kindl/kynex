@@ -70,6 +70,9 @@ public sealed class AppServices(
     /// </summary>
     public HealthConnectServices? HealthConnect { get; init; }
 
+    /// <summary>Gets the backup commands and the file picker, or null when the host has no backup. The Android host sets it.</summary>
+    public BackupServices? Backup { get; init; }
+
     /// <summary>Gets the process clock.</summary>
     public TimeProvider Clock { get; } = clock ?? throw new ArgumentNullException(nameof(clock));
 }

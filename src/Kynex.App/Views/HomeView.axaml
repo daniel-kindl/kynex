@@ -63,6 +63,7 @@
 
             <Button HorizontalAlignment="Stretch" Command="{Binding OpenScheduleCommand}" Content="{StaticResource OpenSchedule}" />
             <Button HorizontalAlignment="Stretch" Command="{Binding OpenSensorsCommand}" Content="{StaticResource OpenSensors}" />
+            <Button HorizontalAlignment="Stretch" Command="{Binding OpenBackupCommand}" Content="{StaticResource OpenBackup}" IsVisible="{Binding HasBackup}" />
 
             <StackPanel Spacing="{StaticResource Space3}">
                 <TextBlock Classes="heading" Text="{StaticResource UnitsTitle}" AutomationProperties.HeadingLevel="2" />
