@@ -68,15 +68,12 @@ public sealed class MainActivity : AvaloniaMainActivity
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == ActivityBluetoothAccess.REQUEST_CODE)
+        if (AppHost.Answered(requestCode))
         {
-            AppHost.BluetoothAccess.Answered();
+            return;
         }
-        else if (requestCode == ActivityNotificationAccess.REQUEST_CODE)
-        {
-            ActivityNotificationAccess.Answered();
-        }
-        else if (requestCode == DEVICE_PERMISSIONS_REQUEST)
+
+        if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
             _ = ReportPermission(SmokeChecks.PERMISSION_NOTIFICATIONS, permissions, grantResults, Manifest.Permission.PostNotifications);
             _ = ReportPermission(SmokeChecks.PERMISSION_BLUETOOTH, permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
@@ -113,8 +110,7 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
-        AppHost.BluetoothAccess.Attach(this);
-        AppHost.NotificationAccess.Attach(this);
+        AppHost.Attach(this);
         WorkoutApp app = new(services);
         _app = app;
         app.SetTextScale(ToFontSize);
@@ -124,19 +120,23 @@ public sealed class MainActivity : AvaloniaMainActivity
         ActivityRequests.OnIntent(Intent, app);
     }
 
-    /// <summary>Runs the update check when the user returns to the app. The checker runs only a check that is due.</summary>
-    protected override void OnResume()
-    {
-        base.OnResume();
-        ActivityRequests.OnResumed(_app);
-    }
-
     /// <summary>Shows the finish question when the Finish action of the workout notification opened the app.</summary>
     /// <param name="intent">The new intent.</param>
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
         ActivityRequests.OnIntent(intent, _app);
+    }
+
+    /// <summary>
+    /// Checks the reminders and the updates when the app comes to the front. The reminder check sets the alarm for the next
+    /// reminder again, so an alarm that the platform lost, or a permission that the user changed in the settings, does not
+    /// stay unnoticed. The update checker runs only a check that is due.
+    /// </summary>
+    protected override void OnResume()
+    {
+        base.OnResume();
+        ActivityRequests.OnResumed(_app);
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>

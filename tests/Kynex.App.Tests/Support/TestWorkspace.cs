@@ -48,6 +48,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeNotificationController Notifications { get; } = new();
 
+    public ReminderFakes Reminders { get; } = new();
+
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -64,6 +66,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public void Restart()
     {
+        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
     }
@@ -73,8 +76,10 @@ internal sealed class TestWorkspace : IDisposable
         return new ScreenContext(Services, navigator, new ValueFormatter(text ?? new FakeText(), CultureInfo.GetCultureInfo("en-US")));
     }
 
+    /// <summary>Waits for the reminder checks that a schedule change started in the background, so that none writes while the folder goes.</summary>
     public void Dispose()
     {
+        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.Dispose();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Directory.Delete(_directory, recursive: true);
@@ -94,6 +99,7 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.Dispose();
         WorkoutSessionCommands sessions = new(Sessions, Clock);
         _recording = new WorkoutRecording(sessions, _capture, Notifications);
+        ReminderServices reminders = Reminders.Create(Sessions, Clock);
         return new AppServices(
             sessions,
             new RoutineCommands(store),
@@ -101,6 +107,9 @@ internal sealed class TestWorkspace : IDisposable
             new TrainingSettingsCommands(store),
             _capture,
             _recording,
+            reminders.Schedule,
+            reminders.Coordinator,
+            Reminders.Access,
             Permission,
             Clock)
         {

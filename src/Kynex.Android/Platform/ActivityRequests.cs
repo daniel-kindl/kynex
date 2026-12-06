@@ -32,12 +32,13 @@ internal static class ActivityRequests
         }
     }
 
-    /// <summary>Runs the update check that is due when the user returns to the app.</summary>
+    /// <summary>Checks the reminders, and runs the update check that is due, when the user returns to the app.</summary>
     /// <param name="app">The workout app, or null when the activity shows no app.</param>
     public static void OnResumed(WorkoutApp? app)
     {
         if (app is not null)
         {
+            app.CheckReminders();
             UpdateHost.OnResumed();
         }
     }

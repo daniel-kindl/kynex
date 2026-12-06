@@ -1,0 +1,138 @@
+# Weekday reminders evidence
+
+This record gives the evidence for issue #17, "Add weekday reminders". It covers AC-022 and AC-023 of the Kynex v0.6 specification in issue #5. It covers use case UC-08 and the decisions D-007 and D-008. The approved plan is in [the plan comment on issue #17](https://github.com/daniel-kindl/kynex/issues/17#issuecomment-7448340735).
+
+- Date: 2026-12-06.
+- Branch: `feat/17-weekday-reminders`.
+- Run by: the agent on the owner's workstation.
+- Data: the tests use synthetic routines and workouts only. No device ran the app, so this record keeps no device data.
+
+## Summary
+
+| Item | Result |
+| --- | --- |
+| Portable build with `-warnaserror` | PASS, 0 warnings |
+| Portable tests | PASS, 1559 of 1559 after the merge of `main`. See [the test runs](#test-runs). |
+| Format check | PASS |
+| Android host restore, build with `-warnaserror`, and format check | PASS |
+| Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
+| AC-022: moving or skipping an occurrence changes no routine and no workout (`IT`, `UI`) | PASS in the headless tests. |
+| AC-023: reminders are off by default (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| AC-023: no alert for a done occurrence or an open workout (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| AC-023: the alarm is set again after a restart and after a clock change (`DT`) | PASS in the headless tests, with the platform as a fake. NOT RUN on a device. |
+| AC-023: a late alarm of an inexact alarm still shows, and a lost reminder is stored and logged (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| AC-023: a launch or an edit keeps a reminder that is pending today (`DT`) | PASS in the headless tests. NOT RUN on a device. |
+| The schedule screen says when the platform rejected the alarm (`UI`) | PASS in the headless tests. |
+| Device: a real restart sets the alarm again | NOT RUN |
+| Device: a notification shows at the set time, and the notification permission prompt works | NOT RUN |
+| Device: the exact alarm access on Android 16 and 17 | NOT RUN |
+| Device: a change of the clock or the time zone on a phone | NOT RUN |
+| TalkBack speech | NOT RUN |
+| Mutation tests | NOT RUN |
+
+AC-023 is a device criterion. It stays open until the device checks run. The device checks are NOT RUN for these reasons.
+
+- The Pixel 9a is the reference device, and the brief for this work does not allow its use.
+- The other available phone runs Android 15 (API 35). The app needs API 36, so the phone cannot install it.
+- The owner does not allow the Android emulator, because it makes the workstation slow.
+
+The procedure for the device checks is in [the device checks to run](#device-checks-to-run).
+
+## Test runs
+
+The solution tests passed 1559 of 1559 in 5 runs in a row. These runs came after the review fixes and the merge of `main`. That merge brought schema steps 14 and 15 of issue #14.
+
+Three earlier full runs each had 1 failed test, and the same tests passed in the next run. The agent captured the error of one failure: `IOException: Directory not empty` while a test removed its database folder. The cause was a reminder check that a schedule change started in the background and that still wrote a file. The harness and the app test workspace now wait for those checks before they remove the folder. After that fix, the full solution passed 6 runs in a row, and it passed 5 more runs after the review fixes. The agent did not capture the error of the other two failures. They are probably the same fault.
+
+## Automated tests
+
+| Behavior | Criteria | Tests |
+| --- | --- | --- |
+| The schedule rules: one assignment for a routine on a weekday, a move, a skip for one date, a move that clears the skips, and the validation of a time. | AC-022 | `WeeklyScheduleTests` |
+| The reminder planner decides the due reminders and the next one from the state, the instant and the time zone. It covers a gap and an overlap of daylight saving time, the late tolerance of 70 minutes, a reminder that is too late, a reminder that stays next after a launch or an edit, a skipped date, a done date and an open workout. It also finds the reminders that an edit armed after their time. | AC-023 | `ReminderPlannerTests` |
+| The store keeps the assignments, the times, the skips and the switch after a reopen. A move, a skip and a remove change no routine and no workout. A migration from schema 15 keeps the routines and the workouts. | AC-022 | `ScheduleCommandsTests` |
+| Each committed change says when the user made it and which reminders it armed. | AC-023 | `ScheduleChangeArmingTests` |
+| The reminder check shows a reminder once, also for a repeated alarm and for two checks at once. It sets the alarm for the next reminder after a restart and after a change of the clock or the time zone. A late alarm shows inside 70 minutes, and a later one is dropped once, stored and logged. A launch or an edit of another assignment keeps the reminder that is pending today. An edit that arms a reminder after its time stores no alert. A change of the time zone after the alert gives no second alert. The check keeps the outcome of its last alarm request. | AC-023 | `ReminderCoordinatorTests` |
+| An active or paused workout and a completed workout on the date suppress the reminder. A blocked notification, a failed show, a store failure and a fault of the platform each give a stored or reported outcome. The store keeps each kind of decision. | AC-023 | `ReminderDecisionTests` |
+| The log has an event for each alarm outcome, decision and failure, with the trigger. A dropped reminder is a warning. It never has a routine name. | Observability | `ReminderLogTests` |
+| The weekly schedule screen plans, moves, skips and removes with a question. It validates the time and refuses 24:00, toggles the reminders, asks for the notification permission, shows a line when the platform rejected the alarm, and shows a store failure. Back closes the sheet, then the question, then the screen. | AC-022, AC-023 | `ScheduleScreenTests`, `ValueFormatterTests` |
+| Home lists the routines for today that are not skipped and not done, hides them while a workout is open, and opens the schedule. | UC-08 | `HomePlannedTests` |
+| The schedule, its sheets, the rejected alarm line and Home meet the 48 dp target rule, have accessible names, fit at 320 dp, 411 dp and 200 percent text, and move the focus in order. | AC-027, AC-060 | `ScheduleViewTests` |
+| The manifest has the permissions that the reminders need, and the receiver listens to each broadcast that loses or changes the alarms. The receiver is not exported. These tests read the source text of the host, because the host is outside the solution. They guard the structure and do not run Android code. | AC-023 | `ReminderManifestTests` |
+| The app checks the reminders when it starts and each time it comes to the front, also after Android took back the exact alarm access with no broadcast. | AC-023 | `WorkoutAppReminderTests` |
+
+The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`. The agent looked at these captures: `Schedule-320x640-100`, `Schedule-320x640-200`, `Schedule-320x2600-200`, `Schedule-411x914-100`, `Schedule-time-error-100` and `Home-planned-200`. The first look found two faults at 200 percent text. A title broke inside a word. A Start button left no room for the reminder text. Both were fixed, and the captures were checked again.
+
+## Android host
+
+The host has an alarm scheduler, a notifier, a broadcast receiver and one requester for the notification permission. They only adapt the platform. The reminder decisions are in portable code.
+
+- The scheduler asks for an exact alarm when the app has the exact alarm access. If not, or if the platform refuses, it asks for an inexact alarm. If the platform refuses that too, the outcome is `Rejected`, and the schedule screen says so.
+- The receiver handles the alarm, the restart and the update of the app. It also handles a change of the clock or the time zone, and the grant of the exact alarm access. Each runs the same check. A change of the time zone clears the cached zone first.
+- Android sends the exact alarm broadcast only when the user allows the access. When the user takes the access back, Android cancels the alarms and sends nothing. The app checks the reminders each time it comes to the front, and the check then sets an inexact alarm. Until the user opens Kynex, no reminder shows.
+- The notification uses its own channel. The lock screen shows a text with no routine name. The notification opens the app. A channel that the user turned off counts as blocked before the check stores its decision.
+- One requester asks for the notification permission for the workout notification and for the reminders. It asks on the UI thread, shares a pending request, and refreshes the workout notification after each answer.
+- The manifest has `RECEIVE_BOOT_COMPLETED` and `SCHEDULE_EXACT_ALARM`. It does not have `USE_EXACT_ALARM`, because that permission is only for alarm clock and calendar apps.
+
+The build and the format check of the host passed. The generated manifest has the receiver with one intent filter that has five actions, and with `exported` set to false. No device ran the host.
+
+## Observability
+
+The reminder log uses these events. No event has a routine name or a health value.
+
+| Id | Name | Level | When |
+| --- | --- | --- | --- |
+| 40 | `ReminderAlarmSet` | Information | The host set an exact alarm. |
+| 41 | `ReminderAlarmInexact` | Warning | The host set an inexact alarm, so the reminder can come late. |
+| 42 | `ReminderAlarmRejected` | Error | The platform refused the alarm request. |
+| 43 | `ReminderNoneNext` | Debug | No reminder is next. |
+| 44 | `ReminderDecided` | Information | Kynex stored the decision for an occurrence. |
+| 45 | `ReminderShown` | Information | The notification showed. |
+| 46 | `ReminderNotShown` | Warning | The notification was blocked or failed. |
+| 47 | `ReminderStoreFailed` | Warning | The store failed during the check. It has the exception. |
+| 48 | `ReminderFault` | Warning | The platform raised an unexpected fault. It has the exception type and no message. |
+| 49 | `ReminderDroppedTooLate` | Warning | A reminder came more than 70 minutes after its time, or its alarm was lost, so the user got no alert. It has no routine name. |
+
+## Decisions made in place of the owner
+
+The owner was not in the session. The agent made these choices. Each one is easy to change.
+
+- The app asks for `SCHEDULE_EXACT_ALARM` and falls back to an inexact alarm. The other choice, `USE_EXACT_ALARM`, is for alarm and calendar apps.
+- A reminder can show up to 70 minutes after its time, when an alarm, a restart or a change of the clock runs the check. Android can delay an inexact alarm by up to 60 minutes, and 10 minutes is the margin. One tolerance for these triggers keeps the result the same when two checks run in a different order. An example is a change of the clock and the alarm. A later reminder is dropped, stored as too late and logged as a warning.
+- A launch or an edit does not show a reminder. It keeps a reminder that is pending today as the next one, so that the alarm shows it at once. An edit that arms a reminder after its time, for example a new time earlier today, stores that reminder as already past and shows nothing.
+- A reminder time of 24:00 is refused, like any text that is not a time from 00:00 to 23:59. The shared time parser of the app reads 24:00 as midnight, and a workout time keeps that reading. The reminder time has its own parser.
+- An occurrence is done when a completed workout started on its local date. A workout has no link to a routine, so any completed workout counts.
+- A skip belongs to one date. A move to another weekday clears the skips of the assignment.
+- Reminders are off by default. Kynex keeps a decision for 14 days.
+- When the notifications are blocked at the due time, Kynex stores the decision and does not show the reminder later.
+- The lock screen shows a generic text. The routine name shows only when the phone is unlocked.
+- The schedule screen has its own words. It says "scheduled", not "planned", because the glossary lists "plan" as a word to avoid for a routine.
+
+## Order of the work
+
+The plan listed the screen before the Android host. The agent built the Android host first. The new arguments of the app services would not compile in the host without it, and a commit that does not compile is not reviewable.
+
+## Device checks to run
+
+An owner or an agent with a device on API 36 or newer runs these checks. Use synthetic routines only.
+
+1. Install the app. Put a routine on today with a reminder two minutes ahead. Turn the reminders on. Allow the notifications.
+2. Wait. Check that one notification shows at the set time and that the log has `ReminderShown`.
+3. Open the notification. Check that the app opens.
+4. Put a routine on today with a reminder two minutes ahead. Restart the phone before that time. Check that the notification shows once after the restart.
+5. Start a workout, wait for the time, and check that no notification shows.
+6. Turn the exact alarm access off in the Android settings, then open Kynex. Check that the log has `ReminderAlarmInexact`. Android sends no broadcast for the revoke, so the check runs when the app comes to the front.
+7. Turn the exact alarm access on again. Check that the log has `ReminderAlarmSet` without opening Kynex, because Android sends the broadcast for a grant.
+8. Change the time zone. Check that the next reminder moves to the new local time.
+9. Block the notifications of Kynex. Check that the schedule screen says so and that no notification shows.
+10. Turn off only the Reminders channel in the Android settings. Check that the log has no `ReminderShown` and that the decision is `Blocked`.
+11. Start a workout, then turn the notification permission on. Check that the workout notification shows without a restart of the service.
+
+## Known risks
+
+- The platform behavior of the alarm, the broadcasts and the notification is not run on a device. The fakes follow the documented API.
+- A phone maker can stop an app that the user does not open for a long time, and then it gets no alarm. The reminder check runs again when the user opens the app.
+- Android can delay an inexact alarm. The log says when the host used one. A reminder that comes more than 70 minutes late is dropped, and the log has event 49.
+- When the user takes the exact alarm access back, Android cancels the alarms and sends no broadcast. No reminder shows until the user opens Kynex, which then sets an inexact alarm.
+- The reminders use schema step 16. Issue #14 took steps 14 and 15, and the step was renumbered after that merge.
+- The host classes have no unit test, because the host is outside the solution. The source text tests guard their structure only. The device checks cover their behavior and are NOT RUN.

@@ -11,7 +11,8 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>Reads and writes workout sessions inside one SQLite transaction.</summary>
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
-internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction) : IWorkoutSessionUnit
+internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction)
+    : SqliteScheduleUnit(connection, transaction), IWorkoutSessionUnit
 {
     public WorkoutSession? Find(Guid sessionId)
     {
@@ -329,13 +330,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     private RoutineRows Routines => field ??= new(CreateCommand);
 
     private HeartRateRows HeartRates => field ??= new(CreateCommand);
-
-    private SqliteCommand CreateCommand()
-    {
-        SqliteCommand command = connection.CreateCommand();
-        command.Transaction = transaction;
-        return command;
-    }
 
     private List<ActivePeriod> ReadActivePeriods(string sessionId)
     {

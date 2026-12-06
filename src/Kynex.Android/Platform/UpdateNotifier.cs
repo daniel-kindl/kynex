@@ -52,10 +52,9 @@ internal sealed class UpdateNotifier(Context context, ActivityNotificationAccess
     /// <inheritdoc/>
     public void RequestAccess()
     {
-        NotificationManager manager = (NotificationManager)context.GetSystemService(Context.NotificationService)!;
-        if (!manager.AreNotificationsEnabled())
+        if (!access.NotificationsAllowed)
         {
-            access.RequestOnce();
+            _ = access.RequestAsync();
         }
     }
 
