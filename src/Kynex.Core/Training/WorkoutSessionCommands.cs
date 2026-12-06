@@ -479,7 +479,8 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
-    /// its recorded sets as targets. A cardio activity gets the same cardio type and no values.
+    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (AC-008). A
+    /// cardio activity gets the same cardio type and no values.
     /// </summary>
     /// <param name="unit">The store unit.</param>
     /// <param name="previous">The completed session.</param>
@@ -492,7 +493,7 @@ public sealed class WorkoutSessionCommands
         {
             RequireApplied(activity.IsCardio
                 ? session.AddCardioActivity(Guid.CreateVersion7(now), activity.Cardio.Type)
-                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, [.. activity.Sets.Select(static set => set.Measurement)]));
+                : session.AddActivity(Guid.CreateVersion7(now), activity.Exercise, activity.WorkingSetTargets()));
         }
 
         RequireApplied(session.Start(Local(now)));
