@@ -156,7 +156,7 @@ internal sealed class ScheduleSheet(ScreenContext context, Action openChanged) :
             return Task.CompletedTask;
         }
 
-        if (!ValueFormatter.TryParseTimeOfDay(TimeText, out TimeOnly time))
+        if (!ValueFormatter.TryParseReminderTime(TimeText, out TimeOnly time))
         {
             TimeError = context.Formatter.Format(TextKey.SCHEDULE_TIME_INVALID);
             return Task.CompletedTask;

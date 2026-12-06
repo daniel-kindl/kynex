@@ -181,6 +181,29 @@ public sealed class ValueFormatterTests
     }
 
     [Theory]
+    [InlineData("18:30", 18, 30)]
+    [InlineData("7:05", 7, 5)]
+    [InlineData("00:00", 0, 0)]
+    [InlineData("23:59", 23, 59)]
+    public void ATypedReminderTimeIsAClockTimeFrom0000To2359(string text, int hour, int minute)
+    {
+        Assert.True(ValueFormatter.TryParseReminderTime(text, out TimeOnly time));
+
+        Assert.Equal(new TimeOnly(hour, minute), time);
+    }
+
+    [Theory]
+    [InlineData("24:00")]
+    [InlineData("24:30")]
+    [InlineData("")]
+    [InlineData("18:60")]
+    [InlineData("six")]
+    public void ATypedReminderTimeOf24HoursOrNotATimeIsRefused(string text)
+    {
+        Assert.False(ValueFormatter.TryParseReminderTime(text, out _));
+    }
+
+    [Theory]
     [InlineData("90", 90)]
     [InlineData("1:30", 90)]
     [InlineData(" 0:05 ", 5)]

@@ -159,6 +159,13 @@ public sealed class ScheduleScreenTests : IDisposable
         Assert.True(schedule.Sheet.HasTimeError);
         Assert.Equal("No reminder", Day(schedule, DayOfWeek.Saturday).Items[0].ReminderText);
 
+        schedule.Sheet.TimeText = "24:00";
+        await schedule.Sheet.SaveTimeCommand.ExecuteAsync();
+
+        Assert.True(schedule.Sheet.IsOpen);
+        Assert.True(schedule.Sheet.HasTimeError);
+        Assert.Equal("No reminder", Day(schedule, DayOfWeek.Saturday).Items[0].ReminderText);
+
         schedule.Sheet.TimeText = "18:30";
         await schedule.Sheet.SaveTimeCommand.ExecuteAsync();
 
