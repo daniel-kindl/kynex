@@ -26,6 +26,21 @@ public sealed class CardioActivityTests
         Assert.Null(notStarted.LastLoggedAt);
     }
 
+    [Fact]
+    public void TwoActivitiesLoggedAtTheSameInstantGiveTheLaterOneInTheWorkout()
+    {
+        WorkoutSession session = SessionIn(WorkoutSessionState.Active);
+        Guid squat = Guid.NewGuid();
+        Guid bike = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(squat, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(SessionChange.Applied, session.AddCardioActivity(bike, CardioType.IndoorCycling));
+        Assert.Null(session.MostRecentActivityId);
+        Assert.Equal(SessionChange.Applied, session.RecordSet(squat, new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(3))));
+        Assert.Equal(SessionChange.Applied, session.StartCardio(bike, T0.AddMinutes(3)));
+
+        Assert.Equal(bike, session.MostRecentActivityId);
+    }
+
     [Theory]
     [InlineData(WorkoutSessionState.Draft)]
     [InlineData(WorkoutSessionState.Active)]

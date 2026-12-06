@@ -424,6 +424,31 @@ public sealed class ActiveStrengthTests : IDisposable
         Assert.Equal(active.Activities[1].ActivityId, resumed.Selected!.ActivityId);
     }
 
+    [Fact]
+    public async Task AfterARemoveOfTheSelectedActivityTheFirstActivityIsSelected()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat, TestWorkspace.Bench, TestWorkspace.PullUp);
+        await active.Activities[1].SelectCommand.ExecuteAsync();
+        await CompleteAsync(active, "80", "8");
+        await active.Activities[1].RemoveCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.Equal(active.Activities[0].ActivityId, active.Selected!.ActivityId);
+    }
+
+    [Fact]
+    public async Task ARejectedValueErrorGoesWhenAnotherActivityIsSelected()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat, TestWorkspace.Bench);
+        active.Entry.WeightText = "heavy";
+        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.True(active.HasInputStatus);
+
+        await active.Activities[1].SelectCommand.ExecuteAsync();
+
+        Assert.False(active.HasInputStatus);
+    }
+
     private async Task<ActiveWorkoutViewModel> ResumeAfterRestartAsync()
     {
         _workspace.Restart();

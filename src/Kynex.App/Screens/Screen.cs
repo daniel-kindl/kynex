@@ -55,6 +55,12 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
         InputStatus = message;
     }
 
+    /// <summary>Hides the input message, for example when the user turns to other inputs.</summary>
+    protected void ClearInputStatus()
+    {
+        InputStatus = null;
+    }
+
     /// <summary>Gets the screen context.</summary>
     protected ScreenContext Context { get; } = context;
 

@@ -285,6 +285,19 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ARejectedSetErrorGoesWhenAnotherActivityIsSelected()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        WorkoutCorrectionViewModel correction = await OpenCorrectionAsync();
+        correction.Entry.RepsText = "many";
+        await correction.SaveSetCommand.ExecuteAsync();
+        Assert.True(correction.HasInputStatus);
+        await correction.AddCardioAsync(CardioType.Walking);
+
+        Assert.False(correction.HasInputStatus);
+    }
+
+    [Fact]
     public async Task ACardioValueThatIsNotValidShowsAStatusAndChangesNothing()
     {
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);

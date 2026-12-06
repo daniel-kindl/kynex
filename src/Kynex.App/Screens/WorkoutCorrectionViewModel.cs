@@ -92,6 +92,11 @@ internal sealed class WorkoutCorrectionViewModel : Screen
         get;
         private set
         {
+            if (field?.ActivityId != value?.ActivityId)
+            {
+                ClearInputStatus();
+            }
+
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(IsStrengthSelected));

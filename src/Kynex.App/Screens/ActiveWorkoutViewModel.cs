@@ -21,6 +21,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     private WorkoutSession? _session;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
+    private bool _hasLoaded;
 
     /// <summary>Initializes a new instance of the <see cref="ActiveWorkoutViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -66,6 +67,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         get;
         private set
         {
+            if (field?.ActivityId != value?.ActivityId)
+            {
+                ClearInputStatus();
+            }
+
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasSelected));
@@ -498,7 +504,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         Replace(Activities, _session.Activities.Select((activity, index) => ToItem(activity, index, _session.Activities.Count)));
-        Guid? wanted = _selectedId ?? _session.MostRecentActivityId;
+        Guid? wanted = _selectedId ?? (_hasLoaded ? null : _session.MostRecentActivityId);
+        _hasLoaded = true;
         ActivityItem? selected = Activities.FirstOrDefault(item => item.ActivityId == wanted) ?? Activities.FirstOrDefault();
         foreach (ActivityItem item in Activities)
         {
