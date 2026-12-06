@@ -174,6 +174,23 @@ _Avoid_: PR, best
 
 **Limited history**: The state after an expired change token. Kynex reads the sessions of the last 30 days again. History says that older sessions of other apps can be missing or out of date.
 
+### Backup
+
+**Backup file**: A file with the complete local history of Kynex. It has the completed workout sessions with their heart rate ledgers and derived zone views, and the tombstones. It also has the routines, the custom exercises, the favorites, the rest defaults, the display units, the zone settings and the weekly schedule. It has no device state, such as an open session, the preferred sensor or the Health Connect sync state. The user saves it and picks its place. It can have a password.
+_Avoid_: export, archive
+
+**Restore preview**: What a restore changes, shown before any change. It has the date and the counts of the backup file, and the additions, identical records, conflicts and deletions. The user can cancel with no change.
+
+**Merge**: A restore that adds the records of a backup file and keeps each record on the phone. It never infers a delete. A workout session that the phone deleted does not come back.
+
+**Replace**: A restore that makes the backup file the complete local history. The phone loses each record that the file does not have. A completed workout session that the file does not have gets a tombstone. Replace needs a confirmation.
+
+**Conflict**: A record that has the same identifier on the phone and in the backup file, with other content. The user chooses Keep local, Use backup or Keep both before the restore. Keep both gives the copy from the backup file new identifiers. The settings and the weekly schedule offer only Keep local and Use backup.
+
+**Rollback snapshot**: The copy of the store that a restore makes before it changes the store. When the restore fails or stops, Kynex copies the snapshot back, so the store is never partly restored.
+
+**System backup**: The Android backup of the workout store to the Google account or to a new phone. Android copies only the store, and the cloud backup runs only with end-to-end encryption. It keeps at most 25 MB for each app, so a backup file is the fallback. A store from another installation gets its Health Connect sync state reset.
+
 ### Brand
 
 **Brand asset**: A source-controlled vector file of the Kynex identity: the logo, the launcher icon or the notification icon. The owner reviews each one alone.
