@@ -50,6 +50,18 @@
     <x:String x:Key="RoutinesEmpty">You have no routines yet. Start a free workout. After you finish it, you can save it as a routine.</x:String>
     <x:String x:Key="StartRoutineButton">Start</x:String>
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
+    <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
+    <x:String x:Key="LastWorkout">Last workout: {0}. {1}</x:String>
+    <x:String x:Key="RepeatLastName">Repeat the workout of {0}</x:String>
+
+    <!-- Routines -->
+    <x:String x:Key="RoutineNameLabel">Routine name</x:String>
+    <x:String x:Key="RoutineNameRequired">Type a name for the routine.</x:String>
+    <x:String x:Key="SaveRoutine">Save routine</x:String>
+    <x:String x:Key="CloseSheet">Close</x:String>
+    <x:String x:Key="RoutineSaved">Kynex saved the routine {0}. You can start it from Workouts.</x:String>
+    <x:String x:Key="RoutineScheduled">The weekly schedule has this routine. Remove it from the schedule first. Then delete the routine.</x:String>
+    <x:String x:Key="StatusRoutineNotApplied">Kynex could not apply this change. Your routine did not change.</x:String>
 
     <!-- History -->
     <x:String x:Key="HistoryTitle">History</x:String>
@@ -298,6 +310,8 @@
     <x:String x:Key="DetailTypedPeakHeartRate">Peak heart rate, typed</x:String>
     <x:String x:Key="EditWorkout">Edit workout</x:String>
     <x:String x:Key="DeleteWorkout">Delete workout</x:String>
+    <x:String x:Key="RepeatWorkout">Repeat workout</x:String>
+    <x:String x:Key="SaveAsRoutine">Save as routine</x:String>
     <x:String x:Key="DeleteWorkoutTitle">Delete the workout of {0} at {1}?</x:String>
     <x:String x:Key="DeleteWorkoutMessage">Kynex deletes the workout, its sets and its heart rate data from this phone. You cannot undo this.</x:String>
     <x:String x:Key="ConfirmDeleteWorkout">Delete workout</x:String>

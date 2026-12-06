@@ -605,4 +605,31 @@ internal static class TextKey
     {
         return "ExerciseName." + builtInKey;
     }
+
+    /// <summary>The action that starts a new workout from a finished one.</summary>
+    internal const string REPEAT_WORKOUT = "RepeatWorkout";
+
+    /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
+    internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
+
+    /// <summary>The save button of the name sheet when it saves a finished workout as a routine.</summary>
+    internal const string SAVE_ROUTINE = "SaveRoutine";
+
+    /// <summary>The error when the typed routine name is empty.</summary>
+    internal const string ROUTINE_NAME_REQUIRED = "RoutineNameRequired";
+
+    /// <summary>The text after Kynex saved a workout as a routine. {0} is the name.</summary>
+    internal const string ROUTINE_SAVED = "RoutineSaved";
+
+    /// <summary>The status when the weekly schedule plans a routine that the user deletes.</summary>
+    internal const string ROUTINE_SCHEDULED = "RoutineScheduled";
+
+    /// <summary>The status when a routine command did not apply.</summary>
+    internal const string STATUS_ROUTINE_NOT_APPLIED = "StatusRoutineNotApplied";
+
+    /// <summary>The newest finished workout on Workouts. {0} is the date, {1} is the size.</summary>
+    internal const string LAST_WORKOUT = "LastWorkout";
+
+    /// <summary>The accessible name of the repeat of the newest finished workout. {0} is the date.</summary>
+    internal const string REPEAT_LAST_NAME = "RepeatLastName";
 }

@@ -15,6 +15,17 @@
                 </Grid>
             </Border>
 
+            <!-- The newest finished workout starts again as a repeat (AC-006). -->
+            <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasLastWorkout}">
+                <TextBlock Classes="heading" Text="{StaticResource RepeatTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="surface">
+                    <StackPanel Spacing="{StaticResource Space2}">
+                        <TextBlock Classes="secondary tabular" Text="{Binding LastWorkoutText}" TextWrapping="Wrap" />
+                        <Button HorizontalAlignment="Stretch" Command="{Binding RepeatLastCommand}" Content="{StaticResource RepeatWorkout}" AutomationProperties.Name="{Binding RepeatLastName}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <TextBlock Classes="heading" Text="{StaticResource RoutinesTitle}" AutomationProperties.HeadingLevel="2" />
             <TextBlock Classes="secondary" Text="{StaticResource RoutinesEmpty}" IsVisible="{Binding IsEmpty}" />
             <ItemsControl ItemsSource="{Binding Routines}">

@@ -99,7 +99,7 @@ internal sealed class TestWorkspace : IDisposable
         ReminderServices reminders = Reminders.Create(Sessions, Clock);
         return new AppServices(
             sessions,
-            new RoutineCommands(store),
+            new RoutineCommands(Sessions),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
             _capture,
