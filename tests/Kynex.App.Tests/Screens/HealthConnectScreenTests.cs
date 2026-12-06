@@ -193,6 +193,29 @@ public sealed class HealthConnectScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ARequestWithNoRationaleOpensNoOtherScreenAndSaysWhereToAllowTheAccess()
+    {
+        // Issue #72: the user closed the request, or Android showed none for a permission that Kynex has no record of. Kynex
+        // cannot tell which, so it opens nothing and the line says where to allow the access (AC-059).
+        HealthConnectKit kit = new(_workspace);
+        kit.Platform.Granted = HealthPermissions.None;
+        kit.Access.Answer = HealthPermissions.None;
+        kit.Access.NoRationale = true;
+        _ = await kit.RunAsync();
+        HomeViewModel home = await HomeAsync();
+
+        await home.HealthConnect.ActionCommand.ExecuteAsync();
+        await kit.Sync.WhenIdleAsync();
+        home.Tick();
+
+        Assert.Equal(1, kit.Access.Requests);
+        Assert.Equal(0, kit.Access.SettingsOpened);
+        Assert.Equal("[HealthOff]", home.HealthConnect.Text);
+        Assert.Equal("[HealthConnectAction]", home.HealthConnect.ActionText);
+        Assert.Contains("[HealthAccessHint]", home.HealthConnect.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RetryTriesAgainBeforeTheNextAttemptTime()
     {
         HealthConnectKit kit = new(_workspace);
