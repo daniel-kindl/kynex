@@ -52,6 +52,20 @@ public sealed partial class BackupLog(ILogger<BackupLog> logger) : IBackupListen
         Recovered(_logger, recovery);
     }
 
+    /// <summary>Writes that the store came from another installation, so the check reset its Health Connect sync state.</summary>
+    public void OnInstallationChanged()
+    {
+        InstallationChanged(_logger);
+    }
+
+    /// <summary>Writes that the installation check failed. The next launch checks again.</summary>
+    /// <param name="exception">The failure. Only its type goes to the log, because its message can hold a path.</param>
+    public void OnInstallationCheckFailed(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        InstallationCheckFailed(_logger, exception.GetType().FullName ?? exception.GetType().Name);
+    }
+
     [LoggerMessage(EventId = 80, EventName = "BackupExported", Level = LogLevel.Information, Message = "A backup was written: encrypted={Encrypted} workouts={Workouts} heartRateEntries={HeartRateEntries} tombstones={Tombstones} routines={Routines} customExercises={CustomExercises}")]
     private static partial void Exported(ILogger logger, bool encrypted, int workouts, long heartRateEntries, int tombstones, int routines, int customExercises);
 
@@ -69,4 +83,10 @@ public sealed partial class BackupLog(ILogger<BackupLog> logger) : IBackupListen
 
     [LoggerMessage(EventId = 85, EventName = "BackupRecovered", Level = LogLevel.Warning, Message = "The launch check found an interrupted restore: recovery={Recovery}")]
     private static partial void Recovered(ILogger logger, RestoreRecovery recovery);
+
+    [LoggerMessage(EventId = 86, EventName = "BackupInstallationChanged", Level = LogLevel.Warning, Message = "The store came from another installation. Kynex reset the Health Connect sync state, and the next sync writes the workouts again.")]
+    private static partial void InstallationChanged(ILogger logger);
+
+    [LoggerMessage(EventId = 87, EventName = "BackupInstallationCheckFailed", Level = LogLevel.Warning, Message = "The installation check failed and runs again at the next launch: {ExceptionType}")]
+    private static partial void InstallationCheckFailed(ILogger logger, string exceptionType);
 }

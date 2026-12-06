@@ -142,6 +142,7 @@ public sealed class WorkoutApp
         }
 
         ShellView view = new() { DataContext = _shell };
+        (_context.Services.Backup?.Files as StorageBackupFiles)?.Attach(view);
         Theme.TextScale.Apply(view, _textScale);
         _view = view;
         return view;
