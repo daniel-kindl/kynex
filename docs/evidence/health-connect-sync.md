@@ -12,7 +12,7 @@ This record gives the evidence for issue #18, "Reconcile Health Connect records"
 | Item | Result |
 | --- | --- |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1715 of 1715 |
+| Portable tests | PASS, 1854 of 1854, after the merge of `main` at `2cf8961` |
 | Format check | PASS |
 | Android host restore, build with `-warnaserror`, and format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links, consumer, ADRs and title | PASS |
@@ -47,7 +47,7 @@ The procedure for the device checks is in [the device checks to run](#device-che
 - A failed attempt waits 30 seconds, and each next attempt waits twice as long, up to 1 hour. A rejected change stops after its first attempt. A correction or a manual retry tries it again.
 - A missing write permission blocks the export and starts no timer. A permission answer, the app coming to the front and Retry each start a run. A store failure waits 30 seconds after the failure, then twice as long after each next failure, up to 1 hour. The timer always waits at least 1 second.
 - The heart rate samples go to Health Connect in time order. A sort keeps the ledger order of samples with the same time, so a clock that steps back cannot put a sample outside its record.
-- Schema step 18 adds the tables `health_export`, `health_queue`, `health_sync_state` and `health_import`. They keep no heart rate value.
+- Schema step 18 adds the tables `health_export`, `health_queue`, `health_sync_state` and `health_import`. They keep no heart rate value. Step 18 runs after step 17 of the workout progress work from pull request #59. The migration tests compare the stored version with the version of the last step.
 
 ## Automated tests
 
@@ -120,8 +120,6 @@ Run these checks on an Android 16 or 17 phone with synthetic data only. Record t
 13. While the change token of Kynex is expired, delete a session of another app from the last 30 days. Open Kynex. Check that History no longer shows that session.
 
 ## Known limits
-
-- Schema step 17 belongs to pull request #59. The store skips each step at or below its stored version. Pull request #59 must therefore merge first, or take a step after 18. Until then, the branch has no step 17. The migration tests compare the stored version with the version of the last step.
 
 - The framework API has no flag for an expired change token. The adapter reads an invalid argument error of the change log as an expired token. A device check must confirm this.
 - When Android does not show an app to Kynex, History says "From another app".

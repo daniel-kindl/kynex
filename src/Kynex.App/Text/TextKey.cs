@@ -1,3 +1,5 @@
+using Kynex.Core.Progress;
+
 namespace Kynex.App.Text;
 
 /// <summary>The keys of the string resources that code reads. Views refer to their keys directly.</summary>
@@ -348,8 +350,14 @@ internal static class TextKey
     /// <summary>The label of the resistance of a cardio block.</summary>
     internal const string DETAIL_RESISTANCE = "DetailResistance";
 
-    /// <summary>The label of the average heart rate of a cardio block.</summary>
+    /// <summary>The label of the measured average heart rate of a workout (HR-001).</summary>
     internal const string DETAIL_HEART_RATE = "DetailHeartRate";
+
+    /// <summary>The label of the average heart rate that the user typed for a cardio block.</summary>
+    internal const string DETAIL_TYPED_AVERAGE_HEART_RATE = "DetailTypedAverageHeartRate";
+
+    /// <summary>The label of the peak heart rate that the user typed for a cardio block.</summary>
+    internal const string DETAIL_TYPED_PEAK_HEART_RATE = "DetailTypedPeakHeartRate";
 
     /// <summary>The label of the peak heart rate of a cardio block.</summary>
     internal const string DETAIL_PEAK_HEART_RATE = "DetailPeakHeartRate";
@@ -485,6 +493,185 @@ internal static class TextKey
 
     /// <summary>The text when reminders are on and the platform did not set the alarm for the next reminder.</summary>
     internal const string REMINDERS_ALARM_REJECTED = "RemindersAlarmRejected";
+
+    /// <summary>The position of a warm-up set. {0} is the number.</summary>
+    internal const string SET_NUMBER_WARM_UP = "SetNumberWarmUp";
+
+    /// <summary>The label of the lower limit of a zone. {0} is the zone number.</summary>
+    internal const string ZONE_LIMIT_START = "ZoneLimitStart";
+
+    /// <summary>The label of the upper limit of the top zone. {0} is the zone number.</summary>
+    internal const string ZONE_LIMIT_TOP = "ZoneLimitTop";
+
+    /// <summary>The zone settings when no age and no maximum heart rate are saved.</summary>
+    internal const string ZONES_NOT_CONFIGURED = "ZonesNotConfigured";
+
+    /// <summary>The zone settings with an entered maximum. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_ENTERED = "ZonesEntered";
+
+    /// <summary>The zone settings with a maximum from the age. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_ESTIMATED = "ZonesEstimated";
+
+    /// <summary>The name of a heart rate zone. {0} is the zone number.</summary>
+    internal const string ZONE_NAME = "ZoneName";
+
+    /// <summary>A heart rate range. {0} is the lowest bpm, {1} is the highest bpm.</summary>
+    internal const string HEART_RATE_RANGE = "HeartRateRange";
+
+    /// <summary>The status when the zone values are not valid.</summary>
+    internal const string STATUS_INVALID_ZONES = "StatusInvalidZones";
+
+    /// <summary>The status after the zone settings are saved.</summary>
+    internal const string STATUS_ZONES_SAVED = "StatusZonesSaved";
+
+    /// <summary>The label of the heart rate coverage of a workout.</summary>
+    internal const string DETAIL_COVERAGE = "DetailCoverage";
+
+    /// <summary>The coverage of a workout. {0} is the covered time, {1} is the active time, {2} is the percent.</summary>
+    internal const string COVERAGE_VALUE = "CoverageValue";
+
+    /// <summary>The label of the covered time outside each zone.</summary>
+    internal const string DETAIL_OUT_OF_RANGE = "DetailOutOfRange";
+
+    /// <summary>The heart rate summary when no valid reading covers the workout.</summary>
+    internal const string HEART_RATE_NO_COVERAGE = "HeartRateNoCoverage";
+
+    /// <summary>The zones of a workout that started with no zone settings.</summary>
+    internal const string ZONES_NONE_AT_START = "ZonesNoneAtStart";
+
+    /// <summary>The zones of a workout from its start. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_FROM_START = "ZonesFromStart";
+
+    /// <summary>The zones of a workout after a recalculation. {0} is the date, {1} is the maximum in bpm.</summary>
+    internal const string ZONES_RECALCULATED = "ZonesRecalculated";
+
+    /// <summary>The zone times when no valid reading covers the workout.</summary>
+    internal const string ZONES_UNAVAILABLE = "ZonesUnavailable";
+
+    /// <summary>The status when a recalculation has no zone settings.</summary>
+    internal const string STATUS_ZONES_NOT_CONFIGURED = "StatusZonesNotConfigured";
+
+    /// <summary>The status after a recalculation.</summary>
+    internal const string STATUS_ZONES_RECALCULATED = "StatusZonesRecalculated";
+
+    /// <summary>The period choice of the last 4 weeks.</summary>
+    internal const string PERIOD_FOUR_WEEKS = "PeriodFourWeeks";
+
+    /// <summary>The period choice of the last 12 weeks.</summary>
+    internal const string PERIOD_TWELVE_WEEKS = "PeriodTwelveWeeks";
+
+    /// <summary>The period choice of all workouts.</summary>
+    internal const string PERIOD_ALL = "PeriodAll";
+
+    /// <summary>The summary of a period. {0} is the number of workouts, {1} is the volume.</summary>
+    internal const string PROGRESS_SUMMARY = "ProgressSummary";
+
+    /// <summary>A lifted volume in kilograms. {0} is the number.</summary>
+    internal const string VOLUME_KILOGRAMS = "VolumeKilograms";
+
+    /// <summary>A lifted volume in pounds. {0} is the number.</summary>
+    internal const string VOLUME_POUNDS = "VolumePounds";
+
+    /// <summary>The title of a volume chart in kilograms.</summary>
+    internal const string CHART_VOLUME_KILOGRAMS = "ChartVolumeKilograms";
+
+    /// <summary>The title of a volume chart in pounds.</summary>
+    internal const string CHART_VOLUME_POUNDS = "ChartVolumePounds";
+
+    /// <summary>The title of an assistance chart in kilograms.</summary>
+    internal const string CHART_ASSISTANCE_KILOGRAMS = "ChartAssistanceKilograms";
+
+    /// <summary>The title of an assistance chart in pounds.</summary>
+    internal const string CHART_ASSISTANCE_POUNDS = "ChartAssistancePounds";
+
+    /// <summary>The title of a repetitions chart.</summary>
+    internal const string CHART_REPETITIONS = "ChartRepetitions";
+
+    /// <summary>The title of a time chart with values below one hour, as m:ss.</summary>
+    internal const string CHART_TIME = "ChartTime";
+
+    /// <summary>The title of a time chart with a value of one hour or more, as h:mm:ss.</summary>
+    internal const string CHART_TIME_HOURS = "ChartTimeHours";
+
+    /// <summary>The title of the volume chart of a muscle group in kilograms. {0} is the muscle group.</summary>
+    internal const string CHART_MUSCLE_KILOGRAMS = "ChartMuscleKilograms";
+
+    /// <summary>The title of the volume chart of a muscle group in pounds. {0} is the muscle group.</summary>
+    internal const string CHART_MUSCLE_POUNDS = "ChartMusclePounds";
+
+    /// <summary>The label of the muscle group choices of the muscle trend.</summary>
+    internal const string MUSCLE_GROUP_TITLE = "MuscleGroupTitle";
+
+    /// <summary>The title of a distance chart in kilometres.</summary>
+    internal const string CHART_DISTANCE_KILOMETRES = "ChartDistanceKilometres";
+
+    /// <summary>The title of a distance chart in miles.</summary>
+    internal const string CHART_DISTANCE_MILES = "ChartDistanceMiles";
+
+    /// <summary>The title of an average heart rate chart.</summary>
+    internal const string CHART_HEART_RATE = "ChartHeartRate";
+
+    /// <summary>The text alternative of a chart. {0} title, {1} workouts, {2} and {3} lowest value and date, {4} and {5} highest value and date, {6} newest value.</summary>
+    internal const string CHART_SUMMARY = "ChartSummary";
+
+    /// <summary>The text alternative of a chart with no value.</summary>
+    internal const string CHART_NO_VALUES = "ChartNoValues";
+
+    /// <summary>The value of a workout that has no value.</summary>
+    internal const string CHART_NO_VALUE = "ChartNoValue";
+
+    /// <summary>The cue for missing values. {0} is the number of workouts.</summary>
+    internal const string CHART_MISSING = "ChartMissing";
+
+    /// <summary>The accessible name of a bar. {0} is the date, {1} is the value.</summary>
+    internal const string CHART_BAR_NAME = "ChartBarName";
+
+    /// <summary>The cardio series choice of time.</summary>
+    internal const string SERIES_TIME = "SeriesTime";
+
+    /// <summary>The cardio series choice of distance.</summary>
+    internal const string SERIES_DISTANCE = "SeriesDistance";
+
+    /// <summary>The cardio series choice of the average heart rate.</summary>
+    internal const string SERIES_AVERAGE_HEART_RATE = "SeriesAverageHeartRate";
+
+    /// <summary>The value of a personal record. {0} is the set, {1} is the date.</summary>
+    internal const string RECORD_VALUE = "RecordValue";
+
+    /// <summary>The heaviest load for a rep count. {0} is the reps.</summary>
+    internal const string RECORD_HEAVIEST_FOR_REPETITIONS = "RecordHeaviestForRepetitions";
+
+    /// <summary>The least assistance for a rep count. {0} is the reps.</summary>
+    internal const string RECORD_LEAST_ASSISTANCE = "RecordLeastAssistance";
+
+    /// <summary>The record of the most reps.</summary>
+    internal const string RECORD_MOST_REPETITIONS = "RecordMostRepetitions";
+
+    /// <summary>The record of the longest time.</summary>
+    internal const string RECORD_LONGEST_DURATION = "RecordLongestDuration";
+
+    /// <summary>The record of the heaviest weight.</summary>
+    internal const string RECORD_HEAVIEST_LOAD = "RecordHeaviestLoad";
+
+    /// <summary>The volume share of a muscle group. {0} is the volume, {1} is the percent.</summary>
+    internal const string MUSCLE_SHARE = "MuscleShare";
+
+    /// <summary>The volume of exercises with no muscle group.</summary>
+    internal const string MUSCLE_UNASSIGNED = "MuscleUnassigned";
+
+    /// <summary>The newest value and the value before it. {0} is the newest, {1} is the one before.</summary>
+    internal const string PROGRESS_COMPARISON = "ProgressComparison";
+
+    /// <summary>The workouts with zone times. {0} is the number with zone times, {1} is all workouts.</summary>
+    internal const string PROGRESS_ZONE_COVERAGE = "ProgressZoneCoverage";
+
+    /// <summary>Gets the key of the name of a muscle group.</summary>
+    /// <param name="group">The muscle group.</param>
+    /// <returns>For example "Muscle.Chest".</returns>
+    internal static string Muscle(MuscleGroup group)
+    {
+        return "Muscle." + group.ToString();
+    }
 
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>

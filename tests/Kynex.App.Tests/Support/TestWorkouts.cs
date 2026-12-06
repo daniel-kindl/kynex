@@ -1,5 +1,7 @@
 using System;
 using System.Threading.Tasks;
+using Kynex.Core.HeartRate;
+using Kynex.Core.Progress;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -8,6 +10,8 @@ namespace Kynex.App.Tests.Support;
 /// <summary>Workouts that a test needs in the store of a <see cref="TestWorkspace"/>.</summary>
 internal static class TestWorkouts
 {
+    private static readonly HeartRateSensor s_strap = new("A0:B1:C2:D3:E4:F5", "Strap");
+
     /// <summary>
     /// Waits until the recording and then the heart rate capture handled each session change before. A start or a
     /// completion reaches them through an event, and the capture writes the stop entry of a finished workout on its own
@@ -39,5 +43,39 @@ internal static class TestWorkouts
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         await workspace.WhenSettledAsync().ConfigureAwait(false);
         return sessionId;
+    }
+
+    /// <summary>Saves zone settings with an entered maximum heart rate and the default limits.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="maximum">The maximum heart rate in bpm.</param>
+    /// <returns>A task that completes when the store saved the settings.</returns>
+    public static async Task SaveMaximumAsync(this TestWorkspace workspace, int maximum)
+    {
+        Assert.True(ZoneSettings.TryCreate(age: null, maximum, ZoneSettings.DefaultPercents, out ZoneSettings? settings));
+        await workspace.Services.Settings.SetZoneSettingsAsync(settings, TestWorkspace.Cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>A finished workout of 10 s: 150 bpm at 0 s, a disconnect at 2 s, and 165 bpm at 5 s.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedWithReadingsAsync(this TestWorkspace workspace)
+    {
+        WorkoutSessionCommands sessions = workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        DateTimeOffset start = workspace.Clock.GetUtcNow();
+        HeartRateStore ledger = workspace.HeartRateStore;
+        await ledger.AppendAsync(sessionId, HeartRateEntry.Sample(s_strap, 150, SensorContact.Detected, Receipt(start, 0)), TestWorkspace.Cancel).ConfigureAwait(false);
+        await ledger.AppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Disconnected, s_strap, Receipt(start, 2)), TestWorkspace.Cancel).ConfigureAwait(false);
+        await ledger.AppendAsync(sessionId, HeartRateEntry.Sample(s_strap, 165, SensorContact.Detected, Receipt(start, 5)), TestWorkspace.Cancel).ConfigureAwait(false);
+        workspace.Clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        return sessionId;
+    }
+
+    private static HeartRateReceipt Receipt(DateTimeOffset start, int seconds)
+    {
+        return new HeartRateReceipt(start.AddSeconds(seconds), TimeSpan.FromSeconds(1000 + seconds));
     }
 }

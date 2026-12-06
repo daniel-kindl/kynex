@@ -79,6 +79,38 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <!-- The heart rate of the workout (HR-001). No coverage shows Unavailable and no number (AC-021). -->
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding HeartRate.Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:DetailLine">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="heading" Text="{StaticResource ZoneTimesTitle}" IsVisible="{Binding HeartRate.HasZones}" AutomationProperties.HeadingLevel="3" />
+                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:DetailLine">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding HeartRate.Status}" IsVisible="{Binding HeartRate.HasStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.RecalculateCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource RecalculateZones}" />
+                    <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.EditZonesCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource EditZones}" />
+                </StackPanel>
+
                 <Button HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
             </StackPanel>
         </ScrollViewer>
