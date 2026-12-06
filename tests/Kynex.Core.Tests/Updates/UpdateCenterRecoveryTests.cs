@@ -121,6 +121,24 @@ public sealed class UpdateCenterRecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task ANewTapForAnExpiredPartialKeepsItsConsentAndItsJobAsync()
+    {
+        await InterruptAsync();
+        _h.Time.Advance(UpdateDownloader.PartialTimeToLive + TimeSpan.FromDays(1));
+        Assert.True(await _h.Center.RequestDownloadAsync(_h.Center.Snapshot.Candidate!, CancellationToken.None));
+        using CancellationTokenSource stop = new();
+        _h.Apks.ThenBreakAfter(60_000, stop.Cancel);
+
+        DownloadResult? result = await _h.Center.RunTransferAsync(stop.Token);
+
+        Assert.Equal(DownloadOutcome.Interrupted, result!.Outcome);
+        Assert.Contains(("v1.2.0", CleanupReason.Expired), _h.Listener.CleanedUp);
+        Assert.Equal("v1.2.0", _h.Preferences.Preferences.ConsentedTag);
+        Assert.Equal(0, _h.Scheduler.Cancels);
+        Assert.Equal(60_000, _h.Downloads.Record!.PartialBytes);
+    }
+
+    [Fact]
     public async Task TheJobCheckKeepsTheConsentOfANewerRequestAsync()
     {
         await InterruptAsync();

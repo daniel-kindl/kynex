@@ -346,7 +346,8 @@ public sealed class UpdateCenter(
     /// <summary>
     /// Runs the cleanup when no run holds the storage. When it removes the download because the partial file expired, the
     /// release is installed, revoked or no longer offered, the consent for that release goes too, and a job that waits is
-    /// cancelled: a new download needs a new tap. The consent for another release stays. Kynex shows no failure for this.
+    /// cancelled: a new download needs a new tap. The consent for another release stays, and so does the consent of a
+    /// running transfer. Kynex shows no failure for this.
     /// </summary>
     /// <param name="status">The last update status, or null.</param>
     /// <param name="device">The installed app.</param>
@@ -367,14 +368,13 @@ public sealed class UpdateCenter(
             return (false, null);
         }
 
+        // The check inside a transfer keeps the consent and the job: the consent can be a new tap for the removed release,
+        // and the gate of the transfer refuses a release that Kynex must not download.
         bool consented = removedTag is not null && string.Equals(Snapshot.Preferences.ConsentedTag, removedTag, StringComparison.Ordinal);
-        if (consented && removed is CleanupReason.Expired or CleanupReason.Installed or CleanupReason.Revoked or CleanupReason.Obsolete)
+        bool idle = Volatile.Read(ref _transfer) is null;
+        if (consented && idle && removed is CleanupReason.Expired or CleanupReason.Installed or CleanupReason.Revoked or CleanupReason.Obsolete)
         {
-            if (Volatile.Read(ref _transfer) is null)
-            {
-                _scheduler.Cancel();
-            }
-
+            _scheduler.Cancel();
             await ChangePreferencesAsync(current => current with { ConsentedDigest = null, ConsentedTag = null }, cancellationToken).ConfigureAwait(false);
             Publish(snapshot => snapshot.Phase is UpdatePhase.Interrupted or UpdatePhase.Waiting ? snapshot with { Phase = UpdatePhase.Idle, Progress = null } : snapshot);
         }
