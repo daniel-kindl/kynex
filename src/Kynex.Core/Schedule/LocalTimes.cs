@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Kynex.Core.Schedule;
 
@@ -12,6 +13,27 @@ internal static class LocalTimes
     public static DateOnly DateOf(DateTimeOffset instant, TimeZoneInfo zone)
     {
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+    }
+
+    /// <summary>
+    /// Gets the instant of a local date and time. A time that the clock skips in a daylight saving gap uses the offset
+    /// from before the gap, as RFC 5545 says, so it is the same elapsed time after midnight. A time that happens twice is
+    /// the earlier instant.
+    /// </summary>
+    /// <param name="date">The local date.</param>
+    /// <param name="time">The local time of day.</param>
+    /// <param name="zone">The time zone.</param>
+    /// <returns>The instant.</returns>
+    public static DateTimeOffset InstantOf(DateOnly date, TimeOnly time, TimeZoneInfo zone)
+    {
+        DateTime local = date.ToDateTime(time, DateTimeKind.Unspecified);
+        TimeSpan offset = zone switch
+        {
+            _ when zone.IsInvalidTime(local) => zone.GetUtcOffset(local.AddDays(-1)),
+            _ when zone.IsAmbiguousTime(local) => zone.GetAmbiguousTimeOffsets(local).Max(),
+            _ => zone.GetUtcOffset(local),
+        };
+        return new DateTimeOffset(local, offset).ToUniversalTime();
     }
 
     /// <summary>Gets the first date from a date on with a weekday. The date itself counts.</summary>
