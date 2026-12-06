@@ -39,8 +39,8 @@ public sealed class HistoryScreenTests : IDisposable
         Assert.Equal([Heading(2026, 12, 6), Heading(2026, 12, 5)], history.Days.Select(static day => day.Heading), StringComparer.Ordinal);
         Assert.Equal([next], history.Days[0].Workouts.Select(static item => item.SessionId));
         Assert.Equal([second, first], history.Days[1].Workouts.Select(static item => item.SessionId));
-        Assert.Equal([next, second, first], history.Workouts.Select(static item => item.SessionId));
-        Assert.Same(history.Days[1].Workouts[0], history.Workouts[1]);
+        Assert.Equal([next, second, first], history.Workouts().Select(static item => item.SessionId));
+        Assert.Same(history.Days[1].Workouts[0], history.Workouts()[1]);
         Assert.Equal("20:02 to 20:06", history.Days[1].Workouts[0].Times);
     }
 

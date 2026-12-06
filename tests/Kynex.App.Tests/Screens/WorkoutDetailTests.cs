@@ -64,7 +64,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.Corrections.ReplaceNotesAsync(sessionId, "Felt strong", TestWorkspace.Cancel)).Outcome);
         HistoryViewModel history = await ShowHistoryAsync();
 
-        await history.Workouts.Single().OpenCommand.ExecuteAsync();
+        await history.Workouts().Single().OpenCommand.ExecuteAsync();
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         Assert.Equal("12/5/2026", detail.TitleText);
@@ -86,7 +86,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
         HistoryViewModel history = await ShowHistoryAsync();
 
-        await history.Workouts.Single().OpenCommand.ExecuteAsync();
+        await history.Workouts().Single().OpenCommand.ExecuteAsync();
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         Assert.Equal(
@@ -140,7 +140,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
         HistoryViewModel history = await ShowHistoryAsync();
 
-        await history.Workouts.Single().OpenCommand.ExecuteAsync();
+        await history.Workouts().Single().OpenCommand.ExecuteAsync();
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         Assert.False(detail.IsSummary);
@@ -156,7 +156,7 @@ public sealed class WorkoutDetailTests : IDisposable
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         Guid second = await _workspace.FinishedWorkoutAsync(sets: 3);
         HistoryViewModel history = await ShowHistoryAsync();
-        await history.Workouts.Single(item => item.SessionId == second).OpenCommand.ExecuteAsync();
+        await history.Workouts().Single(item => item.SessionId == second).OpenCommand.ExecuteAsync();
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         await detail.BackCommand.ExecuteAsync();
@@ -164,7 +164,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Same(history, _navigator.Current);
         HistoryItem target = Assert.IsType<HistoryItem>(history.FocusTarget);
         Assert.Equal(second, target.SessionId);
-        Assert.Contains(target, history.Workouts);
+        Assert.Contains(target, history.Workouts());
     }
 
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()

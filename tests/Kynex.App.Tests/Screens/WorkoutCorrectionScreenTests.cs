@@ -87,7 +87,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
         Assert.Equal("28:00", detail.DurationText);
         Assert.Equal("2:00", detail.Overview[3].Value);
         Assert.True(await _navigator.GoBackAsync());
-        Assert.Equal("28:00", Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts[0].Duration);
+        Assert.Equal("28:00", Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts()[0].Duration);
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
         await _navigator.ShowTabAsync(Tab.History).ConfigureAwait(false);
-        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts()[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         await detail.EditCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<WorkoutCorrectionViewModel>(_navigator.Current);

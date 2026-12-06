@@ -26,9 +26,6 @@ internal sealed class HistoryViewModel : Screen
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
 
-    /// <summary>Gets the finished workouts, the newest first, in the order of <see cref="Days"/>.</summary>
-    public ObservableCollection<HistoryItem> Workouts { get; } = [];
-
     /// <summary>Gets the local dates with their finished workouts, the newest date first.</summary>
     public ObservableCollection<HistoryDay> Days { get; } = [];
 
@@ -43,7 +40,7 @@ internal sealed class HistoryViewModel : Screen
     public Guid? LastOpened { get; private set; }
 
     /// <inheritdoc/>
-    public override object? FocusTarget => LastOpened is { } sessionId ? Workouts.FirstOrDefault(item => item.SessionId == sessionId) : null;
+    public override object? FocusTarget => LastOpened is { } sessionId ? Days.SelectMany(static day => day.Workouts).FirstOrDefault(item => item.SessionId == sessionId) : null;
 
     /// <summary>Gets the command that starts a free workout, the next action of the empty state.</summary>
     public AsyncCommand StartFreeCommand { get; }
@@ -54,19 +51,13 @@ internal sealed class HistoryViewModel : Screen
         try
         {
             IReadOnlyList<WorkoutSession> sessions = await Context.Services.Sessions.ListCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            Workouts.Clear();
             Days.Clear();
             foreach (WorkoutDay day in WorkoutCalendar.Group(sessions, Context.TimeZone))
             {
-                HistoryItem[] items = [.. day.Sessions.Select(ToItem)];
-                Days.Add(new HistoryDay(Context.Formatter.LongDate(day.Date), items));
-                foreach (HistoryItem item in items)
-                {
-                    Workouts.Add(item);
-                }
+                Days.Add(new HistoryDay(Context.Formatter.LongDate(day.Date), [.. day.Sessions.Select(ToItem)]));
             }
 
-            IsEmpty = Workouts.Count == 0;
+            IsEmpty = Days.Count == 0;
         }
         catch (WorkoutStoreException)
         {

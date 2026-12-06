@@ -529,22 +529,13 @@ internal sealed class WorkoutCorrectionViewModel : Screen
 
     private Confirmation Ask(string titleKey, string messageKey, string confirmKey, Func<Task> action, string name)
     {
-        return new Confirmation(
+        return Confirmation.Destructive(
             Context.Formatter.Format(titleKey, name),
             Context.Formatter.Format(messageKey, name),
             Context.Formatter.Format(confirmKey),
             Context.Formatter.Format(TextKey.CANCEL),
-            IsDestructive: true,
-            new AsyncCommand(async () =>
-            {
-                Confirmation = null;
-                await action().ConfigureAwait(true);
-            }),
-            new AsyncCommand(() =>
-            {
-                Confirmation = null;
-                return Task.CompletedTask;
-            }));
+            () => Confirmation = null,
+            action);
     }
 
     private async Task SelectAsync(Guid activityId)

@@ -162,24 +162,18 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <returns>A task that completes when the question shows.</returns>
     private Task AskDeleteAsync()
     {
-        Confirmation = new Confirmation(
+        Confirmation = Confirmation.Destructive(
             Context.Formatter.Format(TextKey.DELETE_WORKOUT_TITLE, _when.Date, _when.Start),
             Context.Formatter.Format(TextKey.DELETE_WORKOUT_MESSAGE),
             Context.Formatter.Format(TextKey.CONFIRM_DELETE_WORKOUT),
             Context.Formatter.Format(TextKey.CANCEL),
-            IsDestructive: true,
-            new AsyncCommand(DeleteAsync),
-            new AsyncCommand(() =>
-            {
-                Confirmation = null;
-                return Task.CompletedTask;
-            }));
+            () => Confirmation = null,
+            DeleteAsync);
         return Task.CompletedTask;
     }
 
     private async Task DeleteAsync()
     {
-        Confirmation = null;
         SessionCommandOutcome outcome;
         try
         {

@@ -94,7 +94,7 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
         await detail.Confirmation!.ConfirmCommand.ExecuteAsync();
 
         HistoryViewModel history = Assert.IsType<HistoryViewModel>(_navigator.Current);
-        Assert.Equal([kept], history.Workouts.Select(static item => item.SessionId));
+        Assert.Equal([kept], history.Workouts().Select(static item => item.SessionId));
         Assert.Null(history.FocusTarget);
         Assert.Null(await _workspace.Services.Sessions.FindAsync(deleted, TestWorkspace.Cancel));
         string tombstone = Assert.Single(StoreFile.ReadRows(_workspace.StorePath), static row => row.StartsWith("workout_tombstone: ", StringComparison.Ordinal));
@@ -144,7 +144,7 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
         await _navigator.ShowTabAsync(Tab.History).ConfigureAwait(false);
-        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts()[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
     }
 }

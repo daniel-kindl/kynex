@@ -143,7 +143,7 @@ public sealed class WorkoutCorrectionZoneTests : IDisposable
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
         await _navigator.ShowTabAsync(Tab.History).ConfigureAwait(false);
-        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts()[0].OpenCommand.ExecuteAsync().ConfigureAwait(false);
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         await detail.EditCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<WorkoutCorrectionViewModel>(_navigator.Current);
