@@ -122,6 +122,48 @@ public sealed class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task TheCandidateHasTheCleanReleaseNotesOnlineAndFromTheCacheAsync()
+    {
+        _source.Publish("1.2.0", 12, 3, notes: "Faster start.\r\n\u0007Fixed rest timer.");
+        using UpdateChecker checker = Checker();
+        UpdateStatus online = await checker.CheckAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+        _source.ListFailure = RetryCategory.Offline;
+
+        UpdateStatus offline = await checker.CheckAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+
+        Assert.Equal("Faster start.\nFixed rest timer.", online.Candidate!.Notes);
+        Assert.True(offline.IsCached);
+        Assert.Equal("Faster start.\nFixed rest timer.", offline.Candidate!.Notes);
+    }
+
+    [Fact]
+    public async Task TheStatusHasTheEffectiveLedgerOnlineAndFromTheCacheAsync()
+    {
+        _source.Publish("1.2.0", 12, 3);
+        _source.LiveLedger = _signer.SignedEnvelope(new LedgerFields(2, Start.AddHours(-1)) { Versions = ["1.1.0"] });
+        using UpdateChecker checker = Checker();
+        UpdateStatus online = await checker.CheckAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+        _source.ListFailure = RetryCategory.Offline;
+
+        UpdateStatus offline = await checker.CheckAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+
+        Assert.Equal(2, online.Ledger!.Sequence);
+        Assert.True(online.Ledger.IsRevoked(ReleaseVersion.Parse("1.1.0")!, apkSha256: null));
+        Assert.Equal(2, offline.Ledger!.Sequence);
+    }
+
+    [Fact]
+    public async Task WithNoAuthenticLedgerTheStatusHasNoLedgerAsync()
+    {
+        _source.Publish("1.2.0", 12, 3);
+        _source.LiveLedger = [1, 2, 3];
+
+        UpdateStatus status = await CheckOnceAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+
+        Assert.Null(status.Ledger);
+    }
+
+    [Fact]
     public async Task NoNewerReleaseGivesNoCandidateAsync()
     {
         _source.Publish("1.0.0", 10, 1);

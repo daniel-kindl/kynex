@@ -34,7 +34,7 @@ internal static class CachedStatus
             && UpdateManifest.Read(cached.Manifest.Span, cached.Signature.Span, trust, verifier).Value is { } manifest
             && ReleaseCatalog.CheckManifest(manifest, new ReleaseContext(installed, state.TrustedManifest, ledger)) is null)
         {
-            candidate = Offer(manifest, trust);
+            candidate = Offer(manifest, trust) with { Notes = cached.Notes };
         }
 
         return new UpdateStatus
@@ -43,6 +43,7 @@ internal static class CachedStatus
             Failure = failure,
             Candidate = candidate,
             Revocation = ledger is null ? RevocationState.Missing : RevocationState.CachedOnly,
+            Ledger = ledger,
             LedgerSequence = ledger?.Sequence,
             InstalledRevoked = ledger?.IsRevoked(installed.Version, installed.ApkSha256) == true,
             IsCached = true,

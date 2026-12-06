@@ -29,7 +29,7 @@ public sealed class SqliteUpdateStateStoreTests : IDisposable
         UpdateState state = await store.LoadAsync(CancellationToken.None);
 
         Assert.Equal(UpdateState.Empty, state);
-        Assert.Equal(1, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(2, _database.Scalar("PRAGMA user_version"));
     }
 
     [Fact]
@@ -49,6 +49,7 @@ public sealed class SqliteUpdateStateStoreTests : IDisposable
         Assert.Equal(saved.ReleaseList.Body.ToArray(), loaded.ReleaseList.Body.ToArray());
         Assert.Equal(saved.Candidate!.Manifest.ToArray(), loaded.Candidate!.Manifest.ToArray());
         Assert.Equal(saved.Candidate.Signature.ToArray(), loaded.Candidate.Signature.ToArray());
+        Assert.Equal(saved.Candidate.Notes, loaded.Candidate.Notes);
         Assert.Equal(saved.LastCompletedCheck, loaded.LastCompletedCheck);
         Assert.Equal(saved.NextAttemptAt, loaded.NextAttemptAt);
         Assert.Equal(saved.RateLimitedUntil, loaded.RateLimitedUntil);
@@ -102,12 +103,29 @@ public sealed class SqliteUpdateStateStoreTests : IDisposable
     [Fact]
     public void AFileFromANewerBuildFailsWithAStoreError()
     {
-        _database.Execute("PRAGMA user_version = 2;");
+        _database.Execute("PRAGMA user_version = 3;");
 
         UpdateStateException failure = Assert.Throws<UpdateStateException>(() => SqliteUpdateStateStore.Open(_database.Path));
 
+        Assert.Equal(3, _database.Scalar("PRAGMA user_version"));
+        Assert.Contains("schema version 3", failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AVersionOneFileMovesToVersionTwoAndKeepsEachValueAsync()
+    {
+        UpdateState saved = Full(manifestSequence: 7, ledgerSequence: 3);
+        await SqliteUpdateStateStore.Open(_database.Path).SaveAsync(saved, CancellationToken.None);
+        _database.Execute("ALTER TABLE update_state DROP COLUMN candidate_notes; PRAGMA user_version = 1;");
+
+        UpdateState loaded = await SqliteUpdateStateStore.Open(_database.Path).LoadAsync(CancellationToken.None);
+
         Assert.Equal(2, _database.Scalar("PRAGMA user_version"));
-        Assert.Contains("schema version 2", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(saved.TrustedManifest, loaded.TrustedManifest);
+        Assert.Equal(saved.TrustedLedgerSequence, loaded.TrustedLedgerSequence);
+        Assert.Equal(saved.Candidate!.Manifest.ToArray(), loaded.Candidate!.Manifest.ToArray());
+        Assert.Equal(string.Empty, loaded.Candidate.Notes);
+        Assert.Equal(saved.LastCompletedCheck, loaded.LastCompletedCheck);
     }
 
     [Fact]
@@ -143,7 +161,7 @@ public sealed class SqliteUpdateStateStoreTests : IDisposable
             LiveLedger = new byte[] { 4, 5 },
             LiveLedgerEntityTag = "\"live\"",
             ReleaseList = new ReleaseListCache("W/\"list\"", new byte[] { 6, 7, 8 }),
-            Candidate = new CachedCandidate(new byte[] { 0x80 }, new byte[] { 0x81, 0x82 }),
+            Candidate = new CachedCandidate(new byte[] { 0x80 }, new byte[] { 0x81, 0x82 }) { Notes = "Synthetic notes." },
             LastCompletedCheck = Instant,
             NextAttemptAt = Instant.AddMinutes(15),
             RateLimitedUntil = Instant.AddMinutes(1),

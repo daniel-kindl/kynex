@@ -15,7 +15,7 @@ namespace Kynex.Infrastructure.Updates;
 /// </summary>
 public sealed class SqliteUpdateStateStore : IUpdateStateStore
 {
-    private const int SCHEMA_VERSION = 1;
+    private const int SCHEMA_VERSION = 2;
     private const int BUSY_TIMEOUT_SECONDS = 30;
 
     private const string SCHEMA =
@@ -51,18 +51,23 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
         "END; " +
         "PRAGMA user_version = 1; ";
 
+    private const string STEP_2 =
+        "ALTER TABLE update_state ADD COLUMN candidate_notes TEXT; " +
+        "PRAGMA user_version = 2; ";
+
     private const string SELECT =
         "SELECT trusted_manifest_sequence, trusted_manifest_version, trusted_manifest_digest, trusted_ledger, " +
         "trusted_ledger_sequence, live_ledger, live_ledger_etag, release_list_etag, release_list, " +
-        "candidate_manifest, candidate_signature, last_completed_check, next_attempt_at, rate_limited_until, failure_count " +
-        "FROM update_state WHERE id = 1; ";
+        "candidate_manifest, candidate_signature, last_completed_check, next_attempt_at, rate_limited_until, failure_count, " +
+        "candidate_notes FROM update_state WHERE id = 1; ";
 
     private const string UPSERT =
         "INSERT INTO update_state (id, trusted_manifest_sequence, trusted_manifest_version, trusted_manifest_digest, " +
         "trusted_ledger, trusted_ledger_sequence, live_ledger, live_ledger_etag, release_list_etag, release_list, " +
-        "candidate_manifest, candidate_signature, last_completed_check, next_attempt_at, rate_limited_until, failure_count) " +
+        "candidate_manifest, candidate_signature, last_completed_check, next_attempt_at, rate_limited_until, failure_count, " +
+        "candidate_notes) " +
         "VALUES (1, $manifestSequence, $manifestVersion, $manifestDigest, $ledger, $ledgerSequence, $liveLedger, $liveTag, " +
-        "$listTag, $list, $candidateManifest, $candidateSignature, $lastCheck, $nextAttempt, $rateLimit, $failures) " +
+        "$listTag, $list, $candidateManifest, $candidateSignature, $lastCheck, $nextAttempt, $rateLimit, $failures, $candidateNotes) " +
         "ON CONFLICT (id) DO UPDATE SET " +
         "trusted_manifest_sequence = excluded.trusted_manifest_sequence, " +
         "trusted_manifest_version = excluded.trusted_manifest_version, " +
@@ -78,7 +83,8 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
         "last_completed_check = excluded.last_completed_check, " +
         "next_attempt_at = excluded.next_attempt_at, " +
         "rate_limited_until = excluded.rate_limited_until, " +
-        "failure_count = excluded.failure_count; ";
+        "failure_count = excluded.failure_count, " +
+        "candidate_notes = excluded.candidate_notes; ";
 
     private readonly string _connectionString;
 
@@ -111,9 +117,14 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
                 throw new UpdateStateException(string.Create(CultureInfo.InvariantCulture, $"The update state file has schema version {version}. This build reads version {SCHEMA_VERSION}."));
             }
 
-            if (version < SCHEMA_VERSION)
+            if (version < 1)
             {
                 CreateSchema(connection, transaction);
+            }
+
+            if (version < 2)
+            {
+                AddCandidateNotes(connection, transaction);
             }
 
             transaction.Commit();
@@ -154,6 +165,17 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
         _ = command.ExecuteNonQuery();
     }
 
+    /// <summary>Runs schema step 2: the release notes of the cached candidate.</summary>
+    /// <param name="connection">The open connection.</param>
+    /// <param name="transaction">The transaction of the open.</param>
+    private static void AddCandidateNotes(SqliteConnection connection, SqliteTransaction transaction)
+    {
+        using SqliteCommand command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = STEP_2;
+        _ = command.ExecuteNonQuery();
+    }
+
     private static UpdateState ReadRow(SqliteDataReader reader)
     {
         return new UpdateState
@@ -164,7 +186,7 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
             LiveLedger = Bytes(reader, 5),
             LiveLedgerEntityTag = reader.IsDBNull(6) ? null : reader.GetString(6),
             ReleaseList = reader.IsDBNull(7) ? null : new ReleaseListCache(reader.GetString(7), Bytes(reader, 8)),
-            Candidate = reader.IsDBNull(9) ? null : new CachedCandidate(Bytes(reader, 9), Bytes(reader, 10)),
+            Candidate = reader.IsDBNull(9) ? null : new CachedCandidate(Bytes(reader, 9), Bytes(reader, 10)) { Notes = reader.IsDBNull(15) ? string.Empty : reader.GetString(15) },
             LastCompletedCheck = Instant(reader, 11),
             NextAttemptAt = Instant(reader, 12),
             RateLimitedUntil = Instant(reader, 13),
@@ -239,6 +261,7 @@ public sealed class SqliteUpdateStateStore : IUpdateStateStore
             Bind(command, "$nextAttempt", state.NextAttemptAt?.ToUnixTimeMilliseconds());
             Bind(command, "$rateLimit", state.RateLimitedUntil?.ToUnixTimeMilliseconds());
             Bind(command, "$failures", state.FailureCount);
+            Bind(command, "$candidateNotes", state.Candidate?.Notes);
             _ = command.ExecuteNonQuery();
         }
         catch (SqliteException exception)

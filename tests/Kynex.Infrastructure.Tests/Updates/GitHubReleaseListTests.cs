@@ -64,6 +64,36 @@ public sealed class GitHubReleaseListTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadsTheReleaseNotesAndKeepsThemInTheCacheAsync()
+    {
+        SourceResult<ReleaseList> first = await _source.ListReleasesAsync(cached: null, CancellationToken.None);
+
+        SourceResult<ReleaseList> second = await _source.ListReleasesAsync(first.Value!.Cache, CancellationToken.None);
+
+        Assert.Equal("Synthetic release notes.", first.Value.Releases[0].Notes);
+        Assert.Equal(SourceStatus.NotModified, second.Status);
+        Assert.Equal("Synthetic release notes.", second.Value!.Releases[0].Notes);
+    }
+
+    [Fact]
+    public async Task AReleaseWithNoNotesHasEmptyNotesAsync()
+    {
+        _github.AddRaw(new System.Text.Json.Nodes.JsonObject
+        {
+            ["url"] = FakeGitHub.API_ROOT + "/releases/9",
+            ["tag_name"] = "v1.3.0",
+            ["draft"] = false,
+            ["prerelease"] = false,
+            ["assets"] = new System.Text.Json.Nodes.JsonArray(),
+            ["body"] = null,
+        });
+
+        SourceResult<ReleaseList> result = await _source.ListReleasesAsync(cached: null, CancellationToken.None);
+
+        Assert.Equal(string.Empty, result.Value!.Releases.Single(release => string.Equals(release.Tag, "v1.3.0", StringComparison.Ordinal)).Notes);
+    }
+
+    [Fact]
     public async Task AnUnchangedListAnswersFromTheCacheAsync()
     {
         SourceResult<ReleaseList> first = await _source.ListReleasesAsync(cached: null, CancellationToken.None);

@@ -12,4 +12,8 @@ namespace Kynex.Core.Updates;
 /// <param name="IsDraft">True for a draft.</param>
 /// <param name="IsPrerelease">True for a pre-release.</param>
 /// <param name="Assets">The assets of the release.</param>
-public sealed record PublishedRelease(Uri ApiUri, string Tag, bool IsDraft, bool IsPrerelease, IReadOnlyList<ReleaseAsset> Assets);
+public sealed record PublishedRelease(Uri ApiUri, string Tag, bool IsDraft, bool IsPrerelease, IReadOnlyList<ReleaseAsset> Assets)
+{
+    /// <summary>Gets the release notes as GitHub gives them, or an empty string. They are not signed.</summary>
+    public string Notes { get; init; } = string.Empty;
+}
