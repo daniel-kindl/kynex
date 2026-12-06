@@ -13,11 +13,11 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, see the last run below |
+| Portable tests | PASS, 1695 of 1695 after the merge of main |
 | Format check | PASS |
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, headings, focus order, 200% text | PASS |
-| Android host build | See "Not run" |
+| Android host restore, build with `-warnaserror` and format check | PASS, 0 warnings |
 | Device checks | NOT RUN |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN. Manual mutations of the 5 s limit, the zone snapshot at the start, the warm-up column and the warm-up toggle each made tests fail. |
