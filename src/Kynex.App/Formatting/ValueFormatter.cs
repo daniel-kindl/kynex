@@ -254,6 +254,56 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return string.Format(culture, text.Get(key), values);
     }
 
+    /// <summary>Gets the name that the UI shows for a catalog exercise (AC-040).</summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The name from the string resource of its built-in key, else the name of the exercise.</returns>
+    public string ExerciseName(ExerciseDefinition exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return ExerciseName(exercise.BuiltInKey, exercise.Name);
+    }
+
+    /// <summary>Gets the name that the UI shows for the exercise of a recorded activity.</summary>
+    /// <param name="activity">The activity.</param>
+    /// <returns>The name, or null for a cardio activity, which has no exercise.</returns>
+    public string? ExerciseName(SessionActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        return activity.Exercise is { } exercise ? ExerciseName(exercise.BuiltInKey, exercise.Name) : null;
+    }
+
+    /// <summary>Tells whether a name contains a search text, ignoring case, in the locale.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="query">The text to find.</param>
+    /// <returns>True when the name contains the text.</returns>
+    public bool NameContains(string name, string query)
+    {
+        return culture.CompareInfo.IndexOf(name, query, CompareOptions.IgnoreCase) >= 0;
+    }
+
+    /// <summary>Compares two names for order in the locale, ignoring case.</summary>
+    /// <param name="left">The first name.</param>
+    /// <param name="right">The second name.</param>
+    /// <returns>A negative number when the first name comes first, zero when they are equal, else a positive number.</returns>
+    public int CompareNames(string left, string right)
+    {
+        return culture.CompareInfo.Compare(left, right, CompareOptions.IgnoreCase);
+    }
+
+    /// <summary>
+    /// Gets the shown name of an exercise. A built-in exercise has its name in a string resource that its key selects. The
+    /// stored name is English and never changes. The UI shows it when no resource has the key.
+    /// </summary>
+    /// <param name="builtInKey">The stable key of a built-in exercise, or null for a custom exercise.</param>
+    /// <param name="name">The stored name.</param>
+    /// <returns>The shown name.</returns>
+    private string ExerciseName(string? builtInKey, string name)
+    {
+        return builtInKey is not null && text.TryGet(TextKey.ExerciseName(builtInKey), out string? shown) && !string.IsNullOrWhiteSpace(shown)
+            ? shown
+            : name;
+    }
+
     private static decimal MetresPer(DistanceUnit unit)
     {
         return unit == DistanceUnit.Miles ? METRES_PER_MILE : METRES_PER_KILOMETRE;

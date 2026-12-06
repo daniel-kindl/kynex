@@ -222,7 +222,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         List<DetailLine> lines = [.. activity.Sets.Select((set, index) => new DetailLine(
             Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(index + 1)),
             Context.Formatter.SetValues(set.Measurement, unit)))];
-        return new DetailActivity(activity.ExerciseName ?? string.Empty, lines);
+        return new DetailActivity(Context.Formatter.ExerciseName(activity) ?? string.Empty, lines);
     }
 
     private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit)

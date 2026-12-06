@@ -329,4 +329,12 @@ internal static class TextKey
 
     /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
+
+    /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
+    /// <param name="builtInKey">The stable key of the built-in exercise.</param>
+    /// <returns>For example "ExerciseName.back-squat".</returns>
+    internal static string ExerciseName(string builtInKey)
+    {
+        return "ExerciseName." + builtInKey;
+    }
 }

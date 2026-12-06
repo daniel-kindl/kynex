@@ -304,10 +304,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     private ExerciseChoice ToChoice(ExerciseDefinition exercise)
     {
         Guid exerciseId = exercise.Id;
+        string name = Context.Formatter.ExerciseName(exercise);
         return new ExerciseChoice(
-            exercise.Name,
+            name,
             Context.Formatter.Format(FormKey(exercise.Form)),
-            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, exercise.Name),
+            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
             new AsyncCommand(() => AddExerciseAsync(exerciseId)));
     }
 
@@ -546,7 +547,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     private ActivityItem ToItem(SessionActivity activity, int index, int count)
     {
         Guid activityId = activity.Id;
-        string name = activity.ExerciseName ?? CardioName(activity.Cardio!.Type);
+        string name = Context.Formatter.ExerciseName(activity) ?? CardioName(activity.Cardio!.Type);
         List<SetItem> sets = [.. activity.Sets.Select((set, number) => ToSetItem(set, number + 1))];
         return new ActivityItem(
             activityId,

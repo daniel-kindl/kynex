@@ -46,7 +46,7 @@ internal static class RecordingNotificationBuilder
         _ = builder
             .SetContentTitle(context.GetString(paused ? Resource.String.workout_paused_title : Resource.String.workout_active_title))
             .SetContentText(context.GetString(paused ? Resource.String.workout_paused_text : Resource.String.workout_active_text))
-            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)
+            .SetSmallIcon(Resource.Drawable.ic_stat_kynex)
             .SetContentIntent(ActivityIntent(context, OPEN_REQUEST, finish: false))
             .SetOngoing(ongoing: true)
             .SetOnlyAlertOnce(onlyAlertOnce: true)
@@ -76,7 +76,7 @@ internal static class RecordingNotificationBuilder
         using Notification.Builder builder = new(context, channelId);
         _ = builder
             .SetContentTitle(context.GetString(Resource.String.app_name))
-            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)
+            .SetSmallIcon(Resource.Drawable.ic_stat_kynex)
             .SetOnlyAlertOnce(onlyAlertOnce: true);
         return builder.Build();
     }

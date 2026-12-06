@@ -132,6 +132,44 @@
     <x:String x:Key="RemoveActivityMessage">Kynex removes this exercise and its sets from the workout.</x:String>
     <x:String x:Key="ConfirmRemoveActivity">Remove exercise</x:String>
 
+    <!-- Built-in exercise names. The key is ExerciseName. plus the stable key of the exercise. A locale translates the value. -->
+    <x:String x:Key="ExerciseName.back-squat">Back squat</x:String>
+    <x:String x:Key="ExerciseName.front-squat">Front squat</x:String>
+    <x:String x:Key="ExerciseName.goblet-squat">Goblet squat</x:String>
+    <x:String x:Key="ExerciseName.bench-press">Bench press</x:String>
+    <x:String x:Key="ExerciseName.incline-dumbbell-press">Incline dumbbell press</x:String>
+    <x:String x:Key="ExerciseName.dumbbell-bench-press">Dumbbell bench press</x:String>
+    <x:String x:Key="ExerciseName.overhead-press">Overhead press</x:String>
+    <x:String x:Key="ExerciseName.dumbbell-shoulder-press">Dumbbell shoulder press</x:String>
+    <x:String x:Key="ExerciseName.deadlift">Deadlift</x:String>
+    <x:String x:Key="ExerciseName.romanian-deadlift">Romanian deadlift</x:String>
+    <x:String x:Key="ExerciseName.hip-thrust">Hip thrust</x:String>
+    <x:String x:Key="ExerciseName.barbell-row">Barbell row</x:String>
+    <x:String x:Key="ExerciseName.dumbbell-row">Dumbbell row</x:String>
+    <x:String x:Key="ExerciseName.lat-pulldown">Lat pulldown</x:String>
+    <x:String x:Key="ExerciseName.seated-cable-row">Seated cable row</x:String>
+    <x:String x:Key="ExerciseName.leg-press">Leg press</x:String>
+    <x:String x:Key="ExerciseName.leg-extension">Leg extension</x:String>
+    <x:String x:Key="ExerciseName.leg-curl">Leg curl</x:String>
+    <x:String x:Key="ExerciseName.calf-raise">Calf raise</x:String>
+    <x:String x:Key="ExerciseName.dumbbell-lunge">Dumbbell lunge</x:String>
+    <x:String x:Key="ExerciseName.lateral-raise">Lateral raise</x:String>
+    <x:String x:Key="ExerciseName.barbell-curl">Barbell curl</x:String>
+    <x:String x:Key="ExerciseName.dumbbell-curl">Dumbbell curl</x:String>
+    <x:String x:Key="ExerciseName.triceps-pushdown">Triceps pushdown</x:String>
+    <x:String x:Key="ExerciseName.pull-up">Pull-up</x:String>
+    <x:String x:Key="ExerciseName.chin-up">Chin-up</x:String>
+    <x:String x:Key="ExerciseName.push-up">Push-up</x:String>
+    <x:String x:Key="ExerciseName.dip">Dip</x:String>
+    <x:String x:Key="ExerciseName.inverted-row">Inverted row</x:String>
+    <x:String x:Key="ExerciseName.assisted-pull-up">Assisted pull-up</x:String>
+    <x:String x:Key="ExerciseName.assisted-dip">Assisted dip</x:String>
+    <x:String x:Key="ExerciseName.hanging-leg-raise">Hanging leg raise</x:String>
+    <x:String x:Key="ExerciseName.crunch">Crunch</x:String>
+    <x:String x:Key="ExerciseName.plank">Plank</x:String>
+    <x:String x:Key="ExerciseName.dead-hang">Dead hang</x:String>
+    <x:String x:Key="ExerciseName.farmers-carry">Farmer's carry</x:String>
+
     <!-- Exercise picker -->
     <x:String x:Key="PickerTitle">Add an exercise</x:String>
     <x:String x:Key="SearchExercises">Search exercises</x:String>
