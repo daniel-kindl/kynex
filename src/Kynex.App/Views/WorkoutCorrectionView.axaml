@@ -252,7 +252,8 @@
         </Border>
 
         <!-- A question before a remove (AC-013, AC-063). -->
-        <Grid IsVisible="{Binding HasConfirmation}">
+        <!-- The question scrolls when the largest font makes it taller than the screen. -->
+        <ScrollViewer IsVisible="{Binding HasConfirmation}">
             <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
                 <StackPanel Spacing="{StaticResource Space4}">
                     <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
@@ -266,6 +267,6 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-        </Grid>
+        </ScrollViewer>
     </Grid>
 </UserControl>

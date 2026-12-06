@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Kynex.App.Screens;
@@ -74,6 +75,45 @@ public sealed class HistoryViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, "23:30 to 00:40 (next day)");
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "History-midnight");
+        });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task TheDeleteQuestionTakesTheFocusAndHidesTheDetail(double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _ = await _workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
+            _workspace.Clock.Advance(TimeSpan.FromHours(1));
+            Guid deleted = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.All<Button>(window).Single(button => button.DataContext is HistoryItem item && item.SessionId == deleted)).ConfigureAwait(true);
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteWorkout"))).ConfigureAwait(true);
+
+            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("DurationLabel")));
+            Button cancel = UiTree.Find<Button>(window, UiTree.Text("Cancel"));
+            Assert.Same(cancel, window.FocusManager?.GetFocusedElement());
+            Assert.True(cancel.TranslatePoint(new Point(0, cancel.Bounds.Height), window)!.Value.Y <= window.Height, "Cancel is outside the window.");
+            _ = UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteWorkout"));
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-delete-{textScale * 100:F0}"));
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Cancel"))).ConfigureAwait(true);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel"));
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteWorkout"))).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteWorkout"))).ConfigureAwait(true);
+
+            _ = Assert.IsType<HistoryViewModel>(navigator.Current);
+            Button row = Assert.Single(UiTree.All<Button>(window), static button => button.DataContext is HistoryItem);
+            Assert.NotEqual(deleted, ((HistoryItem)row.DataContext!).SessionId);
+            _ = Assert.IsType<Control>(window.FocusManager?.GetFocusedElement(), exactMatch: false);
         });
     }
 

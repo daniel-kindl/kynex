@@ -3,7 +3,9 @@
              xmlns:screens="using:Kynex.App.Screens"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid>
+    <!-- The detail. It hides while a question shows, so a screen reader reads only the question. -->
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
         <!-- The detail from History has a route back. The summary ends with Done. -->
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,4" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource Back}">
@@ -76,11 +78,32 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <Button HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
             </StackPanel>
         </ScrollViewer>
 
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsSummary}">
             <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" Content="{StaticResource Done}" />
         </Border>
+    </Grid>
+
+        <!-- The question before the deletion (AC-013, AC-063). -->
+        <!-- The question scrolls when the largest font makes it taller than the screen. -->
+        <ScrollViewer IsVisible="{Binding HasConfirmation}">
+            <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
+                <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="{StaticResource Space2}">
+                        <Button HorizontalAlignment="Stretch"
+                                Classes="danger"
+                                Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
+                                Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
     </Grid>
 </UserControl>

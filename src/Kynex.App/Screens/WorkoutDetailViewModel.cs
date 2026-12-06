@@ -10,8 +10,9 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The read-only detail of a finished workout, or its summary right after Finish. Values show in the display unit. A
-/// value that was not recorded shows as absent, and the heart rate shows no number without sensor data.
+/// The detail of a finished workout, or its summary right after Finish. Values show in the display unit. A value that
+/// was not recorded shows as absent, and the heart rate shows no number without sensor data. The detail from History
+/// opens the correction, and it deletes the workout after a question (R-013).
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
@@ -27,6 +28,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
         BackCommand = CreateBackCommand();
         EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
+        DeleteCommand = new AsyncCommand(AskDeleteAsync);
     }
 
     /// <summary>Gets the session.</summary>
@@ -88,6 +90,32 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the command that opens the correction of the workout.</summary>
     public AsyncCommand EditCommand { get; }
 
+    /// <summary>Gets the command that asks to delete the workout.</summary>
+    public AsyncCommand DeleteCommand { get; }
+
+    /// <summary>Gets the question that waits for an answer, or null.</summary>
+    public Confirmation? Confirmation
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasConfirmation));
+                OnPropertyChanged(nameof(ShowsDetail));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a question shows.</summary>
+    public bool HasConfirmation => Confirmation is not null;
+
+    /// <summary>Gets a value indicating whether the detail shows: no question covers it.</summary>
+    public bool ShowsDetail => Confirmation is null;
+
+    /// <inheritdoc/>
+    public override bool HasOverlay => Confirmation is not null;
+
     /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
@@ -111,6 +139,62 @@ internal sealed class WorkoutDetailViewModel : Screen
         }
 
         Show(session, units);
+    }
+
+    /// <inheritdoc/>
+    public override bool TryCloseOverlay()
+    {
+        if (Confirmation is null)
+        {
+            return false;
+        }
+
+        Confirmation = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Asks to delete the workout. Confirm deletes it with its sets and its heart rate ledger, keeps a tombstone and goes
+    /// back to History. Cancel and back change nothing.
+    /// </summary>
+    /// <returns>A task that completes when the question shows.</returns>
+    private Task AskDeleteAsync()
+    {
+        Confirmation = new Confirmation(
+            Context.Formatter.Format(TextKey.DELETE_WORKOUT_TITLE, TitleText),
+            Context.Formatter.Format(TextKey.DELETE_WORKOUT_MESSAGE),
+            Context.Formatter.Format(TextKey.CONFIRM_DELETE_WORKOUT),
+            Context.Formatter.Format(TextKey.CANCEL),
+            IsDestructive: true,
+            new AsyncCommand(DeleteAsync),
+            new AsyncCommand(() =>
+            {
+                Confirmation = null;
+                return Task.CompletedTask;
+            }));
+        return Task.CompletedTask;
+    }
+
+    private async Task DeleteAsync()
+    {
+        Confirmation = null;
+        SessionCommandOutcome outcome;
+        try
+        {
+            outcome = (await Context.Services.Sessions.DeleteAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
+        }
+        catch (WorkoutStoreException)
+        {
+            outcome = SessionCommandOutcome.StoreFailed;
+        }
+
+        if (outcome == SessionCommandOutcome.Applied)
+        {
+            _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true);
+            return;
+        }
+
+        Status = Context.Formatter.Format(outcome == SessionCommandOutcome.StoreFailed ? TextKey.STATUS_SAVE_FAILED : TextKey.STATUS_NOT_APPLIED);
     }
 
     private void Show(WorkoutSession session, DisplayUnits units)
