@@ -5,9 +5,58 @@ using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
-/// <summary>Shared text about a session: its start and its size.</summary>
+/// <summary>Shared text about a session: its start, its times and its size.</summary>
 internal static class SessionText
 {
+    /// <summary>Gets the start of a workout in the local time of its start (invariant 11).</summary>
+    /// <param name="context">The screen context. Its zone is the fallback for a workout with no stored offset.</param>
+    /// <param name="session">The workout.</param>
+    /// <returns>The local start, or the smallest value for a draft.</returns>
+    public static DateTimeOffset LocalStart(ScreenContext context, WorkoutSession session)
+    {
+        return WorkoutCalendar.LocalStart(session, context.TimeZone) ?? DateTimeOffset.MinValue;
+    }
+
+    /// <summary>Gets the date of a workout: the local date of its start.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="session">The workout.</param>
+    /// <returns>For example "12/5/2026".</returns>
+    public static string Date(ScreenContext context, WorkoutSession session)
+    {
+        return context.Formatter.Date(DateOnly.FromDateTime(LocalStart(context, session).DateTime));
+    }
+
+    /// <summary>Gets the end time of a workout in the local time of its start, with "next day" when it ends on a later date.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="session">The workout.</param>
+    /// <returns>For example "00:40 (next day)", or the absent text for a workout that did not end.</returns>
+    public static string EndTime(ScreenContext context, WorkoutSession session)
+    {
+        if (WorkoutCalendar.LocalEnd(session, context.TimeZone) is not { } end)
+        {
+            return context.Formatter.Format(TextKey.VALUE_ABSENT);
+        }
+
+        string time = context.Formatter.TimeOfDay(end);
+        return end.Date > LocalStart(context, session).Date ? context.Formatter.Format(TextKey.TIME_NEXT_DAY, time) : time;
+    }
+
+    /// <summary>Gets the start and the end time of a workout, with "next day" when it ends on a later date.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="session">The workout.</param>
+    /// <returns>For example "23:30 to 00:40 (next day)".</returns>
+    public static string Times(ScreenContext context, WorkoutSession session)
+    {
+        DateTimeOffset start = LocalStart(context, session);
+        if (WorkoutCalendar.LocalEnd(session, context.TimeZone) is not { } end)
+        {
+            return context.Formatter.TimeOfDay(start);
+        }
+
+        string range = context.Formatter.Format(TextKey.TIME_RANGE, context.Formatter.TimeOfDay(start), context.Formatter.TimeOfDay(end));
+        return end.Date > start.Date ? context.Formatter.Format(TextKey.TIME_NEXT_DAY, range) : range;
+    }
+
     /// <summary>Gets the first start of a session.</summary>
     /// <param name="session">The session.</param>
     /// <returns>The UTC instant, or null for a draft.</returns>

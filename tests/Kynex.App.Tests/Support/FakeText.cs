@@ -27,6 +27,9 @@ internal sealed class FakeText : ITextSource
         [TextKey.ADD_ACTIVITY_NAME] = "Add {0}",
         [TextKey.SELECT_ACTIVITY_NAME] = "Select {0}",
         [TextKey.HEART_RATE_GAP] = "No heart rate from {0} to {1}. Kynex was not recording.",
+        [TextKey.TIME_RANGE] = "{0} to {1}",
+        [TextKey.TIME_NEXT_DAY] = "{0} (next day)",
+        [TextKey.DELETE_WORKOUT_TITLE] = "Delete the workout of {0} at {1}?",
     };
 
     public string Get(string key)

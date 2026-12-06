@@ -19,28 +19,40 @@
                 <Button Classes="primary" Command="{Binding StartFreeCommand}" Content="{StaticResource StartFreeWorkout}" />
             </StackPanel>
 
-            <ItemsControl ItemsSource="{Binding Workouts}">
+            <!-- One heading for each local date, then the workouts of that date, the newest first. -->
+            <ItemsControl ItemsSource="{Binding Days}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="{StaticResource Space2}" />
+                        <StackPanel Spacing="{StaticResource Space6}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="screens:HistoryItem">
-                        <Button Classes="row"
-                                Command="{Binding OpenCommand}"
-                                AutomationProperties.Name="{Binding AccessibleName}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                <StackPanel>
-                                    <TextBlock Classes="heading tabular" Text="{Binding Date}" />
-                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                    <TextBlock Classes="tabular" Text="{Binding StartTime}" HorizontalAlignment="Right" />
-                                    <TextBlock Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
-                                </StackPanel>
-                            </Grid>
-                        </Button>
+                    <DataTemplate x:DataType="screens:HistoryDay">
+                        <StackPanel Spacing="{StaticResource Space2}">
+                            <TextBlock Classes="heading" Text="{Binding Heading}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                            <ItemsControl ItemsSource="{Binding Workouts}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{StaticResource Space2}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="screens:HistoryItem">
+                                        <Button Classes="row"
+                                                Command="{Binding OpenCommand}"
+                                                AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                                <StackPanel>
+                                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

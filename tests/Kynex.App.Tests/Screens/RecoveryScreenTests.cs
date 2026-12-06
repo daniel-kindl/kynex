@@ -42,6 +42,21 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task HomeReadsTheZoneOfTheDeviceEachTimeItShows()
+    {
+        _ = await RecordThenEndTheProcessAsync();
+        (HomeViewModel _, Navigator navigator) = await LaunchAsync();
+
+        _workspace.Clock.Zone = TestZones.Bratislava;
+        await navigator.ShowTabAsync(Tab.Home);
+
+        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        string stoppedAt = Context(navigator).Formatter.TimeOfDay(TestWorkspace.T0.AddSeconds(1), TestZones.Bratislava);
+        Assert.Equal("19:00", stoppedAt);
+        Assert.Equal($"Kynex stopped recording at {stoppedAt}.", home.RecoveryText);
+    }
+
+    [Fact]
     public async Task AnUnfinishedWorkoutWithNoHeartRateStillOffersRecovery()
     {
         (ActiveWorkoutViewModel _, Navigator _) = await StartFreeAsync();
