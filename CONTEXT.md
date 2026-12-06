@@ -143,7 +143,9 @@ _Avoid_: calendar, program
 
 **Muscle share**: The part of the lifted volume of an exercise that each of its primary muscle groups gets. The groups share the volume equally. A custom exercise has no muscle group, so its volume is unassigned.
 
-**Personal record**: The best working set of an exercise in completed workout sessions. Weight and reps: the heaviest load for each rep count. Assisted reps: the least assistance for each rep count. Reps and bodyweight: the most reps. Duration: the longest duration. Weight and duration: the heaviest load. A tie goes to the set that was completed first, then to the lower session identifier, then to the earlier activity and set. A deleted workout session or a removed set gives the record to the next best set.
+**Muscle trend**: The lifted volume of one muscle group in each workout session of the period that has lifted volume. A workout session that trained only other muscle groups gives 0.
+
+**Personal record**: The best working set of an exercise in all completed workout sessions. The period filter does not change it. Weight and reps: the heaviest load for each rep count. Assisted reps: the least assistance for each rep count. Reps and bodyweight: the most reps. Duration: the longest duration. Weight and duration: the heaviest load. A tie goes to the set that was completed first, then to the lower session identifier, then to the earlier activity and set. A deleted workout session or a removed set gives the record to the next best set.
 _Avoid_: PR, best
 
 **Coverage**: The part of the active time of a workout session that valid heart rate samples cover. A valid sample covers the time to the next ledger entry, at most 5 s, and never past the end of its active period. When the coverage is zero, the average, the peak and the zone times are Unavailable.
