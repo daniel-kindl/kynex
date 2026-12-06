@@ -37,6 +37,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public ManualTimeProvider Clock { get; } = new(T0);
 
+    public string StorePath => Path.Combine(_directory, "kynex.db");
+
     public FakeHeartRateSource HeartRateSource { get; }
 
     public FakePermission Permission { get; } = new();
@@ -82,7 +84,7 @@ internal sealed class TestWorkspace : IDisposable
 
     private AppServices Open()
     {
-        SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(_directory, "kynex.db"), NullLogger<SqliteWorkoutStore>.Instance);
+        SqliteWorkoutStore store = SqliteWorkoutStore.Open(StorePath, NullLogger<SqliteWorkoutStore>.Instance);
         HeartRateStore = new HeartRateStore(store);
         Sessions = new FailingSessionRepository(store);
         _capture = new HeartRateCapture(HeartRateSource, HeartRateStore, Clock, new RecordingCaptureListener());

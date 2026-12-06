@@ -64,6 +64,33 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ATimeCorrectionRecalculatesTheActiveAndThePausedTime()
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.PauseAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.ResumeAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        WorkoutCorrectionViewModel correction = await OpenCorrectionAsync();
+        correction.DateText = "12/4/2026";
+        correction.StartText = "07:00";
+        correction.EndText = "07:30";
+
+        await correction.SaveTimesCommand.ExecuteAsync();
+
+        Assert.False(correction.HasStatus);
+        await correction.BackCommand.ExecuteAsync();
+        WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
+        Assert.Equal("28:00", detail.DurationText);
+        Assert.Equal("2:00", detail.Overview[3].Value);
+        Assert.True(await _navigator.GoBackAsync());
+        Assert.Equal("28:00", Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts[0].Duration);
+    }
+
+    [Fact]
     public async Task AnEndBeforeTheStartIsOnTheNextDay()
     {
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);

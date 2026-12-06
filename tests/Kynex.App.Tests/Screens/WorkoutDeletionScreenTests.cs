@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -14,6 +15,8 @@ namespace Kynex.App.Tests.Screens;
 /// </summary>
 public sealed class WorkoutDeletionScreenTests : IDisposable
 {
+    private static readonly HeartRateSensor s_strap = new("A0:B1:C2:D3:E4:F5", "Strap");
+
     private readonly TestWorkspace _workspace = new();
     private readonly Navigator _navigator = new();
 
@@ -41,29 +44,42 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
     [Fact]
     public async Task CancelChangesNothing()
     {
-        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
+        await FinishedWorkoutWithHeartRateAsync();
         WorkoutDetailViewModel detail = await OpenDetailAsync();
+        string[] before = StoreFile.ReadRows(_workspace.StorePath);
         await detail.DeleteCommand.ExecuteAsync();
 
         await detail.Confirmation!.CancelCommand.ExecuteAsync();
 
         Assert.Null(detail.Confirmation);
         Assert.Same(detail, _navigator.Current);
-        await AssertUnchangedAsync(sessionId);
+        Assert.Equal(before, StoreFile.ReadRows(_workspace.StorePath));
     }
 
     [Fact]
     public async Task AndroidBackClosesTheQuestionAndChangesNothing()
     {
-        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
+        await FinishedWorkoutWithHeartRateAsync();
         WorkoutDetailViewModel detail = await OpenDetailAsync();
+        string[] before = StoreFile.ReadRows(_workspace.StorePath);
         await detail.DeleteCommand.ExecuteAsync();
 
         Assert.True(await _navigator.GoBackAsync());
 
         Assert.Null(detail.Confirmation);
         Assert.Same(detail, _navigator.Current);
-        await AssertUnchangedAsync(sessionId);
+        Assert.Equal(before, StoreFile.ReadRows(_workspace.StorePath));
+    }
+
+    [Fact]
+    public async Task TheStoreComparisonSeesTheRowsOfTheWorkoutAndItsLedger()
+    {
+        await FinishedWorkoutWithHeartRateAsync();
+        string[] rows = StoreFile.ReadRows(_workspace.StorePath);
+
+        Assert.Contains(rows, static row => row.StartsWith("workout_session: ", StringComparison.Ordinal));
+        Assert.Contains(rows, static row => row.StartsWith("working_set: ", StringComparison.Ordinal));
+        Assert.Equal(2, rows.Count(static row => row.StartsWith("heart_rate_entry: ", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -89,8 +105,9 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
     [Fact]
     public async Task AFailedDeletionShowsAStatusAndKeepsTheWorkout()
     {
-        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);
+        await FinishedWorkoutWithHeartRateAsync();
         WorkoutDetailViewModel detail = await OpenDetailAsync();
+        string[] before = StoreFile.ReadRows(_workspace.StorePath);
         await detail.DeleteCommand.ExecuteAsync();
         _workspace.Sessions.FailUpdates = true;
 
@@ -98,16 +115,30 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
 
         Assert.Same(detail, _navigator.Current);
         Assert.Equal("[StatusSaveFailed]", detail.Status);
-        _workspace.Sessions.FailUpdates = false;
-        await AssertUnchangedAsync(sessionId);
+        Assert.Equal(before, StoreFile.ReadRows(_workspace.StorePath));
     }
 
-    private async Task AssertUnchangedAsync(Guid sessionId)
+    /// <summary>Records a finished workout with one set and two heart rate entries in its ledger.</summary>
+    /// <returns>A task that completes when the workout is finished.</returns>
+    private async Task FinishedWorkoutWithHeartRateAsync()
     {
-        WorkoutSession? stored = await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false);
-        Assert.NotNull(stored);
-        Assert.Equal(1, stored.Revision);
-        Assert.Empty(await _workspace.Services.Sessions.ListTombstonesAsync(TestWorkspace.Cancel).ConfigureAwait(false));
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        await _workspace.HeartRateStore.AppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Connected, s_strap, Receipt()), TestWorkspace.Cancel).ConfigureAwait(false);
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, TestWorkspace.Squat, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        await _workspace.HeartRateStore.AppendAsync(sessionId, HeartRateEntry.Sample(s_strap, 120, SensorContact.Detected, Receipt()), TestWorkspace.Cancel).ConfigureAwait(false);
+        Assert.True(Weight.TryFromKilograms(100m, out Weight? weight));
+        Assert.True(Repetitions.TryFromCount(5, out Repetitions? reps));
+        Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+    }
+
+    private HeartRateReceipt Receipt()
+    {
+        return new HeartRateReceipt(_workspace.Clock.GetUtcNow(), TimeSpan.FromTicks(_workspace.Clock.GetTimestamp()));
     }
 
     private async Task<WorkoutDetailViewModel> OpenDetailAsync()
