@@ -45,7 +45,7 @@ public sealed class ScheduleCommands
     /// Occurs after the store committed a change of the schedule, on the thread of the command. The reminder check uses
     /// it to plan the next reminder again. A handler must not throw and must not wait for a command.
     /// </summary>
-    public event EventHandler? Changed;
+    public event EventHandler<ScheduleChangedEventArgs>? Changed;
 
     /// <summary>Plans a routine on a weekday. The assignment has no reminder time.</summary>
     /// <param name="assignmentId">The stable identifier of the new assignment.</param>
@@ -63,6 +63,7 @@ public sealed class ScheduleCommands
             (unit, schedule) => unit.FindRoutine(routineId) is null
                 ? ScheduleCommandOutcome.UnknownRoutine
                 : ToOutcome(schedule.Assign(assignmentId, routineId, day)),
+            Arming.None,
             cancellationToken);
     }
 
@@ -76,7 +77,7 @@ public sealed class ScheduleCommands
     {
         WeeklySchedule.RequireDay(day);
 
-        return ChangeAsync(MOVE, (_, schedule) => ToOutcome(schedule.Move(assignmentId, day)), cancellationToken);
+        return ChangeAsync(MOVE, (_, schedule) => ToOutcome(schedule.Move(assignmentId, day)), Arming.Of(assignmentId), cancellationToken);
     }
 
     /// <summary>Removes an assignment and its skips. The routine stays.</summary>
@@ -85,7 +86,7 @@ public sealed class ScheduleCommands
     /// <returns>The outcome.</returns>
     public Task<ScheduleCommandOutcome> RemoveAsync(Guid assignmentId, CancellationToken cancellationToken)
     {
-        return ChangeAsync(REMOVE, (_, schedule) => ToOutcome(schedule.Remove(assignmentId)), cancellationToken);
+        return ChangeAsync(REMOVE, (_, schedule) => ToOutcome(schedule.Remove(assignmentId)), Arming.None, cancellationToken);
     }
 
     /// <summary>Sets or clears the local time of the reminder of an assignment.</summary>
@@ -95,7 +96,7 @@ public sealed class ScheduleCommands
     /// <returns>The outcome.</returns>
     public Task<ScheduleCommandOutcome> SetReminderTimeAsync(Guid assignmentId, TimeOnly? time, CancellationToken cancellationToken)
     {
-        return ChangeAsync(SET_TIME, (_, schedule) => ToOutcome(schedule.SetReminderTime(assignmentId, time)), cancellationToken);
+        return ChangeAsync(SET_TIME, (_, schedule) => ToOutcome(schedule.SetReminderTime(assignmentId, time)), Arming.Of(assignmentId), cancellationToken);
     }
 
     /// <summary>Skips the occurrence of an assignment on a date. The assignment, the routine and the workouts stay.</summary>
@@ -105,7 +106,7 @@ public sealed class ScheduleCommands
     /// <returns>The outcome.</returns>
     public Task<ScheduleCommandOutcome> SkipAsync(Guid assignmentId, DateOnly date, CancellationToken cancellationToken)
     {
-        return ChangeAsync(SKIP, (_, schedule) => ToOutcome(schedule.Skip(assignmentId, date)), cancellationToken);
+        return ChangeAsync(SKIP, (_, schedule) => ToOutcome(schedule.Skip(assignmentId, date)), Arming.None, cancellationToken);
     }
 
     /// <summary>Takes back the skip of an occurrence.</summary>
@@ -115,7 +116,7 @@ public sealed class ScheduleCommands
     /// <returns>The outcome.</returns>
     public Task<ScheduleCommandOutcome> UnskipAsync(Guid assignmentId, DateOnly date, CancellationToken cancellationToken)
     {
-        return ChangeAsync(UNSKIP, (_, schedule) => ToOutcome(schedule.Unskip(assignmentId, date)), cancellationToken);
+        return ChangeAsync(UNSKIP, (_, schedule) => ToOutcome(schedule.Unskip(assignmentId, date)), Arming.Of(assignmentId), cancellationToken);
     }
 
     /// <summary>Turns the reminders on or off. The assignments and their times stay.</summary>
@@ -131,6 +132,7 @@ public sealed class ScheduleCommands
                 schedule.SetRemindersEnabled(enabled);
                 return ScheduleCommandOutcome.Applied;
             },
+            enabled ? Arming.All : Arming.None,
             cancellationToken);
     }
 
@@ -169,8 +171,10 @@ public sealed class ScheduleCommands
     private async Task<ScheduleCommandOutcome> ChangeAsync(
         string operation,
         Func<IWorkoutSessionUnit, WeeklySchedule, ScheduleCommandOutcome> change,
+        Arming arming,
         CancellationToken cancellationToken)
     {
+        DateTimeOffset changedAt = _wallClock.GetUtcNow();
         ScheduleCommandOutcome outcome;
         try
         {
@@ -196,9 +200,24 @@ public sealed class ScheduleCommands
 
         if (outcome == ScheduleCommandOutcome.Applied)
         {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Changed?.Invoke(this, new ScheduleChangedEventArgs(changedAt, arming.Assignment, arming.AllAssignments));
         }
 
         return outcome;
+    }
+
+    /// <summary>Which reminders a change arms.</summary>
+    /// <param name="Assignment">The assignment whose reminder the change arms, or null.</param>
+    /// <param name="AllAssignments">True when the change arms the reminders of each assignment.</param>
+    private readonly record struct Arming(Guid? Assignment, bool AllAssignments)
+    {
+        public static Arming None { get; } = new(Assignment: null, AllAssignments: false);
+
+        public static Arming All { get; } = new(Assignment: null, AllAssignments: true);
+
+        public static Arming Of(Guid assignmentId)
+        {
+            return new Arming(assignmentId, AllAssignments: false);
+        }
     }
 }

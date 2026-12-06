@@ -14,4 +14,13 @@ public enum ReminderDecisionKind
 
     /// <summary>A completed workout started on the date of the occurrence, so Kynex shows nothing.</summary>
     Completed = 3,
+
+    /// <summary>The reminder came after the late tolerance, so Kynex dropped it. The log records this loss.</summary>
+    TooLate = 4,
+
+    /// <summary>
+    /// An edit armed a reminder whose time had passed already, for example a new time earlier today. It was never
+    /// armed, so Kynex shows nothing and the log records no loss.
+    /// </summary>
+    AlreadyPast = 5,
 }

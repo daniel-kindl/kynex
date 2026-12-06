@@ -30,7 +30,7 @@ CREATE TABLE schedule_setting (
 CREATE TABLE reminder_decision (
     assignment_id TEXT NOT NULL REFERENCES schedule_assignment (id) ON DELETE CASCADE,
     occurrence_date TEXT NOT NULL,
-    outcome TEXT NOT NULL CHECK (outcome IN ('shown', 'blocked', 'workout-open', 'completed')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('shown', 'blocked', 'workout-open', 'completed', 'too-late', 'already-past')),
     decided_utc TEXT NOT NULL,
     PRIMARY KEY (assignment_id, occurrence_date)
 ) STRICT;

@@ -70,6 +70,45 @@ public sealed class ReminderLogTests
     }
 
     [Fact]
+    public void AReminderThatCameTooLateIsAWarningBecauseTheUserLostIt()
+    {
+        new ReminderLog(_logger).OnDecided(ReminderDecisionKind.TooLate);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal((LogLevel.Warning, 49, "ReminderDroppedTooLate"), (entry.Level, entry.EventId.Id, entry.EventId.Name));
+    }
+
+    [Fact]
+    public void AnAlreadyPastDecisionIsAnInformationEventAndNoLoss()
+    {
+        new ReminderLog(_logger).OnDecided(ReminderDecisionKind.AlreadyPast);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal((LogLevel.Information, 44, "ReminderDecided"), (entry.Level, entry.EventId.Id, entry.EventId.Name));
+        Assert.Equal(ReminderDecisionKind.AlreadyPast, Field(entry, "Decision"));
+    }
+
+    [Fact]
+    public async Task ADroppedReminderOfAMarkerRoutineIsLoggedAndTheLogHoldsNoRoutineName()
+    {
+        using ReminderHarness harness = new();
+        ReminderLog log = new(_logger);
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = harness.Process(listener: log);
+        _ = await harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0), MARKER_ROUTINE);
+        await reminders.WhenIdleAsync(Cancel);
+        harness.Clock.Advance(TimeSpan.FromHours(2));
+
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+
+        Assert.Empty(harness.Notifier.Shown);
+        _ = Assert.Single(_logger.Entries, static entry => entry.Level == LogLevel.Warning && entry.EventId.Id == 49);
+        foreach (LogEntry entry in _logger.Entries)
+        {
+            Assert.DoesNotContain(MARKER_ROUTINE, entry.AllText, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public void AShownReminderIsInformationAndABlockedOrFailedShowIsAWarning()
     {
         ReminderLog log = new(_logger);

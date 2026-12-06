@@ -106,6 +106,8 @@ internal sealed class ScheduleRows(Func<SqliteCommand> createCommand)
             ReminderDecisionKind.Blocked => "blocked",
             ReminderDecisionKind.WorkoutOpen => "workout-open",
             ReminderDecisionKind.Completed => "completed",
+            ReminderDecisionKind.TooLate => "too-late",
+            ReminderDecisionKind.AlreadyPast => "already-past",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null),
         };
     }
@@ -118,6 +120,8 @@ internal sealed class ScheduleRows(Func<SqliteCommand> createCommand)
             "blocked" => ReminderDecisionKind.Blocked,
             "workout-open" => ReminderDecisionKind.WorkoutOpen,
             "completed" => ReminderDecisionKind.Completed,
+            "too-late" => ReminderDecisionKind.TooLate,
+            "already-past" => ReminderDecisionKind.AlreadyPast,
             _ => throw new InvalidDataException("The stored reminder decision is not known."),
         };
     }

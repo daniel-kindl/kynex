@@ -57,6 +57,110 @@ public sealed class ReminderCoordinatorTests : IDisposable
 
         Assert.Empty(_harness.Notifier.Shown);
         Assert.Equal(new DateOnly(2026, 12, 12), _harness.Scheduler.Alarm!.Date);
+        Assert.Contains(ReminderDecisionKind.AlreadyPast, _harness.Listener.Decisions);
+        Assert.DoesNotContain(ReminderDecisionKind.TooLate, _harness.Listener.Decisions);
+    }
+
+    [Fact]
+    public async Task MovingTheAssignmentToTodayAfterItsTimeDoesNotAlertForTheTimeThatPassed()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        Guid id = await _harness.ArrangeAsync(schedule, DayOfWeek.Monday, new TimeOnly(18, 0));
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.MoveAsync(id, DayOfWeek.Saturday, Cancel));
+        await reminders.WhenIdleAsync(Cancel);
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+
+        Assert.Empty(_harness.Notifier.Shown);
+        Assert.Equal(new DateOnly(2026, 12, 12), _harness.Scheduler.Alarm!.Date);
+        Assert.Equal([ReminderDecisionKind.AlreadyPast], _harness.Listener.Decisions);
+    }
+
+    [Fact]
+    public async Task TakingBackASkipAfterTheTimeDoesNotAlertForTheTimeThatPassed()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        Guid id = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SkipAsync(id, new DateOnly(2026, 12, 5), Cancel));
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromMinutes(10));
+
+        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.UnskipAsync(id, new DateOnly(2026, 12, 5), Cancel));
+        await reminders.WhenIdleAsync(Cancel);
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+
+        Assert.Empty(_harness.Notifier.Shown);
+        Assert.Equal([ReminderDecisionKind.AlreadyPast], _harness.Listener.Decisions);
+    }
+
+    [Fact]
+    public async Task AnEditOfAnotherAssignmentKeepsTheReminderThatIsPendingTodayAndTheAlarmShowsIt()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        Guid other = await _harness.ArrangeAsync(schedule, DayOfWeek.Monday, new TimeOnly(7, 30), "Pull day");
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromMinutes(7));
+
+        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SetReminderTimeAsync(other, new TimeOnly(8, 0), Cancel));
+        await reminders.WhenIdleAsync(Cancel);
+
+        Assert.Equal((new DateOnly(2026, 12, 5), "Legs"), (_harness.Scheduler.Alarm!.Date, _harness.Scheduler.Alarm.RoutineName));
+        Assert.Empty(_harness.Notifier.Shown);
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+        Assert.Equal("Legs", Assert.Single(_harness.Notifier.Shown).RoutineName);
+        Assert.Equal(new DateOnly(2026, 12, 7), _harness.Scheduler.Alarm!.Date);
+    }
+
+    [Fact]
+    public async Task ALaunchWhileTheReminderIsPendingKeepsTodaysAlarmAndTheAlarmShowsIt()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromMinutes(7));
+
+        await reminders.CheckAsync(ReminderTrigger.Launch, Cancel);
+
+        Assert.Equal(new DateOnly(2026, 12, 5), _harness.Scheduler.Alarm!.Date);
+        Assert.Empty(_harness.Notifier.Shown);
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+        Assert.Equal(new DateOnly(2026, 12, 5), Assert.Single(_harness.Notifier.Shown).Date);
+        Assert.Equal(new DateOnly(2026, 12, 12), _harness.Scheduler.Alarm!.Date);
+    }
+
+    [Fact]
+    public async Task AReminderThatCameTooLateIsDroppedOnceAndTheDropIsStoredAndReported()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromMinutes(100));
+
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+
+        Assert.Empty(_harness.Notifier.Shown);
+        Assert.Equal([ReminderDecisionKind.TooLate], _harness.Listener.Decisions);
+        Assert.Equal(1, _harness.Database.Scalar("SELECT count(*) FROM reminder_decision WHERE outcome = 'too-late'"));
+        Assert.Equal(new DateOnly(2026, 12, 12), _harness.Scheduler.Alarm!.Date);
+    }
+
+    [Fact]
+    public async Task ALaunchLongAfterTheTimeDropsTheLostReminderAndSetsTheAlarmForNextWeek()
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        await reminders.WhenIdleAsync(Cancel);
+        _harness.Clock.Advance(TimeSpan.FromHours(3));
+
+        await reminders.CheckAsync(ReminderTrigger.Launch, Cancel);
+
+        Assert.Empty(_harness.Notifier.Shown);
+        Assert.Equal([ReminderDecisionKind.TooLate], _harness.Listener.Decisions);
+        Assert.Equal(new DateOnly(2026, 12, 12), _harness.Scheduler.Alarm!.Date);
     }
 
     [Fact]
@@ -172,8 +276,31 @@ public sealed class ReminderCoordinatorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(29, 1)]
-    [InlineData(31, 0)]
+    [InlineData(-5)]
+    [InlineData(10)]
+    public async Task AChangeOfTheTimeZoneAfterTheAlertDoesNotAlertAgain(int offsetHours)
+    {
+        (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();
+        _ = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+        _ = Assert.Single(_harness.Notifier.Shown);
+
+        _harness.Clock.Zone = TestZones.Fixed(offsetHours);
+        await reminders.CheckAsync(ReminderTrigger.ClockChanged, Cancel);
+        _harness.Clock.Advance(TimeSpan.FromHours(5));
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+        _harness.Clock.Advance(TimeSpan.FromHours(20));
+        await reminders.CheckAsync(ReminderTrigger.Alarm, Cancel);
+
+        _ = Assert.Single(_harness.Notifier.Shown);
+        Assert.Equal([ReminderDecisionKind.Shown], _harness.Listener.Decisions);
+    }
+
+    [Theory]
+    [InlineData(31, 1)]
+    [InlineData(69, 1)]
+    [InlineData(70, 0)]
+    [InlineData(71, 0)]
     public async Task AnAlarmThatComesLateShowsTheReminderOnlyInsideTheTolerance(int minutesLate, int shown)
     {
         (ScheduleCommands schedule, ReminderCoordinator reminders) = _harness.Process();

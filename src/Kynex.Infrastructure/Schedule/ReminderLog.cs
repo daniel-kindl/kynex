@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace Kynex.Infrastructure.Schedule;
 
 /// <summary>
-/// Writes the outcomes of the reminder checks to the log: what the platform did with each alarm request, each decision
-/// and each show. No event holds a routine name, an exercise name or a workout value. The event identifiers 40 to 48 are
-/// stable, and each identifier has one level.
+/// Writes the outcomes of the reminder checks to the log: what the platform did with each alarm request, each decision,
+/// each show, and each reminder that came too late. No event holds a routine name, an exercise name or a workout value.
+/// The event identifiers 40 to 49 are stable, and each identifier has one level.
 /// </summary>
 /// <param name="logger">The logger.</param>
 public sealed partial class ReminderLog(ILogger<ReminderLog> logger) : IReminderListener
@@ -18,7 +18,14 @@ public sealed partial class ReminderLog(ILogger<ReminderLog> logger) : IReminder
     /// <inheritdoc/>
     public void OnDecided(ReminderDecisionKind kind)
     {
-        Decided(_logger, kind);
+        if (kind == ReminderDecisionKind.TooLate)
+        {
+            DroppedTooLate(_logger);
+        }
+        else
+        {
+            Decided(_logger, kind);
+        }
     }
 
     /// <inheritdoc/>
@@ -95,4 +102,7 @@ public sealed partial class ReminderLog(ILogger<ReminderLog> logger) : IReminder
 
     [LoggerMessage(EventId = 48, EventName = "ReminderFault", Level = LogLevel.Warning, Message = "The reminder platform adapter had a fault and the checks go on: {ExceptionType}")]
     private static partial void Fault(ILogger logger, string exceptionType);
+
+    [LoggerMessage(EventId = 49, EventName = "ReminderDroppedTooLate", Level = LogLevel.Warning, Message = "A reminder came too late and was dropped, so the user got no alert for it. The alarm was lost or came more than the late tolerance after its time.")]
+    private static partial void DroppedTooLate(ILogger logger);
 }

@@ -11,4 +11,7 @@ public enum ReminderSuppression
 
     /// <summary>A completed workout started on the date of the occurrence, so the planned occurrence is complete.</summary>
     Completed = 2,
+
+    /// <summary>The time of the reminder passed more than the late tolerance ago, so the reminder is dropped.</summary>
+    TooLate = 3,
 }

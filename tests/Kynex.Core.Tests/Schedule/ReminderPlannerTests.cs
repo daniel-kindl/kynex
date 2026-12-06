@@ -70,7 +70,7 @@ public sealed class ReminderPlannerTests
     public void ATimeThatPassedMoreThanTheToleranceAgoIsNextWeek()
     {
         Scenario scenario = new();
-        _ = scenario.Add(DayOfWeek.Saturday, 17, 0);
+        _ = scenario.Add(DayOfWeek.Saturday, 16, 30);
 
         ReminderPlan plan = scenario.Plan(s_saturdayEvening);
 
@@ -170,10 +170,12 @@ public sealed class ReminderPlannerTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(10, true)]
-    [InlineData(29, true)]
-    [InlineData(30, false)]
-    [InlineData(31, false)]
-    public void AReminderThatIsDueIsShownLateOnlyInsideTheTolerance(int minutesLate, bool due)
+    [InlineData(31, true)]
+    [InlineData(59, true)]
+    [InlineData(69, true)]
+    [InlineData(70, false)]
+    [InlineData(71, false)]
+    public void AReminderShowsLateInsideTheWindowOfAnInexactAlarm(int minutesLate, bool due)
     {
         Scenario scenario = new();
         Guid id = scenario.Add(DayOfWeek.Saturday, 18, 0);
@@ -184,16 +186,100 @@ public sealed class ReminderPlannerTests
         Assert.All(plan.Due, item => Assert.Equal(id, item.Occurrence.AssignmentId));
     }
 
+    [Theory]
+    [InlineData(true, 70)]
+    [InlineData(true, 200)]
+    [InlineData(false, 70)]
+    [InlineData(false, 90)]
+    public void AReminderThatIsTooLateIsExpiredAsTooLateAndIsNotNext(bool catchUp, int minutesLate)
+    {
+        Scenario scenario = new();
+        Guid id = scenario.Add(DayOfWeek.Saturday, 18, 0);
+
+        ReminderPlan plan = scenario.Plan(s_saturdayEvening.AddMinutes(minutesLate), catchUp: catchUp);
+
+        Assert.Empty(plan.Due);
+        DueReminder expired = Assert.Single(plan.Expired);
+        Assert.Equal((id, new DateOnly(2026, 12, 5), ReminderSuppression.TooLate), (expired.Occurrence.AssignmentId, expired.Occurrence.Date, expired.Suppression));
+        Assert.Equal(new DateOnly(2026, 12, 12), plan.Next!.Date);
+    }
+
     [Fact]
-    public void WithoutCatchUpNothingIsDue()
+    public void AnExpiredReminderOfADateThatTheUserTrainedIsCompletedAndNotTooLate()
+    {
+        Scenario scenario = new();
+        _ = scenario.Add(DayOfWeek.Saturday, 18, 0);
+        scenario.Completed.Add(s_saturdayEvening.AddMinutes(-30));
+
+        ReminderPlan plan = scenario.Plan(s_saturdayEvening.AddMinutes(100));
+
+        Assert.Equal(ReminderSuppression.Completed, Assert.Single(plan.Expired).Suppression);
+    }
+
+    [Fact]
+    public void WithoutCatchUpAPendingReminderStaysNextAndNothingIsDue()
+    {
+        Scenario scenario = new();
+        Guid id = scenario.Add(DayOfWeek.Saturday, 18, 0);
+
+        ReminderPlan plan = scenario.Plan(s_saturdayEvening.AddMinutes(7), catchUp: false);
+
+        Assert.Empty(plan.Due);
+        Assert.Empty(plan.Expired);
+        ReminderOccurrence next = Assert.IsType<ReminderOccurrence>(plan.Next);
+        Assert.Equal((id, new DateOnly(2026, 12, 5)), (next.AssignmentId, next.Date));
+        Assert.Equal(s_saturdayEvening, next.Due);
+    }
+
+    [Fact]
+    public void APendingReminderOfADateThatTheUserTrainedIsNotNext()
+    {
+        Scenario scenario = new();
+        _ = scenario.Add(DayOfWeek.Saturday, 18, 0);
+        scenario.Completed.Add(s_saturdayEvening.AddMinutes(-30));
+
+        ReminderPlan plan = scenario.Plan(s_saturdayEvening.AddMinutes(7), catchUp: false);
+
+        Assert.Equal(new DateOnly(2026, 12, 12), plan.Next!.Date);
+    }
+
+    [Fact]
+    public void PassedFindsTheUndecidedOccurrencesWhoseTimeIsBeforeTheInstant()
+    {
+        Scenario scenario = new();
+        Guid passed = scenario.Add(DayOfWeek.Saturday, 18, 0);
+        _ = scenario.Add(DayOfWeek.Saturday, 19, 0, "Later");
+        Guid decided = scenario.Add(DayOfWeek.Friday, 23, 0, "Decided");
+        Guid skipped = scenario.Add(DayOfWeek.Friday, 22, 0, "Skipped");
+        scenario.Decided.Add(new OccurrenceKey(decided, new DateOnly(2026, 12, 4)));
+        _ = scenario.Schedule.Skip(skipped, new DateOnly(2026, 12, 4));
+
+        IReadOnlyList<ReminderOccurrence> found = scenario.Passed(s_saturdayEvening.AddMinutes(5));
+
+        Assert.Equal(passed, Assert.Single(found).AssignmentId);
+    }
+
+    [Fact]
+    public void PassedDoesNotFindAnOccurrenceAtTheInstantItself()
     {
         Scenario scenario = new();
         _ = scenario.Add(DayOfWeek.Saturday, 18, 0);
 
-        ReminderPlan plan = scenario.Plan(s_saturdayEvening.AddMinutes(5), catchUp: false);
+        Assert.Empty(scenario.Passed(s_saturdayEvening));
+    }
 
-        Assert.Empty(plan.Due);
-        Assert.Equal(new DateOnly(2026, 12, 12), plan.Next!.Date);
+    [Fact]
+    public void PassedCanLookAtOneAssignmentAndFindsNothingWithTheRemindersOff()
+    {
+        Scenario scenario = new();
+        _ = scenario.Add(DayOfWeek.Saturday, 17, 0, "First");
+        Guid second = scenario.Add(DayOfWeek.Saturday, 17, 30, "Second");
+
+        Assert.Equal(second, Assert.Single(scenario.Passed(s_saturdayEvening, second)).AssignmentId);
+
+        Scenario off = new(remindersEnabled: false);
+        _ = off.Add(DayOfWeek.Saturday, 17, 0);
+        Assert.Empty(off.Passed(s_saturdayEvening));
     }
 
     [Fact]
@@ -351,7 +437,17 @@ public sealed class ReminderPlannerTests
 
         public ReminderPlan Plan(DateTimeOffset now, TimeZoneInfo? zone = null, bool catchUp = true)
         {
-            return ReminderPlanner.Plan(new ReminderInput(Schedule, Names, Decided, Completed, WorkoutOpen), now, zone ?? TimeZoneInfo.Utc, catchUp);
+            return ReminderPlanner.Plan(Input(), now, zone ?? TimeZoneInfo.Utc, catchUp);
+        }
+
+        public IReadOnlyList<ReminderOccurrence> Passed(DateTimeOffset now, Guid? assignmentId = null)
+        {
+            return ReminderPlanner.Passed(Input(), now, TimeZoneInfo.Utc, assignmentId);
+        }
+
+        private ReminderInput Input()
+        {
+            return new ReminderInput(Schedule, Names, Decided, Completed, WorkoutOpen);
         }
     }
 }

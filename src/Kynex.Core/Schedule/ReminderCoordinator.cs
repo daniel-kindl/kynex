@@ -68,12 +68,13 @@ public sealed class ReminderCoordinator
     /// the next reminder. A failure goes to the listener, and the task still completes.
     /// </summary>
     /// <param name="trigger">Why the check runs. After an alarm, a restart or a clock change, a reminder whose time passed
-    /// less than 30 minutes ago is still due. After an edit or a launch it is not.</param>
+    /// less than 70 minutes ago is still due. After an edit or a launch it is not due, but it stays the next reminder, so
+    /// that the alarm shows it. A reminder that is older than 70 minutes decides as too late.</param>
     /// <param name="cancellationToken">Stops the wait and the store transaction before it starts.</param>
     /// <returns>A task that completes when the check ended.</returns>
     public Task CheckAsync(ReminderTrigger trigger, CancellationToken cancellationToken)
     {
-        return Enqueue(() => GuardAsync(trigger, cancellationToken)).WaitAsync(cancellationToken);
+        return Enqueue(() => GuardAsync(trigger, arm: null, cancellationToken)).WaitAsync(cancellationToken);
     }
 
     /// <summary>Waits until the check handled each request that it received before.</summary>
@@ -90,6 +91,7 @@ public sealed class ReminderCoordinator
         {
             (ReminderSuppression.WorkoutOpen, _) => ReminderDecisionKind.WorkoutOpen,
             (ReminderSuppression.Completed, _) => ReminderDecisionKind.Completed,
+            (ReminderSuppression.TooLate, _) => ReminderDecisionKind.TooLate,
             (_, true) => ReminderDecisionKind.Blocked,
             _ => ReminderDecisionKind.Shown,
         };
@@ -101,20 +103,21 @@ public sealed class ReminderCoordinator
         await work().ConfigureAwait(false);
     }
 
-    private void OnScheduleChanged(object? sender, EventArgs e)
+    private void OnScheduleChanged(object? sender, ScheduleChangedEventArgs e)
     {
-        _ = Enqueue(() => GuardAsync(ReminderTrigger.Edited, CancellationToken.None));
+        _ = Enqueue(() => GuardAsync(ReminderTrigger.Edited, e, CancellationToken.None));
     }
 
     /// <summary>Runs one check and sends a store failure to the listener, so that the queue goes on for the next check.</summary>
     /// <param name="trigger">Why the check runs.</param>
+    /// <param name="arm">What an edit armed, or null when the check is not an edit.</param>
     /// <param name="cancellationToken">Stops the store transaction before it starts.</param>
     /// <returns>A task that completes when the check ended. It faults only when the token cancels.</returns>
-    private async Task GuardAsync(ReminderTrigger trigger, CancellationToken cancellationToken)
+    private async Task GuardAsync(ReminderTrigger trigger, ScheduleChangedEventArgs? arm, CancellationToken cancellationToken)
     {
         try
         {
-            await CheckCoreAsync(trigger, cancellationToken).ConfigureAwait(false);
+            await CheckCoreAsync(trigger, arm, cancellationToken).ConfigureAwait(false);
         }
         catch (WorkoutStoreException exception)
         {
@@ -122,13 +125,13 @@ public sealed class ReminderCoordinator
         }
     }
 
-    private async Task CheckCoreAsync(ReminderTrigger trigger, CancellationToken cancellationToken)
+    private async Task CheckCoreAsync(ReminderTrigger trigger, ScheduleChangedEventArgs? arm, CancellationToken cancellationToken)
     {
         DateTimeOffset now = _wallClock.GetUtcNow();
         TimeZoneInfo zone = _wallClock.LocalTimeZone;
         bool blocked = _notifier.IsBlocked;
         bool catchUp = trigger is ReminderTrigger.Alarm or ReminderTrigger.Restart or ReminderTrigger.ClockChanged;
-        Decided decided = await _repository.UpdateAsync(CHECK, unit => Decide(unit, now, zone, blocked, catchUp), cancellationToken).ConfigureAwait(false);
+        Decided decided = await _repository.UpdateAsync(CHECK, unit => Decide(unit, now, zone, blocked, catchUp, arm), cancellationToken).ConfigureAwait(false);
         foreach (ReminderDecisionKind kind in decided.Kinds)
         {
             _listener.OnDecided(kind);
@@ -142,7 +145,7 @@ public sealed class ReminderCoordinator
         _listener.OnScheduled(trigger, Schedule(decided.Plan.Next));
     }
 
-    private static Decided Decide(IWorkoutSessionUnit unit, DateTimeOffset now, TimeZoneInfo zone, bool blocked, bool catchUp)
+    private static Decided Decide(IWorkoutSessionUnit unit, DateTimeOffset now, TimeZoneInfo zone, bool blocked, bool catchUp, ScheduleChangedEventArgs? arm)
     {
         DateOnly today = LocalTimes.DateOf(now, zone);
         WeeklySchedule schedule = unit.ReadSchedule();
@@ -152,10 +155,11 @@ public sealed class ReminderCoordinator
             [.. unit.ListDecisions(today.AddDays(-DECISION_DAYS)).Select(static decision => decision.Key)],
             unit.ListCompletedStarts(now - s_lookback),
             unit.FindOpen() is not null);
-        ReminderPlan plan = ReminderPlanner.Plan(input, now, zone, catchUp);
         List<ReminderDecisionKind> kinds = [];
+        input = MarkPassed(unit, input, now, zone, arm, kinds);
+        ReminderPlan plan = ReminderPlanner.Plan(input, now, zone, catchUp);
         List<ReminderOccurrence> toShow = [];
-        foreach (DueReminder due in plan.Due)
+        foreach (DueReminder due in plan.Due.Concat(plan.Expired))
         {
             ReminderDecisionKind kind = KindOf(due.Suppression, blocked);
             unit.SaveDecision(new ReminderDecision(due.Occurrence.Key, kind, now));
@@ -168,6 +172,34 @@ public sealed class ReminderCoordinator
 
         unit.PruneDecisions(today.AddDays(-RETENTION_DAYS));
         return new Decided(plan, kinds, toShow);
+    }
+
+    /// <summary>
+    /// Stores <see cref="ReminderDecisionKind.AlreadyPast"/> for each reminder that an edit armed after its time, so that
+    /// the edit alerts for no time that passed. A reminder that no edit armed stays pending.
+    /// </summary>
+    /// <param name="unit">The store transaction.</param>
+    /// <param name="input">The state before the decisions.</param>
+    /// <param name="now">The instant now. It dates the decisions.</param>
+    /// <param name="zone">The local time zone now.</param>
+    /// <param name="arm">What the edit armed, or null when the check is not an edit.</param>
+    /// <param name="kinds">Receives the kind of each decision.</param>
+    /// <returns>The state with the new decisions.</returns>
+    private static ReminderInput MarkPassed(IWorkoutSessionUnit unit, ReminderInput input, DateTimeOffset now, TimeZoneInfo zone, ScheduleChangedEventArgs? arm, List<ReminderDecisionKind> kinds)
+    {
+        if (arm is null || (!arm.ArmsAll && arm.ArmedAssignmentId is null))
+        {
+            return input;
+        }
+
+        IReadOnlyList<ReminderOccurrence> passed = ReminderPlanner.Passed(input, arm.ChangedAt, zone, arm.ArmsAll ? null : arm.ArmedAssignmentId);
+        foreach (ReminderOccurrence occurrence in passed)
+        {
+            unit.SaveDecision(new ReminderDecision(occurrence.Key, ReminderDecisionKind.AlreadyPast, now));
+            kinds.Add(ReminderDecisionKind.AlreadyPast);
+        }
+
+        return input with { Decided = [.. input.Decided, .. passed.Select(static occurrence => occurrence.Key)] };
     }
 
     /// <summary>Shows a reminder. A failure of the platform is a failed show, so that the alarm for the next reminder still gets set.</summary>

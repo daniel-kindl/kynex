@@ -177,7 +177,28 @@ public sealed class ReminderDecisionTests : IDisposable
         _harness.Clock.Advance(TimeSpan.FromDays(15));
         await reminders.CheckAsync(ReminderTrigger.Launch, Cancel);
 
-        Assert.Equal(0, _harness.Database.Scalar("SELECT count(*) FROM reminder_decision"));
+        Assert.Equal(0, _harness.Database.Scalar("SELECT count(*) FROM reminder_decision WHERE occurrence_date = '2026-12-05'"));
+    }
+
+    [Theory]
+    [InlineData(ReminderDecisionKind.Shown)]
+    [InlineData(ReminderDecisionKind.Blocked)]
+    [InlineData(ReminderDecisionKind.WorkoutOpen)]
+    [InlineData(ReminderDecisionKind.Completed)]
+    [InlineData(ReminderDecisionKind.TooLate)]
+    [InlineData(ReminderDecisionKind.AlreadyPast)]
+    public async Task TheStoreKeepsEachKindOfDecision(ReminderDecisionKind kind)
+    {
+        (ScheduleCommands schedule, _) = _harness.Process();
+        Guid id = await _harness.ArrangeAsync(schedule, DayOfWeek.Saturday, new TimeOnly(18, 0));
+        DateTimeOffset decided = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
+        OccurrenceKey key = new(id, new DateOnly(2026, 12, 5));
+        SqliteWorkoutStore store = _harness.Store.Open();
+
+        _ = await store.UpdateAsync("save", unit => { unit.SaveDecision(new ReminderDecision(key, kind, decided)); return 0; }, Cancel);
+
+        ReminderDecision stored = Assert.Single(await store.ReadAsync("read", unit => unit.ListDecisions(new DateOnly(2026, 12, 1)), Cancel));
+        Assert.Equal(new ReminderDecision(key, kind, decided), stored);
     }
 
     [Fact]
