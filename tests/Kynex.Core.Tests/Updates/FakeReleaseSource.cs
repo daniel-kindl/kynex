@@ -40,11 +40,16 @@ internal sealed class FakeReleaseSource(FakeMetadataSigner signer) : IReleaseSou
 
     public List<string> AssetRequests { get; } = [];
 
-    public void Publish(string version, int versionCode, long sequence, LedgerFields? ledger = null, Func<ManifestFields, ManifestFields>? change = null, string notes = "")
+    public void Publish(string version, int versionCode, long sequence, LedgerFields? ledger = null, Func<ManifestFields, ManifestFields>? change = null, string notes = "", byte[]? apk = null)
     {
-        ManifestFields fields = new(version, versionCode, sequence);
+        ManifestFields fields = apk is null ? new(version, versionCode, sequence) : SyntheticApk.Fields(apk, version, versionCode, sequence);
         byte[] manifest = MetadataFixtures.Manifest(change is null ? fields : change(fields));
         PublishedRelease release = ReleaseFixtures.Complete(version) with { Notes = notes };
+        if (apk is not null)
+        {
+            release = release.ChangeAsset(fields.ApkName, asset => asset with { Size = apk.Length, Digest = "sha256:" + fields.ApkSha256 });
+        }
+
         _releases.Add(release);
         _assets[Key(release.Tag, ReleaseCatalog.ManifestAssetName)] = manifest;
         _assets[Key(release.Tag, ReleaseCatalog.SignatureAssetName)] = Signer.Sign(manifest);

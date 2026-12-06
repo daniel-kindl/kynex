@@ -47,4 +47,7 @@ public enum DownloadFailure
 
     /// <summary>The check before the download failed, so Kynex could not confirm the release.</summary>
     CheckFailed = 14,
+
+    /// <summary>The system did not accept the transfer job.</summary>
+    NotScheduled = 15,
 }
