@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The values are the semantic tokens color.canvas, color.action and color.text-primary of the specification. -->
+  <color name="kynex_canvas">#0B0D11</color>
+  <color name="kynex_action">#6FA8FF</color>
+  <color name="kynex_text_primary">#F2F5F8</color>
+</resources>

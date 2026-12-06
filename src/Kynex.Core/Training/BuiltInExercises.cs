@@ -10,7 +10,7 @@ namespace Kynex.Core.Training;
 /// </summary>
 public static class BuiltInExercises
 {
-    /// <summary>Gets the built-in exercises, in catalog order. The names are English until the app has localized names.</summary>
+    /// <summary>Gets the built-in exercises, in catalog order. The names are English. The UI shows the name from a string resource that the key selects.</summary>
     public static IReadOnlyList<ExerciseDefinition> All { get; } =
     [
         BuiltIn(0x01, "back-squat", "Back squat", MeasurementForm.WeightAndReps),

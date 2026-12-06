@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <!-- Android reads only the alpha of this layer and tints it with the theme. -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M41,48.6 L63.4,30.9 L75.4,30.9 L41,62 Z" />
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M41,59.4 L63.4,77.1 L75.4,77.1 L41,46 Z" />
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M32.6,30.9 L42.5,30.9 L42.5,77.1 L32.6,77.1 Z" />
+</vector>
