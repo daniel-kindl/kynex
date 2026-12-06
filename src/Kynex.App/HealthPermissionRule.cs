@@ -25,11 +25,36 @@ public static class HealthPermissionRule
         return missing.Length == 0 || missing.Any(static permission => permission.Rationale || !permission.RationaleBefore);
     }
 
-    /// <summary>Reads the answer after a request that Android showed.</summary>
-    /// <param name="permissions">The permissions of the sync, after the request.</param>
-    /// <returns><see cref="HealthPermissionAnswer.Granted"/> or <see cref="HealthPermissionAnswer.Denied"/>.</returns>
+    /// <summary>Reads the answer after a request that Android was asked to show.</summary>
+    /// <param name="permissions">
+    /// The permissions of the sync, after the request, with the record that includes the rationale before the request.
+    /// </param>
+    /// <returns>
+    /// <see cref="HealthPermissionAnswer.Granted"/>; <see cref="HealthPermissionAnswer.Denied"/> when a missing permission
+    /// has a rationale now or had one before, so the user saw the request and denied it; or
+    /// <see cref="HealthPermissionAnswer.NoRationale"/> in each other case. It is never
+    /// <see cref="HealthPermissionAnswer.NoPrompt"/>.
+    /// </returns>
     public static HealthPermissionAnswer AnswerAfterRequest(IReadOnlyCollection<HealthPermissionState> permissions)
     {
-        return permissions.All(static permission => permission.Granted) ? HealthPermissionAnswer.Granted : HealthPermissionAnswer.Denied;
+        HealthPermissionState[] missing = [.. permissions.Where(static permission => !permission.Granted)];
+        bool seen = missing.Any(static permission => permission.Rationale || permission.RationaleBefore);
+        return (missing.Length == 0, seen) switch
+        {
+            (true, _) => HealthPermissionAnswer.Granted,
+            (false, true) => HealthPermissionAnswer.Denied,
+            (false, false) => HealthPermissionAnswer.NoRationale,
+        };
+    }
+
+    /// <summary>
+    /// Gives the record to keep for a permission: true while a missing permission has a rationale or had one before, and
+    /// false when the user granted it. A later deny then starts again from a permission that Android can ask for.
+    /// </summary>
+    /// <param name="permission">The state of the permission, with its record.</param>
+    /// <returns>The new record.</returns>
+    public static bool Record(HealthPermissionState permission)
+    {
+        return !permission.Granted && (permission.Rationale || permission.RationaleBefore);
     }
 }

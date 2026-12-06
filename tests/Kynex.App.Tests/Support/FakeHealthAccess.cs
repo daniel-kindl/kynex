@@ -21,6 +21,12 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
     /// </summary>
     public bool Prompts { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether a request that is not granted gives no rationale before or after it, so
+    /// that the answer is <see cref="HealthPermissionAnswer.NoRationale"/>.
+    /// </summary>
+    public bool NoRationale { get; set; }
+
     /// <summary>Gets or sets a value indicating whether Android opens the Health Connect settings.</summary>
     public bool OpensSettings { get; set; } = true;
 
@@ -35,7 +41,7 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
         return Task.FromResult((platform.Granted == HealthPermissions.All, Prompts) switch
         {
             (true, _) => HealthPermissionAnswer.Granted,
-            (false, true) => HealthPermissionAnswer.Denied,
+            (false, true) => NoRationale ? HealthPermissionAnswer.NoRationale : HealthPermissionAnswer.Denied,
             (false, false) => HealthPermissionAnswer.NoPrompt,
         });
     }

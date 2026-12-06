@@ -201,10 +201,12 @@ internal sealed class HealthConnectPanel : ObservableObject
         {
             // After the user denied a permission twice, Android shows no request, so the access answers at once and shows
             // nothing. The Health Connect settings are then the only place to allow it, so this tap opens them. A request
-            // that the user denies never opens them (issue #72). When Android opens no screen, the
-            // line tells the user where to allow the access, so the action is never inert (AC-059).
-            if (await healthConnect.Access.RequestAsync().ConfigureAwait(true) == HealthPermissionAnswer.NoPrompt
-                && !healthConnect.Access.OpenSettings())
+            // that the user denies never opens them (issue #72). With no rationale, Kynex cannot tell a closed request
+            // from a request that Android did not show, so it opens nothing. In that case, and when Android opens no
+            // screen, the line tells the user where to allow the access, so the action is never inert (AC-059).
+            HealthPermissionAnswer answer = await healthConnect.Access.RequestAsync().ConfigureAwait(true);
+            if (answer == HealthPermissionAnswer.NoRationale
+                || (answer == HealthPermissionAnswer.NoPrompt && !healthConnect.Access.OpenSettings()))
             {
                 _accessHint = true;
                 _shown = null;

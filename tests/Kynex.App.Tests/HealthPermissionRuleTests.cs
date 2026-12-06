@@ -56,14 +56,26 @@ public sealed class HealthPermissionRuleTests
     }
 
     [Theory]
-    [InlineData(true, true, HealthPermissionAnswer.Granted)]
-    [InlineData(true, false, HealthPermissionAnswer.Denied)]
-    [InlineData(false, false, HealthPermissionAnswer.Denied)]
-    public void TheAnswerAfterARequestIsNeverNoPrompt(bool first, bool second, HealthPermissionAnswer expected)
+    [InlineData(true, false, false, HealthPermissionAnswer.Granted)]
+    [InlineData(false, true, false, HealthPermissionAnswer.Denied)]
+    [InlineData(false, false, true, HealthPermissionAnswer.Denied)]
+    [InlineData(false, false, false, HealthPermissionAnswer.NoRationale)]
+    public void TheAnswerAfterARequestIsNeverNoPrompt(bool granted, bool rationale, bool rationaleBefore, HealthPermissionAnswer expected)
     {
-        // After the request, a missing permission with no rationale is the result of the deny that the user just gave.
-        HealthPermissionState[] after = [new(first, Rationale: false, RationaleBefore: true), new(second, Rationale: false, RationaleBefore: true)];
+        // After the request, a missing permission with no rationale is the result of the deny that the user just gave, when
+        // it had a rationale before. With no rationale before or after, the user closed the request, or Android showed none.
+        HealthPermissionState[] after = [s_granted, new(granted, rationale, rationaleBefore)];
 
         Assert.Equal(expected, HealthPermissionRule.AnswerAfterRequest(after));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, false, false, false)]
+    public void TheRecordKeepsEachMissingPermissionThatHadARationaleAndClearsAGrantedOne(bool granted, bool rationale, bool rationaleBefore, bool expected)
+    {
+        Assert.Equal(expected, HealthPermissionRule.Record(new(granted, rationale, rationaleBefore)));
     }
 }

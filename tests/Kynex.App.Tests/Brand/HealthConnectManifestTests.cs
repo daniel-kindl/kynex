@@ -94,10 +94,16 @@ public sealed partial class HealthConnectManifestTests
         // Issue #72: a deny removes the rationale, so the answer after a request must not read it. The access asks the rule
         // before the request, and keeps the record of each permission that had a rationale across a process end.
         Assert.Matches(NoPromptBeforeRequest, access);
-        Assert.Contains("HealthPermissionRule.AnswerAfterRequest(", access, StringComparison.Ordinal);
+        Assert.Contains("HealthPermissionRule.AnswerAfterRequest(ReadStates(activity))", access, StringComparison.Ordinal);
         Assert.DoesNotContain("HealthPermissionAnswer.NoPrompt", Answered.Match(access).Value, StringComparison.Ordinal);
         Assert.Contains("GetSharedPreferences(", access, StringComparison.Ordinal);
         Assert.Equal(1, Count(access, "ShouldShowRequestPermissionRationale("));
+
+        // The record is read, changed only by the rule and saved, before and after each request.
+        Assert.Contains("preferences?.GetBoolean(RATIONALE_BEFORE + permission, defValue: false) == true", access, StringComparison.Ordinal);
+        Assert.Contains("PutBoolean(RATIONALE_BEFORE + permission, HealthPermissionRule.Record(state))", access, StringComparison.Ordinal);
+        Assert.Contains("editor?.Apply();", access, StringComparison.Ordinal);
+        Assert.Equal(2, Count(access, "ReadStates(activity)"));
     }
 
     [Fact]
@@ -132,7 +138,7 @@ public sealed partial class HealthConnectManifestTests
     [GeneratedRegex(@"catch\s*\{\s*receiver\.Release\(\);\s*throw;", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReleaseOnEachException { get; }
 
-    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(StatesBeforeRequest\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"if \(!HealthPermissionRule\.ShowsRequest\(ReadStates\(activity\)\)\)\s*\{\s*return Task\.FromResult\(HealthPermissionAnswer\.NoPrompt\);\s*\}[\s\S]*RequestPermissions\(", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NoPromptBeforeRequest { get; }
 
     [GeneratedRegex(@"public void Answered\(\)[\s\S]*?\n    \}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

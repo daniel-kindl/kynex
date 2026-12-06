@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using Android.App;
 using Android.Content;
@@ -49,7 +48,7 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         }
 
         // A deny removes the rationale, so only the state before the request tells whether Android shows it (issue #72).
-        if (!HealthPermissionRule.ShowsRequest(StatesBeforeRequest(activity)))
+        if (!HealthPermissionRule.ShowsRequest(ReadStates(activity)))
         {
             return Task.FromResult(HealthPermissionAnswer.NoPrompt);
         }
@@ -90,48 +89,39 @@ internal sealed class ActivityHealthConnectAccess : IHealthConnectAccess
         _pending = null;
     }
 
-    /// <summary>Reads the answer after the request: granted or denied. It never reads the rationale (issue #72).</summary>
+    /// <summary>Reads the answer after the request: granted, denied or no rationale, never no prompt (issue #72).</summary>
     /// <returns>The answer.</returns>
     private HealthPermissionAnswer Answer()
     {
         return Activity() is { } activity
-            ? HealthPermissionRule.AnswerAfterRequest([.. HealthConnectPermissions.Requested.Select(permission => new HealthPermissionState(IsGranted(activity, permission), Rationale: false, RationaleBefore: false))])
+            ? HealthPermissionRule.AnswerAfterRequest(ReadStates(activity))
             : HealthPermissionAnswer.Denied;
     }
 
     /// <summary>
-    /// Reads each permission before a request. A permission with a rationale now is recorded, so that a later state with
-    /// no rationale shows that the user denied it twice.
+    /// Reads each permission with its record, and saves the record that <see cref="HealthPermissionRule.Record"/> gives.
+    /// The access reads before and after each request, so a deny that removes the rationale finds it in the record.
     /// </summary>
     /// <param name="activity">The activity.</param>
-    /// <returns>The state of each permission of the sync.</returns>
-    private static HealthPermissionState[] StatesBeforeRequest(Activity activity)
+    /// <returns>The state of each permission of the sync, with the record from before this read.</returns>
+    private static HealthPermissionState[] ReadStates(Activity activity)
     {
         using ISharedPreferences? preferences = activity.GetSharedPreferences(PREFERENCES, FileCreationMode.Private);
         using ISharedPreferencesEditor? editor = preferences?.Edit();
-        HealthPermissionState[] states =
-        [
-            .. HealthConnectPermissions.Requested.Select(permission => new HealthPermissionState(
-                IsGranted(activity, permission),
-                activity.ShouldShowRequestPermissionRationale(permission),
-                preferences?.GetBoolean(RATIONALE_BEFORE + permission, defValue: false) == true)),
-        ];
-
-        foreach ((string permission, HealthPermissionState state) in HealthConnectPermissions.Requested.Zip(states))
+        HealthPermissionState[] states = new HealthPermissionState[HealthConnectPermissions.Requested.Length];
+        for (int index = 0; index < states.Length; index++)
         {
-            if (state.Rationale && !state.RationaleBefore)
-            {
-                _ = editor?.PutBoolean(RATIONALE_BEFORE + permission, value: true);
-            }
+            string permission = HealthConnectPermissions.Requested[index];
+            HealthPermissionState state = new(
+                activity.CheckSelfPermission(permission) == Permission.Granted,
+                activity.ShouldShowRequestPermissionRationale(permission),
+                preferences?.GetBoolean(RATIONALE_BEFORE + permission, defValue: false) == true);
+            _ = editor?.PutBoolean(RATIONALE_BEFORE + permission, HealthPermissionRule.Record(state));
+            states[index] = state;
         }
 
         editor?.Apply();
         return states;
-    }
-
-    private static bool IsGranted(Activity activity, string permission)
-    {
-        return activity.CheckSelfPermission(permission) == Permission.Granted;
     }
 
     private Activity? Activity()
