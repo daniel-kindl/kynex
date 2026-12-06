@@ -28,8 +28,11 @@ internal sealed class HealthConnectPanel : ObservableObject
         Show(HealthSyncStatus.Checking);
     }
 
-    /// <summary>Gets a value indicating whether the phone has Health Connect, so the line shows.</summary>
-    public bool IsAvailable => _context.Services.HealthConnect is not null;
+    /// <summary>
+    /// Gets a value indicating whether the host has a Health Connect sync, so the line shows. The Android host always has
+    /// one. On a phone where Health Connect is not available, the line shows that state.
+    /// </summary>
+    public bool IsShown => _context.Services.HealthConnect is not null;
 
     /// <summary>Gets the state in one sentence.</summary>
     public string Text
@@ -188,7 +191,13 @@ internal sealed class HealthConnectPanel : ObservableObject
 
         if (_action is HealthAction.Connect or HealthAction.Allow)
         {
-            await healthConnect.Access.RequestAsync().ConfigureAwait(true);
+            // After the user denied a permission twice, Android shows no request and answers at once. The permission
+            // screen of Kynex in Health Connect is then the only place to allow it, so the action opens it (AC-059).
+            if (await healthConnect.Access.RequestAsync().ConfigureAwait(true) == HealthPermissionAnswer.NoPrompt)
+            {
+                healthConnect.Access.OpenSettings();
+            }
+
             healthConnect.Sync.RequestSync();
         }
         else

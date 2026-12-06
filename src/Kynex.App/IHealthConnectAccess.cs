@@ -6,6 +6,12 @@ namespace Kynex.App;
 public interface IHealthConnectAccess
 {
     /// <summary>Shows the Health Connect permission request.</summary>
-    /// <returns>A task that completes when the user answered.</returns>
-    Task RequestAsync();
+    /// <returns>A task that completes when the user answered, with the answer.</returns>
+    Task<HealthPermissionAnswer> RequestAsync();
+
+    /// <summary>
+    /// Opens the Health Connect permission screen of Kynex, where the user can allow each permission. Use it when Android
+    /// shows no more permission request.
+    /// </summary>
+    void OpenSettings();
 }

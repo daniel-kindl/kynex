@@ -3,7 +3,10 @@ using Kynex.Core.HealthSync;
 
 namespace Kynex.App;
 
-/// <summary>What the screens use of Health Connect. The Android host creates it only on a phone with Health Connect.</summary>
+/// <summary>
+/// What the screens use of Health Connect. The Android host always creates it. On a phone where Health Connect is not
+/// available, the sync reports the unavailable state.
+/// </summary>
 /// <param name="sync">The sync of the process.</param>
 /// <param name="store">The sync state, for the imported sessions in History.</param>
 /// <param name="access">Asks for the Health Connect permissions.</param>

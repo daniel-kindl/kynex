@@ -9,7 +9,8 @@ namespace Kynex.App.Tests.Brand;
 /// <summary>
 /// HC-001 and AC-032 on the Android host without a device: the manifest declares only the Health Connect permissions that
 /// the specification allows, Health Connect can open the privacy rationale, and the adapter changes only the records of
-/// Kynex. The device read-back checks are a separate record.
+/// Kynex. With no permission prompt, the access opens the Health Connect permissions of Kynex. The device read-back
+/// checks are a separate record.
 /// </summary>
 public sealed partial class HealthConnectManifestTests
 {
@@ -54,6 +55,16 @@ public sealed partial class HealthConnectManifestTests
         Assert.DoesNotContain(".UpdateRecords(", adapter, StringComparison.Ordinal);
         Assert.Equal(1, Count(adapter, ".DeleteRecords("));
         Assert.DoesNotContain("TimeRangeFilter, ", adapter, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithNoPromptTheAccessOpensTheHealthConnectPermissionsOfKynex()
+    {
+        string access = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "ActivityHealthConnectAccess.cs"));
+
+        Assert.Contains("new(HealthConnectManager.ActionManageHealthPermissions)", access, StringComparison.Ordinal);
+        Assert.Contains("intent.PutExtra(Intent.ExtraPackageName, activity.PackageName)", access, StringComparison.Ordinal);
+        Assert.Contains("!activity.ShouldShowRequestPermissionRationale(permission)", access, StringComparison.Ordinal);
     }
 
     [Fact]

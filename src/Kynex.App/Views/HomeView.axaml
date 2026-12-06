@@ -77,7 +77,7 @@
 
             <!-- The Health Connect state with text, an icon for its tone and one action (AC-033, AC-059). The sync runs
                  in the background, so the line never holds back a workout. -->
-            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsAvailable}">
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsShown}">
                 <TextBlock Classes="heading" Text="{StaticResource HealthConnectTitle}" AutomationProperties.HeadingLevel="2" />
                 <Border Classes="surface">
                     <StackPanel Spacing="{StaticResource Space3}">

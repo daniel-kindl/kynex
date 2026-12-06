@@ -25,11 +25,11 @@ public sealed class HealthConnectScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeHasNoHealthConnectLineOnAPhoneWithNoHealthConnect()
+    public async Task HomeHasNoHealthConnectLineWhenTheHostHasNoSync()
     {
         HomeViewModel home = await HomeAsync();
 
-        Assert.False(home.HealthConnect.IsAvailable);
+        Assert.False(home.HealthConnect.IsShown);
     }
 
     [Theory]
@@ -106,8 +106,62 @@ public sealed class HealthConnectScreenTests : IDisposable
         home.Tick();
 
         Assert.Equal(1, kit.Access.Requests);
+        Assert.Equal(0, kit.Access.SettingsOpened);
         Assert.Equal("[HealthUpToDate]", home.HealthConnect.Text);
         _ = Assert.Single(kit.Platform.Owned.Keys, static key => key.Kind == HealthRecordKind.ExerciseSession);
+    }
+
+    [Fact]
+    public async Task ConnectOpensTheHealthConnectPermissionsOfKynexWhenAndroidShowsNoRequest()
+    {
+        HealthConnectKit kit = new(_workspace);
+        kit.Platform.Granted = HealthPermissions.None;
+        kit.Access.Prompts = false;
+        _ = await kit.RunAsync();
+        HomeViewModel home = await HomeAsync();
+        Assert.Equal("[HealthConnectAction]", home.HealthConnect.ActionText);
+
+        await home.HealthConnect.ActionCommand.ExecuteAsync();
+
+        Assert.Equal(1, kit.Access.Requests);
+        Assert.Equal(1, kit.Access.SettingsOpened);
+    }
+
+    [Fact]
+    public async Task AllowAccessOpensTheHealthConnectPermissionsOfKynexWhenAndroidShowsNoRequest()
+    {
+        HealthConnectKit kit = new(_workspace);
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _ = await kit.RunAsync();
+        kit.Platform.Granted = HealthPermissions.ExerciseRead;
+        kit.Access.Prompts = false;
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _ = await kit.RunAsync();
+        HomeViewModel home = await HomeAsync();
+        Assert.Equal("[HealthAllowAction]", home.HealthConnect.ActionText);
+
+        await home.HealthConnect.ActionCommand.ExecuteAsync();
+
+        Assert.Equal(1, kit.Access.SettingsOpened);
+    }
+
+    [Fact]
+    public async Task ARequestThatTheUserDeniesOpensNoOtherScreenAndKeepsTheAction()
+    {
+        HealthConnectKit kit = new(_workspace);
+        kit.Platform.Granted = HealthPermissions.None;
+        kit.Access.Answer = HealthPermissions.None;
+        _ = await kit.RunAsync();
+        HomeViewModel home = await HomeAsync();
+
+        await home.HealthConnect.ActionCommand.ExecuteAsync();
+        await kit.Sync.WhenIdleAsync();
+        home.Tick();
+
+        Assert.Equal(1, kit.Access.Requests);
+        Assert.Equal(0, kit.Access.SettingsOpened);
+        Assert.Equal("[HealthOff]", home.HealthConnect.Text);
+        Assert.Equal("[HealthConnectAction]", home.HealthConnect.ActionText);
     }
 
     [Fact]

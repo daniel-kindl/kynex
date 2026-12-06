@@ -9,13 +9,35 @@ internal sealed class FakeHealthAccess(FakeHealthPlatform platform) : IHealthCon
 {
     public int Requests { get; private set; }
 
+    public int SettingsOpened { get; private set; }
+
     /// <summary>Gets or sets the permissions that the user grants at the next request.</summary>
     public HealthPermissions Answer { get; set; } = HealthPermissions.All;
 
-    public Task RequestAsync()
+    /// <summary>
+    /// Gets or sets a value indicating whether Android shows the request. With no request, nothing changes, and the
+    /// answer is <see cref="HealthPermissionAnswer.NoPrompt"/> while a permission is missing.
+    /// </summary>
+    public bool Prompts { get; set; } = true;
+
+    public Task<HealthPermissionAnswer> RequestAsync()
     {
         Requests++;
-        platform.Granted = Answer;
-        return Task.CompletedTask;
+        if (Prompts)
+        {
+            platform.Granted = Answer;
+        }
+
+        return Task.FromResult((platform.Granted == HealthPermissions.All, Prompts) switch
+        {
+            (true, _) => HealthPermissionAnswer.Granted,
+            (false, true) => HealthPermissionAnswer.Denied,
+            (false, false) => HealthPermissionAnswer.NoPrompt,
+        });
+    }
+
+    public void OpenSettings()
+    {
+        SettingsOpened++;
     }
 }
