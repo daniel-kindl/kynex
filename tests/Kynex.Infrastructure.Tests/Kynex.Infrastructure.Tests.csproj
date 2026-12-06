@@ -14,6 +14,7 @@
   <ItemGroup>
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
     <Compile Include="../Shared/Recording/*.cs" Link="Recording/%(Filename)%(Extension)" />
+    <Compile Include="../Shared/Updates/*.cs" Exclude="../Shared/Updates/TestJson.cs" Link="Updates/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <ItemGroup>

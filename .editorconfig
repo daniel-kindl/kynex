@@ -15,6 +15,10 @@ trim_trailing_whitespace = false
 [*.{csproj,props,json,yml,yaml,slnx}]
 indent_size = 2
 
+# The live revocation ledger is signed canonical JSON. A final newline breaks it.
+[release/kynex-revocations.json]
+insert_final_newline = false
+
 # All enabled Roslyn analyzer diagnostics are build errors. This does not
 # enable disabled-by-default diagnostics or third-party analyzers.
 [*.cs]
