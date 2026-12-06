@@ -135,7 +135,7 @@ public sealed class WorkoutDetailTests : IDisposable
     }
 
     [Fact]
-    public async Task HistoryOpensTheReadOnlyDetailOfAWorkout()
+    public async Task HistoryOpensTheDetailOfAWorkout()
     {
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 2);
         HistoryViewModel history = await ShowHistoryAsync();
