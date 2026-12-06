@@ -4,7 +4,8 @@ This record gives the device evidence for issue #16, "Verify offline workouts". 
 
 - Date: 2026-12-06.
 - Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`, on USB power.
-- App: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store. APK SHA-256 `8525dddbfe4641eebc24b58bf07933f142f439ebc455ebc3ff32f99c83aaa682`. Clean install.
+- App, first pass: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store. APK SHA-256 `8525dddbfe4641eebc24b58bf07933f142f439ebc455ebc3ff32f99c83aaa682`. Clean install.
+- App, second pass: the same build options at commit `8c69cee` (`main`). APK SHA-256 `3b7d7402d7f29710883d97d9de14a073bb1c0753c39a554dde9702698cdadd0c`. Clean install. See [Second device pass](#second-device-pass).
 - Run by: the device verification agent. The agent drove the app with `adb` taps and screenshots. `uiautomator dump` failed on this device ("null root node"), so the agent read each screen from a screenshot.
 - Data: synthetic workouts only. The agent read the stored state from a copy of the SQLite store.
 
@@ -16,18 +17,19 @@ This record gives the device evidence for issue #16, "Verify offline workouts". 
 | Process end right after an acknowledged set: the set survives | AC-001 | PASS |
 | Cardio workout in airplane mode: free start, walking, start, stop, distance, finish | AC-001 | PASS |
 | Mixed workout in airplane mode: strength and running in one workout, finish | AC-001 | PASS in the second run, 12:31 to 12:32. In the first run, the finish came after airplane mode ended. |
-| Start from a routine in airplane mode | AC-006 | PASS. The routine came from the store, not from the UI. See [Routine source](#routine-source). |
+| Start from a routine in airplane mode | AC-006 | PASS. In the first pass, the routine came from the store, not from the UI. See [Routine source](#routine-source). In the second pass, the routine came from Save as routine. |
 | Free start in airplane mode | AC-006 | PASS |
-| Repeat a completed workout on the device | AC-006 | FAIL. The app has no Repeat action. |
-| Save a finished workout as a routine, restart, start the routine | AC-006 | FAIL. The app has no Save as routine action. |
-| Strength workout with the notification and Bluetooth permissions denied | AC-028 | PASS, with the network on. This run did not use airplane mode. The cardio run below covers both conditions together. A strength run in airplane mode with the permissions denied is NOT RUN. See [Denied permissions](#denied-permissions). |
+| Repeat a completed workout on the device | AC-006 | FAIL in the first pass. The app had no Repeat action. PASS in airplane mode in the second pass. |
+| Save a finished workout as a routine, restart, start the routine | AC-006 | FAIL in the first pass. The app had no Save as routine action. PASS in airplane mode in the second pass. |
+| Create a routine with strength and cardio in the editor, change it, start it | AC-006, R-006 | PASS in airplane mode in the second pass. |
+| Strength workout with the notification and Bluetooth permissions denied | AC-028 | PASS, with the network on, in the first pass. PASS in airplane mode in the second pass. See [Denied permissions](#denied-permissions) and [Second device pass](#second-device-pass). |
 | Basic cardio workout in airplane mode with the notification and Bluetooth permissions denied | AC-028 | PASS. See [Denied permissions](#denied-permissions). |
 | Data after a restart | AC-001 | PASS |
 | Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-027, AC-060 | PASS. See [Large text](#large-text). |
-| Edit a completed workout and reopen it from History | AC-001 | PASS with the network on, in the #14 run. NOT RUN in airplane mode. See [workout history evidence](workout-history.md#device-checks). |
+| Edit a completed workout and reopen it from History | AC-001 | PASS with the network on, in the #14 run. PASS in airplane mode in the second pass. See [workout history evidence](workout-history.md#device-checks). |
 | The same flows on Android 16 (API 36) | All | NOT RUN. No Android 16 device is available. |
 
-AC-006 stays open. The core has the repeat and save as routine commands, and the `IT` tests of #9 cover them. The Android UI has no entry for them. Issue #16 lists these entry paths under "Work".
+In the first pass, AC-006 failed, because the Android UI had no entry for repeat and save as routine. Pull requests #61 and #67 added these entry paths. The second pass ran each AC-006 path on the Pixel 9a in airplane mode, and each passed. Only the Android 16 results are not run.
 
 ## Device checks
 
@@ -103,13 +105,77 @@ This check is for issue #50 (AC-040), in the same run. The device locale is `en-
 
 ## Routine source
 
-The app has no UI to create a routine. The agent wrote two synthetic routines into the store with SQL while the app was stopped: "Synthetic legs" (Back squat) and "Synthetic push" (Bench press). Workouts then listed both, and the start from a routine used the normal UI.
+In the first pass, the app had no UI to create a routine. The agent wrote two synthetic routines into the store with SQL while the app was stopped: "Synthetic legs" (Back squat) and "Synthetic push" (Bench press). Workouts then listed both, and the start from a routine used the normal UI. The second pass created each routine in the app.
+
+## Second device pass
+
+This pass checks the entry paths of pull requests #61 and #67, and the fixes of pull request #66 for issues #63, #64 and #65. The device, the locale `en-CZ` and the method are the same as in the first pass. The display density is 356 dpi, so 1 dp is 2.225 pixels.
+
+### Airplane mode runs
+
+Each run stayed shorter than 3 minutes, because of the offline device lock. Times are local time, CET.
+
+| Run | Airplane mode | Steps | Result |
+| --- | --- | --- | --- |
+| A | 14:14:35 to 14:16:23 | Finish a workout with Bench press 60 kg x 8, Back squat 80 kg x 5 and Running 3,1 km. Select Save as routine, type "Synthetic A", save. | PASS. The summary says "Kynex saved the routine Synthetic A. You can start it from Workouts." |
+| A | | Restart the app (force-stop and cold start). Open Workouts. Select Start on "Synthetic A". | PASS. Workouts lists the routine with 3 exercises. The workout starts with Bench press, Back squat and Running in order, and with the target 60 kg x 8. |
+| A | | Discard that workout. Open History, open the finished workout, select Repeat workout. | PASS. The new workout has the 3 activities in order and the target 60 kg x 8. |
+| A | | Record 62,5 kg x 8 in the repeat and finish it. Open it from History, select the pencil, type a note, select Save notes, go back. | PASS. The detail shows the note. |
+| B | 14:16:32 to 14:18:03 | On Workouts, select New routine, type "Synthetic B", select Create routine. In the editor, add Deadlift with the target 100 kg x 3, then add Walking. Move Walking up. | PASS. The editor shows Walking, then Deadlift with 1 target. |
+| B | | Go back to Workouts and select Start on "Synthetic B". | PASS. The workout starts with Walking, then Deadlift with the target 100 kg x 3. The agent recorded one set and finished the workout. |
+| C | 14:36:36 to 14:37:17 | With `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` not granted and flagged `USER_SET`, start a free workout. Record Back squat 70 kg x 5 and finish. | PASS. The workout shows "Notifications are off". `dumpsys` shows no `RecordingService` and no Kynex notification. The store has the completed workout and its set. |
+| D | 14:38:51 to 14:39:30 | On Workouts, select Repeat workout under "Repeat a workout". Record a set and finish. On the summary, select Repeat workout. Discard that workout. | PASS. Each repeat starts a workout with Back squat and the target 70 kg x 5. |
+
+A short run from 14:35:58 to 14:36:25 had no check. The launch showed Health Connect settings in place of Kynex, so the agent ended airplane mode and started run C. See [Findings](#findings-that-are-not-a-criterion).
+
+The Health Connect check in [the Health Connect sync evidence](health-connect-sync.md#device-checks) also used airplane mode, from 14:31:50 to 14:32:44.
+
+![Save as routine on the summary](offline-workouts/second-save-routine.png)
+
+![Workouts after the restart, in airplane mode](offline-workouts/second-workouts.png)
+
+![The workout from the saved routine](offline-workouts/second-routine-start.png)
+
+![The routine editor with Walking and Deadlift](offline-workouts/second-routine-editor.png)
+
+![The workout from the edited routine](offline-workouts/second-routine-editor-start.png)
+
+![The note saved in airplane mode](offline-workouts/second-history-edit.png)
+
+![A strength workout in airplane mode with the permissions denied](offline-workouts/second-strength-denied.png)
+
+### Fixes of pull request #66
+
+| Issue | Check | Result |
+| --- | --- | --- |
+| #63 | In a Running block, type "3.1" in the distance box and select Save values. | PASS. The block shows 3,1 km. |
+| #63 | Type "3,2", then "3,1", and select Save values each time. | PASS. The block shows 3,2 km, then 3,1 km. |
+| #63 | Type "3..1" and select Save values. | PASS. "Check the values. Distance is a number of zero or more. Resistance is a whole number." shows right above Save values, in view. |
+| #63 | Select + on a weight of 60 kg. | PASS. The box shows 62,5, and the set shows 62,5 kg x 8. |
+| #64 | In the exercise picker, type "cycling". | PASS. The list shows Indoor cycling, "Time, distance and resistance". |
+| #65 | Record a set of Bench press, then a set of Back squat. Force-stop the app, open it and select Resume workout. | PASS. The workout selects Back squat, Set 2, and the rest timer still runs. |
+
+![3.1 typed with a dot gives 3,1 km](offline-workouts/decimal-point.png)
+
+![3,2 typed with a comma gives 3,2 km](offline-workouts/decimal-comma.png)
+
+![The error shows above Save values](offline-workouts/decimal-error.png)
+
+![The search for cycling finds Indoor cycling](offline-workouts/cycling-search.png)
+
+![Resume selects the second exercise](offline-workouts/resume-second-exercise.png)
 
 ## Findings that are not a criterion
+
+First pass. Pull request #66 fixed these, and the second pass confirms each fix.
 
 - Number format: with the device locale `en-CZ`, the distance box rejects "3.1" and accepts "3,1". The number keyboard shows a "." key. The error status shows at the top of the screen, out of view, so Save values seems to do nothing.
 - Search: the picker hides the cardio kinds when the search box has text. A search for "cycling" finds nothing.
 - Resume: after a process end, Resume selects the first exercise, not the exercise of the last set.
+
+Second pass:
+
+- Kynex starts Health Connect screens in its own task. After the Kynex process ends, the Kynex icon can open a Health Connect screen or the Kynex privacy screen, not Home. The [Health Connect sync evidence](health-connect-sync.md#findings) gives the steps.
 
 ## Not run
 
@@ -117,5 +183,3 @@ The app has no UI to create a routine. The agent wrote two synthetic routines in
 | --- | --- |
 | Android 16 (API 36) | No Android 16 device is available. |
 | Long airplane mode runs | The offline device lock locks the phone after about 5 minutes. |
-| Save as routine and Repeat on the device | The app has no UI for them. |
-| Editing and History reopen in airplane mode | The #14 run did them with the network on. Kynex has no network code. |
