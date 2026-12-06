@@ -214,3 +214,9 @@ _Avoid_: blocklist
 **Update check**: One read of the releases and the revocation ledger that gives an update status. It never downloads or installs an APK.
 
 **Update candidate**: The newest stable release that passes every check of the update check.
+
+**Update download**: The transfer of the APK of the update candidate that the user asked for with Download. A check never starts it.
+
+**Partial download**: The bytes of an update download that Kynex has written but not verified. A later run resumes it, unless the user cancels it or it is older than 7 days.
+
+**Pending APK**: The one downloaded APK whose size and SHA-256 match the signed manifest. It waits for the installation. Kynex keeps at most one.

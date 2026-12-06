@@ -12,6 +12,12 @@
   <string name="workout_active_text">Kynex records the workout while the screen is off.</string>
   <string name="workout_paused_title">Workout paused</string>
   <string name="workout_paused_text">Resume to go on. Finish opens Kynex to confirm.</string>
+  <string name="update_channel_name">App updates</string>
+  <string name="update_available_title">Kynex %1$s is available</string>
+  <string name="update_available_text">Tap to read what is new. Kynex downloads an update only when you tap Download.</string>
+  <string name="update_download_title">Downloading the Kynex update</string>
+  <string name="update_download_text">Kynex checks the file before it keeps it.</string>
+  <string name="update_download_cancel">Cancel download</string>
   <string name="reminder_channel_name">Reminders</string>
   <string name="reminder_title">Time to train</string>
   <string name="reminder_text">{0} is scheduled for today.</string>

@@ -416,6 +416,63 @@ internal static class TextKey
     /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
 
+    /// <summary>A newer version that Kynex can offer. {0} is the version.</summary>
+    internal const string UPDATE_AVAILABLE = "UpdateAvailable";
+
+    /// <summary>The update status before the first check.</summary>
+    internal const string UPDATE_NOT_CHECKED = "UpdateNotChecked";
+
+    /// <summary>The update status while a check runs.</summary>
+    internal const string UPDATE_CHECKING = "UpdateChecking";
+
+    /// <summary>The update status when no newer version is available.</summary>
+    internal const string UPDATE_CURRENT = "UpdateCurrent";
+
+    /// <summary>The update status when the check failed.</summary>
+    internal const string UPDATE_CHECK_FAILED = "UpdateCheckFailed";
+
+    /// <summary>The update status of a build that has no update key.</summary>
+    internal const string UPDATE_NOT_CONFIGURED = "UpdateNotConfigured";
+
+    /// <summary>The text when a release has no notes.</summary>
+    internal const string UPDATE_NO_NOTES = "UpdateNoNotes";
+
+    /// <summary>The download action. {0} is the size in megabytes.</summary>
+    internal const string UPDATE_DOWNLOAD = "UpdateDownload";
+
+    /// <summary>The download progress. {0} is the downloaded size, {1} is the full size, both in megabytes.</summary>
+    internal const string UPDATE_PROGRESS = "UpdateProgress";
+
+    /// <summary>The download failed because the free space is too low.</summary>
+    internal const string UPDATE_FAILED_STORAGE = "UpdateFailedStorage";
+
+    /// <summary>The download failed because of the connection or the server.</summary>
+    internal const string UPDATE_FAILED_NETWORK = "UpdateFailedNetwork";
+
+    /// <summary>The download failed because GitHub limits the requests.</summary>
+    internal const string UPDATE_FAILED_RATE = "UpdateFailedRate";
+
+    /// <summary>The download failed because GitHub did not give the file.</summary>
+    internal const string UPDATE_FAILED_SOURCE = "UpdateFailedSource";
+
+    /// <summary>The downloaded file did not match the signed size or SHA-256.</summary>
+    internal const string UPDATE_FAILED_MISMATCH = "UpdateFailedMismatch";
+
+    /// <summary>The download failed because Kynex could not write the file.</summary>
+    internal const string UPDATE_FAILED_SAVE = "UpdateFailedSave";
+
+    /// <summary>The release is not offered now, for example because it is revoked.</summary>
+    internal const string UPDATE_FAILED_GONE = "UpdateFailedGone";
+
+    /// <summary>The check before the download did not confirm the release.</summary>
+    internal const string UPDATE_FAILED_UNCONFIRMED = "UpdateFailedUnconfirmed";
+
+    /// <summary>The check before the download offered a different release.</summary>
+    internal const string UPDATE_FAILED_CHANGED = "UpdateFailedChanged";
+
+    /// <summary>Android did not accept the download job.</summary>
+    internal const string UPDATE_FAILED_NOT_STARTED = "UpdateFailedNotStarted";
+
     /// <summary>The reminder of a planned routine. {0} is the time of day.</summary>
     internal const string SCHEDULE_REMINDER_AT = "ScheduleReminderAt";
 

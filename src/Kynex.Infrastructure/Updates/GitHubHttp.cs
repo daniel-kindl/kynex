@@ -93,6 +93,59 @@ internal sealed class GitHubHttp(HttpMessageHandler handler, TimeProvider time) 
         }
     }
 
+    /// <summary>
+    /// Sends a GET request for a large body and follows the allowed redirects. It adds the same headers on each hop. The
+    /// timeout covers only the headers, so that the caller can read a body for longer.
+    /// </summary>
+    /// <param name="uri">The address.</param>
+    /// <param name="accept">The media type to accept.</param>
+    /// <param name="addHeaders">Adds headers to each request.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The response that is not a redirect, or a failure. The caller disposes the response.</returns>
+    public async Task<GitHubStream> OpenAsync(Uri uri, string accept, Action<HttpRequestHeaders> addHeaders, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(addHeaders);
+        using CancellationTokenSource timeout = new(RequestTimeout, time);
+        using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        try
+        {
+            Uri current = uri;
+            for (int hop = 0; ; hop++)
+            {
+                if (!IsAllowed(current))
+                {
+                    return GitHubStream.Failed(RetryCategory.InvalidResponse);
+                }
+
+                using HttpRequestMessage request = CreateRequest(current, accept, entityTag: null);
+                addHeaders(request.Headers);
+                HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linked.Token).ConfigureAwait(false);
+                if (!IsRedirect(response.StatusCode))
+                {
+                    return new GitHubStream(response, RetryCategory.None, RetryWait(response));
+                }
+
+                using (response)
+                {
+                    if (hop == MAX_REDIRECTS || response.Headers.Location is not { } location)
+                    {
+                        return GitHubStream.Failed(RetryCategory.InvalidResponse);
+                    }
+
+                    current = location.IsAbsoluteUri ? location : new Uri(current, location);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return GitHubStream.Failed(RetryCategory.Offline);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        {
+            return GitHubStream.Failed(RetryCategory.Offline);
+        }
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -188,7 +241,7 @@ internal sealed class GitHubHttp(HttpMessageHandler handler, TimeProvider time) 
                 : new GitHubResponse(SourceStatus.Fetched, body, entityTag, RetryCategory.None, RetryAfter: null, NextPage(response));
         }
 
-        TimeSpan? wait = RateLimitWait(response);
+        TimeSpan? wait = RetryWait(response);
         return (int)response.StatusCode switch
         {
             304 => new GitHubResponse(SourceStatus.NotModified, Body: null, entityTag, RetryCategory.None, RetryAfter: null, Next: null),
@@ -201,7 +254,10 @@ internal sealed class GitHubHttp(HttpMessageHandler handler, TimeProvider time) 
         };
     }
 
-    private TimeSpan? RateLimitWait(HttpResponseMessage response)
+    /// <summary>Reads how long the server asked Kynex to wait, from "Retry-After" or from an exhausted rate limit.</summary>
+    /// <param name="response">The response.</param>
+    /// <returns>The wait, or null when the server asked for none.</returns>
+    public TimeSpan? RetryWait(HttpResponseMessage response)
     {
         DateTimeOffset now = time.GetUtcNow();
         if (response.Headers.RetryAfter is { } retryAfter)

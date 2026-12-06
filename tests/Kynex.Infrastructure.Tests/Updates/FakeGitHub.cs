@@ -85,14 +85,22 @@ internal sealed class FakeGitHub : HttpMessageHandler
         return "W/\"" + Convert.ToHexStringLower(SHA256.HashData(body)) + "\"";
     }
 
-    public void Publish(Ed25519TestSigner signer, string version, int versionCode, long sequence, LedgerFields ledger)
+    public static string StrongTag(byte[] body)
+    {
+        return "\"" + Convert.ToHexStringLower(SHA256.HashData(body)) + "\"";
+    }
+
+    public void Publish(Ed25519TestSigner signer, string version, int versionCode, long sequence, LedgerFields ledger, byte[]? apk = null)
     {
         ArgumentNullException.ThrowIfNull(signer);
         string tag = "v" + version;
-        byte[] manifest = MetadataFixtures.Manifest(new ManifestFields(version, versionCode, sequence));
+        ManifestFields fields = apk is null ? new ManifestFields(version, versionCode, sequence) : SyntheticApk.Fields(apk, version, versionCode, sequence);
+        byte[] manifest = MetadataFixtures.Manifest(fields);
         JsonArray assets =
         [
-            Asset(tag, MetadataFixtures.ApkName(version), MetadataFixtures.ApkSize(version), "sha256:" + MetadataFixtures.ApkSha256(version)),
+            apk is null
+                ? Asset(tag, fields.ApkName, fields.ApkSize, "sha256:" + fields.ApkSha256)
+                : Asset(tag, fields.ApkName, apk),
             Asset(tag, ReleaseCatalog.ManifestAssetName, manifest),
             Asset(tag, ReleaseCatalog.SignatureAssetName, signer.Sign(manifest)),
             Asset(tag, ReleaseCatalog.LedgerAssetName, signer.SignedEnvelope(ledger)),
@@ -173,7 +181,7 @@ internal sealed class FakeGitHub : HttpMessageHandler
         if (uri.StartsWith(ASSET_HOST, StringComparison.Ordinal))
         {
             return _downloads.TryGetValue(uri, out byte[]? bytes)
-                ? Respond(HttpStatusCode.OK, bytes)
+                ? Ranged(request, bytes)
                 : Respond(HttpStatusCode.NotFound, Encoding.UTF8.GetBytes(NotFoundBody));
         }
 
@@ -186,6 +194,26 @@ internal sealed class FakeGitHub : HttpMessageHandler
         }
 
         return Respond(HttpStatusCode.NotFound, Encoding.UTF8.GetBytes(NotFoundBody));
+    }
+
+    private static HttpResponseMessage Ranged(HttpRequestMessage request, byte[] bytes)
+    {
+        string entityTag = StrongTag(bytes);
+        long? from = request.Headers.Range?.Ranges.FirstOrDefault()?.From;
+        string? ifRange = request.Headers.IfRange?.EntityTag?.ToString();
+        if (from is not { } start || (ifRange is not null && !string.Equals(ifRange, entityTag, StringComparison.Ordinal)))
+        {
+            return Respond(HttpStatusCode.OK, bytes, entityTag);
+        }
+
+        if (start >= bytes.Length)
+        {
+            return Respond(HttpStatusCode.RequestedRangeNotSatisfiable, []);
+        }
+
+        HttpResponseMessage partial = Respond(HttpStatusCode.PartialContent, bytes[(int)start..], entityTag);
+        partial.Content.Headers.ContentRange = new ContentRangeHeaderValue(start, bytes.Length - 1, bytes.Length);
+        return partial;
     }
 
     private JsonObject Asset(string tag, string name, byte[] bytes)

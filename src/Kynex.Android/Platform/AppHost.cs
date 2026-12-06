@@ -28,8 +28,6 @@ internal static class AppHost
     private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
     private static readonly Lazy<AppServices> s_services = new(Create);
     private static readonly Lazy<SqliteWorkoutStore> s_store = new(OpenStore);
-    private static readonly Lazy<ScheduleCommands> s_schedule = new(static () => new ScheduleCommands(s_store.Value, TimeProvider.System));
-    private static readonly Lazy<ReminderCoordinator> s_reminders = new(CreateReminders);
 
     /// <summary>Gets the services of the process.</summary>
     public static AppServices Services => s_services.Value;
@@ -50,10 +48,10 @@ internal static class AppHost
     public static ActivityNotificationAccess NotificationAccess { get; } = new();
 
     /// <summary>Gets the reminder check. The UI and the reminder receiver share it, so the checks run one at a time.</summary>
-    public static ReminderCoordinator Reminders => s_reminders.Value;
+    public static ReminderCoordinator Reminders => ReminderHost.Reminders;
 
     /// <summary>Gets the log of the reminder check.</summary>
-    public static ReminderLog ReminderLog { get; } = new(new AndroidLogger<ReminderLog>());
+    public static ReminderLog ReminderLog => ReminderHost.Log;
 
     /// <summary>Gets the log of the recording service.</summary>
     public static RecordingLog RecordingLog { get; } = new(new AndroidLogger<RecordingLog>());
@@ -104,17 +102,8 @@ internal static class AppHost
         return store;
     }
 
-    private static ReminderCoordinator CreateReminders()
-    {
-        Context context = global::Android.App.Application.Context;
-        return new ReminderCoordinator(
-            s_store.Value,
-            s_schedule.Value,
-            TimeProvider.System,
-            new AlarmReminderScheduler(context),
-            new ReminderNotifier(context),
-            ReminderLog);
-    }
+    /// <summary>Gets the store of the process. The store opens at the first use.</summary>
+    internal static SqliteWorkoutStore Store => s_store.Value;
 
     private static AppServices Create()
     {
@@ -145,13 +134,14 @@ internal static class AppHost
             new TrainingSettingsCommands(store),
             heartRate,
             Recording,
-            s_schedule.Value,
+            ReminderHost.Schedule,
             Reminders,
             NotificationAccess,
             BluetoothAccess,
             Clock)
         {
             HealthConnect = healthConnect,
+            Updates = UpdateHost.Center,
             Backup = BackupHost.Create(store),
         };
     }
