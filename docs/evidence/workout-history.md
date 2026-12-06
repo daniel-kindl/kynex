@@ -18,7 +18,8 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, focus, 200% text | PASS |
 | Android host build with `-warnaserror`, and its format check | PASS |
-| Device checks of History, the correction and the delete (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
+| Device checks of History, the correction, the delete and a restart (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
+| Device: the heart rate ledger stays the same after a time correction | PASS. See [Raw observations](#raw-observations). |
 | A zone change on a device | NOT RUN |
 | Device checks on Android 16 | NOT RUN |
 | TalkBack speech | NOT RUN |
@@ -97,7 +98,7 @@ The re-review at `f54f863` found two more problems:
 - Device: Pixel 9a, Android 17 (API 37), zone Europe/Prague (UTC+1).
 - App: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`. Clean install, schema 16.
 - Run by: the device verification agent, with `adb` taps and screenshots. After each save, the agent read the store through `run-as`.
-- Data: three synthetic workouts on one day: strength (11:34 to 11:37), mixed from a routine (11:59 to 12:02) and walking (12:02 to 12:03).
+- Data: three synthetic workouts on one day: strength (11:34 to 11:37), mixed from a routine (11:59 to 12:02) and walking (12:02 to 12:03). The [offline workout evidence](offline-workouts.md) gives the airplane mode times. The correction and the delete ran with the network on.
 
 | Step | Result |
 | --- | --- |
@@ -114,6 +115,25 @@ The re-review at `f54f863` found two more problems:
 | Force-stop and launch the app. History shows the corrected workout under Saturday and no deleted workout. The detail shows each corrected value. | PASS |
 
 The save buttons of the correction show no confirmation on the screen. The detail after Back shows the new values.
+
+The images below come from a second run at 12:29 to 12:34, with two synthetic workouts.
+
+![History before a time correction](workout-history/device-history-before.png)
+
+![History after the correction to 12:00 to 12:05. The list order changes.](workout-history/device-history-after.png)
+
+![The delete question. Cancel kept the workout, and the store had no tombstone.](workout-history/device-delete-question.png)
+
+## Raw observations
+
+Second run, 2026-12-06. The agent recorded a mixed workout from a routine with the WHOOP 5.0 broadcast as the sensor, 12:31 to 12:32. Then the agent read the ledger of the workout with `run-as` and `sqlite3`. The hash is a SHA-256 of all ledger columns of all rows, in sequence order.
+
+| Read | Revision | Entries | Samples | Events | SHA-256 of the rows |
+| --- | --- | --- | --- | --- | --- |
+| Before the correction | 1 | 80 | 78 | `connected`, `stopped` | `aa0fdc7b2d78eac4168a2bf647f1656cf7027c8fbf87077e325da0afa084fa4a` |
+| After the start 12:00 and end 12:05 were saved in the UI | 2 | 80 | 78 | `connected`, `stopped` | `aa0fdc7b2d78eac4168a2bf647f1656cf7027c8fbf87077e325da0afa084fa4a` |
+
+The active period moved to 11:00 to 11:05 UTC. Each ledger row stayed the same, with its receipt time, value and sensor. The record keeps no heart rate value and no sensor address. `HeartRateWindowTests` and `WorkoutTimeStoreTests` cover the moved inclusion window.
 
 ## Not run
 

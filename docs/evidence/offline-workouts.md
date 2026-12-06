@@ -15,14 +15,15 @@ This record gives the device evidence for issue #16, "Verify offline workouts". 
 | Strength workout in airplane mode: free start, two exercises, three sets, finish | AC-001 | PASS |
 | Process end right after an acknowledged set: the set survives | AC-001 | PASS |
 | Cardio workout in airplane mode: free start, walking, start, stop, distance, finish | AC-001 | PASS |
-| Mixed workout in airplane mode: strength and running in one workout, finish | AC-001 | PASS |
+| Mixed workout in airplane mode: strength and running in one workout, finish | AC-001 | PASS in the second run, 12:31 to 12:32. In the first run, the finish came after airplane mode ended. |
 | Start from a routine in airplane mode | AC-006 | PASS. The routine came from the store, not from the UI. See [Routine source](#routine-source). |
 | Free start in airplane mode | AC-006 | PASS |
 | Repeat a completed workout on the device | AC-006 | FAIL. The app has no Repeat action. |
 | Save a finished workout as a routine, restart, start the routine | AC-006 | FAIL. The app has no Save as routine action. |
-| Workout with all runtime permissions denied | AC-001 | PASS. The workout runs in the app and shows "Notifications are off". |
+| Workout with the notification and Bluetooth permissions denied | AC-001 | PASS. See [Denied permissions](#denied-permissions). |
 | Data after a restart | AC-001 | PASS |
-| Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-028 | PASS |
+| Large text (font scale 2.0) and keyboard: the main action stays above the keyboard | AC-028 | PASS. See [Large text](#large-text). |
+| Edit a completed workout and reopen it from History | AC-001 | PASS with the network on, in the #14 run. NOT RUN in airplane mode. See [workout history evidence](workout-history.md#device-checks). |
 | The same flows on Android 16 (API 36) | All | NOT RUN. No Android 16 device is available. |
 
 AC-006 stays open. The core has the repeat and save as routine commands, and the `IT` tests of #9 cover them. The Android UI has no entry for them. Issue #16 lists these entry paths under "Work".
@@ -36,13 +37,42 @@ AC-006 stays open. The core has the repeat and save as routine commands, and the
 | Select Complete set, then `am force-stop` the app 0.6 s later. The store has the set, committed at 10:35:34.81 UTC. | PASS |
 | Launch the app (cold start, 875 ms). Home shows "Unfinished workout ... Sets: 1". Resume shows Set 1 and the rest timer. | PASS |
 | Add a second set and Bench press with one set. Finish through the question. The summary shows 2 exercises and 3 sets. | PASS |
-| Start a routine from Workouts. Add one set of Back squat, then Running with a distance and a resistance. Stop the running, save the values, finish. | PASS |
+| Start a routine from Workouts. Add one set of Back squat, then Running with a distance and a resistance. Stop the running and save the values. Airplane mode ended at 12:01:24, before the finish at 12:02. | PASS for the start, the set and the cardio. The finish ran with the network on. |
+| Second run, 12:31:10 to 12:32:31, all in airplane mode: start the routine, one set of Back squat, Running for 30 s, finish at 12:32:30. Then end airplane mode. | PASS |
 | Start a free workout. Add Walking, start it, stop it after 20 s, enter 1,5 km, finish. | PASS |
 | Restart the app (force-stop and cold start, 733 ms). History shows each workout with its values. | PASS |
 | Look for Repeat and Save as routine in History, the workout detail, the summary and Workouts. | FAIL. No such action. Workouts has no way to create a routine. |
-| Set `font_scale` to 2.0. Start a free workout, add Back squat, type in Reps. Complete set stays above the keyboard. Restore `font_scale` 1.0. | PASS |
+| Set `font_scale` to 2.0. Start a free workout, add Back squat, type in Reps. Complete set stays above the keyboard. Restore `font_scale` 1.0. | PASS. See [Large text](#large-text). |
 
-The airplane mode runs were short bursts: 11:34 to 11:39, 11:59 to 12:01 and 12:02 to 12:03 local time. After about 5 minutes in airplane mode, the Android theft protection "offline device lock" locked the phone. Only the owner can unlock it, so the agent kept the later runs shorter than 3 minutes. Kynex has no network code, so a longer run would test the same paths.
+The airplane mode runs were short bursts: 11:34 to 11:39, 11:59 to 12:01, 12:02 to 12:03 and 12:31 to 12:32 local time. After about 5 minutes in airplane mode, the Android theft protection "offline device lock" locked the phone. Only the owner can unlock it, so the agent kept the later runs shorter than 3 minutes. Kynex has no network code, so a longer run would test the same paths.
+
+## Denied permissions
+
+Second run, 12:28 to 12:30, with the network on.
+
+| Step | Result |
+| --- | --- |
+| Clear the app data (`pm clear`). `dumpsys package` shows each runtime permission with `granted=false`. | Done |
+| On the sensor screen, select Allow Bluetooth. Android asks for the nearby devices access. Select Don't allow. | Done |
+| On the schedule screen, select Turn reminders on. Android asks for the notification access. Select Don't allow. The screen shows "Notifications are off for Kynex". | PASS |
+| `dumpsys package` shows `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` with `granted=false` and the flag `USER_SET`. | Done |
+| Start a free workout, add Back squat, record 60 kg x 5. The workout shows "Notifications are off" and "No heart rate sensor is connected". | PASS |
+| `dumpsys activity services` has no `RecordingService`, and `dumpsys notification` has no Kynex notification. | PASS |
+| Finish through the question. The store has the completed workout and its set. | PASS |
+
+The Health Connect permissions were not granted. The workout does not ask for them.
+
+![A workout with the permissions denied](offline-workouts/permissions-denied.png)
+
+## Large text
+
+`settings put system font_scale 2.0`, then `settings get system font_scale` printed `2.0`. The configuration in `dumpsys activity a` started with `{2.0 230mcc3mnc`. After the run, `settings get system font_scale` printed `1.0`.
+
+Android 14 and later scale large text less than small text (nonlinear font scaling). On Kynex Home, the button text is about 1.7 times as wide at 2.0 as at 1.0. The title "Kynex" is about 1.3 times as wide. The body text wraps to more lines. This agrees with the Android curve, in which 2.0 makes 14 sp text 26 sp and 30 sp text 38 sp.
+
+![Kynex Home at font scale 1.0](offline-workouts/home-font-scale-1.png)
+
+![Kynex Home at font scale 2.0](offline-workouts/home-font-scale-2.png)
 
 ![Large text at font scale 2.0 with the number keyboard. Complete set stays above the keyboard.](offline-workouts/large-text-keyboard.png)
 
@@ -74,3 +104,4 @@ The app has no UI to create a routine. The agent wrote two synthetic routines in
 | Android 16 (API 36) | No Android 16 device is available. |
 | Long airplane mode runs | The offline device lock locks the phone after about 5 minutes. |
 | Save as routine and Repeat on the device | The app has no UI for them. |
+| Editing and History reopen in airplane mode | The #14 run did them with the network on. Kynex has no network code. |

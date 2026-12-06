@@ -50,6 +50,22 @@ public sealed class RepeatWorkoutTests : IDisposable
     }
 
     [Fact]
+    public async Task ARepeatLeavesOutTheWarmUpSetsSoThatNoWarmUpBecomesAWorkingTarget()
+    {
+        WorkoutSessionCommands sessions = _store.Sessions();
+        Guid sessionId = (await sessions.StartAsync(Cancel)).Session!.Id;
+        Guid squat = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, squat, await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps), Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, squat, Guid.NewGuid(), Measurements.Lift(40m, 8), isWarmup: true, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, squat, Guid.NewGuid(), Measurements.Lift(100m, 5), Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, Cancel)).Outcome);
+
+        SessionCommandResult result = await sessions.RepeatAsync(sessionId, Cancel);
+
+        Assert.Equal([Measurements.Lift(100m, 5)], result.Session!.Activities[0].Targets);
+    }
+
+    [Fact]
     public async Task ARepeatAndItsEditsLeaveThePreviousWorkoutUnchanged()
     {
         WorkoutSession previous = await FinishedWorkoutAsync();
