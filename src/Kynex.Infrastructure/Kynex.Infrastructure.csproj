@@ -4,6 +4,8 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Ed25519 for the update metadata signatures. .NET has no Ed25519 type. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <!-- StoreLog reads the SQLite error text through SQLitePCL.raw. -->
     <PackageReference Include="SQLitePCLRaw.core" />
