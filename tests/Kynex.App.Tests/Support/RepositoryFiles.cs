@@ -8,7 +8,7 @@ internal static class RepositoryFiles
 {
     public static string AppSource => Path.Combine(Root, "src", "Kynex.App");
 
-    private static string Root
+    public static string Root
     {
         get
         {

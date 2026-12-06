@@ -140,7 +140,7 @@ public sealed class SmokeService : Service
         _ = builder
             .SetContentTitle(GetString(Resource.String.smoke_notification_title))!
             .SetContentText(GetString(Resource.String.smoke_notification_text))!
-            .SetSmallIcon(global::Android.Resource.Drawable.StatSysDataBluetooth)!
+            .SetSmallIcon(Resource.Drawable.ic_stat_kynex)!
             .SetOngoing(ongoing: true)!
             .SetForegroundServiceBehavior((int)NotificationForegroundService.Immediate)!
             .AddAction(pause)!
