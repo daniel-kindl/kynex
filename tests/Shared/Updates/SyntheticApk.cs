@@ -1,8 +1,7 @@
 using System;
 using System.Security.Cryptography;
-using Kynex.Tests.Updates;
 
-namespace Kynex.Core.Tests.Updates;
+namespace Kynex.Tests.Updates;
 
 /// <summary>Synthetic APK bytes for download tests. They are not an APK. Only the size and the hash matter.</summary>
 internal static class SyntheticApk

@@ -1,0 +1,79 @@
+using System;
+using Kynex.Core.Updates;
+using Kynex.Infrastructure.Updates;
+using Microsoft.Extensions.Logging;
+using Xunit;
+
+namespace Kynex.Infrastructure.Tests.Updates;
+
+/// <summary>The download events have the release tag and categories, and no URL, entity tag or path.</summary>
+public sealed class UpdateDownloadLogTests
+{
+    private readonly CollectingLogger<UpdateDownloadLog> _logger = new();
+    private readonly UpdateDownloadLog _log;
+
+    public UpdateDownloadLogTests()
+    {
+        _log = new UpdateDownloadLog(_logger);
+    }
+
+    [Fact]
+    public void ARetryHasTheAttemptTheCategoryAndTheDelay()
+    {
+        _log.OnRetry(new DownloadRetry("v1.2.0", 2, RetryCategory.ServerError, TimeSpan.FromSeconds(4)));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(64, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(["Tag", "Attempt", "Category", "DelaySeconds"], entry.FieldNames);
+    }
+
+    [Fact]
+    public void ARestartIsAWarning()
+    {
+        _log.OnRestart("v1.2.0", DownloadRestart.ValidatorChanged);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(65, entry.EventId.Id);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(["Tag", "Reason"], entry.FieldNames);
+    }
+
+    [Theory]
+    [InlineData(DownloadOutcome.Ready, DownloadFailure.None, LogLevel.Information)]
+    [InlineData(DownloadOutcome.Interrupted, DownloadFailure.None, LogLevel.Information)]
+    [InlineData(DownloadOutcome.Failed, DownloadFailure.Offline, LogLevel.Warning)]
+    [InlineData(DownloadOutcome.Failed, DownloadFailure.HashMismatch, LogLevel.Error)]
+    [InlineData(DownloadOutcome.Failed, DownloadFailure.SizeMismatch, LogLevel.Error)]
+    public void AResultHasItsLevel(DownloadOutcome outcome, DownloadFailure failure, LogLevel level)
+    {
+        _log.OnFinished("v1.2.0", new DownloadResult(outcome, failure, 300));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(66, entry.EventId.Id);
+        Assert.Equal(level, entry.Level);
+        Assert.Equal(["Tag", "Outcome", "Failure", "Bytes"], entry.FieldNames);
+    }
+
+    [Fact]
+    public void ARefusalHasTheReason()
+    {
+        _log.OnRefused(tag: null, DownloadFailure.RevocationNotFresh);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(67, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Contains("RevocationNotFresh", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACleanupHasTheReason()
+    {
+        _log.OnCleanedUp("v1.2.0", CleanupReason.Revoked);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(68, entry.EventId.Id);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(["Tag", "Reason"], entry.FieldNames);
+    }
+}

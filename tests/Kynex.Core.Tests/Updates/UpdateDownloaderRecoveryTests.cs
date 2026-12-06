@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Updates;
+using Kynex.Tests.Updates;
 using Xunit;
 
 namespace Kynex.Core.Tests.Updates;
