@@ -15,9 +15,9 @@ _Avoid_: workout log, training session
 
 **Active time**: The sum of the periods in which a workout session was active. Paused time is not active time.
 
-**Local date**: The date of the start of a workout session in the UTC offset that Kynex stored at its start. History groups workout sessions by local date. A workout session across midnight is on the date of its start. A workout session with no stored offset uses the zone of the device.
+**Local date**: The date of the start of a workout session in its zone. The zone is the zone of the device when that zone gave the stored UTC offset at the start. Else it is the fixed stored offset. History groups workout sessions by local date. A workout session across midnight is on the date of its start. A workout session with no stored offset uses the zone of the device.
 
-**Correction**: A change to a completed workout session: its date and times, its notes, its activities, its sets or its cardio values. Each correction is one transaction and adds 1 to the revision. Kynex refuses a correction of a session that is not completed.
+**Correction**: A change to a completed workout session: its date and times, its notes, its activities, its sets or its cardio values. Each correction is one transaction and adds 1 to the revision. Kynex refuses a correction of a session that is not completed. A typed time is read in the zone of the local date. A time that a daylight saving change skips moves later by the skipped time. A time that the clock shows twice is the first of the two.
 
 **Revision**: The number of the version of a workout session. It is 1 when the session starts, and each correction adds 1. A sync and a backup compare revisions.
 

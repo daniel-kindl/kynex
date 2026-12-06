@@ -13,11 +13,11 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, 1001 of 1001 |
+| Portable tests | PASS, 1030 of 1030 |
 | Format check | PASS |
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, focus, 200% text | PASS |
-| Android host build | NOT RUN, the change does not touch `src/Kynex.Android` |
+| Android host build with `-warnaserror`, and its format check | PASS |
 | Device checks | NOT RUN |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
@@ -27,7 +27,10 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 - A completed workout keeps a revision. It is 1 when the workout starts, and each correction adds 1.
 - The user corrects a completed workout from History: the date and times, the notes, the exercises, the sets and the cardio values. Each save is one transaction.
 - A new start moves the whole workout. A new end moves the end of the last active period. The pauses stay. An end at or before the start is on the next day.
-- Kynex stores the UTC offset of the start of each workout. History shows each workout in that offset, so a later change of the device zone does not move its date or times.
+- Kynex stores the UTC offset of the start of each workout. When the zone of the device gave that offset at the start, the device is in the zone of the workout. History then shows each instant of the workout in that zone. A correction reads a typed time in it. A new date takes the offset of the zone on that date. In another zone, History and the correction use the stored offset. So a later change of the device zone does not move the date or the times.
+- At a daylight saving change, a typed time that the clock skips moves later by the skipped time. A typed time that the clock shows twice is the first of the two. A time that the user did not change keeps its seconds.
+- A date before 2000 or after 2099 shows a status and changes nothing.
+- The screens ask the clock for the zone at each read. The Android host clears the cached zone of .NET when the device zone changes.
 - The heart rate ledger never changes when the times change. The inclusion window, which selects the samples inside the active periods, moves with the times.
 - A delete asks first. Confirm removes the workout, its sets and its heart rate ledger, and keeps a tombstone with the identifier, the next revision and the delete time. The tombstone has no health data. Kynex cannot undo a delete.
 - Schema step 14 adds the revision, the notes and the UTC offset. Schema step 15 adds the tombstone table and two triggers. One trigger refuses a new workout with a deleted identifier. The other refuses a heart rate delete when the workout has no tombstone.
@@ -36,12 +39,12 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 
 | Criterion | What the tests prove | Tests |
 | --- | --- | --- |
-| AC-011 (`IT`) | Each kind of correction changes only its rows and the revision of its workout. A correction of one workout does not change another workout of the same day. Each correction survives a restart. A failed correction changes nothing. The detail shows the new values after a correction. | `WorkoutCorrectionTests`, `WorkoutCorrectionStoreTests`, `WorkoutCorrectionScreenTests` |
+| AC-011 (`IT`) | For each kind of correction, before and after fixtures of each table show that only rows of the corrected workout change, only in the tables of that kind. The heart rate ledger and the other workout of the day stay the same. Each correction survives a restart. A failed correction changes nothing. The detail and History show the new values, also the recalculated active and paused time. | `WorkoutCorrectionTests`, `WorkoutCorrectionRowTests`, `WorkoutCorrectionStoreTests`, `WorkoutCorrectionScreenTests` |
 | AC-012 (`UT`, `IT`) | A corrected time moves the inclusion window and keeps each ledger entry with its receipt time, value and sensor. | `HeartRateWindowTests.ACorrectedTimeMovesTheWindowAndKeepsEachLedgerEntry`, `WorkoutTimeStoreTests.ACorrectedTimeKeepsEachHeartRateEntryAndMovesTheInclusionWindow` |
-| AC-013 (`UI`) | Delete, and a remove in the correction, ask a named question with a danger action. Cancel and Android back change nothing: the revision stays and no tombstone exists. Confirm shows History without the workout. | `WorkoutDeletionScreenTests`, `WorkoutCorrectionScreenTests.ARemovedActivityAsksFirstAndCancelChangesNothing`, `WorkoutCorrectionScreenTests.ARemovedSetAsksFirstAndBackChangesNothing` |
+| AC-013 (`UI`) | Delete, and a remove in the correction, ask a named question with a danger action. The delete question names the date and the start time. Cancel, Android back and a failed delete change no row of the store, also no heart rate entry. Confirm shows History without the workout. | `WorkoutDeletionScreenTests`, `WorkoutCorrectionScreenTests.ARemovedActivityAsksFirstAndCancelChangesNothing`, `WorkoutCorrectionScreenTests.ARemovedSetAsksFirstAndBackChangesNothing` |
 | AC-013 (`IT`) | A confirmed delete removes each row and keeps one tombstone with the next revision. A deleted identifier cannot come back. A heart rate entry goes only with its workout. A failed delete changes nothing. A migration from schema 14 keeps each workout. | `WorkoutDeletionStoreTests` |
-| AC-024 (`UT`) | Two workouts on one day are one date, newest first. A workout across midnight is on the date of its start. A workout keeps its date and times when the device is later in another zone. | `WorkoutCalendarTests` |
-| AC-024 (`UI`) | History shows one heading for each local date. A row and the detail show "(next day)" for an end after midnight. The date stays after a zone change. | `HistoryScreenTests`, `HistoryViewTests.AWorkoutAcrossMidnightShowsTheNextDayInItsRow`, `WorkoutDetailTests.TheDetailOfAWorkoutAcrossMidnightShowsTheEndOnTheNextDay` |
+| AC-024 (`UT`) | Two workouts on one day are one date, newest first. A workout across midnight is on the date of its start. A workout keeps its date and times when the device is later in another zone. In a zone with daylight saving time, a time that the spring change skips moves later by one hour, a time that the autumn change shows twice is the first of the two, and the end of a workout across the autumn change shows its own clock time. | `WorkoutCalendarTests`, `WorkoutZoneTests` |
+| AC-024 (`UI`) | History shows one heading for each local date. A row and the detail show "(next day)" for an end after midnight. The date stays after a zone change, and Home shows a zone change at the next read. A correction to a summer date stores the summer offset. The spring change, the autumn change, a workout across midnight and the autumn change, and a correction after a zone change store the expected instants. A date-only correction keeps the seconds. | `HistoryScreenTests`, `HistoryViewTests.AWorkoutAcrossMidnightShowsTheNextDayInItsRow`, `WorkoutDetailTests.TheDetailOfAWorkoutAcrossMidnightShowsTheEndOnTheNextDay`, `WorkoutCorrectionZoneTests`, `RecoveryScreenTests.HomeReadsTheZoneOfTheDeviceEachTimeItShows` |
 
 The tombstone part of AC-013 covers only the local state. Health Connect sync (#18) and backup (#19) will read the revision and the tombstones. Those issues own the sync tombstone checks.
 
@@ -59,17 +62,38 @@ The tombstone part of AC-013 covers only the local state. Health Connect sync (#
 
 The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`. The agent looked at each capture of History, the detail, the correction and the questions. At 200% text the delete question is taller than a 320 x 640 dp window. The question now scrolls, and the focus on Cancel brings Cancel into view.
 
+## Review fixes
+
+The independent review at `be3f57c` gave CHANGES-REQUESTED with 14 findings. Each fix has a test. For a code fix, the test failed before the fix.
+
+| Finding | Fix | Test |
+| --- | --- | --- |
+| Q-H1 | A date before 2000 or after 2099 shows a status. Before, 12/31/9999 ended the app. | `ADateOrTimeThatIsNotValidShowsAStatusAndChangesNothing` |
+| S-M1 | A typed time is read in the zone of the workout, with the rule for the daylight saving changes. | `WorkoutZoneTests`, `WorkoutCorrectionZoneTests` |
+| S-M3, R-L1 | The screens read the zone at each use. The Android host clears the cached zone after a zone change. | `HomeReadsTheZoneOfTheDeviceEachTimeItShows` |
+| T-M1 | A test reads a typed time after a zone change. It fails when the correction uses the device zone. | `AfterAZoneChangeATypedTimeIsReadInTheOffsetOfTheWorkout` |
+| T-L1 | An unchanged hour and minute keep the seconds. | `ADateOnlyChangeKeepsTheSecondsOfTheStartAndTheEnd` |
+| S-L1 | The delete question names the date and the start time. | `DeleteAsksANamedQuestionWithADangerAction` |
+| S-M2 | A theory compares the rows for each kind of correction. | `WorkoutCorrectionRowTests` |
+| S-L2 | Cancel, back and a failed delete compare the whole store. | `WorkoutDeletionScreenTests` |
+| S-L3 | The detail and History show the recalculated active and paused time. | `ATimeCorrectionRecalculatesTheActiveAndThePausedTime` |
+| Q-L1 | `Confirmation.Destructive` builds the question of the detail and of the correction. | The existing question tests |
+| Q-L2 | The unused tombstone read is removed. The tests read the table. | `WorkoutDeletionStoreTests` |
+| Q-L3 | The correction commands get a narrow runner. `SessionResults` holds the shared results. | The existing command tests |
+| Q-L4 | History keeps its rows only in `Days`. | The existing History tests |
+
 ## Not run
 
 | Item | Reason |
 | --- | --- |
 | Device checks of History, the correction and the delete | No Android 16 device was available. The brief for this work said not to use the Pixel 9a. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The minimum SDK stays at 36. No emulator was started. The headless UI tests are the visual check. |
-| A zone change on a device | Not run for the same reason. `WorkoutCalendarTests` and `HistoryScreenTests` change the zone of the test clock. |
+| A zone change on a device | Not run for the same reason. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
 | TalkBack speech | No device. A person must listen to the questions and the status announcements. |
 | Mutation tests | The run did not take place for this change. |
 
 ## Known limits
 
-- Kynex stores a fixed UTC offset, not a zone name. A typed time in a correction uses the offset of the stored start. A correction can move a workout across a daylight saving change. The workout then keeps the old offset, so the shown time can be one hour from the local clock time of that day.
+- Kynex stores a UTC offset, not a zone name. When the device is in another zone than the workout, Kynex does not know the zone of the workout. History and the correction then use the fixed stored offset, also for a new date in another season.
+- Kynex finds the zone of a workout by its offset at the start. Two zones with the same offset on that day look the same. A correction then uses the rules of the device zone.
 - A workout from before schema step 14 has no stored offset. Kynex shows it in the current zone of the device.
 - A delete is final. Kynex keeps no copy of the deleted workout.
