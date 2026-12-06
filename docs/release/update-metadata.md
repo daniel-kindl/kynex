@@ -9,7 +9,7 @@ This document is for the release operator. Kynex finds an update in the public G
 
 1. Kynex lists the releases with an unauthenticated GET request. It ignores drafts, pre-releases and releases with a tag that is not `v` plus a stable version.
 2. A release must have exactly one `.apk` asset, and exactly one of each metadata asset: `kynex-manifest.json`, `kynex-manifest.json.sig` and `kynex-revocations.json`. Each asset must have the state `uploaded`.
-3. Kynex reads the live revocation ledger from `release/kynex-revocations.json` on `main`. When that file does not exist, Kynex reads the `kynex-revocations.json` asset of the newest stable release.
+3. Kynex reads the live revocation ledger from `release/kynex-revocations.json` on `main`. When that file does not exist, Kynex reads the `kynex-revocations.json` asset of the newest stable release. With no authentic ledger, Kynex offers no release.
 4. Kynex reads the manifest of each newer release, newest first, at most five in one check. It skips a release that the ledger revokes.
 5. Kynex offers the newest release that passes each check in the list below.
 
@@ -74,7 +74,7 @@ A ledger is fresh only when all of these are true:
 - It is at most 30 days old.
 - Its `issuedAt` is at most 1 day in the future.
 
-Kynex applies the revocations of a stale ledger too, but reports the state as stale. A replayed or conflicting ledger makes Kynex offer no release.
+Kynex applies the revocations of a stale ledger too, but reports the state as stale. A missing, replayed or conflicting ledger makes Kynex offer no release. Offline, Kynex shows the last verified candidate only when a stored ledger still verifies.
 
 > [!WARNING]
 > Sign a new live ledger at least every 30 days, also with no change. Raise the sequence each time. Without it, each device reports the revocation state as stale.
@@ -132,7 +132,7 @@ Do not delete the live file. Without it, Kynex reads the ledger asset of the new
 
 ### Revoke a release
 
-1. Add the version to `versions`, or the APK SHA-256 to `apkSha256`.
+1. Add the version to `versions`. To revoke only one APK of a version, add its SHA-256 to `apkSha256`. Add the version too, unless other APKs of that version stay safe. The installed-release warning uses the APK hash only when the app knows the hash of its own APK.
 2. Raise the sequence, set `issuedAt`, sign the ledger and publish it as the live ledger.
 3. Publish a newer safe release if the users need one. Kynex warns about a revoked installed release, but never removes it.
 
@@ -143,5 +143,5 @@ Kynex keeps the update state in its own SQLite file, apart from the workout stor
 ## Limits
 
 - The check uses no token. GitHub allows 60 unauthenticated requests per hour for each address, and a 304 answer counts too.
-- A scheduled check runs at most once per 24 hours. After a failure, the next attempt waits 15 minutes, then twice as long each time, at most 24 hours. After a rate limit, Kynex waits until GitHub allows requests again, at least 1 minute. A manual check skips the 24 hours and the backoff, but not a rate limit.
+- A scheduled check runs at most once per 24 hours. After a failure, the next attempt waits 15 minutes, then twice as long each time, at most 24 hours. After a rate limit, Kynex waits until GitHub allows requests again, at least 1 minute and at most 24 hours. Kynex ignores a stored wait more than 24 hours ahead, because only a clock change can cause it. A manual check skips the 24 hours and the backoff, but not a rate limit.
 - Kynex reads at most three pages of 100 releases, and at most 2 MiB for each page.

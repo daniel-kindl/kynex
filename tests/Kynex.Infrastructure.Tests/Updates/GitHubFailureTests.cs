@@ -164,6 +164,12 @@ public sealed class GitHubFailureTests : IDisposable
     [InlineData(/*lang=json*/ "{\"not\":\"a list\"}")]
     [InlineData("[")]
     [InlineData(/*lang=json*/ "[{\"tag_name\":\"v1.0.0\"}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":null,\"x\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":\"v1.0.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"a.apk\",\"size\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":null,\"x\":\"v1.0.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"a.apk\",\"size\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":\"v1.0.0\",\"draft\":null,\"x\":false,\"prerelease\":false,\"assets\":[{\"name\":\"a.apk\",\"size\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":\"v1.0.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":null,\"x\":\"a.apk\",\"size\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":\"v1.0.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"a.apk\",\"size\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":null,\"x\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
+    [InlineData(/*lang=json*/ "[{\"url\":\"https://api.github.com/repos/daniel-kindl/kynex/releases/1\",\"tag_name\":\"v1.0.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"a.apk\",\"size\":null,\"x\":1,\"state\":\"uploaded\",\"digest\":null,\"browser_download_url\":\"https://github.com/daniel-kindl/kynex/releases/download/v1.0.0/a.apk\"}]}]")]
     public async Task RefusesAListThatIsNotInTheApiShapeAsync(string body)
     {
         _github.Override = _ => FakeGitHub.Respond(HttpStatusCode.OK, Encoding.UTF8.GetBytes(body));

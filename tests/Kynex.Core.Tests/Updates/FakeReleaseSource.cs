@@ -51,6 +51,11 @@ internal sealed class FakeReleaseSource(FakeMetadataSigner signer) : IReleaseSou
         _assets[Key(release.Tag, ReleaseCatalog.LedgerAssetName)] = Signer.SignedEnvelope(ledger ?? new LedgerFields(1, new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
     }
 
+    public void RemoveAsset(string tag, string name)
+    {
+        _ = _assets.Remove(Key(tag, name));
+    }
+
     public void Add(PublishedRelease release)
     {
         _releases.Add(release);

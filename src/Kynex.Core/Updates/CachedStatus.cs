@@ -5,6 +5,7 @@ namespace Kynex.Core.Updates;
 /// <summary>
 /// Builds the status from the stored state, with no request (AC-044). Kynex verifies the stored ledger and the stored
 /// manifest again, applies the stored revocations and the installed release, and never reports a cached ledger as fresh.
+/// With no stored ledger that verifies, it offers no candidate.
 /// </summary>
 internal static class CachedStatus
 {
@@ -28,7 +29,8 @@ internal static class CachedStatus
     {
         RevocationLedger? ledger = TrustedLedger(state, trust, verifier);
         UpdateCandidate? candidate = null;
-        if (state.Candidate is { } cached
+        if (ledger is not null
+            && state.Candidate is { } cached
             && UpdateManifest.Read(cached.Manifest.Span, cached.Signature.Span, trust, verifier).Value is { } manifest
             && ReleaseCatalog.CheckManifest(manifest, new ReleaseContext(installed, state.TrustedManifest, ledger)) is null)
         {
@@ -42,7 +44,7 @@ internal static class CachedStatus
             Candidate = candidate,
             Revocation = ledger is null ? RevocationState.Missing : RevocationState.CachedOnly,
             LedgerSequence = ledger?.Sequence,
-            InstalledRevoked = ledger?.IsRevoked(installed.Version, apkSha256: null) == true,
+            InstalledRevoked = ledger?.IsRevoked(installed.Version, installed.ApkSha256) == true,
             IsCached = true,
             NextScheduledCheck = UpdateSchedule.NextScheduledCheck(state, now),
         };

@@ -13,7 +13,7 @@ namespace Kynex.Core.Updates;
 /// <param name="trust">The pinned trust anchor.</param>
 /// <param name="verifier">The signature verifier.</param>
 /// <param name="now">The current instant.</param>
-public sealed class RevocationTracker(RevocationLedger? trusted, UpdateTrust trust, IMetadataSignatureVerifier verifier, DateTimeOffset now)
+internal sealed class RevocationTracker(RevocationLedger? trusted, UpdateTrust trust, IMetadataSignatureVerifier verifier, DateTimeOffset now)
 {
     private static readonly TimeSpan AllowedClockSkew = TimeSpan.FromDays(1);
 

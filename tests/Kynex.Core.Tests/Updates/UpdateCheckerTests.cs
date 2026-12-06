@@ -388,6 +388,38 @@ public sealed class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task WithNoAuthenticLedgerNoReleaseIsOfferedAsync()
+    {
+        _source.LiveLedger = null;
+        _source.Publish("1.2.0", 12, 3);
+        _source.RemoveAsset("v1.2.0", ReleaseCatalog.LedgerAssetName);
+
+        UpdateStatus status = await CheckOnceAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
+
+        Assert.Equal(UpdateCheckOutcome.Completed, status.Outcome);
+        Assert.Equal(RevocationState.Missing, status.Revocation);
+        Assert.Null(status.Candidate);
+        Assert.Null(_store.State.Candidate);
+    }
+
+    [Fact]
+    public async Task ARevokedInstalledApkHashGivesAWarningOnlineAndOfflineAsync()
+    {
+        _source.Publish("1.2.0", 12, 3);
+        _source.LiveLedger = _signer.SignedEnvelope(new LedgerFields(2, Start.AddHours(-1)) { ApkSha256 = [MetadataFixtures.ApkSha256("1.0.0")] });
+        InstalledRelease installed = _installed with { ApkSha256 = MetadataFixtures.ApkSha256("1.0.0") };
+        using UpdateChecker checker = Checker();
+
+        UpdateStatus online = await checker.CheckAsync(UpdateCheckTrigger.Manual, installed, CancellationToken.None);
+        _source.ListFailure = RetryCategory.Offline;
+        UpdateStatus offline = await checker.CheckAsync(UpdateCheckTrigger.Manual, installed, CancellationToken.None);
+
+        Assert.True(online.InstalledRevoked);
+        Assert.True(offline.InstalledRevoked);
+        Assert.Equal(ReleaseVersion.Parse("1.2.0"), online.Candidate!.Manifest.Version);
+    }
+
+    [Fact]
     public async Task AStaleLedgerStillOffersTheReleaseButIsNotFreshAsync()
     {
         _source.Publish("1.2.0", 12, 3);

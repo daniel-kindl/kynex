@@ -54,7 +54,7 @@ public static class ReleaseCatalog
     /// <param name="manifest">The result of reading its manifest.</param>
     /// <param name="context">What Kynex knows.</param>
     /// <returns>The verdict.</returns>
-    public static ReleaseVerdict Evaluate(StableRelease release, MetadataResult<UpdateManifest> manifest, ReleaseContext context)
+    internal static ReleaseVerdict Evaluate(StableRelease release, MetadataResult<UpdateManifest> manifest, ReleaseContext context)
     {
         ArgumentNullException.ThrowIfNull(release);
         ArgumentNullException.ThrowIfNull(manifest);

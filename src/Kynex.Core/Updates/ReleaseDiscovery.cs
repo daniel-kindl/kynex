@@ -7,8 +7,9 @@ namespace Kynex.Core.Updates;
 /// <summary>
 /// The online part of an update check: it lists the releases, reads the revocation ledger and selects the newest release
 /// that passes every rule (UPD-001 steps 1 to 4). It reads the live ledger first. Only when no live ledger exists does it
-/// read the ledger asset of the newest stable release. A transient failure stops the discovery, so that it never offers
-/// an older release in place of a newer one that it could not read.
+/// read the ledger asset of the newest stable release. With no authentic ledger, or with a replayed or conflicting one, it
+/// offers no release. A transient failure stops the discovery, so that it never offers an older release in place of a
+/// newer one that it could not read.
 /// </summary>
 /// <param name="trust">The pinned trust anchor.</param>
 /// <param name="source">The release source.</param>
@@ -52,7 +53,7 @@ internal sealed class ReleaseDiscovery(UpdateTrust trust, IReleaseSource source,
             return selectionFailure;
         }
 
-        UpdateCandidate? offer = tracker.State == RevocationState.Rejected ? null : selection.Offer;
+        UpdateCandidate? offer = tracker.State is RevocationState.Rejected or RevocationState.Missing ? null : selection.Offer;
         UpdateState next = state with
         {
             TrustedManifest = selection.TrustedManifest,
@@ -69,7 +70,7 @@ internal sealed class ReleaseDiscovery(UpdateTrust trust, IReleaseSource source,
             Candidate = offer,
             Revocation = tracker.State,
             LedgerSequence = tracker.Effective?.Sequence,
-            InstalledRevoked = tracker.Effective?.IsRevoked(installed.Version, apkSha256: null) == true,
+            InstalledRevoked = tracker.Effective?.IsRevoked(installed.Version, installed.ApkSha256) == true,
         };
         return new Discovery(next, status, RetryCategory.None, RetryAfter: null);
     }

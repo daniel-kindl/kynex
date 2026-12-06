@@ -79,6 +79,14 @@ internal static class GitHubReleaseJson
         return stream.ToArray();
     }
 
+    private static string Text(JsonElement element, string name)
+    {
+        JsonElement value = element.GetProperty(name);
+        return value.ValueKind == JsonValueKind.String
+            ? value.GetString()!
+            : throw new FormatException("The release field " + name + " is not a string.");
+    }
+
     private static PublishedRelease Release(JsonElement release)
     {
         List<ReleaseAsset> assets = [];
@@ -88,8 +96,8 @@ internal static class GitHubReleaseJson
         }
 
         return new PublishedRelease(
-            new Uri(release.GetProperty("url").GetString()!, UriKind.Absolute),
-            release.GetProperty("tag_name").GetString()!,
+            new Uri(Text(release, "url"), UriKind.Absolute),
+            Text(release, "tag_name"),
             release.GetProperty("draft").GetBoolean(),
             release.GetProperty("prerelease").GetBoolean(),
             assets);
@@ -99,10 +107,10 @@ internal static class GitHubReleaseJson
     {
         string? digest = asset.TryGetProperty("digest", out JsonElement value) && value.ValueKind != JsonValueKind.Null ? value.GetString() : null;
         return new ReleaseAsset(
-            asset.GetProperty("name").GetString()!,
+            Text(asset, "name"),
             asset.GetProperty("size").GetInt64(),
-            string.Equals(asset.GetProperty("state").GetString(), "uploaded", StringComparison.Ordinal),
+            string.Equals(Text(asset, "state"), "uploaded", StringComparison.Ordinal),
             digest,
-            new Uri(asset.GetProperty("browser_download_url").GetString()!, UriKind.Absolute));
+            new Uri(Text(asset, "browser_download_url"), UriKind.Absolute));
     }
 }

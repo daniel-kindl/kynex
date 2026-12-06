@@ -4,7 +4,7 @@ namespace Kynex.Core.Updates;
 
 /// <summary>
 /// The timing rules of the update check (R-044, D-042): at most one scheduled check per day, exponential backoff with
-/// jitter after a failure, and a wait until the reset after a GitHub rate limit.
+/// jitter after a failure, and a wait until the reset after a GitHub rate limit. No wait is longer than one day.
 /// </summary>
 internal static class UpdateSchedule
 {
@@ -21,7 +21,7 @@ internal static class UpdateSchedule
     /// <returns>True while the rate limit lasts.</returns>
     public static bool IsRateLimited(UpdateState state, DateTimeOffset now)
     {
-        return state.RateLimitedUntil > now;
+        return Valid(state.RateLimitedUntil, now) > now;
     }
 
     /// <summary>Returns true when a scheduled check can send requests.</summary>
@@ -39,8 +39,8 @@ internal static class UpdateSchedule
     /// <returns>The instant, or null when a check is due now.</returns>
     public static DateTimeOffset? NextScheduledCheck(UpdateState state, DateTimeOffset now)
     {
-        DateTimeOffset? next = state.LastCompletedCheck + Cooldown;
-        foreach (DateTimeOffset? instant in (DateTimeOffset?[])[state.NextAttemptAt, state.RateLimitedUntil])
+        DateTimeOffset? next = Valid(state.LastCompletedCheck + Cooldown, now);
+        foreach (DateTimeOffset? instant in (DateTimeOffset?[])[Valid(state.NextAttemptAt, now), Valid(state.RateLimitedUntil, now)])
         {
             if (next is null || instant > next)
             {
@@ -49,6 +49,18 @@ internal static class UpdateSchedule
         }
 
         return next > now ? next : null;
+    }
+
+    /// <summary>
+    /// Drops a stored instant more than one cooldown after now. Kynex never schedules one that far, so it comes from a
+    /// clock that moved back. It must not block each check for days.
+    /// </summary>
+    /// <param name="instant">The stored instant, or null.</param>
+    /// <param name="now">The current instant.</param>
+    /// <returns>The instant, or null when it is too far in the future.</returns>
+    private static DateTimeOffset? Valid(DateTimeOffset? instant, DateTimeOffset now)
+    {
+        return instant > now + Cooldown ? null : instant;
     }
 
     /// <summary>Returns the state after a completed check.</summary>
@@ -71,7 +83,7 @@ internal static class UpdateSchedule
     {
         if (failure == RetryCategory.RateLimited)
         {
-            TimeSpan wait = retryAfter > MinimumRateLimitWait ? retryAfter.Value : MinimumRateLimitWait;
+            TimeSpan wait = TimeSpan.FromTicks(Math.Clamp((retryAfter ?? TimeSpan.Zero).Ticks, MinimumRateLimitWait.Ticks, Cooldown.Ticks));
             return state with { RateLimitedUntil = now + wait };
         }
 
