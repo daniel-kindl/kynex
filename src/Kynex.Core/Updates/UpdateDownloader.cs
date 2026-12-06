@@ -121,6 +121,41 @@ public sealed class UpdateDownloader(
         }
     }
 
+    /// <summary>
+    /// Removes the download files that Kynex must not keep (UPD-001 step 6, R-053): files with no record, a record with
+    /// no file, a version that the installed version code reaches, a version or APK hash that a ledger in any state
+    /// revokes, a download that a fresh check no longer offers, and a partial download older than
+    /// <see cref="PartialTimeToLive"/>. A check that is not fresh never makes a download obsolete.
+    /// </summary>
+    /// <param name="status">The last update status, or null when there is none.</param>
+    /// <param name="installed">The installed app.</param>
+    /// <param name="cancellationToken">Cancels the wait for a run that works.</param>
+    /// <returns>The record that stays, or null.</returns>
+    /// <exception cref="UpdateDownloadStoreException">The store failed.</exception>
+    public async Task<DownloadRecord?> CleanUpAsync(UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
+            CleanupReason? reason = record is null
+                ? await OrphanFilesAsync(cancellationToken).ConfigureAwait(false)
+                : await StaleReasonAsync(record, status, installed, cancellationToken).ConfigureAwait(false);
+            if (reason is null)
+            {
+                return record;
+            }
+
+            await RemoveAsync(record?.Tag, reason.Value, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -238,6 +273,29 @@ public sealed class UpdateDownloader(
         {
             return 0;
         }
+    }
+
+    private async Task<CleanupReason?> OrphanFilesAsync(CancellationToken cancellationToken)
+    {
+        return await _store.HasFilesAsync(cancellationToken).ConfigureAwait(false) ? CleanupReason.Orphan : null;
+    }
+
+    private async Task<CleanupReason?> StaleReasonAsync(DownloadRecord record, UpdateStatus? status, InstalledRelease installed, CancellationToken cancellationToken)
+    {
+        bool hasFile = record.IsVerified
+            ? await _store.GetVerifiedLengthAsync(cancellationToken).ConfigureAwait(false) == record.ApkSize
+            : await _store.HasFilesAsync(cancellationToken).ConfigureAwait(false);
+        bool fresh = status is { Outcome: UpdateCheckOutcome.Completed, Revocation: RevocationState.Fresh, IsCached: false };
+        bool offered = string.Equals(status?.Candidate?.Manifest.Digest, record.ManifestDigest, StringComparison.Ordinal);
+        return record switch
+        {
+            _ when !hasFile => CleanupReason.Orphan,
+            _ when record.VersionCode <= installed.VersionCode => CleanupReason.Installed,
+            _ when status?.Ledger?.IsRevoked(record.Version, record.ApkSha256) == true => CleanupReason.Revoked,
+            _ when fresh && !offered => CleanupReason.Obsolete,
+            { IsVerified: false } when _time.GetUtcNow() - record.StartedAt > PartialTimeToLive => CleanupReason.Expired,
+            _ => null,
+        };
     }
 
     private static bool IsPermanent(DownloadFailure failure)
