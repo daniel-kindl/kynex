@@ -94,6 +94,8 @@ public sealed class BackupViewTests : IDisposable
             _ = UiTree.Find<TextBox>(window, UiTree.Text("LabelRestorePassword"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Find<Button>(window, UiTree.Text("OpenBackupFile")).BringIntoView();
+            await UiTree.WaitAsync().ConfigureAwait(true);
             UiTree.Capture(window, "Restore-password-" + Size(width, height, textScale));
         });
     }
