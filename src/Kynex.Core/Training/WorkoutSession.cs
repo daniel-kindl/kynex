@@ -548,24 +548,6 @@ public sealed class WorkoutSession
         return SessionChange.Applied;
     }
 
-    /// <summary>
-    /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
-    /// snapshot and the values of its recorded working sets as targets. A warm-up set is left out, because a target has no
-    /// warm-up mark (AC-008). An activity with no working sets has no targets. A cardio activity is left out: a routine has
-    /// no cardio.
-    /// </summary>
-    /// <returns>The exercise and the targets of each activity, in order.</returns>
-    internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
-    {
-        foreach (SessionActivity activity in _activities)
-        {
-            if (activity.Exercise is { } exercise)
-            {
-                yield return (exercise, activity.WorkingSetTargets());
-            }
-        }
-    }
-
     /// <summary>Records a working set in an active session, or in a correction of a completed session.</summary>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="set">The set.</param>

@@ -48,7 +48,7 @@ The procedure for the device checks is in [the device checks to run](#device-che
 - A missing write permission blocks the export and starts no timer. A permission answer, the app coming to the front and Retry each start a run. A store failure or a fault waits 30 seconds after the failure, then twice as long after each next failed run, up to 1 hour. The timer always waits at least 1 second.
 - When Android shows no more permission request, Connect and Allow access open the Health Connect home settings, where the user finds App permissions. When Android opens no screen, the line on Home tells the user where to allow the access.
 - The heart rate samples go to Health Connect in time order. A sort keeps the ledger order of samples with the same time, so a clock that steps back cannot put a sample outside its record.
-- Schema step 18 adds the tables `health_export`, `health_queue`, `health_sync_state` and `health_import`. They keep no heart rate value. Step 18 runs after step 17 of the workout progress work from pull request #59. The migration tests compare the stored version with the version of the last step.
+- Schema step 19 adds the tables `health_export`, `health_queue`, `health_sync_state` and `health_import`. They keep no heart rate value. Step 19 runs after step 18 of the cardio routines from pull request #61. The migration tests compare the stored version with the version of the last step.
 
 ## Automated tests
 
