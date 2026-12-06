@@ -9,8 +9,8 @@ namespace Kynex.App.Tests.Brand;
 /// <summary>
 /// HC-001 and AC-032 on the Android host without a device: the manifest declares only the Health Connect permissions that
 /// the specification allows, Health Connect can open the privacy rationale, and the adapter changes only the records of
-/// Kynex. With no permission prompt, the access opens the Health Connect permissions of Kynex. The device read-back
-/// checks are a separate record.
+/// Kynex. A call keeps its receiver until Health Connect answers. With no permission prompt, the access opens the Health
+/// Connect permissions of Kynex. The device read-back checks are a separate record.
 /// </summary>
 public sealed partial class HealthConnectManifestTests
 {
@@ -55,6 +55,19 @@ public sealed partial class HealthConnectManifestTests
         Assert.DoesNotContain(".UpdateRecords(", adapter, StringComparison.Ordinal);
         Assert.Equal(1, Count(adapter, ".DeleteRecords("));
         Assert.DoesNotContain("TimeRangeFilter, ", adapter, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AReceiverStaysAliveUntilHealthConnectAnswersAndCanTakeALateAnswer()
+    {
+        string call = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "HealthConnectCall.cs"));
+
+        // A wait that ends by its timeout must not release the receiver, because Health Connect can still answer.
+        Assert.DoesNotContain("using Receiver", call, StringComparison.Ordinal);
+        Assert.Equal(1, Count(call, "Dispose();"));
+        Assert.Contains("private sealed class Receiver : Java.Lang.Object, IOutcomeReceiver", call, StringComparison.Ordinal);
+        Assert.Contains("public Receiver(IntPtr handle, JniHandleOwnership transfer)", call, StringComparison.Ordinal);
+        Assert.Equal(3, Count(call, "Release();"));
     }
 
     [Fact]

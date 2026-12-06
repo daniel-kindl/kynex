@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Android.Content;
@@ -28,7 +29,11 @@ internal static class HealthConnectCall
         return (HealthConnectManager?)context.GetSystemService(managerType);
     }
 
-    /// <summary>Starts a call and waits for its outcome.</summary>
+    /// <summary>
+    /// Starts a call and waits for its outcome. The wait ends after 20 seconds or when the token cancels it, but Health
+    /// Connect keeps the receiver and can still answer later. So the receiver stays alive until the answer comes, and it
+    /// releases itself then. A late answer only completes a task that nothing waits for.
+    /// </summary>
     /// <typeparam name="T">The type of the result.</typeparam>
     /// <param name="call">Starts the call with the receiver of its outcome.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
@@ -37,11 +42,17 @@ internal static class HealthConnectCall
     public static async Task<HealthCallResult<T>> RunAsync<T>(Action<IOutcomeReceiver> call, CancellationToken cancellationToken)
         where T : Java.Lang.Object
     {
-        using Receiver<T> receiver = new();
+        Task<ReceivedOutcome> outcome = Receiver.Start(call);
         try
         {
-            call(receiver);
-            return await receiver.Outcome.Task.WaitAsync(s_timeout, cancellationToken).ConfigureAwait(false);
+            ReceivedOutcome received = await outcome.WaitAsync(s_timeout, cancellationToken).ConfigureAwait(false);
+            return received switch
+            {
+                { Error: true } => HealthCallResult<T>.Failed(Classify(received.Reason), received.Reason),
+                { Result: null } => new HealthCallResult<T>(Value: null, HealthFailure.None, Reason: null),
+                { Result: T value } => new HealthCallResult<T>(value, HealthFailure.None, Reason: null),
+                _ => HealthCallResult<T>.Failed(HealthFailure.Transient, reason: null),
+            };
         }
         catch (TimeoutException)
         {
@@ -81,22 +92,90 @@ internal static class HealthConnectCall
         };
     }
 
-    private sealed class Receiver<T> : Java.Lang.Object, IOutcomeReceiver
-        where T : Java.Lang.Object
+    /// <summary>The answer of Health Connect to one call.</summary>
+    /// <param name="Result">The result, or null.</param>
+    /// <param name="Error">True when Health Connect answered with an error.</param>
+    /// <param name="Reason">The error reason of Health Connect, or null.</param>
+    private sealed record ReceivedOutcome(Java.Lang.Object? Result, bool Error, HealthConnectExceptionErrorReason? Reason);
+
+    /// <summary>
+    /// Receives the answer of one call. Health Connect keeps the receiver until it answers, also after the wait ended, so
+    /// Kynex keeps it in a list of waiting receivers and releases it only after the answer. It is not generic and it has
+    /// the activation constructor, so Android can also make a new managed peer for an answer. Such a peer completes its
+    /// own task, which nothing waits for.
+    /// </summary>
+    private sealed class Receiver : Java.Lang.Object, IOutcomeReceiver
     {
-        public TaskCompletionSource<HealthCallResult<T>> Outcome { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private static readonly Lock s_gate = new();
+        private static readonly HashSet<Receiver> s_waiting = [with(ReferenceEqualityComparer.Instance)];
+
+        /// <summary>Initializes a new instance of the <see cref="Receiver"/> class for an answer that Kynex did not wait for.</summary>
+        /// <param name="handle">The handle of the Java object.</param>
+        /// <param name="transfer">The ownership of the handle.</param>
+        public Receiver(IntPtr handle, JniHandleOwnership transfer)
+            : base(handle, transfer)
+        {
+        }
+
+        private Receiver()
+        {
+        }
+
+        private TaskCompletionSource<ReceivedOutcome> Outcome { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>
+        /// Starts a call with a new receiver. The receiver stays in the list of waiting receivers until Health Connect
+        /// answers. A call that throws before Health Connect takes the receiver releases it at once.
+        /// </summary>
+        /// <param name="call">Starts the call.</param>
+        /// <returns>The task of the answer.</returns>
+        /// <exception cref="Java.Lang.Exception">The call failed before Health Connect took the receiver.</exception>
+        public static Task<ReceivedOutcome> Start(Action<IOutcomeReceiver> call)
+        {
+            Receiver receiver = new();
+            lock (s_gate)
+            {
+                _ = s_waiting.Add(receiver);
+            }
+
+            try
+            {
+                call(receiver);
+            }
+            catch (Java.Lang.Exception)
+            {
+                receiver.Release();
+                throw;
+            }
+
+            return receiver.Outcome.Task;
+        }
 
         public void OnResult(Java.Lang.Object? result)
         {
-            _ = Outcome.TrySetResult(result is null or T
-                ? new HealthCallResult<T>(result as T, HealthFailure.None, Reason: null)
-                : HealthCallResult<T>.Failed(HealthFailure.Transient, reason: null));
+            _ = Outcome.TrySetResult(new ReceivedOutcome(result, Error: false, Reason: null));
+            Release();
         }
 
         public void OnError(Java.Lang.Object error)
         {
             HealthConnectExceptionErrorReason? reason = error.JavaCast<HealthConnectException>()?.ErrorCode;
-            _ = Outcome.TrySetResult(HealthCallResult<T>.Failed(Classify(reason), reason));
+            _ = Outcome.TrySetResult(new ReceivedOutcome(Result: null, Error: true, reason));
+            Release();
+        }
+
+        /// <summary>Takes the receiver out of the list and releases its Java reference. A receiver that is not in the list stays.</summary>
+        private void Release()
+        {
+            lock (s_gate)
+            {
+                if (!s_waiting.Remove(this))
+                {
+                    return;
+                }
+            }
+
+            Dispose();
         }
     }
 }
