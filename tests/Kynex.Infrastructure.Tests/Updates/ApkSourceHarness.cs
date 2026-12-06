@@ -20,8 +20,14 @@ internal sealed class ApkSourceHarness : IAsyncDisposable
     {
         Ed25519TestSigner signer = new();
         GitHub.Publish(signer, "1.2.0", 12, 2, new LedgerFields(1, Start), Apk);
-        Source = new GitHubApkSource(GitHub, signer.Trust, new ManualTimeProvider(Start), TimeSpan.FromMilliseconds(200));
+        Source = new GitHubApkSource(GitHub, signer.Trust, Time, StallTimeout);
     }
+
+    /// <summary>Gets the stall timeout of the source.</summary>
+    public static TimeSpan StallTimeout { get; } = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Gets the clock of the source. Its timers, also the stall timeout, fire only when a test moves it.</summary>
+    public ManualTimeProvider Time { get; } = new(Start);
 
     public FakeGitHub GitHub { get; } = new();
 

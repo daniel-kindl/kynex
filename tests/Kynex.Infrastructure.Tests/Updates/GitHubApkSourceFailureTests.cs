@@ -96,8 +96,17 @@ public sealed class GitHubApkSourceFailureTests : IAsyncDisposable
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) };
 
         ApkResponse response = await _h.OpenAsync();
+        Task<byte[]> read = ApkSourceHarness.ReadAllAsync(response.Body!);
 
-        _ = await Assert.ThrowsAnyAsync<IOException>(() => ApkSourceHarness.ReadAllAsync(response.Body!));
+        // The stall timeout runs on the clock of the source, which moves only when the test moves it.
+        while (_h.Time.ActiveTimers == 0 && !read.IsCompleted)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
+        }
+
+        _h.Time.Advance(ApkSourceHarness.StallTimeout);
+
+        _ = await Assert.ThrowsAnyAsync<IOException>(() => read);
     }
 
     [Fact]
