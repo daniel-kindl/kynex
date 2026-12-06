@@ -1,6 +1,6 @@
 # Routine entry paths evidence
 
-This record gives the evidence for the "Work" part of issue #16, "Verify offline workouts": the Android entry paths for routine starts, routine editing, repeat and save as routine. The device pass in PR #62 found that the app had no screen for these commands. This change adds the screens. It covers AC-006 and AC-007 (`UI` and `IT`) of the Kynex v0.6 specification in issue #5, and the use cases UC-01 and UC-02. The plan is in [the plan comment on issue #16](https://github.com/daniel-kindl/kynex/issues/16#issuecomment-7456612156).
+This record gives the evidence for the "Work" part of issue #16, "Verify offline workouts". That part adds the Android entry paths for routine starts, routine editing, repeat and save as routine. The device pass in PR #62 found that the app had no screen for these commands. This change adds the screens. It covers AC-006 and AC-007 (`UI` and `IT`) of the Kynex v0.6 specification in issue #5, and the use cases UC-01 and UC-02. The plan is in [the plan comment on issue #16](https://github.com/daniel-kindl/kynex/issues/16#issuecomment-7456612156).
 
 - Date: 2026-12-06.
 - Branch: `feat/16-routine-entry-paths`.
@@ -32,7 +32,7 @@ This record gives the evidence for the "Work" part of issue #16, "Verify offline
 - Workouts offers a repeat of the newest finished workout, because the specification puts repeat on Workouts.
 - Save as routine asks for a name in a sheet. Kynex removes the spaces at the start and the end. An empty name shows an error and saves nothing. A failed save keeps the sheet and the typed name. After the save, the screen says where the routine is.
 - Workouts has New routine. It asks for a name, creates an empty routine and opens it in the routine editor. A routine row opens the editor, and Start starts a workout from the routine.
-- The routine editor renames the routine, deletes it after a question, adds an exercise from the exercise picker, moves an activity up or down, and removes an activity after a question. For the selected activity, it adds, changes and removes targets in the display unit, and sets the rest after each set or goes back to the default.
+- The routine editor renames the routine and deletes it after a question. It adds an exercise from the exercise picker, moves an activity up or down, and removes an activity after a question. For the selected activity, it adds, changes and removes targets in the display unit. It also sets the rest after each set, or goes back to the default.
 - A new Core command deletes a routine with its activities and targets in one transaction. A workout from the routine does not change, because no workout row refers to a routine. Kynex refuses to delete a routine that the weekly schedule plans, and says to remove it from the schedule first. The change has no schema step.
 
 ## Decisions
@@ -70,4 +70,4 @@ The headless tests save each capture to `tests/Kynex.App.Tests/bin/Release/net11
 
 ## Device checks
 
-NOT RUN. Only the device agent uses the phone. The device pass re-runs the AC-006 paths of issue #16 on the Pixel 9a: start from a routine, free start, repeat, and save as routine, then a restart and a start of the routine.
+NOT RUN. Only the device agent uses the phone. The device pass re-runs the AC-006 paths of issue #16 on the Pixel 9a. These are start from a routine, free start, repeat, and save as routine. Then it restarts the app and starts the routine.
