@@ -1,16 +1,19 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Kynex.Core.Progress;
 
 namespace Kynex.Core.Training;
 
-/// <summary>Reads and changes the training settings: the global rest default and the display units.</summary>
+/// <summary>Reads and changes the training settings: the global rest default, the display units and the heart rate zones.</summary>
 public sealed class TrainingSettingsCommands
 {
     private const string READ_REST_DEFAULT = "read-rest-default";
     private const string SET_REST_DEFAULT = "set-rest-default";
     private const string READ_DISPLAY_UNITS = "read-display-units";
     private const string SET_DISPLAY_UNITS = "set-display-units";
+    private const string READ_ZONE_SETTINGS = "read-zone-settings";
+    private const string SET_ZONE_SETTINGS = "set-zone-settings";
 
     private readonly IWorkoutSessionRepository _repository;
 
@@ -82,5 +85,36 @@ public sealed class TrainingSettingsCommands
                     return true;
                 },
                 cancellationToken);
+    }
+
+    /// <summary>Reads the heart rate zone settings.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The settings that the user saved, or <see cref="ZoneSettings.Default"/>.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<ZoneSettings> GetZoneSettingsAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(READ_ZONE_SETTINGS, static unit => unit.FindZoneSettings() ?? ZoneSettings.Default, cancellationToken);
+    }
+
+    /// <summary>
+    /// Changes the heart rate zone settings. They apply to the workouts that start later. A workout keeps the zone snapshot
+    /// of its start until the user recalculates it.
+    /// </summary>
+    /// <param name="settings">The new settings.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>A task that completes when the store committed the change.</returns>
+    /// <exception cref="ArgumentNullException">The settings are null.</exception>
+    /// <exception cref="WorkoutStoreException">The store could not write.</exception>
+    public Task SetZoneSettingsAsync(ZoneSettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return _repository.UpdateAsync(
+            SET_ZONE_SETTINGS,
+            unit =>
+            {
+                unit.SaveZoneSettings(settings);
+                return true;
+            },
+            cancellationToken);
     }
 }

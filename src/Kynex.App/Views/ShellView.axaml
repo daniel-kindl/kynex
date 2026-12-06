@@ -12,6 +12,9 @@
         <DataTemplate DataType="screens:WorkoutsViewModel">
             <views:WorkoutsView />
         </DataTemplate>
+        <DataTemplate DataType="screens:ProgressViewModel">
+            <views:ProgressView />
+        </DataTemplate>
         <DataTemplate DataType="screens:HistoryViewModel">
             <views:HistoryView />
         </DataTemplate>
@@ -32,6 +35,9 @@
         </DataTemplate>
         <DataTemplate DataType="screens:ScheduleViewModel">
             <views:ScheduleView />
+        </DataTemplate>
+        <DataTemplate DataType="screens:HeartRateZonesViewModel">
+            <views:HeartRateZonesView />
         </DataTemplate>
     </UserControl.DataTemplates>
     <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The decorator makes
@@ -63,6 +69,15 @@
                     <!-- The label shrinks to fit its item with the largest font setting. It never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
                         <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                    </Viewbox>
+                </StackPanel>
+            </TabStripItem>
+            <TabStripItem AutomationProperties.Name="{StaticResource TabProgress}">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Path Classes="icon" Data="{StaticResource IconProgress}" HorizontalAlignment="Center" />
+                    <!-- The label shrinks to fit its item with the largest font setting. It never gets cut off. -->
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                        <TextBlock Text="{StaticResource TabProgress}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
                     </Viewbox>
                 </StackPanel>
             </TabStripItem>
