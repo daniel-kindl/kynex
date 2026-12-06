@@ -128,7 +128,7 @@ public sealed class RoutineCardioTests : IDisposable
         Routine routine = (await _store.Routines().FindAsync(routineId, Cancel))!;
 
         Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
-        Assert.Equal(18, StoreSchema.Migrations[^1].Version);
+        Assert.Equal(18, StoreSchema.Migrations[17].Version);
         RoutineActivity activity = Assert.Single(routine.Activities);
         Assert.False(activity.IsCardio);
         Assert.Equal([Measurements.Lift(100m, 5)], activity.Targets);

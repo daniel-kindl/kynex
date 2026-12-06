@@ -18,6 +18,9 @@
         <DataTemplate DataType="screens:HistoryViewModel">
             <views:HistoryView />
         </DataTemplate>
+        <DataTemplate DataType="screens:HealthPrivacyViewModel">
+            <views:HealthPrivacyView />
+        </DataTemplate>
         <DataTemplate DataType="screens:WorkoutDetailViewModel">
             <views:WorkoutDetailView />
         </DataTemplate>

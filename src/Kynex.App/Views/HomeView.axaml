@@ -74,6 +74,27 @@
                 <RadioButton GroupName="Distance" Content="{StaticResource UnitKilometres}" IsChecked="{Binding UseKilometres, Mode=OneWay}" Command="{Binding UseKilometresCommand}" />
                 <RadioButton GroupName="Distance" Content="{StaticResource UnitMiles}" IsChecked="{Binding UseMiles, Mode=OneWay}" Command="{Binding UseMilesCommand}" />
             </StackPanel>
+
+            <!-- The Health Connect state with text, an icon for its tone and one action (AC-033, AC-059). The sync runs
+                 in the background, so the line never holds back a workout. -->
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsShown}">
+                <TextBlock Classes="heading" Text="{StaticResource HealthConnectTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="surface">
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsGood}" />
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsAttention}" />
+                            <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsNeutral}" />
+                            <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
+                                <TextBlock Text="{Binding HealthConnect.Text}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Classes="secondary" Text="{Binding HealthConnect.Detail}" TextWrapping="Wrap" IsVisible="{Binding HealthConnect.HasDetail}" />
+                            </StackPanel>
+                        </Grid>
+                        <Button HorizontalAlignment="Stretch" Command="{Binding HealthConnect.ActionCommand}" Content="{Binding HealthConnect.ActionText}" IsVisible="{Binding HealthConnect.HasAction}" />
+                    </StackPanel>
+                </Border>
+                <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding HealthConnect.PrivacyCommand}" Content="{StaticResource HealthPrivacyOpen}" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

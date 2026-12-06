@@ -43,6 +43,9 @@ public sealed class MainActivity : AvaloniaMainActivity
     /// <summary>The application ID suffix of a smoke build. Only a smoke build runs the harness.</summary>
     private const string SMOKE_SUFFIX = ".smoke";
 
+    /// <summary>The action of the intent with which Health Connect opens the privacy rationale.</summary>
+    private const string VIEW_PERMISSION_USAGE = "android.intent.action.VIEW_PERMISSION_USAGE";
+
     private static readonly string[] s_devicePermissions =
     [
         Manifest.Permission.PostNotifications,
@@ -118,6 +121,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         Content = app.CreateView();
         BackRequested += OnBackRequested;
         ShowFinishWhenAsked(Intent);
+        ShowHealthPrivacyWhenAsked(Intent);
     }
 
     /// <summary>Shows the finish question when the Finish action of the workout notification opened the app.</summary>
@@ -126,6 +130,17 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         base.OnNewIntent(intent);
         ShowFinishWhenAsked(intent);
+        ShowHealthPrivacyWhenAsked(intent);
+    }
+
+    /// <summary>Shows how Kynex uses Health Connect when Health Connect opened the app from its permission screen.</summary>
+    /// <param name="intent">The intent.</param>
+    private void ShowHealthPrivacyWhenAsked(Intent? intent)
+    {
+        if (string.Equals(intent?.Action, VIEW_PERMISSION_USAGE, StringComparison.Ordinal))
+        {
+            _app?.RequestHealthPrivacy();
+        }
     }
 
     private void ShowFinishWhenAsked(Intent? intent)
@@ -139,12 +154,18 @@ public sealed class MainActivity : AvaloniaMainActivity
 
     /// <summary>
     /// Checks the reminders when the app comes to the front. The check sets the alarm for the next reminder again, so an
-    /// alarm that the platform lost, or a permission that the user changed in the settings, does not stay unnoticed.
+    /// alarm that the platform lost, or a permission that the user changed in the settings, does not stay unnoticed. A
+    /// Health Connect sync starts too, so a permission change in the settings shows on Home.
     /// </summary>
     protected override void OnResume()
     {
         base.OnResume();
         _app?.CheckReminders();
+        if (_app is not null)
+        {
+            // The user can change the Health Connect permissions in the settings while the app is in the background.
+            AppHost.Services.HealthConnect?.Sync.RequestSync();
+        }
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>
