@@ -506,7 +506,7 @@
     <x:String x:Key="BackupWithoutPassword">Save without a password</x:String>
     <x:String x:Key="BackupWithoutPasswordHint">Each person who has a file without a password can read your workouts and your heart rate data.</x:String>
     <x:String x:Key="SaveBackup">Save backup file</x:String>
-    <x:String x:Key="BackupFileName">kynex-backup-{0}.kynex</x:String>
+    <x:String x:Key="BackupFileName">kynex-backup-{0}.kynexbackup</x:String>
     <x:String x:Key="BackupSaved">Kynex saved the backup file with a password. Workouts in the file: {0}.</x:String>
     <x:String x:Key="BackupSavedPlain">Kynex saved the backup file without a password. Workouts in the file: {0}. Keep the file in a safe place.</x:String>
     <x:String x:Key="BackupPasswordShort">The password must have at least {0} characters.</x:String>
