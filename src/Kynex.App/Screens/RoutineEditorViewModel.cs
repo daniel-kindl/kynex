@@ -87,6 +87,9 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <summary>Gets a value indicating whether the selected activity has no target.</summary>
     public bool HasNoTargets => HasSelection && Targets.Count == 0;
 
+    /// <summary>Gets the activity action whose button takes the focus after a move or a select, or null.</summary>
+    public ActivityFocus? FocusRequest { get; private set; }
+
     /// <summary>Gets the inputs of a target to add, or of the target that they correct.</summary>
     public SetEntry Entry { get; }
 
@@ -331,10 +334,44 @@ internal sealed class RoutineEditorViewModel : Screen
                 Context.Formatter.Format(TextKey.MOVE_DOWN_NAME, name),
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
-                new AsyncCommand(() => SelectAsync(activityId)),
-                new AsyncCommand(() => RunAsync(() => Context.Services.Routines.MoveActivityAsync(RoutineId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
-                new AsyncCommand(() => RunAsync(() => Context.Services.Routines.MoveActivityAsync(RoutineId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
+                new AsyncCommand(async () =>
+                {
+                    await SelectAsync(activityId).ConfigureAwait(true);
+                    RequestFocus(activityId, ActivityAction.Select);
+                }),
+                new AsyncCommand(() => MoveAsync(activityId, index - 1, count), () => index > 0),
+                new AsyncCommand(() => MoveAsync(activityId, index + 1, count), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))));
+    }
+
+    /// <summary>Moves an activity, then gives the focus to the same move button, or to the other one at an end of the list.</summary>
+    /// <param name="activityId">The activity.</param>
+    /// <param name="position">The new position.</param>
+    /// <param name="count">The number of activities.</param>
+    /// <returns>A task that completes when the screen shows the result.</returns>
+    private async Task MoveAsync(Guid activityId, int position, int count)
+    {
+        bool up = position < Activities.IndexOf(Activities.First(item => item.ActivityId == activityId));
+        if (await RunAsync(() => Context.Services.Routines.MoveActivityAsync(RoutineId, activityId, position, ScreenContext.NoCancel)).ConfigureAwait(true))
+        {
+            ActivityAction action = up ? ActivityAction.MoveUp : ActivityAction.MoveDown;
+            if (position == 0)
+            {
+                action = ActivityAction.MoveDown;
+            }
+            else if (position == count - 1)
+            {
+                action = ActivityAction.MoveUp;
+            }
+
+            RequestFocus(activityId, action);
+        }
+    }
+
+    private void RequestFocus(Guid activityId, ActivityAction action)
+    {
+        FocusRequest = new ActivityFocus(activityId, action);
+        OnPropertyChanged(nameof(FocusRequest));
     }
 
     private TargetItem ToTarget(SetMeasurement target, int index)

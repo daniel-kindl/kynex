@@ -183,6 +183,56 @@ public sealed class RoutineViewTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task MoveKeepsTheFocusOnTheMovedActivity()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 1200, 1).ConfigureAwait(true);
+            await editor.AddExerciseAsync(TestWorkspace.Bench).ConfigureAwait(true);
+            await editor.AddExerciseAsync(TestWorkspace.PullUp).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            string squat = editor.Activities[0].Name;
+            Button down = UiTree.Find<Button>(window, Fill("MoveDownName", squat));
+            _ = down.Focus(NavigationMethod.Tab);
+
+            await UiTree.ClickAsync(down).ConfigureAwait(true);
+
+            Assert.Equal(squat, editor.Activities[1].Name);
+            Assert.Same(UiTree.Find<Button>(window, Fill("MoveDownName", squat)), window.FocusManager?.GetFocusedElement());
+
+            // At the end of the list Move down is off, so the focus goes to Move up of the same activity.
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("MoveDownName", squat))).ConfigureAwait(true);
+
+            Assert.Equal(squat, editor.Activities[2].Name);
+            Assert.Same(UiTree.Find<Button>(window, Fill("MoveUpName", squat)), window.FocusManager?.GetFocusedElement());
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("MoveUpName", squat))).ConfigureAwait(true);
+
+            Assert.Equal(squat, editor.Activities[1].Name);
+            Assert.Same(UiTree.Find<Button>(window, Fill("MoveUpName", squat)), window.FocusManager?.GetFocusedElement());
+        });
+    }
+
+    [Fact]
+    public Task SelectKeepsTheFocusOnTheSelectedActivity()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 1200, 1).ConfigureAwait(true);
+            await editor.AddExerciseAsync(TestWorkspace.Bench).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            string squat = editor.Activities[0].Name;
+            Button select = UiTree.Find<Button>(window, Fill("SelectActivityName", squat));
+            _ = select.Focus(NavigationMethod.Tab);
+
+            await UiTree.ClickAsync(select).ConfigureAwait(true);
+
+            Assert.Equal(squat, editor.Selected?.Name);
+            Assert.Same(UiTree.Find<Button>(window, Fill("SelectActivityName", squat)), window.FocusManager?.GetFocusedElement());
+        });
+    }
+
     private static string Fill(string key, string value)
     {
         return UiTree.Text(key).Replace("{0}", value, StringComparison.Ordinal);
