@@ -112,6 +112,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new SensorsViewModel(Context));
     }
 
+    /// <summary>Shows the heart rate zone settings on the current screen. Back returns to it.</summary>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowZonesAsync()
+    {
+        return PushAsync(new HeartRateZonesViewModel(Context));
+    }
+
     /// <summary>Shows Home with nothing on it.</summary>
     /// <returns>A task that completes when Home has its data.</returns>
     public Task ShowHomeAsync()

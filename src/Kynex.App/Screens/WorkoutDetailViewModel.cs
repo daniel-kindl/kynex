@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.Core.Progress;
 using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
@@ -31,6 +32,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         BackCommand = CreateBackCommand();
         EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
         DeleteCommand = new AsyncCommand(AskDeleteAsync);
+        HeartRate = new WorkoutHeartRate(context, sessionId, canRecalculate: !isSummary);
     }
 
     /// <summary>Gets the session.</summary>
@@ -80,6 +82,9 @@ internal sealed class WorkoutDetailViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the heart rate of the workout: coverage, average, peak and zone times.</summary>
+    public WorkoutHeartRate HeartRate { get; }
+
     /// <summary>Gets the activities in order.</summary>
     public ObservableCollection<DetailActivity> Activities { get; } = [];
 
@@ -121,12 +126,12 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
-        WorkoutSession? session;
+        WorkoutProgress? progress;
         DisplayUnits units;
         try
         {
             units = await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            session = await Context.Services.Sessions.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);
+            progress = await Context.Services.Sessions.Progress.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -134,13 +139,14 @@ internal sealed class WorkoutDetailViewModel : Screen
             return;
         }
 
-        if (session is null)
+        if (progress is null)
         {
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
             return;
         }
 
-        Show(session, units);
+        Show(progress.Session, units);
+        HeartRate.Show(progress);
     }
 
     /// <inheritdoc/>
@@ -218,7 +224,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     private DetailActivity StrengthActivity(SessionActivity activity, WeightUnit unit)
     {
         List<DetailLine> lines = [.. activity.Sets.Select((set, index) => new DetailLine(
-            Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(index + 1)),
+            SessionText.SetNumber(Context, set, index + 1),
             Context.Formatter.SetValues(set.Measurement, unit)))];
         return new DetailActivity(Context.Formatter.ExerciseName(activity) ?? string.Empty, lines);
     }
@@ -233,13 +239,13 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TIME), time is { } value ? Context.Formatter.Duration(value) : absent),
             new(Context.Formatter.Format(TextKey.DETAIL_DISTANCE), Context.Formatter.Distance(cardio.Distance, unit)),
             new(Context.Formatter.Format(TextKey.DETAIL_RESISTANCE), cardio.Resistance is { } resistance ? Context.Formatter.Count(resistance.Level) : absent),
-            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), HeartRate(cardio.AverageHeartRate)),
-            new(Context.Formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), HeartRate(cardio.PeakHeartRate)),
+            new(Context.Formatter.Format(TextKey.DETAIL_HEART_RATE), BeatsText(cardio.AverageHeartRate)),
+            new(Context.Formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), BeatsText(cardio.PeakHeartRate)),
         ];
         return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines);
     }
 
-    private string HeartRate(HeartRateBpm? heartRate)
+    private string BeatsText(HeartRateBpm? heartRate)
     {
         return heartRate is { } value
             ? Context.Formatter.Format(TextKey.HEART_RATE_BPM, Context.Formatter.Count(value.BeatsPerMinute))

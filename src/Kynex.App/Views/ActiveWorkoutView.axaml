@@ -113,6 +113,15 @@
                         </Grid>
                     </StackPanel>
 
+                    <!-- A warm-up set adds no volume and no record (AC-008). The toggle turns off after each set. A check mark
+                         shows the on state, so that the state does not depend on color only. -->
+                    <ToggleButton HorizontalAlignment="Stretch" IsChecked="{Binding IsWarmup}" IsVisible="{Binding !IsCorrecting}" AutomationProperties.Name="{StaticResource WarmUpSet}">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsWarmup}" Stroke="{Binding $parent[ToggleButton].Foreground}" />
+                            <TextBlock Text="{StaticResource WarmUpSet}" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                        </StackPanel>
+                    </ToggleButton>
+
                     <Button HorizontalAlignment="Stretch" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
 
                     <StackPanel Spacing="{StaticResource Space2}">

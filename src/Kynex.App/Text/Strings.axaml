@@ -268,4 +268,39 @@
     <x:String x:Key="LabelPeakHeartRate">Peak heart rate (bpm), optional</x:String>
     <x:String x:Key="StatusInvalidCardioCorrection">Check the values. Distance is a number of zero or more. Resistance is a whole number. Heart rate is a whole number from 20 to 300.</x:String>
     <x:String x:Key="HeartRateBpm">{0} bpm</x:String>
+
+    <!-- Heart rate zones and progress -->
+    <x:String x:Key="ZonesTitle">Heart rate zones</x:String>
+    <x:String x:Key="ZonesEstimate">Zones are a rough estimate, not a medical threshold.</x:String>
+    <x:String x:Key="ZonesFutureOnly">A change applies to workouts that start after it. Each earlier workout keeps its zones.</x:String>
+    <x:String x:Key="LabelZoneAge">Age in years, optional</x:String>
+    <x:String x:Key="LabelZoneMaximum">Maximum heart rate (bpm), optional. It replaces the estimate from your age.</x:String>
+    <x:String x:Key="ZoneLimitsTitle">Zone limits</x:String>
+    <x:String x:Key="ZonesPreviewTitle">Your zones</x:String>
+    <x:String x:Key="SaveZones">Save zones</x:String>
+    <x:String x:Key="UseDefaultZones">Use the default limits</x:String>
+    <x:String x:Key="RecalculateZones">Recalculate using current zones</x:String>
+    <x:String x:Key="EditZones">Edit heart rate zones</x:String>
+    <x:String x:Key="WarmUpSet">Warm-up set</x:String>
+    <x:String x:Key="ZoneTimesTitle">Time in zones</x:String>
+    <x:String x:Key="SetNumberWarmUp">Set {0}, warm-up</x:String>
+    <x:String x:Key="ZoneLimitStart">Zone {0} starts at (% of maximum)</x:String>
+    <x:String x:Key="ZoneLimitTop">Zone {0} ends at (% of maximum)</x:String>
+    <x:String x:Key="ZonesNotConfigured">Not configured. Enter your age or your maximum heart rate to calculate zones.</x:String>
+    <x:String x:Key="ZonesEntered">Maximum heart rate: {0} bpm. You entered it.</x:String>
+    <x:String x:Key="ZonesEstimated">Maximum heart rate: {0} bpm. Kynex estimates it as 220 minus your age.</x:String>
+    <x:String x:Key="ZoneName">Zone {0}</x:String>
+    <x:String x:Key="HeartRateRange">{0} to {1} bpm</x:String>
+    <x:String x:Key="StatusInvalidZones">Check the values. Age is from 13 to 100. Maximum heart rate is from 100 to 250 bpm. Each limit is from 30 to 100 percent and higher than the limit before it.</x:String>
+    <x:String x:Key="StatusZonesSaved">Kynex saved the zones. They apply to workouts that start from now on.</x:String>
+    <x:String x:Key="DetailCoverage">Coverage</x:String>
+    <x:String x:Key="CoverageValue">{0} of {1} ({2}%)</x:String>
+    <x:String x:Key="DetailOutOfRange">Outside the zones</x:String>
+    <x:String x:Key="HeartRateNoCoverage">Unavailable. No valid heart rate reading covers the active time of this workout.</x:String>
+    <x:String x:Key="ZonesNoneAtStart">Not configured. This workout started before you set heart rate zones.</x:String>
+    <x:String x:Key="ZonesFromStart">Zones from the start of this workout. Maximum heart rate: {0} bpm.</x:String>
+    <x:String x:Key="ZonesRecalculated">Zones recalculated on {0}. Maximum heart rate: {1} bpm. The zones from the start stay saved.</x:String>
+    <x:String x:Key="ZonesUnavailable">Zone times are unavailable, because no valid heart rate reading covers this workout.</x:String>
+    <x:String x:Key="StatusZonesNotConfigured">Set your heart rate zones first. Then recalculate.</x:String>
+    <x:String x:Key="StatusZonesRecalculated">Kynex calculated the zone times again with your current zones.</x:String>
 </ResourceDictionary>

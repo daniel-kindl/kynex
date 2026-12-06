@@ -330,6 +330,66 @@ internal static class TextKey
     /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
 
+    /// <summary>The position of a warm-up set. {0} is the number.</summary>
+    internal const string SET_NUMBER_WARM_UP = "SetNumberWarmUp";
+
+    /// <summary>The label of the lower limit of a zone. {0} is the zone number.</summary>
+    internal const string ZONE_LIMIT_START = "ZoneLimitStart";
+
+    /// <summary>The label of the upper limit of the top zone. {0} is the zone number.</summary>
+    internal const string ZONE_LIMIT_TOP = "ZoneLimitTop";
+
+    /// <summary>The zone settings when no age and no maximum heart rate are saved.</summary>
+    internal const string ZONES_NOT_CONFIGURED = "ZonesNotConfigured";
+
+    /// <summary>The zone settings with an entered maximum. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_ENTERED = "ZonesEntered";
+
+    /// <summary>The zone settings with a maximum from the age. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_ESTIMATED = "ZonesEstimated";
+
+    /// <summary>The name of a heart rate zone. {0} is the zone number.</summary>
+    internal const string ZONE_NAME = "ZoneName";
+
+    /// <summary>A heart rate range. {0} is the lowest bpm, {1} is the highest bpm.</summary>
+    internal const string HEART_RATE_RANGE = "HeartRateRange";
+
+    /// <summary>The status when the zone values are not valid.</summary>
+    internal const string STATUS_INVALID_ZONES = "StatusInvalidZones";
+
+    /// <summary>The status after the zone settings are saved.</summary>
+    internal const string STATUS_ZONES_SAVED = "StatusZonesSaved";
+
+    /// <summary>The label of the heart rate coverage of a workout.</summary>
+    internal const string DETAIL_COVERAGE = "DetailCoverage";
+
+    /// <summary>The coverage of a workout. {0} is the covered time, {1} is the active time, {2} is the percent.</summary>
+    internal const string COVERAGE_VALUE = "CoverageValue";
+
+    /// <summary>The label of the covered time outside each zone.</summary>
+    internal const string DETAIL_OUT_OF_RANGE = "DetailOutOfRange";
+
+    /// <summary>The heart rate summary when no valid reading covers the workout.</summary>
+    internal const string HEART_RATE_NO_COVERAGE = "HeartRateNoCoverage";
+
+    /// <summary>The zones of a workout that started with no zone settings.</summary>
+    internal const string ZONES_NONE_AT_START = "ZonesNoneAtStart";
+
+    /// <summary>The zones of a workout from its start. {0} is the maximum in bpm.</summary>
+    internal const string ZONES_FROM_START = "ZonesFromStart";
+
+    /// <summary>The zones of a workout after a recalculation. {0} is the date, {1} is the maximum in bpm.</summary>
+    internal const string ZONES_RECALCULATED = "ZonesRecalculated";
+
+    /// <summary>The zone times when no valid reading covers the workout.</summary>
+    internal const string ZONES_UNAVAILABLE = "ZonesUnavailable";
+
+    /// <summary>The status when a recalculation has no zone settings.</summary>
+    internal const string STATUS_ZONES_NOT_CONFIGURED = "StatusZonesNotConfigured";
+
+    /// <summary>The status after a recalculation.</summary>
+    internal const string STATUS_ZONES_RECALCULATED = "StatusZonesRecalculated";
+
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>
     /// <returns>For example "ExerciseName.back-squat".</returns>

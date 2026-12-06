@@ -50,6 +50,33 @@ public sealed class FocusOrderTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task TabMovesFocusInTheVisualOrderOfTheZoneSettingsAndEndsAtSave()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowZonesAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Button save = UiTree.Find<Button>(window, UiTree.Text("SaveZones"));
+            ScrollViewer content = save.FindAncestorOfType<Grid>()!.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Button back = Assert.IsType<Button>(window.FocusManager?.GetFocusedElement());
+
+            // Back has the focus when the screen opens, so the cycle of Tab ends at Back. Back is first in the visual order.
+            List<Control> order = TabOrder(window);
+            Assert.Same(back, order[^1]);
+            order.RemoveAt(order.Count - 1);
+            order.Insert(0, back);
+
+            Assert.Same(save, order[^1]);
+            Assert.True(order.Count >= 10, $"Tab reached only {order.Count} controls.");
+            for (int index = 1; index < order.Count; index++)
+            {
+                AssertAfter(order[index - 1], order[index], content);
+            }
+        });
+    }
+
     private static List<Control> TabOrder(Window window)
     {
         List<Control> order = [];

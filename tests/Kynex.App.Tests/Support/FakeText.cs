@@ -30,6 +30,16 @@ internal sealed class FakeText : ITextSource
         [TextKey.TIME_RANGE] = "{0} to {1}",
         [TextKey.TIME_NEXT_DAY] = "{0} (next day)",
         [TextKey.DELETE_WORKOUT_TITLE] = "Delete the workout of {0} at {1}?",
+        [TextKey.SET_NUMBER_WARM_UP] = "Set {0}, warm-up",
+        [TextKey.ZONE_LIMIT_START] = "Zone {0} starts at",
+        [TextKey.ZONE_LIMIT_TOP] = "Zone {0} ends at",
+        [TextKey.ZONES_ENTERED] = "Maximum {0} bpm, entered",
+        [TextKey.ZONES_ESTIMATED] = "Maximum {0} bpm, estimated",
+        [TextKey.ZONE_NAME] = "Zone {0}",
+        [TextKey.HEART_RATE_RANGE] = "{0} to {1} bpm",
+        [TextKey.COVERAGE_VALUE] = "{0} of {1} ({2}%)",
+        [TextKey.ZONES_FROM_START] = "From the start, maximum {0} bpm",
+        [TextKey.ZONES_RECALCULATED] = "Recalculated on {0}, maximum {1} bpm",
     };
 
     public string Get(string key)
