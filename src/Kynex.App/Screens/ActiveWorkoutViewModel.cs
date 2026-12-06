@@ -126,6 +126,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether the inputs correct a recorded set.</summary>
     public bool IsCorrecting => EditingSet is not null;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the next set is a warm-up set (AC-008). A warm-up set adds no volume and no
+    /// record. The value turns off after each recorded set, so that a working set is never a warm-up by mistake.
+    /// </summary>
+    public bool IsWarmup
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the label of the primary action: Complete set, or Save correction.</summary>
     public string CompleteSetLabel => Context.Formatter.Format(IsCorrecting ? TextKey.SAVE_CORRECTION : TextKey.COMPLETE_SET);
 
@@ -343,7 +353,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         Guid setId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
-        _ = await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, ScreenContext.NoCancel)).ConfigureAwait(true);
+        bool isWarmup = IsWarmup;
+        if (await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true))
+        {
+            IsWarmup = false;
+        }
     }
 
     private Task CancelEditAsync()
@@ -570,7 +584,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private SetItem ToSetItem(WorkingSet set, int number)
     {
-        string numberText = Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(number));
+        string numberText = Context.Formatter.Format(set.IsWarmup ? TextKey.SET_NUMBER_WARM_UP : TextKey.SET_NUMBER, Context.Formatter.Count(number));
         SetItem? item = null;
         item = new SetItem(
             set.Id,

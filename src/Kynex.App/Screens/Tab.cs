@@ -1,6 +1,6 @@
 namespace Kynex.App.Screens;
 
-/// <summary>The items of the bottom navigation. Progress joins when its screen exists (#15).</summary>
+/// <summary>The items of the bottom navigation, in their order.</summary>
 internal enum Tab
 {
     /// <summary>Home.</summary>
@@ -9,6 +9,9 @@ internal enum Tab
     /// <summary>Workouts: routines and free logging.</summary>
     Workouts = 1,
 
+    /// <summary>Progress: trends, records and heart rate zones.</summary>
+    Progress = 2,
+
     /// <summary>History: finished workouts.</summary>
-    History = 2,
+    History = 3,
 }

@@ -550,8 +550,9 @@ public sealed class WorkoutSession
 
     /// <summary>
     /// Gives the activities of this session for a new routine or a new session: each activity in order, with its exercise
-    /// snapshot and the values of its recorded sets as targets. An activity with no sets has no targets. A cardio activity
-    /// is left out: a routine has no cardio.
+    /// snapshot and the values of its recorded working sets as targets. A warm-up set is left out, because a target has no
+    /// warm-up mark (AC-008). An activity with no working sets has no targets. A cardio activity is left out: a routine has
+    /// no cardio.
     /// </summary>
     /// <returns>The exercise and the targets of each activity, in order.</returns>
     internal IEnumerable<(ExerciseSnapshot Exercise, IReadOnlyList<SetMeasurement> Targets)> RecordedSetsAsTargets()
@@ -560,7 +561,7 @@ public sealed class WorkoutSession
         {
             if (activity.Exercise is { } exercise)
             {
-                yield return (exercise, [.. activity.Sets.Select(static set => set.Measurement)]);
+                yield return (exercise, activity.WorkingSetTargets());
             }
         }
     }

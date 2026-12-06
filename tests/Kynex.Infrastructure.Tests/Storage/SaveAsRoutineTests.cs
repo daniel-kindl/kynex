@@ -49,6 +49,22 @@ public sealed class SaveAsRoutineTests : IDisposable
     }
 
     [Fact]
+    public async Task AWarmUpSetDoesNotBecomeATargetOfTheRoutine()
+    {
+        WorkoutSessionCommands sessions = _store.Sessions();
+        Guid sessionId = (await sessions.StartAsync(Cancel)).Session!.Id;
+        Guid squat = await AddAsync(sessions, sessionId, "Squat", MeasurementForm.WeightAndReps);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, squat, Guid.NewGuid(), Measurements.Lift(40m, 8), isWarmup: true, Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, squat, Guid.NewGuid(), Measurements.Lift(100m, 5), Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, Cancel)).Outcome);
+        Guid routineId = Guid.NewGuid();
+
+        Assert.Equal(RoutineCommandOutcome.Applied, (await _store.Routines().SaveSessionAsRoutineAsync(sessionId, routineId, "Legs", Cancel)).Outcome);
+
+        Assert.Equal([Measurements.Lift(100m, 5)], (await _store.Routines().FindAsync(routineId, Cancel))!.Activities[0].Targets);
+    }
+
+    [Fact]
     public async Task TheNewRoutineStartsAWorkoutWithTheSameOrderAndTargets()
     {
         WorkoutSession session = await FinishedFreeWorkoutAsync();

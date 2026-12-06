@@ -121,6 +121,16 @@ public sealed class SessionActivity
     /// </summary>
     public DateTimeOffset? LastLoggedAt => IsCardio ? CardioPeriod?.Start : LastSetAt();
 
+    /// <summary>
+    /// Gives the values of the recorded working sets as targets, in order, for a repeat or a new routine. A warm-up set is
+    /// left out: a target has no warm-up mark, so a copied warm-up would become a working target (AC-008).
+    /// </summary>
+    /// <returns>The values of each set that is not a warm-up set.</returns>
+    internal IReadOnlyList<SetMeasurement> WorkingSetTargets()
+    {
+        return _sets.FindAll(static set => !set.IsWarmup).ConvertAll(static set => set.Measurement);
+    }
+
     internal void Add(WorkingSet set)
     {
         _sets.Add(set);
