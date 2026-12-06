@@ -43,6 +43,7 @@ public sealed class RoutineViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("NewRoutine"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+            Assert.Empty(TargetAudit.LabelsNotInName(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routines-{width:F0}-{textScale * 100:F0}"));
         });
     }
@@ -103,6 +104,7 @@ public sealed class RoutineViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("DeleteRoutine"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+            Assert.Empty(TargetAudit.LabelsNotInName(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-editor-{width:F0}-{textScale * 100:F0}"));
         });
     }
@@ -145,6 +147,7 @@ public sealed class RoutineViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, Fill("DeleteRoutineTitle", "Legs"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+            Assert.Empty(TargetAudit.LabelsNotInName(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-delete-question-320-{textScale * 100:F0}"));
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteRoutine"))).ConfigureAwait(true);

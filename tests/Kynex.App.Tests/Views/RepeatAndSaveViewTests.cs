@@ -110,6 +110,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RepeatTitle"));
             Button repeat = UiTree.Find<Button>(window, Fill("RepeatLastName", "12/5/2026"));
             Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Workouts-repeat-{width:F0}-{textScale * 100:F0}"));
 

@@ -52,7 +52,7 @@
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
     <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
     <x:String x:Key="LastWorkout">Last workout: {0}. {1}</x:String>
-    <x:String x:Key="RepeatLastName">Repeat the workout of {0}</x:String>
+    <x:String x:Key="RepeatLastName">Repeat workout, {0}</x:String>
 
     <!-- Routines -->
     <x:String x:Key="RoutineNameLabel">Routine name</x:String>
