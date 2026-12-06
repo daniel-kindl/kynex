@@ -37,6 +37,8 @@ public sealed class GitHubApkSourceFailureTests : IAsyncDisposable
         Assert.Equal(expected, response.Failure);
     }
 
+    private static readonly TimeSpan s_realLimit = TimeSpan.FromSeconds(10);
+
     [Fact]
     public async Task ARateLimitKeepsTheRetryAfterAsync()
     {
@@ -98,15 +100,17 @@ public sealed class GitHubApkSourceFailureTests : IAsyncDisposable
         ApkResponse response = await _h.OpenAsync();
         Task<byte[]> read = ApkSourceHarness.ReadAllAsync(response.Body!);
 
-        // The stall timeout runs on the clock of the source, which moves only when the test moves it.
-        while (_h.Time.ActiveTimers == 0 && !read.IsCompleted)
+        // The stall timeout runs on the clock of the source, which moves only when the test moves it. A real time limit makes
+        // a read with no stall guard fail the test, and not hang the run.
+        long limit = TimeProvider.System.GetTimestamp();
+        while (_h.Time.ActiveTimers == 0 && !read.IsCompleted && TimeProvider.System.GetElapsedTime(limit) < s_realLimit)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(5), TimeProvider.System, TestContext.Current.CancellationToken);
         }
 
         _h.Time.Advance(ApkSourceHarness.StallTimeout);
 
-        _ = await Assert.ThrowsAnyAsync<IOException>(() => read);
+        _ = await Assert.ThrowsAnyAsync<IOException>(() => read.WaitAsync(s_realLimit, TimeProvider.System, TestContext.Current.CancellationToken));
     }
 
     [Fact]
