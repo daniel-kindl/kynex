@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using Android.Content;
 using Kynex.App;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
@@ -14,7 +15,8 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// The composition root: one store in the app files folder, one monotonic clock and one heart rate capture per process.
 /// The clock counts the time that the device sleeps, so a rest or a workout time stays right on a locked phone. A timer
-/// checks the capture once a second, so a stale value and a reconnect do not wait for the UI.
+/// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. A receiver clears the
+/// cached time zone after a zone change, so the clock gives the new zone at the next read.
 /// </summary>
 internal static class AppHost
 {
@@ -48,9 +50,18 @@ internal static class AppHost
     /// <summary>Gets the Bluetooth permission request of the process. The activity attaches itself.</summary>
     public static ActivityBluetoothAccess BluetoothAccess { get; } = new();
 
+    /// <summary>Gets the receiver that clears the cached time zone after a zone change. The reference keeps it alive.</summary>
+    public static TimeZoneChangeReceiver? TimeZoneReceiver { get; private set; }
+
     private static AppServices Create()
     {
         RecordingLog.OnProcessStarted(Elapsed);
+        TimeZoneReceiver = new TimeZoneChangeReceiver();
+        using (IntentFilter zoneChanged = new(Intent.ActionTimezoneChanged))
+        {
+            _ = global::Android.App.Application.Context.RegisterReceiver(TimeZoneReceiver, zoneChanged, ReceiverFlags.NotExported);
+        }
+
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
         HeartRateCapture heartRate = new(

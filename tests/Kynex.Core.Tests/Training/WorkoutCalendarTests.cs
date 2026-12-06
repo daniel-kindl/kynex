@@ -1,0 +1,119 @@
+using System;
+using System.Linq;
+using Kynex.Core.Training;
+using Xunit;
+
+namespace Kynex.Core.Tests.Training;
+
+/// <summary>
+/// AC-024 and invariant 11: History places each workout on the local date of its start, in the UTC offset of its start.
+/// Several workouts on one day, a workout across midnight and a later time zone change give consistent dates.
+/// </summary>
+public sealed class WorkoutCalendarTests
+{
+    private static readonly TimeSpan s_prague = TimeSpan.FromHours(1);
+    private static readonly TimeSpan s_newYork = TimeSpan.FromHours(-5);
+    private static readonly TimeZoneInfo s_newYorkZone = TimeZoneInfo.CreateCustomTimeZone("Test/NewYork", s_newYork, "New York", "New York");
+
+    [Fact]
+    public void TwoWorkoutsOnOneDayAreOneDateWithTheNewestFirst()
+    {
+        WorkoutSession morning = Completed(new DateTimeOffset(2026, 12, 5, 7, 0, 0, s_prague), TimeSpan.FromMinutes(45));
+        WorkoutSession evening = Completed(new DateTimeOffset(2026, 12, 5, 18, 0, 0, s_prague), TimeSpan.FromMinutes(60));
+        WorkoutSession yesterday = Completed(new DateTimeOffset(2026, 12, 4, 18, 0, 0, s_prague), TimeSpan.FromMinutes(60));
+
+        WorkoutDay[] days = [.. WorkoutCalendar.Group([morning, yesterday, evening], TimeZoneInfo.Utc)];
+
+        Assert.Equal([new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 4)], days.Select(static day => day.Date));
+        Assert.Equal([evening.Id, morning.Id], days[0].Sessions.Select(static session => session.Id));
+        Assert.Equal([yesterday.Id], days[1].Sessions.Select(static session => session.Id));
+    }
+
+    [Fact]
+    public void AWorkoutAcrossMidnightIsOnTheDateOfItsStart()
+    {
+        WorkoutSession late = Completed(new DateTimeOffset(2026, 12, 5, 23, 30, 0, s_prague), TimeSpan.FromMinutes(70));
+
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([late], TimeZoneInfo.Utc));
+
+        Assert.Equal(new DateOnly(2026, 12, 5), day.Date);
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 23, 30, 0, s_prague), WorkoutCalendar.LocalStart(late, TimeZoneInfo.Utc));
+        DateTimeOffset end = WorkoutCalendar.LocalEnd(late, TimeZoneInfo.Utc)!.Value;
+        Assert.Equal(new DateTime(2026, 12, 6, 0, 40, 0), end.DateTime);
+        Assert.Equal(s_prague, end.Offset);
+    }
+
+    [Fact]
+    public void AWorkoutKeepsItsDateAndTimeWhenTheDeviceIsLaterInAnotherZone()
+    {
+        WorkoutSession afterMidnight = Completed(new DateTimeOffset(2026, 12, 6, 0, 30, 0, s_prague), TimeSpan.FromMinutes(40));
+
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([afterMidnight], s_newYorkZone));
+
+        Assert.Equal(new DateOnly(2026, 12, 6), day.Date);
+        Assert.Equal(new DateTime(2026, 12, 6, 0, 30, 0), WorkoutCalendar.LocalStart(afterMidnight, s_newYorkZone)!.Value.DateTime);
+    }
+
+    [Fact]
+    public void DatesSortByTheLocalDateBeforeTheStartInstant()
+    {
+        // Prague 01:00 on 6 December is 00:00 UTC. New York 20:00 on 5 December is 01:00 UTC, one hour later.
+        WorkoutSession prague = Completed(new DateTimeOffset(2026, 12, 6, 1, 0, 0, s_prague), TimeSpan.FromMinutes(30));
+        WorkoutSession newYork = Completed(new DateTimeOffset(2026, 12, 5, 20, 0, 0, s_newYork), TimeSpan.FromMinutes(30));
+
+        WorkoutDay[] days = [.. WorkoutCalendar.Group([newYork, prague], TimeZoneInfo.Utc)];
+
+        Assert.Equal([new DateOnly(2026, 12, 6), new DateOnly(2026, 12, 5)], days.Select(static day => day.Date));
+        Assert.Equal(prague.Id, Assert.Single(days[0].Sessions).Id);
+        Assert.Equal(newYork.Id, Assert.Single(days[1].Sessions).Id);
+    }
+
+    [Fact]
+    public void AWorkoutWithNoStoredOffsetUsesTheFallbackZone()
+    {
+        DateTimeOffset start = new(2026, 12, 6, 2, 0, 0, TimeSpan.Zero);
+        WorkoutSession stored = WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Completed, [new ActivePeriod(start, start.AddMinutes(30))], [], rest: null, SessionMetadata.Initial);
+
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([stored], s_newYorkZone));
+
+        Assert.Equal(new DateOnly(2026, 12, 5), day.Date);
+        Assert.Equal(new DateTime(2026, 12, 5, 21, 0, 0), WorkoutCalendar.LocalStart(stored, s_newYorkZone)!.Value.DateTime);
+    }
+
+    [Fact]
+    public void ADraftHasNoDateAndIsLeftOut()
+    {
+        WorkoutSession draft = WorkoutSession.CreateDraft(Guid.NewGuid());
+
+        Assert.Empty(WorkoutCalendar.Group([draft], TimeZoneInfo.Utc));
+        Assert.Null(WorkoutCalendar.LocalStart(draft, TimeZoneInfo.Utc));
+        Assert.Null(WorkoutCalendar.LocalEnd(draft, TimeZoneInfo.Utc));
+    }
+
+    [Fact]
+    public void ACompletedWorkoutHasAnEndAndAPausedTime()
+    {
+        DateTimeOffset start = new(2026, 12, 5, 18, 0, 0, s_prague);
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.NewGuid());
+        Assert.Equal(SessionChange.Applied, session.Start(start));
+        Assert.Equal(SessionChange.Applied, session.Pause(start.AddMinutes(20)));
+        Assert.Null(session.EndedAt);
+        Assert.Equal(TimeSpan.FromMinutes(3), session.GetPausedDuration(start.AddMinutes(23)));
+        Assert.Equal(SessionChange.Applied, session.Resume(start.AddMinutes(25)));
+        Assert.Equal(SessionChange.Applied, session.Complete(start.AddMinutes(40)));
+
+        Assert.Equal(start, session.StartedAt);
+        Assert.Equal(start.AddMinutes(40), session.EndedAt);
+        Assert.Equal(TimeSpan.FromMinutes(5), session.GetPausedDuration(DateTimeOffset.MaxValue));
+        Assert.Equal(TimeSpan.Zero, WorkoutSession.CreateDraft(Guid.NewGuid()).GetPausedDuration(start));
+    }
+
+    private static WorkoutSession Completed(DateTimeOffset start, TimeSpan duration)
+    {
+        WorkoutSession session = WorkoutSession.CreateDraft(Guid.CreateVersion7(start));
+        Assert.Equal(SessionChange.Applied, session.Start(start));
+        Assert.Equal(SessionChange.Applied, session.Complete(start + duration));
+        return session;
+    }
+}

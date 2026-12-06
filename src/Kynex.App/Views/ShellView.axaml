@@ -18,6 +18,9 @@
         <DataTemplate DataType="screens:WorkoutDetailViewModel">
             <views:WorkoutDetailView />
         </DataTemplate>
+        <DataTemplate DataType="screens:WorkoutCorrectionViewModel">
+            <views:WorkoutCorrectionView />
+        </DataTemplate>
         <DataTemplate DataType="screens:ActiveWorkoutViewModel">
             <views:ActiveWorkoutView />
         </DataTemplate>

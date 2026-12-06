@@ -97,6 +97,14 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new WorkoutDetailViewModel(Context, sessionId, isSummary: false));
     }
 
+    /// <summary>Shows the correction of a finished workout on its detail. Back returns to the detail.</summary>
+    /// <param name="sessionId">The finished session.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowCorrectionAsync(Guid sessionId)
+    {
+        return PushAsync(new WorkoutCorrectionViewModel(Context, sessionId));
+    }
+
     /// <summary>Shows the sensor screen on the current screen. Back returns to it with its state.</summary>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowSensorsAsync()

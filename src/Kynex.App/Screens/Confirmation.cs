@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using Kynex.App.Presentation;
 
 namespace Kynex.App.Screens;
@@ -20,4 +22,35 @@ internal sealed record Confirmation(
     string CancelLabel,
     bool IsDestructive,
     AsyncCommand ConfirmCommand,
-    AsyncCommand CancelCommand);
+    AsyncCommand CancelCommand)
+{
+    /// <summary>Creates a question before an action that removes data. Each button closes the question first.</summary>
+    /// <param name="title">The question.</param>
+    /// <param name="message">What the action does.</param>
+    /// <param name="confirmLabel">The name of the action, for the confirm button.</param>
+    /// <param name="cancelLabel">The text of the cancel button.</param>
+    /// <param name="close">Closes the question.</param>
+    /// <param name="action">Does the action after the question closed.</param>
+    /// <returns>The question.</returns>
+    public static Confirmation Destructive(string title, string message, string confirmLabel, string cancelLabel, Action close, Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(close);
+        ArgumentNullException.ThrowIfNull(action);
+        return new Confirmation(
+            title,
+            message,
+            confirmLabel,
+            cancelLabel,
+            IsDestructive: true,
+            new AsyncCommand(async () =>
+            {
+                close();
+                await action().ConfigureAwait(true);
+            }),
+            new AsyncCommand(() =>
+            {
+                close();
+                return Task.CompletedTask;
+            }));
+    }
+}

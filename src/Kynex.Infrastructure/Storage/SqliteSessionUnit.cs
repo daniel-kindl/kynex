@@ -16,12 +16,26 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     public WorkoutSession? Find(Guid sessionId)
     {
         string id = StoredValue.ToText(sessionId);
-        using SqliteCommand command = CreateCommand();
-        command.CommandText = "SELECT state FROM workout_session WHERE id = $id;";
-        _ = command.Parameters.AddWithValue("$id", id);
-        return command.ExecuteScalar() is string state
-            ? WorkoutSession.Restore(sessionId, ToState(state), ReadActivePeriods(id), ReadActivities(id), Rests.Read(id))
-            : null;
+        WorkoutSessionState state;
+        SessionMetadata metadata;
+        using (SqliteCommand command = CreateCommand())
+        {
+            command.CommandText = "SELECT state, revision, notes, utc_offset_minutes FROM workout_session WHERE id = $id;";
+            _ = command.Parameters.AddWithValue("$id", id);
+            using SqliteDataReader reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            state = ToState(reader.GetString(0));
+            metadata = new SessionMetadata(
+                reader.GetInt64(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.IsDBNull(3) ? null : TimeSpan.FromMinutes(reader.GetInt64(3)));
+        }
+
+        return WorkoutSession.Restore(sessionId, state, ReadActivePeriods(id), ReadActivities(id), Rests.Read(id), metadata);
     }
 
     public Routine? FindRoutine(Guid routineId)
@@ -218,10 +232,14 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         using (SqliteCommand command = CreateCommand())
         {
             command.CommandText =
-                "INSERT INTO workout_session (id, state) VALUES ($id, $state) "
-                + "ON CONFLICT (id) DO UPDATE SET state = excluded.state;";
+                "INSERT INTO workout_session (id, state, revision, notes, utc_offset_minutes) VALUES ($id, $state, $revision, $notes, $offset) "
+                + "ON CONFLICT (id) DO UPDATE SET state = excluded.state, revision = excluded.revision, notes = excluded.notes, "
+                + "utc_offset_minutes = excluded.utc_offset_minutes;";
             _ = command.Parameters.AddWithValue("$id", sessionId);
             _ = command.Parameters.AddWithValue("$state", ToText(session.State));
+            _ = command.Parameters.AddWithValue("$revision", session.Revision);
+            _ = command.Parameters.AddWithValue("$notes", session.Notes is { } notes ? notes : DBNull.Value);
+            _ = command.Parameters.AddWithValue("$offset", session.UtcOffset is { } offset ? (long)offset.TotalMinutes : DBNull.Value);
             _ = command.ExecuteNonQuery();
         }
 

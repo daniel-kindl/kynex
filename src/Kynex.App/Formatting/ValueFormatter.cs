@@ -18,6 +18,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     private const decimal METRES_PER_MILE = 1609.344m;
     private const string NUMBER = "0.##";
     private const NumberStyles TYPED_NUMBER = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
+    private static readonly string[] s_timeFormats = ["HH:mm", "H:mm"];
 
     /// <summary>Shows a weight with its unit.</summary>
     /// <param name="weight">The weight, or null when it was not recorded.</param>
@@ -136,6 +137,24 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return true;
     }
 
+    /// <summary>Reads a typed date in the short date format of the locale, as <see cref="Date(DateOnly)"/> shows it.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="date">The date.</param>
+    /// <returns>True when the text is a valid date.</returns>
+    public bool TryParseDate(string? typed, out DateOnly date)
+    {
+        return DateOnly.TryParseExact(typed?.Trim(), "d", culture, DateTimeStyles.None, out date);
+    }
+
+    /// <summary>Reads a typed time of day in 24-hour time (P-001), such as "18:30" or "7:05".</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="time">The time of day.</param>
+    /// <returns>True when the text is a valid time of day.</returns>
+    public static bool TryParseTimeOfDay(string? typed, out TimeOnly time)
+    {
+        return TimeOnly.TryParseExact(typed?.Trim(), s_timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
+    }
+
     /// <summary>Reads a typed decimal number of zero or more.</summary>
     /// <param name="typed">The typed text.</param>
     /// <param name="value">The number.</param>
@@ -191,6 +210,30 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     public string TimeOfDay(DateTimeOffset instant, TimeZoneInfo zone)
     {
         return TimeZoneInfo.ConvertTime(instant, zone).ToString("HH:mm", culture);
+    }
+
+    /// <summary>Shows the time of day of a local time in 24-hour time (P-001). The offset of the value is kept.</summary>
+    /// <param name="local">The local time, with its UTC offset.</param>
+    /// <returns>For example "18:07".</returns>
+    public string TimeOfDay(DateTimeOffset local)
+    {
+        return local.ToString("HH:mm", culture);
+    }
+
+    /// <summary>Shows a date in the short date format of the locale.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>For example "12/5/2026".</returns>
+    public string Date(DateOnly date)
+    {
+        return date.ToString("d", culture);
+    }
+
+    /// <summary>Shows a date in the long date format of the locale, for a heading.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>For example "Saturday, December 5, 2026".</returns>
+    public string LongDate(DateOnly date)
+    {
+        return date.ToString("D", culture);
     }
 
     /// <summary>Shows the date of an instant in the short date format of the locale.</summary>

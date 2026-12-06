@@ -30,7 +30,7 @@ internal static class UiTree
     public static async Task<(Window Window, Navigator Navigator)> ShowAppAsync(TestWorkspace workspace, double width = NARROW, double height = 640, double textScale = 1)
     {
         Navigator navigator = new();
-        ScreenContext context = new(workspace.Services, navigator, new ValueFormatter(new ResourceTextSource(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
+        ScreenContext context = new(workspace.Services, navigator, new ValueFormatter(new ResourceTextSource(), CultureInfo.GetCultureInfo("en-US")));
         await navigator.StartAsync(context).ConfigureAwait(true);
         ShellView shell = new() { DataContext = new ShellViewModel(navigator) };
         App.Theme.TextScale.Apply(shell, size => size * textScale);

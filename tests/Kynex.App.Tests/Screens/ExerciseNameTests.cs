@@ -110,6 +110,23 @@ public sealed class ExerciseNameTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCorrectionShowsTheResourceNameInItsActivitiesAndItsPicker()
+    {
+        ActiveWorkoutViewModel active = await StartAsync(new TranslatedText());
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+        await active.FinishCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+        await Assert.IsType<WorkoutDetailViewModel>(_navigator.Current).EditCommand.ExecuteAsync();
+        WorkoutCorrectionViewModel correction = Assert.IsType<WorkoutCorrectionViewModel>(_navigator.Current);
+
+        await correction.OpenPickerCommand.ExecuteAsync();
+
+        Assert.Equal(s_squat, Assert.Single(correction.Activities).Name);
+        Assert.Contains(correction.Picker.Results, static choice => string.Equals(choice.Name, s_squat, StringComparison.Ordinal));
+        Assert.DoesNotContain(correction.Picker.Results, static choice => string.Equals(choice.Name, "Back squat", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task TheStoredSnapshotKeepsItsEnglishName()
     {
         ActiveWorkoutViewModel active = await StartAsync(new TranslatedText());

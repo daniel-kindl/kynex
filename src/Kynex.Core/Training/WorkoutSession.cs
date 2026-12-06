@@ -7,12 +7,21 @@ using System.Linq;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// One historical training occurrence. The session controls its state, its active time and its activities.
+/// One historical training occurrence. The session controls its state, its active time and its activities. In a
+/// correction (<see cref="Correct"/>), a completed session also accepts the activity edits, the set edits and the
+/// cardio values that an open session accepts.
 /// </summary>
 public sealed class WorkoutSession
 {
+    private const int MAX_NOTES_LENGTH = 2000;
+
+    private static readonly TimeSpan s_maximumOffset = TimeSpan.FromHours(14);
+
     private readonly List<ActivePeriod> _activePeriods;
     private readonly List<SessionActivity> _activities;
+
+    /// <summary>True while <see cref="Correct"/> runs its edit.</summary>
+    private bool _correcting;
 
     private WorkoutSession(
         Guid id,
@@ -44,7 +53,33 @@ public sealed class WorkoutSession
     /// <summary>Gets a value indicating whether the session is active or paused.</summary>
     public bool IsOpen => State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
 
-    private bool AcceptsActivityChanges => State is WorkoutSessionState.Draft or WorkoutSessionState.Active;
+    /// <summary>
+    /// Gets the local revision (invariant 9). It is 1 for a new session. Each correction that applies adds one. A live
+    /// change of an open session does not change it.
+    /// </summary>
+    public long Revision { get; private set; } = 1;
+
+    /// <summary>Gets the notes of the workout, or null when it has none.</summary>
+    public string? Notes { get; private set; }
+
+    /// <summary>
+    /// Gets the UTC offset of the local time at the start, or null for a draft and for a session that the store kept
+    /// without an offset. History shows the dates and times of the workout in this offset (invariant 11).
+    /// </summary>
+    public TimeSpan? UtcOffset { get; private set; }
+
+    /// <summary>Gets the first start, or null for a draft.</summary>
+    public DateTimeOffset? StartedAt => _activePeriods.Count > 0 ? _activePeriods[0].Start : null;
+
+    /// <summary>Gets the end of the last active period of a completed or discarded session, or null for a session that did not end.</summary>
+    public DateTimeOffset? EndedAt => IsOpen || _activePeriods.Count == 0 ? null : _activePeriods[^1].End;
+
+    /// <summary>Gets the largest number of characters of the notes.</summary>
+    public static int MaxNotesLength => MAX_NOTES_LENGTH;
+
+    private bool AcceptsActivityChanges => State is WorkoutSessionState.Draft or WorkoutSessionState.Active || _correcting;
+
+    private bool AcceptsSetChanges => State == WorkoutSessionState.Active || _correcting;
 
     /// <summary>Creates a session in the draft state.</summary>
     /// <param name="id">The stable identifier of the session.</param>
@@ -90,8 +125,36 @@ public sealed class WorkoutSession
         IEnumerable<SessionActivity> activities,
         RestTimer? rest)
     {
+        return Restore(id, state, activePeriods, activities, rest, SessionMetadata.Initial);
+    }
+
+    /// <summary>Restores a stored session with its rest timer, its revision, its notes and its UTC offset.</summary>
+    /// <param name="id">The stable identifier of the session.</param>
+    /// <param name="state">The lifecycle state.</param>
+    /// <param name="activePeriods">The active periods, in order.</param>
+    /// <param name="activities">The activities, in order.</param>
+    /// <param name="rest">The rest timer, or null when the session has none.</param>
+    /// <param name="metadata">The revision, the notes and the UTC offset.</param>
+    /// <returns>The session.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The state does not match the active periods, an identifier occurs more than once, the rest timer does not match
+    /// the session, or the revision, the notes or the offset are not valid.
+    /// </exception>
+    public static WorkoutSession Restore(
+        Guid id,
+        WorkoutSessionState state,
+        IEnumerable<ActivePeriod> activePeriods,
+        IEnumerable<SessionActivity> activities,
+        RestTimer? rest,
+        SessionMetadata metadata)
+    {
         ArgumentNullException.ThrowIfNull(activePeriods);
         ArgumentNullException.ThrowIfNull(activities);
+        ArgumentNullException.ThrowIfNull(metadata);
+        if (!IsValid(metadata))
+        {
+            throw new InvalidDataException("The stored session has a revision, notes or a UTC offset that are not valid.");
+        }
         WorkoutSession session = new(
             id,
             state,
@@ -101,17 +164,117 @@ public sealed class WorkoutSession
                 : new SessionActivity(activity.Id, activity.Exercise, activity.Sets, activity.Targets, activity.RoutineRest)))
         {
             Rest = rest,
+            Revision = metadata.Revision,
+            Notes = metadata.Notes,
+            UtcOffset = metadata.UtcOffset,
         };
         session.Validate();
         return session;
     }
 
-    /// <summary>Starts a draft session.</summary>
-    /// <param name="at">The UTC instant of the start.</param>
+    /// <summary>Starts a draft session. The session keeps the offset of the start as its <see cref="UtcOffset"/>.</summary>
+    /// <param name="at">The instant of the start, with the UTC offset of the local time.</param>
     /// <returns>The result of the change.</returns>
     public SessionChange Start(DateTimeOffset at)
     {
-        return Move(WorkoutSessionState.Draft, WorkoutSessionState.Active, at);
+        SessionChange change = Move(WorkoutSessionState.Draft, WorkoutSessionState.Active, at);
+        if (change == SessionChange.Applied)
+        {
+            UtcOffset = at.Offset;
+        }
+
+        return change;
+    }
+
+    /// <summary>
+    /// Corrects a completed session (R-011). While the edit runs, the activity and set edits accept the completed
+    /// session, and <see cref="MoveTimes"/> and <see cref="ReplaceNotes"/> apply. When the edit applies, the revision
+    /// goes up by one. After the edit, the completed session refuses the edits again.
+    /// </summary>
+    /// <param name="edit">The edit. It returns the result of its last change.</param>
+    /// <returns>The result of the edit, or <see cref="SessionChange.InvalidState"/> when the session is not completed.</returns>
+    public SessionChange Correct(Func<WorkoutSession, SessionChange> edit)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        if (State != WorkoutSessionState.Completed || _correcting)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        SessionChange change;
+        _correcting = true;
+        try
+        {
+            change = edit(this);
+        }
+        finally
+        {
+            _correcting = false;
+        }
+
+        if (change == SessionChange.Applied)
+        {
+            Revision++;
+        }
+
+        return change;
+    }
+
+    /// <summary>
+    /// Moves the times of a completed session in a correction. A new start moves the active periods, the set times and
+    /// the cardio periods by the same time, so the pauses stay. The end becomes the end of the last active period. The
+    /// set times and the cardio periods stay between the start and the end. The session takes the offset of the start.
+    /// </summary>
+    /// <param name="start">The new start, with the UTC offset of the local time.</param>
+    /// <param name="end">The new end.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange MoveTimes(DateTimeOffset start, DateTimeOffset end)
+    {
+        if (!_correcting || _activePeriods.Count == 0)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        TimeSpan move = start - _activePeriods[0].Start;
+        if (end <= start || end <= _activePeriods[^1].Start + move)
+        {
+            return SessionChange.InvalidTime;
+        }
+
+        int last = _activePeriods.Count - 1;
+        for (int index = 0; index <= last; index++)
+        {
+            ActivePeriod period = _activePeriods[index];
+            _activePeriods[index] = new ActivePeriod(period.Start + move, index == last ? end : period.End + move);
+        }
+
+        foreach (SessionActivity activity in _activities)
+        {
+            activity.MoveTimes(move, start, end);
+        }
+
+        UtcOffset = start.Offset;
+        return SessionChange.Applied;
+    }
+
+    /// <summary>Replaces the notes of a completed session in a correction. The notes are trimmed. Whitespace is no notes.</summary>
+    /// <param name="notes">The notes, or null for no notes.</param>
+    /// <returns>The result of the change.</returns>
+    public SessionChange ReplaceNotes(string? notes)
+    {
+        if (!_correcting)
+        {
+            return SessionChange.InvalidState;
+        }
+
+        string? trimmed = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        if (trimmed?.Length > MAX_NOTES_LENGTH)
+        {
+            return SessionChange.NotesTooLong;
+        }
+
+        Notes = trimmed;
+        return SessionChange.Applied;
     }
 
     /// <summary>Pauses an active session.</summary>
@@ -267,7 +430,7 @@ public sealed class WorkoutSession
         HeartRateBpm? averageHeartRate,
         HeartRateBpm? peakHeartRate)
     {
-        if (State != WorkoutSessionState.Active)
+        if (!AcceptsSetChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -347,7 +510,7 @@ public sealed class WorkoutSession
     public SessionChange CorrectSet(Guid setId, SetMeasurement measurement)
     {
         ArgumentNullException.ThrowIfNull(measurement);
-        if (State != WorkoutSessionState.Active)
+        if (!AcceptsSetChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -371,7 +534,7 @@ public sealed class WorkoutSession
     /// <returns>The result of the change.</returns>
     public SessionChange RemoveSet(Guid setId)
     {
-        if (State != WorkoutSessionState.Active)
+        if (!AcceptsSetChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -402,14 +565,14 @@ public sealed class WorkoutSession
         }
     }
 
-    /// <summary>Records a working set. Only an active session records a set.</summary>
+    /// <summary>Records a working set in an active session, or in a correction of a completed session.</summary>
     /// <param name="activityId">The activity of the set.</param>
     /// <param name="set">The set.</param>
     /// <returns>The result of the change.</returns>
     public SessionChange RecordSet(Guid activityId, WorkingSet set)
     {
         ArgumentNullException.ThrowIfNull(set);
-        if (State != WorkoutSessionState.Active)
+        if (!AcceptsSetChanges)
         {
             return SessionChange.InvalidState;
         }
@@ -599,6 +762,21 @@ public sealed class WorkoutSession
         }
 
         return total;
+    }
+
+    /// <summary>Gets the paused time: the time from the start to the end, or to an instant, that is not active time.</summary>
+    /// <param name="at">The instant now, for a session that did not end.</param>
+    /// <returns>The paused time, never negative. A draft has none.</returns>
+    public TimeSpan GetPausedDuration(DateTimeOffset at)
+    {
+        return StartedAt is { } start ? ActiveTime.Positive((EndedAt ?? at) - start - GetActiveDuration(at)) : TimeSpan.Zero;
+    }
+
+    private static bool IsValid(SessionMetadata metadata)
+    {
+        bool offsetValid = metadata.UtcOffset is not { } offset
+            || (offset.Ticks % TimeSpan.TicksPerMinute == 0 && offset.Duration() <= s_maximumOffset);
+        return metadata.Revision >= 1 && offsetValid && !(metadata.Notes?.Length > MAX_NOTES_LENGTH);
     }
 
     private void Validate()

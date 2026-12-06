@@ -23,6 +23,7 @@
   <!-- The fake clock is shared by the test projects. -->
   <ItemGroup>
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="Support/ManualTimeProvider.cs" />
+    <Compile Include="../Shared/TestZones.cs" Link="Support/TestZones.cs" />
     <Compile Include="../Shared/Recording/*.cs" Link="Support/Recording/%(Filename)%(Extension)" />
     <Compile Include="../Shared/HeartRate/*.cs" Link="Support/HeartRate/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />

@@ -145,4 +145,27 @@ public sealed class SessionActivity
     {
         CardioPeriod = period;
     }
+
+    /// <summary>Moves the set times and the cardio period by a time, and keeps them between the start and the end.</summary>
+    /// <param name="move">The time to add.</param>
+    /// <param name="start">The earliest time.</param>
+    /// <param name="end">The latest time.</param>
+    internal void MoveTimes(TimeSpan move, DateTimeOffset start, DateTimeOffset end)
+    {
+        for (int index = 0; index < _sets.Count; index++)
+        {
+            _sets[index] = _sets[index] with { CompletedAt = Clamp(_sets[index].CompletedAt + move, start, end) };
+        }
+
+        if (CardioPeriod is { } period)
+        {
+            CardioPeriod = new ActivePeriod(Clamp(period.Start + move, start, end), period.End is { } stop ? Clamp(stop + move, start, end) : null);
+        }
+    }
+
+    private static DateTimeOffset Clamp(DateTimeOffset value, DateTimeOffset start, DateTimeOffset end)
+    {
+        DateTimeOffset notBefore = value < start ? start : value;
+        return notBefore > end ? end : notBefore;
+    }
 }
