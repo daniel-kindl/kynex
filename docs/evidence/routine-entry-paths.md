@@ -13,7 +13,7 @@ This record gives the evidence for the "Work" part of issue #16, "Verify offline
 | --- | --- |
 | Portable restore in locked mode | PASS |
 | Portable build with `-warnaserror` | PASS, 0 warnings |
-| Portable tests | PASS, TEST_COUNT |
+| Portable tests | PASS, 1809 of 1809 after the merge of `main` |
 | Format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
 | AC-006: repeat, save as routine and start from a routine in the UI (`UI`, `IT`) | PASS in the headless tests. |
