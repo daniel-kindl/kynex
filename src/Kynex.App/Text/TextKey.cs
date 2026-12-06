@@ -225,6 +225,18 @@ internal static class TextKey
     /// <summary>The title of the summary after Finish.</summary>
     internal const string SUMMARY_TITLE = "SummaryTitle";
 
+    /// <summary>The action that adds a forgotten set to a finished workout.</summary>
+    internal const string ADD_SET = "AddSet";
+
+    /// <summary>The status when a typed date or time is not valid, or the store refused the times.</summary>
+    internal const string STATUS_INVALID_TIME = "StatusInvalidTime";
+
+    /// <summary>The status when the notes are too long.</summary>
+    internal const string STATUS_NOTES_TOO_LONG = "StatusNotesTooLong";
+
+    /// <summary>The status when a typed cardio value of a correction is not valid.</summary>
+    internal const string STATUS_INVALID_CARDIO_CORRECTION = "StatusInvalidCardioCorrection";
+
     /// <summary>The label of the date of a workout.</summary>
     internal const string DETAIL_DATE = "DetailDate";
 

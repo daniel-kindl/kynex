@@ -633,7 +633,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         await ReloadAsync(prefill: true).ConfigureAwait(true);
     }
 
-    private static string FormKey(MeasurementForm form)
+    /// <summary>Gets the text key of what a measurement form records.</summary>
+    /// <param name="form">The measurement form.</param>
+    /// <returns>The text key.</returns>
+    internal static string FormKey(MeasurementForm form)
     {
         return form switch
         {

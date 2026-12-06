@@ -26,6 +26,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         IsSummary = isSummary;
         DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
         BackCommand = CreateBackCommand();
+        EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
     }
 
     /// <summary>Gets the session.</summary>
@@ -83,6 +84,9 @@ internal sealed class WorkoutDetailViewModel : Screen
 
     /// <summary>Gets the command that goes back to History.</summary>
     public AsyncCommand BackCommand { get; }
+
+    /// <summary>Gets the command that opens the correction of the workout.</summary>
+    public AsyncCommand EditCommand { get; }
 
     /// <inheritdoc/>
     public override async Task ActivateAsync()
