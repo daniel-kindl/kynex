@@ -65,7 +65,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public ScreenContext Context(Navigator navigator, ITextSource? text = null)
     {
-        return new ScreenContext(Services, navigator, new ValueFormatter(text ?? new FakeText(), CultureInfo.GetCultureInfo("en-US")), TimeZoneInfo.Utc);
+        return new ScreenContext(Services, navigator, new ValueFormatter(text ?? new FakeText(), CultureInfo.GetCultureInfo("en-US")));
     }
 
     public void Dispose()
