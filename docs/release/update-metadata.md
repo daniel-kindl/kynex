@@ -1,0 +1,147 @@
+# Update metadata
+
+This document is for the release operator. Kynex finds an update in the public GitHub Releases of `daniel-kindl/kynex`. Kynex offers a release only when its signed manifest and the signed revocation ledger pass every check. This document gives the formats and the owner steps. Issue #20 added the client side. The decisions are in the [plan of issue #20](https://github.com/daniel-kindl/kynex/issues/20#issuecomment-7447070785).
+
+> [!IMPORTANT]
+> The production metadata key is not pinned yet. Until the owner pins it, `UpdateTrust.Production` has no key, and the update check returns `NotConfigured` and sends no request.
+
+## What Kynex checks
+
+1. Kynex lists the releases with an unauthenticated GET request. It ignores drafts, pre-releases and releases with a tag that is not `v` plus a stable version.
+2. A release must have exactly one `.apk` asset, and exactly one of each metadata asset: `kynex-manifest.json`, `kynex-manifest.json.sig` and `kynex-revocations.json`. Each asset must have the state `uploaded`.
+3. Kynex reads the live revocation ledger from `release/kynex-revocations.json` on `main`. When that file does not exist, Kynex reads the `kynex-revocations.json` asset of the newest stable release.
+4. Kynex reads the manifest of each newer release, newest first, at most five in one check. It skips a release that the ledger revokes.
+5. Kynex offers the newest release that passes each check in the list below.
+
+The checks of a release:
+
+- The manifest signature is valid for the pinned key.
+- The repository, the app ID and the APK signing certificate are the pinned values.
+- The APK name, size and SHA-256 match the release asset.
+- The version and the version code are higher than the installed app.
+- The device supports the minimum SDK and one of the ABIs.
+
+Kynex does not download or install an APK yet. Issues #21 and #22 add that.
+
+## Canonical JSON
+
+The manifest and the ledger are canonical JSON. Kynex refuses any other form.
+
+- UTF-8 with no byte order mark, and no whitespace outside strings.
+- Object keys in ordinal order, with no duplicate key.
+- Integers only, with no sign `+`, no leading zero, no fraction and no exponent.
+- Strings of printable ASCII with no `"` and no `\`.
+- No final newline.
+
+`jq -cSj .` writes this form. Keep all text ASCII.
+
+## Manifest
+
+The asset `kynex-manifest.json` holds the manifest. The asset `kynex-manifest.json.sig` holds the raw 64-byte Ed25519 signature of the exact manifest bytes. The limit of the manifest is 64 KiB.
+
+| Key | Value |
+| --- | --- |
+| `abis` | The ABIs of the APK. Each one is `arm64-v8a`, `armeabi-v7a`, `x86` or `x86_64`. |
+| `apk` | An object with `name` (the APK asset name, ends in `.apk`), `sha256` (64 lowercase hex characters) and `size` (bytes, at most 512 MiB). |
+| `applicationId` | `dev.danielkindl.kynex`. |
+| `minSdk` | The minimum SDK of the APK, 36 or higher. |
+| `repository` | `daniel-kindl/kynex`. |
+| `schemaVersion` | `1`. |
+| `sequence` | A number that goes up with each manifest, 1 or higher. A higher version must have a higher sequence. |
+| `signingCertificateSha256` | The SHA-256 of the APK signing certificate, 64 lowercase hex characters. |
+| `tag` | `v` plus `version`. |
+| `version` | The stable version, for example `1.2.0`. |
+| `versionCode` | The Android version code. |
+
+Do not reuse a sequence for other bytes. Kynex keeps the highest trusted sequence. A manifest with the same version and a lower sequence is a replay. A manifest with the same version and other bytes is a conflict. Kynex refuses both.
+
+## Revocation ledger
+
+The ledger file is an envelope: `{"ledger":"<base64>","signature":"<base64>"}`. The `ledger` value is the base64 of the canonical ledger bytes. The `signature` value is the base64 of the raw 64-byte Ed25519 signature of those bytes. The envelope is canonical JSON too. The limit is 64 KiB.
+
+| Key | Value |
+| --- | --- |
+| `apkSha256` | The SHA-256 of each revoked APK, 64 lowercase hex characters. |
+| `issuedAt` | The time of the signature in Unix seconds. |
+| `repository` | `daniel-kindl/kynex`. |
+| `schemaVersion` | `1`. |
+| `sequence` | A number that goes up with each ledger, 1 or higher. |
+| `versions` | Each revoked stable version. |
+
+A ledger is fresh only when all of these are true:
+
+- Kynex read it online in this check.
+- It is at most 30 days old.
+- Its `issuedAt` is at most 1 day in the future.
+
+Kynex applies the revocations of a stale ledger too, but reports the state as stale. A replayed or conflicting ledger makes Kynex offer no release.
+
+> [!WARNING]
+> Sign a new live ledger at least every 30 days, also with no change. Raise the sequence each time. Without it, each device reports the revocation state as stale.
+
+## Owner steps
+
+### Create the metadata key
+
+Do these steps on an offline computer. Never commit the private key, and never put it in CI.
+
+```bash
+openssl genpkey -algorithm ed25519 -out kynex-metadata.key
+openssl pkey -in kynex-metadata.key -pubout -outform DER | tail -c 32 | base64
+```
+
+The second command gives the base64 of the 32-byte public key.
+
+### Pin the key and the certificate
+
+1. Get the SHA-256 of the APK signing certificate: `apksigner verify --print-certs kynex.apk`. Write it as 64 lowercase hex characters with no colons.
+2. In `src/Kynex.Core/Updates/UpdateTrust.cs`, put the public key bytes and the certificate SHA-256 in `UpdateTrust.Production`.
+3. Merge the change through a reviewed pull request. A new key needs a new app release, because each installed app trusts only its pinned key.
+
+### Sign a manifest
+
+```bash
+jq -cSj . manifest-source.json > kynex-manifest.json
+openssl pkeyutl -sign -inkey kynex-metadata.key -rawin -in kynex-manifest.json -out kynex-manifest.json.sig
+test "$(wc -c < kynex-manifest.json.sig)" -eq 64
+```
+
+### Sign a ledger
+
+```bash
+jq -cSj . ledger-source.json > ledger.json
+openssl pkeyutl -sign -inkey kynex-metadata.key -rawin -in ledger.json -out ledger.sig
+jq -cSjn --arg l "$(base64 -w0 ledger.json)" --arg s "$(base64 -w0 ledger.sig)" '{ledger:$l,signature:$s}' > kynex-revocations.json
+```
+
+Set `issuedAt` to the output of `date +%s`, and set `sequence` to the last sequence plus 1.
+
+### Publish a release
+
+1. Sign the manifest of the release.
+2. Create a stable release with the tag `v<version>`. Upload the APK, `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json`.
+3. Do not change the assets after the release. Kynex compares the APK name, size and GitHub digest with the manifest.
+
+### Publish the live ledger
+
+1. Sign the new ledger.
+2. Open a pull request that changes `release/kynex-revocations.json` on `main`. The file must have the exact envelope bytes, with no final newline.
+3. Merge it after review. Kynex reads it with the GitHub contents API at the next check.
+
+Do not delete the live file. Without it, Kynex reads the ledger asset of the newest release. That ledger has a lower sequence than the trusted one, so Kynex refuses it and offers no release.
+
+### Revoke a release
+
+1. Add the version to `versions`, or the APK SHA-256 to `apkSha256`.
+2. Raise the sequence, set `issuedAt`, sign the ledger and publish it as the live ledger.
+3. Publish a newer safe release if the users need one. Kynex warns about a revoked installed release, but never removes it.
+
+## Update state
+
+Kynex keeps the update state in its own SQLite file, apart from the workout store. The file has the trusted sequences, the trusted ledger, the conditional request caches, the last verified candidate and the retry schedule. It has no workout data. A backup must not include this file, because a restore could bring back lower trusted sequences. Issue #19 adds backup.
+
+## Limits
+
+- The check uses no token. GitHub allows 60 unauthenticated requests per hour for each address, and a 304 answer counts too.
+- A scheduled check runs at most once per 24 hours. After a failure, the next attempt waits 15 minutes, then twice as long each time, at most 24 hours. After a rate limit, Kynex waits until GitHub allows requests again, at least 1 minute. A manual check skips the 24 hours and the backoff, but not a rate limit.
+- Kynex reads at most three pages of 100 releases, and at most 2 MiB for each page.

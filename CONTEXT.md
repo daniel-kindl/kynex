@@ -103,3 +103,19 @@ _Avoid_: goal, planned set
 **Recovery**: The offer at the next launch for an open session that nothing records. Kynex offers Resume, Finish and Discard. Resume starts the recording again and writes an interruption. Finish and Discard need a confirmation.
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.
+
+### Release management
+
+**Stable release**: A public GitHub release of `daniel-kindl/kynex` that is not a draft or a pre-release, with the tag `v` and a stable version.
+_Avoid_: build, drop
+
+**Update manifest**: The signed canonical JSON asset of a stable release. It names the APK, its size, its SHA-256, the signing certificate, the version, the minimum SDK and the ABIs.
+
+**Revocation ledger**: The signed list of revoked versions and APK hashes. The live ledger is a file on `main`. Each stable release also has a copy.
+_Avoid_: blocklist
+
+**Trusted sequence**: The highest manifest or ledger sequence that Kynex accepted. Kynex refuses a lower one as a replay.
+
+**Update check**: One read of the releases and the revocation ledger that gives an update status. It never downloads or installs an APK.
+
+**Update candidate**: The newest stable release that passes every check of the update check.
