@@ -102,7 +102,7 @@ internal static class AppHost
 
     private static ReminderCoordinator CreateReminders()
     {
-        global::Android.Content.Context context = global::Android.App.Application.Context;
+        Context context = global::Android.App.Application.Context;
         return new ReminderCoordinator(
             s_store.Value,
             s_schedule.Value,
