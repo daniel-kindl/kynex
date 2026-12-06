@@ -131,9 +131,9 @@ _Avoid_: calendar, program
 
 **Reminder**: A local notification for an occurrence, at the reminder time of its assignment. Reminders are off until the user turns them on. Kynex shows no reminder for a skipped occurrence, for a done occurrence, or while a workout is open.
 
-**Reminder decision**: What Kynex stored for one occurrence when its reminder was due: shown, blocked, workout open or completed. Kynex stores the decision before it shows the notification, so one occurrence never alerts twice. Kynex keeps a decision for 14 days.
+**Reminder decision**: What Kynex stored for one occurrence when its reminder was due. It is one of six kinds: shown, blocked, workout open, completed, too late or already past. A decision of "too late" means the reminder came after the late tolerance, so Kynex dropped it and logged a warning. A decision of "already past" means the user set a reminder time that had passed already, so Kynex never armed it and logged no loss. Kynex stores the decision before it shows the notification, so one occurrence never alerts twice. Kynex keeps a decision for 14 days.
 
-**Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 30 minutes. A later reminder is dropped and not shown.
+**Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 70 minutes, because Android can delay an inexact alarm by up to 60 minutes. A later reminder is dropped and not shown.
 
 ### Brand
 
