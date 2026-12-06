@@ -1,0 +1,70 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Kynex.App.Screens;
+
+namespace Kynex.App.Views;
+
+/// <summary>
+/// The view of the routine editor. The code moves the focus only: into a question, the name sheet or the picker when it
+/// opens, and back to the last control of the editor that had the focus when it closes (AC-060). When that control is
+/// gone, for example after a remove, the focus goes to Back.
+/// </summary>
+[SuppressMessage(
+    "Maintainability",
+    "CA1501:Avoid excessive inheritance",
+    Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
+public sealed partial class RoutineEditorView : UserControl
+{
+    private RoutineEditorViewModel? _screen;
+    private Control? _lastFocused;
+
+    /// <summary>Initializes a new instance of the <see cref="RoutineEditorView"/> class.</summary>
+    public RoutineEditorView()
+    {
+        InitializeComponent();
+        Editor.GotFocus += (_, e) => _lastFocused = e.Source as Control;
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        _screen?.PropertyChanged -= OnScreenChanged;
+        _screen = DataContext as RoutineEditorViewModel;
+        _screen?.PropertyChanged += OnScreenChanged;
+        base.OnDataContextChanged(e);
+    }
+
+    private void OnScreenChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.Equals(e.PropertyName, nameof(RoutineEditorViewModel.ShowsEditor), StringComparison.Ordinal))
+        {
+            Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void MoveFocus()
+    {
+        switch (_screen)
+        {
+            case { HasConfirmation: true }:
+                _ = CancelQuestion.Focus(NavigationMethod.Unspecified);
+                return;
+            case { NameSheet.IsOpen: true }:
+                NameSheetView.FocusName();
+                return;
+            case { IsPickerOpen: true }:
+                _ = SearchBox.Focus(NavigationMethod.Unspecified);
+                return;
+            default:
+                Control target = _lastFocused is { IsEffectivelyVisible: true } && _lastFocused.GetVisualAncestors().Contains(Editor) ? _lastFocused : InitialFocus;
+                _ = target.Focus(NavigationMethod.Unspecified);
+                return;
+        }
+    }
+}

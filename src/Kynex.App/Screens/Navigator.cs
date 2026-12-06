@@ -106,6 +106,14 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new WorkoutCorrectionViewModel(Context, sessionId));
     }
 
+    /// <summary>Shows the editor of a routine on the current screen. Back returns to it.</summary>
+    /// <param name="routineId">The routine.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowRoutineEditorAsync(Guid routineId)
+    {
+        return PushAsync(new RoutineEditorViewModel(Context, routineId));
+    }
+
     /// <summary>Shows the sensor screen on the current screen. Back returns to it with its state.</summary>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowSensorsAsync()

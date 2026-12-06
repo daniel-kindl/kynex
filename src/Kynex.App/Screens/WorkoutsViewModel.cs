@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
@@ -12,6 +13,7 @@ namespace Kynex.App.Screens;
 internal sealed class WorkoutsViewModel : Screen
 {
     private Guid? _lastSessionId;
+    private Guid? _focusRoutineId;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -20,6 +22,8 @@ internal sealed class WorkoutsViewModel : Screen
     {
         StartFreeCommand = CreateStartFreeCommand();
         RepeatLastCommand = new AsyncCommand(RepeatLastAsync, () => _lastSessionId is not null);
+        NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
+        NewRoutineCommand = new AsyncCommand(AskNameAsync);
     }
 
     /// <inheritdoc/>
@@ -37,6 +41,21 @@ internal sealed class WorkoutsViewModel : Screen
 
     /// <summary>Gets the command that starts a free workout.</summary>
     public AsyncCommand StartFreeCommand { get; }
+
+    /// <summary>Gets the command that asks for a name and creates a routine.</summary>
+    public AsyncCommand NewRoutineCommand { get; }
+
+    /// <summary>Gets the sheet that asks for the name of a new routine.</summary>
+    public RoutineNameSheet NameSheet { get; }
+
+    /// <summary>Gets a value indicating whether the list shows: the name sheet does not cover it.</summary>
+    public bool ShowsList => !HasOverlay;
+
+    /// <inheritdoc/>
+    public override bool HasOverlay => NameSheet.IsOpen;
+
+    /// <summary>Gets the row of the routine that the user opened last, so the focus returns to it after back.</summary>
+    public override object? FocusTarget => Routines.FirstOrDefault(item => item.RoutineId == _focusRoutineId);
 
     /// <summary>Gets the command that repeats the newest finished workout.</summary>
     public AsyncCommand RepeatLastCommand { get; }
@@ -74,7 +93,9 @@ internal sealed class WorkoutsViewModel : Screen
                     routineId,
                     routine.Name,
                     Context.Formatter.Format(TextKey.ROUTINE_SIZE, Context.Formatter.Count(routine.Activities.Count)),
-                    new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartFromRoutineAsync(routineId, ScreenContext.NoCancel), Context).ConfigureAwait(true))));
+                    new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartFromRoutineAsync(routineId, ScreenContext.NoCancel), Context).ConfigureAwait(true)),
+                    Context.Formatter.Format(TextKey.EDIT_ROUTINE_NAME, routine.Name),
+                    new AsyncCommand(() => EditAsync(routineId))));
             }
 
             IsEmpty = Routines.Count == 0;
@@ -83,6 +104,47 @@ internal sealed class WorkoutsViewModel : Screen
         {
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
+    }
+
+    /// <inheritdoc/>
+    public override bool TryCloseOverlay()
+    {
+        return NameSheet.Close();
+    }
+
+    private void OnOverlayChanged()
+    {
+        OnPropertyChanged(nameof(HasOverlay));
+        OnPropertyChanged(nameof(ShowsList));
+    }
+
+    private Task EditAsync(Guid routineId)
+    {
+        _focusRoutineId = routineId;
+        return Context.Navigator.ShowRoutineEditorAsync(routineId);
+    }
+
+    private Task AskNameAsync()
+    {
+        NameSheet.Show(Context.Formatter.Format(TextKey.NEW_ROUTINE), Context.Formatter.Format(TextKey.CREATE_ROUTINE), string.Empty, CreateAsync);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Creates an empty routine and opens it in the editor.</summary>
+    /// <param name="name">The name of the routine.</param>
+    /// <returns>Null when the store created the routine, else the text of the error.</returns>
+    private async Task<string?> CreateAsync(string name)
+    {
+        Guid routineId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
+        RoutineCommandOutcome outcome = (await Context.Services.Routines.CreateAsync(routineId, name, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
+        string? error = WorkoutDetailViewModel.RoutineStatus(Context, outcome);
+        if (error is null)
+        {
+            _ = NameSheet.Close();
+            await EditAsync(routineId).ConfigureAwait(true);
+        }
+
+        return error;
     }
 
     private void SetLast(WorkoutSession? session)

@@ -1,9 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.WorkoutsView"
              x:DataType="screens:WorkoutsViewModel">
-    <ScrollViewer>
+    <Grid>
+    <!-- The list. It hides while the name sheet shows, so a screen reader reads only the sheet. -->
+    <ScrollViewer IsVisible="{Binding ShowsList}">
         <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
             <TextBlock Classes="title" Text="{StaticResource WorkoutsTitle}" AutomationProperties.HeadingLevel="1" />
             <Button x:Name="InitialFocus" Classes="primary" Command="{Binding StartFreeCommand}" Content="{StaticResource StartFreeWorkout}" />
@@ -26,31 +29,47 @@
                 </Border>
             </StackPanel>
 
-            <TextBlock Classes="heading" Text="{StaticResource RoutinesTitle}" AutomationProperties.HeadingLevel="2" />
-            <TextBlock Classes="secondary" Text="{StaticResource RoutinesEmpty}" IsVisible="{Binding IsEmpty}" />
-            <ItemsControl ItemsSource="{Binding Routines}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="{StaticResource Space2}" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="screens:RoutineItem">
-                        <Border Classes="surface">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Classes="heading" Text="{Binding Name}" />
-                                    <TextBlock Classes="secondary tabular" Text="{Binding Detail}" />
+            <!-- The routines. A row opens the routine in the editor. Start starts a workout from it. -->
+            <StackPanel Spacing="{StaticResource Space2}">
+                <TextBlock Classes="heading" Text="{StaticResource RoutinesTitle}" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Classes="secondary" Text="{StaticResource RoutinesEmpty}" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
+                <ItemsControl ItemsSource="{Binding Routines}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{StaticResource Space2}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="screens:RoutineItem">
+                            <!-- Start sits under the name, so a long name wraps by words with the largest font. -->
+                            <Border Classes="activity">
+                                <StackPanel>
+                                    <Button Classes="row" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
+                                        <StackPanel>
+                                            <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Margin="12,0,12,12"
+                                            Command="{Binding StartCommand}"
+                                            Content="{StaticResource StartRoutineButton}"
+                                            AutomationProperties.Name="{Binding Name, StringFormat={StaticResource StartRoutineName}}" />
                                 </StackPanel>
-                                <Button Grid.Column="1"
-                                        Command="{Binding StartCommand}"
-                                        Content="{StaticResource StartRoutineButton}"
-                                        AutomationProperties.Name="{Binding Name, StringFormat={StaticResource StartRoutineName}}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="NewRoutineButton" HorizontalAlignment="Stretch" Command="{Binding NewRoutineCommand}" AutomationProperties.Name="{StaticResource NewRoutine}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                        <TextBlock Text="{StaticResource NewRoutine}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
+
+        <!-- The name of the new routine. -->
+        <views:RoutineNameSheetView x:Name="NameSheetView" DataContext="{Binding NameSheet}" IsVisible="{Binding IsOpen}" x:DataType="screens:RoutineNameSheet" />
+    </Grid>
 </UserControl>
