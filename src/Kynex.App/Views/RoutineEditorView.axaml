@@ -148,6 +148,13 @@
 
                     <Button Classes="primary" Command="{Binding SaveTargetCommand}" Content="{Binding SaveTargetLabel}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource CancelTarget}" />
+                    <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                    <Border x:Name="TargetStatusBox" Classes="surface" IsVisible="{Binding HasTargetStatus}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{Binding TargetStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
+                    </Border>
 
                     <!-- The rest after each set of this activity. Empty text uses the default of the exercise or the app. -->
                     <StackPanel Spacing="{StaticResource Space2}">
@@ -156,11 +163,25 @@
                         <TextBlock x:Name="RestLabel" Classes="label" Text="{StaticResource RestLabel}" TextWrapping="Wrap" />
                         <TextBox Text="{Binding RestText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{StaticResource RestLabel}" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding SaveRestCommand}" Content="{StaticResource SaveRest}" />
+                        <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                        <Border x:Name="RestStatusBox" Classes="surface" IsVisible="{Binding HasRestStatus}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding RestStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                            </Grid>
+                        </Border>
                         <Button HorizontalAlignment="Stretch" Command="{Binding UseDefaultRestCommand}" Content="{StaticResource UseDefaultRest}" />
                     </StackPanel>
                 </StackPanel>
 
                 <Button HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" Content="{StaticResource DeleteRoutine}" />
+                <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                <Border x:Name="DeleteStatusBox" Classes="surface" IsVisible="{Binding HasDeleteStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding DeleteStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

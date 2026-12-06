@@ -94,6 +94,54 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <summary>Gets a value indicating whether the selected activity has no target.</summary>
     public bool HasNoTargets => IsStrengthSelected && Targets.Count == 0;
 
+    /// <summary>Gets the message next to the target inputs: why a target is not valid or not saved, or null.</summary>
+    public string? TargetStatus
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasTargetStatus));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a message shows next to the target inputs.</summary>
+    public bool HasTargetStatus => TargetStatus is not null;
+
+    /// <summary>Gets the message next to the rest input: why the rest is not valid or not saved, or null.</summary>
+    public string? RestStatus
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasRestStatus));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a message shows next to the rest input.</summary>
+    public bool HasRestStatus => RestStatus is not null;
+
+    /// <summary>Gets the message next to Delete routine: why the routine is not deleted, or null.</summary>
+    public string? DeleteStatus
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasDeleteStatus));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a message shows next to Delete routine.</summary>
+    public bool HasDeleteStatus => DeleteStatus is not null;
+
     /// <summary>Gets the activity action whose button takes the focus after a move or a select, or null.</summary>
     public ActivityFocus? FocusRequest { get; private set; }
 
@@ -269,11 +317,12 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <summary>Runs a routine command and shows its outcome.</summary>
     /// <param name="command">The routine command.</param>
     /// <param name="reload">True to read the routine again after the command.</param>
+    /// <param name="place">Where the message of a refused change shows: next to the control that caused it.</param>
     /// <returns>True when the store applied the change.</returns>
-    private async Task<bool> RunAsync(Func<Task<RoutineCommandResult>> command, bool reload = true)
+    private async Task<bool> RunAsync(Func<Task<RoutineCommandResult>> command, bool reload = true, StatusPlace place = StatusPlace.Top)
     {
         RoutineCommandOutcome outcome = (await command().ConfigureAwait(true)).Outcome;
-        Status = RoutineStatus.For(Context, outcome);
+        Show(place, RoutineStatus.For(Context, outcome));
         bool applied = outcome == RoutineCommandOutcome.Applied;
         if (reload)
         {
@@ -281,6 +330,20 @@ internal sealed class RoutineEditorViewModel : Screen
         }
 
         return applied;
+    }
+
+    /// <summary>
+    /// Shows a message next to the control that caused it, and hides each other message. The status at the top of the
+    /// screen can be out of view, so only the activity list and the reads use it (AC-062).
+    /// </summary>
+    /// <param name="place">Where the message shows.</param>
+    /// <param name="message">The message, or null to hide each message.</param>
+    private void Show(StatusPlace place, string? message)
+    {
+        Status = place == StatusPlace.Top ? message : null;
+        TargetStatus = place == StatusPlace.Target ? message : null;
+        RestStatus = place == StatusPlace.Rest ? message : null;
+        DeleteStatus = place == StatusPlace.Delete ? message : null;
     }
 
     /// <summary>Reads the routine again and shows it.</summary>
@@ -409,7 +472,7 @@ internal sealed class RoutineEditorViewModel : Screen
             new AsyncCommand(() =>
             {
                 EditingTarget = index;
-                Status = null;
+                Show(StatusPlace.Top, message: null);
                 Entry.Fill(target);
                 return Task.CompletedTask;
             }),
@@ -429,7 +492,7 @@ internal sealed class RoutineEditorViewModel : Screen
 
         if (!Entry.TryRead(out SetMeasurement? measurement))
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_SET);
+            Show(StatusPlace.Target, Context.Formatter.Format(TextKey.STATUS_INVALID_SET));
             return;
         }
 
@@ -443,7 +506,7 @@ internal sealed class RoutineEditorViewModel : Screen
             targets.Add(measurement);
         }
 
-        if (await RunAsync(() => Context.Services.Routines.SetTargetsAsync(RoutineId, activity.Id, targets, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+        if (await RunAsync(() => Context.Services.Routines.SetTargetsAsync(RoutineId, activity.Id, targets, ScreenContext.NoCancel), reload: false, StatusPlace.Target).ConfigureAwait(true))
         {
             EditingTarget = null;
             await ReloadAsync(fill: true).ConfigureAwait(true);
@@ -460,13 +523,13 @@ internal sealed class RoutineEditorViewModel : Screen
         List<SetMeasurement> targets = [.. activity.Targets];
         targets.RemoveAt(index);
         EditingTarget = null;
-        _ = await RunAsync(() => Context.Services.Routines.SetTargetsAsync(RoutineId, activity.Id, targets, ScreenContext.NoCancel)).ConfigureAwait(true);
+        _ = await RunAsync(() => Context.Services.Routines.SetTargetsAsync(RoutineId, activity.Id, targets, ScreenContext.NoCancel), place: StatusPlace.Target).ConfigureAwait(true);
     }
 
     private Task CancelTargetAsync()
     {
         EditingTarget = null;
-        Status = null;
+        Show(StatusPlace.Top, message: null);
         RoutineActivity? activity = CurrentActivity();
         Entry.Fill(activity?.Targets.Count > 0 ? activity.Targets[^1] : null);
         return Task.CompletedTask;
@@ -481,7 +544,7 @@ internal sealed class RoutineEditorViewModel : Screen
 
         if (!Context.Formatter.TryParseDuration(RestText, out TimeSpan rest) || rest > RestTimer.Maximum)
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_REST);
+            Show(StatusPlace.Rest, Context.Formatter.Format(TextKey.STATUS_INVALID_REST));
             return Task.CompletedTask;
         }
 
@@ -495,7 +558,7 @@ internal sealed class RoutineEditorViewModel : Screen
             return;
         }
 
-        _ = await RunAsync(() => Context.Services.Routines.SetActivityRestAsync(RoutineId, activity.Id, rest, ScreenContext.NoCancel)).ConfigureAwait(true);
+        _ = await RunAsync(() => Context.Services.Routines.SetActivityRestAsync(RoutineId, activity.Id, rest, ScreenContext.NoCancel), place: StatusPlace.Rest).ConfigureAwait(true);
     }
 
     private RoutineActivity? CurrentActivity()
@@ -575,7 +638,7 @@ internal sealed class RoutineEditorViewModel : Screen
         string? error = RoutineStatus.For(Context, outcome);
         if (error is null)
         {
-            Status = null;
+            Show(StatusPlace.Top, message: null);
             await ReloadAsync(fill: false).ConfigureAwait(true);
         }
 
@@ -597,10 +660,26 @@ internal sealed class RoutineEditorViewModel : Screen
     private async Task DeleteAsync()
     {
         RoutineCommandOutcome outcome = (await Context.Services.Routines.DeleteAsync(RoutineId, ScreenContext.NoCancel).ConfigureAwait(true)).Outcome;
-        Status = RoutineStatus.For(Context, outcome);
+        Show(StatusPlace.Delete, RoutineStatus.For(Context, outcome));
         if (outcome == RoutineCommandOutcome.Applied)
         {
             _ = await Context.Navigator.GoBackAsync().ConfigureAwait(true);
         }
+    }
+
+    /// <summary>The places where a message shows.</summary>
+    private enum StatusPlace
+    {
+        /// <summary>The top of the screen, over the activity list.</summary>
+        Top = 0,
+
+        /// <summary>Next to the target inputs.</summary>
+        Target = 1,
+
+        /// <summary>Next to the rest input.</summary>
+        Rest = 2,
+
+        /// <summary>Next to Delete routine.</summary>
+        Delete = 3,
     }
 }

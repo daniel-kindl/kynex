@@ -157,7 +157,8 @@ public sealed class RoutineEditorTests : IDisposable
 
         await editor.SaveTargetCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidSet]", editor.Status);
+        Assert.Equal("[StatusInvalidSet]", editor.TargetStatus);
+        Assert.False(editor.HasStatus);
         Assert.Empty((await FindAsync()).Activities[0].Targets);
         Assert.Equal("heavy", editor.Entry.WeightText);
     }
@@ -176,16 +177,19 @@ public sealed class RoutineEditorTests : IDisposable
 
         editor.RestText = "not a time";
         await editor.SaveRestCommand.ExecuteAsync();
-        Assert.Equal("[StatusInvalidRest]", editor.Status);
+        Assert.Equal("[StatusInvalidRest]", editor.RestStatus);
+        Assert.False(editor.HasStatus);
+        Assert.False(editor.HasTargetStatus);
         editor.RestText = "24:00:01";
         await editor.SaveRestCommand.ExecuteAsync();
-        Assert.Equal("[StatusInvalidRest]", editor.Status);
+        Assert.Equal("[StatusInvalidRest]", editor.RestStatus);
         Assert.Equal(TimeSpan.FromSeconds(90), (await FindAsync()).Activities[0].Rest);
 
         await editor.UseDefaultRestCommand.ExecuteAsync();
         Assert.Null((await FindAsync()).Activities[0].Rest);
         Assert.Equal(string.Empty, editor.RestText);
         Assert.False(editor.HasStatus);
+        Assert.False(editor.HasRestStatus);
     }
 
     [Fact]
@@ -198,7 +202,8 @@ public sealed class RoutineEditorTests : IDisposable
 
         await editor.SaveTargetCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusSaveFailed]", editor.Status);
+        Assert.Equal("[StatusSaveFailed]", editor.TargetStatus);
+        Assert.False(editor.HasStatus);
         Assert.Equal("100", editor.Entry.WeightText);
         Assert.Empty((await FindAsync()).Activities[0].Targets);
     }

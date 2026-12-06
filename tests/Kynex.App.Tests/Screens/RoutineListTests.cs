@@ -181,7 +181,8 @@ public sealed class RoutineListTests : IDisposable
         await editor.Confirmation!.ConfirmCommand.ExecuteAsync();
 
         Assert.Same(editor, _navigator.Current);
-        Assert.Equal("[RoutineScheduled]", editor.Status);
+        Assert.Equal("[RoutineScheduled]", editor.DeleteStatus);
+        Assert.False(editor.HasStatus);
         Assert.NotNull(await _workspace.Services.Routines.FindAsync(routineId, TestWorkspace.Cancel));
     }
 

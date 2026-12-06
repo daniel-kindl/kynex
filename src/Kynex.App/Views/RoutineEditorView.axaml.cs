@@ -15,7 +15,7 @@ namespace Kynex.App.Views;
 /// The view of the routine editor. The code moves the focus only: into a question, the name sheet or the picker when it
 /// opens, and back to the last control of the editor that had the focus when it closes (AC-060). When that control is
 /// gone, for example after a remove, the focus goes to Back. After a move or a select, the focus goes to the same action
-/// of the same activity.
+/// of the same activity. A message next to an input or an action scrolls into view.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -52,6 +52,12 @@ public sealed partial class RoutineEditorView : UserControl
         {
             Dispatcher.UIThread.Post(FocusActivity, DispatcherPriority.Loaded);
         }
+        else if (string.Equals(e.PropertyName, nameof(RoutineEditorViewModel.HasTargetStatus), StringComparison.Ordinal)
+            || string.Equals(e.PropertyName, nameof(RoutineEditorViewModel.HasRestStatus), StringComparison.Ordinal)
+            || string.Equals(e.PropertyName, nameof(RoutineEditorViewModel.HasDeleteStatus), StringComparison.Ordinal))
+        {
+            Dispatcher.UIThread.Post(ShowMessage, DispatcherPriority.Loaded);
+        }
     }
 
     /// <summary>A move or a select makes new rows. The focus goes to the same action of the same activity.</summary>
@@ -71,6 +77,19 @@ public sealed partial class RoutineEditorView : UserControl
             _ => activity.SelectCommand,
         };
         _ = Editor.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.Command, command))?.Focus(NavigationMethod.Unspecified);
+    }
+
+    /// <summary>Scrolls a message next to an input or an action into view.</summary>
+    private void ShowMessage()
+    {
+        Control? message = _screen switch
+        {
+            { HasTargetStatus: true } => TargetStatusBox,
+            { HasRestStatus: true } => RestStatusBox,
+            { HasDeleteStatus: true } => DeleteStatusBox,
+            _ => null,
+        };
+        message?.BringIntoView();
     }
 
     private void MoveFocus()

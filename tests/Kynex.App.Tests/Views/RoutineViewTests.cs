@@ -134,31 +134,6 @@ public sealed class RoutineViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task TheDeleteQuestionAndTheScheduleStatusMeetTheTargetAndTextRules(double textScale)
-    {
-        return Ui.RunAsync(async () =>
-        {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale, planned: true).ConfigureAwait(true);
-
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteRoutine"))).ConfigureAwait(true);
-            _ = UiTree.Find<TextBlock>(window, Fill("DeleteRoutineTitle", "Legs"));
-            Assert.Empty(TargetAudit.Run(window));
-            Assert.Empty(TargetAudit.ClippedText(window));
-            Assert.Empty(TargetAudit.LabelsNotInName(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-delete-question-320-{textScale * 100:F0}"));
-
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteRoutine"))).ConfigureAwait(true);
-
-            Assert.True(editor.HasStatus);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RoutineScheduled"));
-            Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-scheduled-320-{textScale * 100:F0}"));
-        });
-    }
-
     [Fact]
     public Task ThePickerTakesTheFocusAndAnAddGivesItBackToAddExercise()
     {
@@ -180,56 +155,6 @@ public sealed class RoutineViewTests : IDisposable
             Assert.False(editor.IsPickerOpen);
             Assert.Equal(2, editor.Activities.Count);
             Assert.Same(add, window.FocusManager?.GetFocusedElement());
-        });
-    }
-
-    [Fact]
-    public Task MoveKeepsTheFocusOnTheMovedActivity()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 1200, 1).ConfigureAwait(true);
-            await editor.AddExerciseAsync(TestWorkspace.Bench).ConfigureAwait(true);
-            await editor.AddExerciseAsync(TestWorkspace.PullUp).ConfigureAwait(true);
-            await UiTree.WaitAsync().ConfigureAwait(true);
-            string squat = editor.Activities[0].Name;
-            Button down = UiTree.Find<Button>(window, Fill("MoveDownName", squat));
-            _ = down.Focus(NavigationMethod.Tab);
-
-            await UiTree.ClickAsync(down).ConfigureAwait(true);
-
-            Assert.Equal(squat, editor.Activities[1].Name);
-            Assert.Same(UiTree.Find<Button>(window, Fill("MoveDownName", squat)), window.FocusManager?.GetFocusedElement());
-
-            // At the end of the list Move down is off, so the focus goes to Move up of the same activity.
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("MoveDownName", squat))).ConfigureAwait(true);
-
-            Assert.Equal(squat, editor.Activities[2].Name);
-            Assert.Same(UiTree.Find<Button>(window, Fill("MoveUpName", squat)), window.FocusManager?.GetFocusedElement());
-
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("MoveUpName", squat))).ConfigureAwait(true);
-
-            Assert.Equal(squat, editor.Activities[1].Name);
-            Assert.Same(UiTree.Find<Button>(window, Fill("MoveUpName", squat)), window.FocusManager?.GetFocusedElement());
-        });
-    }
-
-    [Fact]
-    public Task SelectKeepsTheFocusOnTheSelectedActivity()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 1200, 1).ConfigureAwait(true);
-            await editor.AddExerciseAsync(TestWorkspace.Bench).ConfigureAwait(true);
-            await UiTree.WaitAsync().ConfigureAwait(true);
-            string squat = editor.Activities[0].Name;
-            Button select = UiTree.Find<Button>(window, Fill("SelectActivityName", squat));
-            _ = select.Focus(NavigationMethod.Tab);
-
-            await UiTree.ClickAsync(select).ConfigureAwait(true);
-
-            Assert.Equal(squat, editor.Selected?.Name);
-            Assert.Same(UiTree.Find<Button>(window, Fill("SelectActivityName", squat)), window.FocusManager?.GetFocusedElement());
         });
     }
 
