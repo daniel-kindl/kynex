@@ -53,6 +53,24 @@ public sealed class RoutineDeletionTests : IDisposable
     }
 
     [Fact]
+    public async Task ADeleteRemovesTheCardioActivitiesOfTheRoutine()
+    {
+        Guid routineId = await RoutineWithTargetsAsync("Push day");
+        Guid otherId = await RoutineWithTargetsAsync("Pull day");
+        foreach (Guid id in new[] { routineId, otherId })
+        {
+            Assert.Equal(RoutineCommandOutcome.Applied, (await _store.Routines().AddCardioActivityAsync(id, Guid.NewGuid(), CardioType.Running, Cancel)).Outcome);
+        }
+
+        RoutineCommandResult result = await _store.Routines().DeleteAsync(routineId, Cancel);
+
+        Assert.Equal(RoutineCommandOutcome.Applied, result.Outcome);
+        Assert.Null(await _store.Routines().FindAsync(routineId, Cancel));
+        Assert.Equal(1, _database.Scalar("SELECT count(*) FROM routine_cardio"));
+        Assert.Equal(2, (await _store.Routines().FindAsync(otherId, Cancel))!.Activities.Count);
+    }
+
+    [Fact]
     public async Task ADeleteLeavesAWorkoutFromTheRoutineUnchanged()
     {
         Guid routineId = await RoutineWithTargetsAsync("Push day");

@@ -80,6 +80,7 @@ internal sealed class RoutineRows(Func<SqliteCommand> createCommand)
         string id = StoredValue.ToText(routineId);
         DeleteRoutineTargets(id);
         DeleteRemovedRoutineActivities(id, "[]");
+        DeleteRemovedRoutineCardio(id, "[]");
         using SqliteCommand command = createCommand();
         command.CommandText = "DELETE FROM routine WHERE id = $id;";
         _ = command.Parameters.AddWithValue("$id", id);
