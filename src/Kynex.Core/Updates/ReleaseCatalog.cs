@@ -77,10 +77,27 @@ public static class ReleaseCatalog
             + Uri.EscapeDataString(tag) + "/" + Uri.EscapeDataString(assetName));
     }
 
+    /// <summary>Checks a verified manifest against what Kynex knows, with no release to match.</summary>
+    /// <param name="manifest">The verified manifest.</param>
+    /// <param name="context">What Kynex knows.</param>
+    /// <returns>Null when Kynex can offer the release, else the reason.</returns>
+    internal static ReleaseRejection? CheckManifest(UpdateManifest manifest, ReleaseContext context)
+    {
+        InstalledRelease installed = context.Installed;
+        return manifest switch
+        {
+            _ when TrustedManifest.Check(context.TrustedManifest, manifest) is { } order => order,
+            _ when context.Ledger?.IsRevoked(manifest.Version, manifest.ApkSha256) == true => ReleaseRejection.Revoked,
+            _ when manifest.Version <= installed.Version || manifest.VersionCode <= installed.VersionCode => ReleaseRejection.NotNewer,
+            _ when manifest.MinSdk > installed.SdkLevel || !manifest.Abis.Intersect(installed.Abis, StringComparer.Ordinal).Any()
+                => ReleaseRejection.Incompatible,
+            _ => null,
+        };
+    }
+
     private static ReleaseRejection? Check(StableRelease release, UpdateManifest manifest, ReleaseContext context)
     {
         string? digest = release.Apk.Digest;
-        InstalledRelease installed = context.Installed;
         return manifest switch
         {
             _ when !string.Equals(manifest.Tag, release.Release.Tag, StringComparison.Ordinal) || manifest.Version != release.Version
@@ -89,12 +106,7 @@ public static class ReleaseCatalog
                 || manifest.ApkSize != release.Apk.Size
                 || (digest is not null && !string.Equals(digest, "sha256:" + manifest.ApkSha256, StringComparison.OrdinalIgnoreCase))
                 => ReleaseRejection.AssetMismatch,
-            _ when TrustedManifest.Check(context.TrustedManifest, manifest) is { } order => order,
-            _ when context.Ledger?.IsRevoked(manifest.Version, manifest.ApkSha256) == true => ReleaseRejection.Revoked,
-            _ when manifest.Version <= installed.Version || manifest.VersionCode <= installed.VersionCode => ReleaseRejection.NotNewer,
-            _ when manifest.MinSdk > installed.SdkLevel || !manifest.Abis.Intersect(installed.Abis, StringComparer.Ordinal).Any()
-                => ReleaseRejection.Incompatible,
-            _ => null,
+            _ => CheckManifest(manifest, context),
         };
     }
 
