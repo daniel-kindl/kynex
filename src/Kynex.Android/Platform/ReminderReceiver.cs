@@ -12,9 +12,11 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// Wakes the reminder check. It receives the alarm of the next reminder, and the broadcasts after which the alarms of the
 /// platform are gone or wrong: the phone started again, Kynex was updated, the clock or the time zone changed, and the
-/// user changed the access to exact alarms. Each one runs the same check, which reads the stored schedule. So the alarm
-/// that the check sets is the only state that the platform holds. The receiver keeps the broadcast open until the check
-/// ends, up to a limit that is shorter than the limit of Android.
+/// user allowed exact alarms. Each one runs the same check, which reads the stored schedule. So the alarm that the check
+/// sets is the only state that the platform holds. Android sends the exact alarm broadcast only when the user allows the
+/// access. When the user takes the access back, Android cancels the alarms and sends nothing, so the app checks the
+/// reminders each time it comes to the front, and the check then sets an inexact alarm. The receiver keeps the broadcast
+/// open until the check ends, up to a limit that is shorter than the limit of Android.
 /// </summary>
 [BroadcastReceiver(Name = "dev.danielkindl.kynex.ReminderReceiver", Enabled = true, Exported = false)]
 [IntentFilter(

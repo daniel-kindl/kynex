@@ -43,11 +43,8 @@ internal static class AppHost
     /// <summary>Gets the recording of the open session. The UI and the recording service share it.</summary>
     public static WorkoutRecording? Recording { get; private set; }
 
-    /// <summary>Gets the notification permission request of the process. The activity attaches itself.</summary>
+    /// <summary>Gets the one notification permission request of the process, for the workout notification and for the reminders. The activity attaches itself.</summary>
     public static ActivityNotificationAccess NotificationAccess { get; } = new();
-
-    /// <summary>Gets the notification permission request for reminders. The activity attaches itself.</summary>
-    public static ActivityReminderAccess ReminderAccess { get; } = new();
 
     /// <summary>Gets the reminder check. The UI and the reminder receiver share it, so the checks run one at a time.</summary>
     public static ReminderCoordinator Reminders => s_reminders.Value;
@@ -70,7 +67,6 @@ internal static class AppHost
     {
         BluetoothAccess.Attach(activity);
         NotificationAccess.Attach(activity);
-        ReminderAccess.Attach(activity);
     }
 
     /// <summary>Reports the result of a permission request of the app to the request that waits for it.</summary>
@@ -86,11 +82,11 @@ internal static class AppHost
 
         if (requestCode == ActivityNotificationAccess.REQUEST_CODE)
         {
-            ActivityNotificationAccess.Answered();
+            NotificationAccess.Answered();
             return true;
         }
 
-        return ReminderAccess.Answered(requestCode);
+        return false;
     }
 
     private static SqliteWorkoutStore OpenStore()
@@ -135,7 +131,7 @@ internal static class AppHost
             Recording,
             s_schedule.Value,
             Reminders,
-            ReminderAccess,
+            NotificationAccess,
             BluetoothAccess,
             Clock);
     }

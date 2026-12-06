@@ -70,9 +70,10 @@ public sealed class MainActivity : AvaloniaMainActivity
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
         if (AppHost.Answered(requestCode))
         {
-            // A permission request of the app is answered.
+            return;
         }
-        else if (requestCode == DEVICE_PERMISSIONS_REQUEST)
+
+        if (requestCode == DEVICE_PERMISSIONS_REQUEST)
         {
             _ = ReportPermission(SmokeChecks.PERMISSION_NOTIFICATIONS, permissions, grantResults, Manifest.Permission.PostNotifications);
             _ = ReportPermission(SmokeChecks.PERMISSION_BLUETOOTH, permissions, grantResults, Manifest.Permission.BluetoothScan, Manifest.Permission.BluetoothConnect);
