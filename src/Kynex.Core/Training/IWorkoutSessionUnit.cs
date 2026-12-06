@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
+using Kynex.Core.Schedule;
 
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The workout sessions, the routines and the custom exercises inside one store transaction. One transaction can
-/// read an exercise and record it in a session, or start a session from a routine.
+/// The workout sessions, the routines, the custom exercises and the weekly schedule inside one store transaction. One
+/// transaction can read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IWorkoutTombstoneUnit, IZoneUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IWorkoutTombstoneUnit, IScheduleUnit, IZoneUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>

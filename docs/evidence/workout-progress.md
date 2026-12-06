@@ -25,13 +25,13 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 ## What the change does
 
 - Kynex calculates each progress value from the stored workouts and their corrections at each read. It stores no result.
-- A set can be a warm-up set. A warm-up set adds no lifted volume, no personal record and no trend point. Schema step 16 adds the `warmup` column to `working_set`.
+- A set can be a warm-up set. A warm-up set adds no lifted volume, no personal record and no trend point. Schema step 17 adds the `warmup` column to `working_set`.
 - The lifted volume (STR-001) counts only working sets of completed workouts. A bodyweight set gives only its added load. An assisted set and a duration set give 0. The primary muscle groups of an exercise share its volume equally. A custom exercise has no muscle group.
 - A personal record has a fixed tie rule: the set that was completed first, then the lower session identifier, then the earlier activity and set. A deleted workout or a removed set gives the record to the next best set.
 - The heart rate summary follows HR-001. A valid sample covers the time to the next ledger entry, at most 5 s, and never past the end of its active period. A pause, a gap, a sensor event, an invalid value and no skin contact end the sample before them. Two samples at the same time do not count twice. The average is time weighted and exact. The display rounds it half away from zero.
 - With zero coverage, the average, the peak and the zone times are Unavailable. A missing sample lowers the coverage. It never adds 0 bpm.
 - The zone settings have six limits from 30 to 100 percent that rise strictly. The age is from 13 to 100, and the maximum heart rate is from 100 to 250 bpm. The defaults are 50, 60, 70, 80, 90 and 100 percent with no age and no maximum: not configured. A boundary is the maximum times the percent, rounded half away from zero. A zone includes its lower boundary and not its upper boundary. Zone 5 includes its top.
-- Each workout freezes the zone settings of its start as revision 0 of its zone views. A later change applies only to later workouts. "Recalculate using current zones" adds the next revision. The newest view shows. The store refuses a change of a view, and it refuses a delete unless the workout has a tombstone. A workout from before schema step 16 has no snapshot and shows Not configured until a recalculation.
+- Each workout freezes the zone settings of its start as revision 0 of its zone views. A later change applies only to later workouts. "Recalculate using current zones" adds the next revision. The newest view shows. The store refuses a change of a view, and it refuses a delete unless the workout has a tombstone. A workout from before schema step 17 has no snapshot and shows Not configured until a recalculation.
 - The Progress tab sits between Workouts and History. It has a period filter: 4 weeks, 12 weeks or all. Radio buttons select the exercise, the cardio type and the cardio value. Each bar chart has the unit in its title. A workout with no value shows an outline, and a cue counts these workouts. Each chart has a text summary and a table of the same values.
 
 ## Tests for each criterion
@@ -79,6 +79,6 @@ The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/cap
 
 ## Known limits
 
-- The schema step number 16 is also the number of the weekly schedule step in pull request #57. The pull request that merges second must take the next number.
+- Schema step 16 is the weekly schedule of pull request #57, which merged first. This change takes step 17. Health Connect (#18) must take the next free number.
 - A muscle trend shows the share of the period, not one value for each workout.
 - The bar labels show the short date. Many workouts make the chart scroll sideways. The table and the summary give the same values.

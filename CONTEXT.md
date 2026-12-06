@@ -120,6 +120,23 @@ _Avoid_: goal, planned set
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.
 
+### Schedule
+
+**Weekly schedule**: The assignments of routines to weekdays, and the switch of the reminders. It is separate from the routines and from the workout sessions. A change of the schedule never changes either one.
+_Avoid_: calendar, program
+
+**Schedule assignment**: One routine on one weekday, with an optional reminder time. A routine can be on more than one weekday, but only once on each. Moving it to another weekday keeps its identifier.
+
+**Occurrence**: The date of a schedule assignment, which is a local date with the weekday of the assignment. The next occurrence is today when today has the weekday, else the next such date. An occurrence is done when a completed workout started on its local date.
+
+**Skipped occurrence**: An occurrence that the user skipped. The skip belongs to the date. Moving the assignment to another weekday clears its skips. The user can take a skip back.
+
+**Reminder**: A local notification for an occurrence, at the reminder time of its assignment. Reminders are off until the user turns them on. Kynex shows no reminder for a skipped occurrence, for a done occurrence, or while a workout is open.
+
+**Reminder decision**: What Kynex stored for one occurrence when its reminder was due. It is one of six kinds: shown, blocked, workout open, completed, too late or already past. A decision of "too late" means the reminder came after the late tolerance, so Kynex dropped it and logged a warning. A decision of "already past" means the user set a reminder time that had passed already, so Kynex never armed it and logged no loss. Kynex stores the decision before it shows the notification, so one occurrence never alerts twice. Kynex keeps a decision for 14 days.
+
+**Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 70 minutes, because Android can delay an inexact alarm by up to 60 minutes. A later reminder is dropped and not shown.
+
 ### Progress
 
 **Lifted volume**: The load of the working sets of completed workout sessions, in kg x reps. A weight and reps set gives the weight times the reps. A bodyweight set gives only its added load times the reps. An assisted set and a duration set give 0. Kynex never adds a body weight that the user did not enter.

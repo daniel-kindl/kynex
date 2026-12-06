@@ -30,6 +30,9 @@
         <DataTemplate DataType="screens:SensorsViewModel">
             <views:SensorsView />
         </DataTemplate>
+        <DataTemplate DataType="screens:ScheduleViewModel">
+            <views:ScheduleView />
+        </DataTemplate>
         <DataTemplate DataType="screens:HeartRateZonesViewModel">
             <views:HeartRateZonesView />
         </DataTemplate>

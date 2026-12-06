@@ -96,7 +96,7 @@ public sealed class ZoneRecalculationStoreTests : IDisposable
     [Fact]
     public async Task AWorkoutFromBeforeTheZoneStepHasNoSnapshotAndShowsNotConfiguredUntilARecalculation()
     {
-        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(15)]);
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(16)]);
         Guid sessionId = Guid.NewGuid();
         Guid activityId = Guid.NewGuid();
         _database.Execute(

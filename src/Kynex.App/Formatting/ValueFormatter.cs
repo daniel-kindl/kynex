@@ -155,6 +155,27 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return TimeOnly.TryParseExact(typed?.Trim(), s_timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
     }
 
+    /// <summary>
+    /// Reads a typed time for a reminder: a clock time from 00:00 to 23:59, such as "18:30" or "7:05". Unlike
+    /// <see cref="TryParseTimeOfDay(string?, out TimeOnly)"/>, it refuses an hour of 24, because the reminder would save 00:00 and
+    /// the text of the field says 23:59 at most.
+    /// </summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="time">The time of day.</param>
+    /// <returns>True when the text is a clock time from 00:00 to 23:59.</returns>
+    public static bool TryParseReminderTime(string? typed, out TimeOnly time)
+    {
+        if (TryParseTimeOfDay(typed, out time)
+            && int.TryParse(typed?.Trim().Split(':')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int hour)
+            && hour <= 23)
+        {
+            return true;
+        }
+
+        time = TimeOnly.MinValue;
+        return false;
+    }
+
     /// <summary>Reads a typed decimal number of zero or more.</summary>
     /// <param name="typed">The typed text.</param>
     /// <param name="value">The number.</param>
@@ -243,6 +264,25 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     public string Date(DateTimeOffset instant, TimeZoneInfo zone)
     {
         return TimeZoneInfo.ConvertTime(instant, zone).ToString("d", culture);
+    }
+
+    /// <summary>Shows a time of the day in 24-hour time (P-001), for example the time of a reminder.</summary>
+    /// <param name="time">The time of the day.</param>
+    /// <returns>For example "07:05".</returns>
+    public string TimeOfDay(TimeOnly time)
+    {
+        return time.ToString("HH:mm", culture);
+    }
+
+    /// <summary>Gets the first day of the week in the locale. The weekly schedule starts on it.</summary>
+    public DayOfWeek FirstDayOfWeek => culture.DateTimeFormat.FirstDayOfWeek;
+
+    /// <summary>Shows the name of a weekday in the locale.</summary>
+    /// <param name="day">The weekday.</param>
+    /// <returns>For example "Monday".</returns>
+    public string DayName(DayOfWeek day)
+    {
+        return culture.DateTimeFormat.GetDayName(day);
     }
 
     /// <summary>Formats the text of a key with values in the locale.</summary>
