@@ -4,7 +4,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 
 - Date: 2026-12-06.
 - Branch: `feat/14-history-corrections`.
-- Run by: the agent on the owner's workstation. Nobody was at a device.
+- Run by: the agent on the owner's workstation. Nobody was at a device. The [device checks](#device-checks) ran on 2026-12-06.
 - Data: synthetic workouts and synthetic heart rate values in the tests only. This record keeps no health data.
 
 ## Summary
@@ -18,7 +18,9 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, focus, 200% text | PASS |
 | Android host build with `-warnaserror`, and its format check | PASS |
-| Device checks | NOT RUN |
+| Device checks of History, the correction and the delete (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
+| A zone change on a device | NOT RUN |
+| Device checks on Android 16 | NOT RUN |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
 
@@ -89,13 +91,37 @@ The re-review at `f54f863` found two more problems:
 | N-H1 | The delete tests read the store before the capture wrote the stop entry of the finished workout, so CI read 3 entries and the test expected 2. The test helpers now wait for the recording and then the capture after a start and after a completion. The test expects the settled ledger. Before the fix, 5 runs of the class failed 1 to 3 tests each. | `TheStoreComparisonSeesTheRowsOfTheWorkoutAndItsLedger` |
 | N-L1 | A test changes only the end of a workout that starts in the second copy of the repeated autumn hour. The start keeps its instant. Without the rule, the start moved one hour earlier. | `AStartThatTheUserDidNotChangeKeepsItsInstantInTheSecondCopyOfTheRepeatedHour` |
 
+## Device checks
+
+- Date: 2026-12-06.
+- Device: Pixel 9a, Android 17 (API 37), zone Europe/Prague (UTC+1).
+- App: a Release build of commit `89d0be2` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`. Clean install, schema 16.
+- Run by: the device verification agent, with `adb` taps and screenshots. After each save, the agent read the store through `run-as`.
+- Data: three synthetic workouts on one day: strength (11:34 to 11:37), mixed from a routine (11:59 to 12:02) and walking (12:02 to 12:03).
+
+| Step | Result |
+| --- | --- |
+| History shows one heading "Sunday, 6 December 2026" with three rows, newest first. | PASS |
+| Edit the mixed workout. Set the start to 10:00 and the end to 10:45, then Save date and time. The store has 09:00 to 09:45 UTC and revision 2. | PASS |
+| Type the notes "Synthetic note" and save. The store has the notes and revision 3. | PASS |
+| Correct Set 1 of Back squat from 3 to 5 reps. The store has 70 kg x 5 and revision 4. | PASS |
+| Change the running resistance from 4 to 6, and add 140 bpm average and 165 bpm peak. The store has the values and revision 5. | PASS |
+| Change the date to 05/12/2026. The store has 2026-12-05 09:00 to 09:45 UTC and revision 6. The set and the cardio period moved with the workout. | PASS |
+| The detail shows the date, 10:00 to 10:45, active time 45:00, the notes, 70 kg x 5 and the cardio values. History shows the workout under "Saturday, 5 December 2026". | PASS |
+| Open the walking workout and select Delete workout. The question is "Delete the workout of 06/12/2026 at 12:02?" with a red Delete workout and Cancel. | PASS |
+| Cancel, then Android back. The workout is in History and in the store. The store has no tombstone. | PASS |
+| Delete and confirm. History no longer shows the workout. The store has no session row and no cardio row for it, and one tombstone with revision 2. | PASS |
+| Force-stop and launch the app. History shows the corrected workout under Saturday and no deleted workout. The detail shows each corrected value. | PASS |
+
+The save buttons of the correction show no confirmation on the screen. The detail after Back shows the new values.
+
 ## Not run
 
 | Item | Reason |
 | --- | --- |
-| Device checks of History, the correction and the delete | No Android 16 device was available. The brief for this work said not to use the Pixel 9a. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The minimum SDK stays at 36. No emulator was started. The headless UI tests are the visual check. |
-| A zone change on a device | Not run for the same reason. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
-| TalkBack speech | No device. A person must listen to the questions and the status announcements. |
+| Device checks on Android 16 (API 36) | No Android 16 device is available. |
+| A zone change on a device | The Pixel 9a is the owner's personal phone, and a zone change can affect its other apps. The agent could not confirm that the owner was present, so it did not change the zone. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
+| TalkBack speech | A person must listen to the questions and the status announcements. |
 | Mutation tests | The run did not take place for this change. |
 
 ## Known limits
