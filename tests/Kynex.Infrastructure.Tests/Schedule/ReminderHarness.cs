@@ -49,22 +49,24 @@ internal sealed class ReminderHarness : IDisposable
     /// <summary>Opens the store as a new process does, and builds the schedule commands and the reminder check on it.</summary>
     /// <param name="notifier">The notifier of the process. The default is the fake of the harness.</param>
     /// <param name="scheduler">The alarm scheduler of the process. The default is the fake of the harness.</param>
+    /// <param name="listener">The listener of the process. The default is the recording listener of the harness.</param>
     /// <returns>The commands and the check of the new process.</returns>
-    public (ScheduleCommands Schedule, ReminderCoordinator Reminders) Process(IReminderNotifier? notifier = null, IReminderScheduler? scheduler = null)
+    public (ScheduleCommands Schedule, ReminderCoordinator Reminders) Process(IReminderNotifier? notifier = null, IReminderScheduler? scheduler = null, IReminderListener? listener = null)
     {
         SqliteWorkoutStore store = Store.Open();
         ScheduleCommands schedule = new(store, Clock);
-        return (schedule, new ReminderCoordinator(store, schedule, Clock, scheduler ?? Scheduler, notifier ?? Notifier, Listener));
+        return (schedule, new ReminderCoordinator(store, schedule, Clock, scheduler ?? Scheduler, notifier ?? Notifier, listener ?? Listener));
     }
 
     /// <summary>Plans a new routine on a weekday with a reminder time, and turns the reminders on.</summary>
     /// <param name="schedule">The schedule commands.</param>
     /// <param name="day">The weekday.</param>
     /// <param name="time">The reminder time.</param>
+    /// <param name="routineName">The name of the new routine.</param>
     /// <returns>The identifier of the assignment.</returns>
-    public async Task<Guid> ArrangeAsync(ScheduleCommands schedule, DayOfWeek day, TimeOnly time)
+    public async Task<Guid> ArrangeAsync(ScheduleCommands schedule, DayOfWeek day, TimeOnly time, string routineName = "Legs")
     {
-        Guid routineId = await RoutineAsync("Legs").ConfigureAwait(false);
+        Guid routineId = await RoutineAsync(routineName).ConfigureAwait(false);
         Guid id = Guid.NewGuid();
         Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.AssignAsync(id, routineId, day, Cancel).ConfigureAwait(false));
         Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.SetReminderTimeAsync(id, time, Cancel).ConfigureAwait(false));
