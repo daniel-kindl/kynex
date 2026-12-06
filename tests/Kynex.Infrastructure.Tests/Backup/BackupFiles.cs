@@ -18,12 +18,22 @@ internal static class BackupFiles
         return SqliteWorkoutStore.Open(database.Path, new CollectingLogger<SqliteWorkoutStore>());
     }
 
+    public static SqliteBackupStore Backup(SqliteWorkoutStore store)
+    {
+        return new SqliteBackupStore(store, WorkFolder(store));
+    }
+
+    public static string WorkFolder(SqliteWorkoutStore store)
+    {
+        return Path.Combine(Path.GetDirectoryName(store.DatabasePath)!, "backup-work");
+    }
+
     public static async Task<byte[]> ExportAsync(SqliteWorkoutStore store)
     {
         MemoryStream output = new();
         await using (output.ConfigureAwait(false))
         {
-            _ = await new SqliteBackupStore(store).ExportAsync(output, Now, password: null, TestContext.Current.CancellationToken).ConfigureAwait(false);
+            _ = await Backup(store).ExportAsync(output, Now, password: null, TestContext.Current.CancellationToken).ConfigureAwait(false);
             return output.ToArray();
         }
     }

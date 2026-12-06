@@ -160,7 +160,7 @@ public sealed class RestorePlannerTests
         _ = Assert.Throws<ArgumentException>(() => Resolve(preview));
     }
 
-    private static RecordKey WorkoutKey => new(RecordKind.Workout, s_workout);
+    private static RecordKey WorkoutKey => new(RestoreKind.Workout, s_workout);
 
     private static WorkoutDigest Workout(long revision, string content)
     {

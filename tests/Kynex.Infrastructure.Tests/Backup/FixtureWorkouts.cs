@@ -36,6 +36,18 @@ internal static class FixtureWorkouts
             new SessionMetadata(revision, "Felt strong", TimeSpan.FromMinutes(60)));
     }
 
+    public static WorkoutSession WithNotes(Guid id, long revision, string notes)
+    {
+        WorkoutSession fixture = Strength(id, revision);
+        return WorkoutSession.Restore(
+            id,
+            WorkoutSessionState.Completed,
+            fixture.ActivePeriods,
+            fixture.Activities,
+            rest: null,
+            new SessionMetadata(revision, notes, fixture.UtcOffset));
+    }
+
     public static WorkoutSession Cardio()
     {
         DateTimeOffset start = BackupHistory.Start.AddDays(1);

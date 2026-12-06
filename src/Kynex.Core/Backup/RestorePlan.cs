@@ -12,7 +12,7 @@ public sealed record RestorePlan(RestoreMode Mode, IReadOnlyList<RestoreStep> St
     /// <summary>Gives the writes of a record kind.</summary>
     /// <param name="kind">The record kind.</param>
     /// <returns>The writes.</returns>
-    public IReadOnlyList<RestoreStep> Of(RecordKind kind)
+    public IReadOnlyList<RestoreStep> Of(RestoreKind kind)
     {
         return [.. Steps.Where(step => step.Key.Kind == kind)];
     }

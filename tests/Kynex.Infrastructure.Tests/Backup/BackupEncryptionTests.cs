@@ -131,7 +131,7 @@ public sealed class BackupEncryptionTests
         MemoryStream output = new();
         await using (output.ConfigureAwait(false))
         {
-            BackupSummary summary = await new SqliteBackupStore(store).ExportAsync(output, BackupFiles.Now, PASSWORD, TestContext.Current.CancellationToken);
+            BackupSummary summary = await BackupFiles.Backup(store).ExportAsync(output, BackupFiles.Now, PASSWORD, TestContext.Current.CancellationToken);
 
             EncryptionHeader header = EncryptionHeader.Parse(output.ToArray());
             Assert.True(summary.IsEncrypted);

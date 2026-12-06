@@ -8,8 +8,8 @@ namespace Kynex.Core.Tests.Backup;
 public sealed class RestoreLibraryPlanTests
 {
     private static readonly Guid s_routine = new(0x5e5e0002, 0, 0x4000, 0x80, 0, 0, 0, 0, 0, 0, 2);
-    private static readonly RecordKey s_routineKey = new(RecordKind.Routine, s_routine);
-    private static readonly RecordKey s_settingsKey = new(RecordKind.Settings, Guid.Empty);
+    private static readonly RecordKey s_routineKey = new(RestoreKind.Routine, s_routine);
+    private static readonly RecordKey s_settingsKey = new(RestoreKind.Settings, Guid.Empty);
 
     [Fact]
     public void ARoutineThatThePhoneDeletedIsAddedByName()
@@ -32,7 +32,7 @@ public sealed class RestoreLibraryPlanTests
 
         RestorePlan plan = Resolve(preview, new Dictionary<RecordKey, ConflictChoice> { [s_routineKey] = choice });
 
-        Assert.Equal([ConflictChoice.KeepLocal, ConflictChoice.UseBackup, ConflictChoice.KeepBoth], RestorePreview.Choices(RecordKind.Routine));
+        Assert.Equal([ConflictChoice.KeepLocal, ConflictChoice.UseBackup, ConflictChoice.KeepBoth], RestorePreview.Choices(RestoreKind.Routine));
         Assert.Equal(step is { } kind ? [new RestoreStep(s_routineKey, kind, 0)] : [], plan.Steps);
     }
 
@@ -52,7 +52,7 @@ public sealed class RestoreLibraryPlanTests
 
         RestorePreview preview = RestorePlanner.Preview(backup, Digests.Empty, RestoreMode.Merge);
 
-        Assert.Equal(new RecordKey(RecordKind.Exercise, s_routine), Assert.Single(preview.Items).Key);
+        Assert.Equal(new RecordKey(RestoreKind.Exercise, s_routine), Assert.Single(preview.Items).Key);
     }
 
     [Fact]
@@ -70,14 +70,14 @@ public sealed class RestoreLibraryPlanTests
         RestorePreview preview = RestorePlanner.Preview(Digests.Empty with { Settings = "a" }, Digests.Empty with { Settings = "b" }, RestoreMode.Merge);
 
         Assert.Equal(RestoreAction.Conflict, Assert.Single(preview.Items).Action);
-        Assert.Equal([ConflictChoice.KeepLocal, ConflictChoice.UseBackup], RestorePreview.Choices(RecordKind.Settings));
+        Assert.Equal([ConflictChoice.KeepLocal, ConflictChoice.UseBackup], RestorePreview.Choices(RestoreKind.Settings));
         _ = Assert.Throws<ArgumentException>(() => Resolve(preview, new Dictionary<RecordKey, ConflictChoice> { [s_settingsKey] = ConflictChoice.KeepBoth }));
     }
 
     [Fact]
     public void AReplaceWithoutAScheduleClearsTheLocalSchedule()
     {
-        RecordKey schedule = new(RecordKind.Schedule, Guid.Empty);
+        RecordKey schedule = new(RestoreKind.Schedule, Guid.Empty);
 
         RestorePreview preview = RestorePlanner.Preview(Digests.Empty, Digests.Empty with { Schedule = "a" }, RestoreMode.Replace);
 

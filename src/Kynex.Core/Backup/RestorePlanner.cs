@@ -15,8 +15,8 @@ namespace Kynex.Core.Backup;
 /// </remarks>
 public static class RestorePlanner
 {
-    private static readonly RecordKey SettingsKey = new(RecordKind.Settings, Guid.Empty);
-    private static readonly RecordKey ScheduleKey = new(RecordKind.Schedule, Guid.Empty);
+    private static readonly RecordKey SettingsKey = new(RestoreKind.Settings, Guid.Empty);
+    private static readonly RecordKey ScheduleKey = new(RestoreKind.Schedule, Guid.Empty);
 
     /// <summary>Gives the preview of a restore.</summary>
     /// <param name="backup">The digest of the file.</param>
@@ -30,8 +30,8 @@ public static class RestorePlanner
         List<RestoreItem> items = [];
         items.AddRange(CompareWorkouts(backup, local, mode));
         items.AddRange(CompareTombstones(backup, local, mode));
-        items.AddRange(CompareRecords(RecordKind.Routine, backup.Routines, local.Routines, mode));
-        items.AddRange(CompareRecords(RecordKind.Exercise, backup.Exercises, local.Exercises, mode));
+        items.AddRange(CompareRecords(RestoreKind.Routine, backup.Routines, local.Routines, mode));
+        items.AddRange(CompareRecords(RestoreKind.Exercise, backup.Exercises, local.Exercises, mode));
         AddSingle(items, SettingsKey, backup.Settings, local.Settings, mode);
         AddSingle(items, ScheduleKey, backup.Schedule, local.Schedule, mode);
         return new RestorePreview(mode, items, backup, local);
@@ -53,7 +53,7 @@ public static class RestorePlanner
             RestoreStepKind? kind = item.Action == RestoreAction.Conflict ? Choose(item, choices) : StepOf(item.Action);
             if (kind is { } step)
             {
-                steps.Add(new RestoreStep(item.Key, step, item.Key.Kind == RecordKind.Workout ? revisions.Of(item.Key.Id, step, item.Action) : 0));
+                steps.Add(new RestoreStep(item.Key, step, item.Key.Kind == RestoreKind.Workout ? revisions.Of(item.Key.Id, step, item.Action) : 0));
             }
         }
 
@@ -73,7 +73,7 @@ public static class RestorePlanner
                 (false, { } row) when string.Equals(row.Content, workout.Content, StringComparison.Ordinal) => RestoreAction.Identical,
                 _ => mode == RestoreMode.Merge ? RestoreAction.Conflict : RestoreAction.ReplaceLocal,
             };
-            yield return new RestoreItem(new RecordKey(RecordKind.Workout, workout.Id), action, Name: null, workout.StartedAt);
+            yield return new RestoreItem(new RecordKey(RestoreKind.Workout, workout.Id), action, Name: null, workout.StartedAt);
         }
 
         if (mode == RestoreMode.Merge)
@@ -84,7 +84,7 @@ public static class RestorePlanner
         HashSet<Guid> inBackup = [.. backup.Workouts.Select(static workout => workout.Id), .. backup.Tombstones.Select(static tombstone => tombstone.SessionId)];
         foreach (WorkoutDigest row in local.Workouts.Where(row => !inBackup.Contains(row.Id)))
         {
-            yield return new RestoreItem(new RecordKey(RecordKind.Workout, row.Id), RestoreAction.RemoveLocal, Name: null, row.StartedAt);
+            yield return new RestoreItem(new RecordKey(RestoreKind.Workout, row.Id), RestoreAction.RemoveLocal, Name: null, row.StartedAt);
         }
     }
 
@@ -94,7 +94,7 @@ public static class RestorePlanner
         HashSet<Guid> deleted = [.. local.Tombstones.Select(static tombstone => tombstone.SessionId)];
         foreach (WorkoutTombstone tombstone in backup.Tombstones)
         {
-            RecordKey key = new(RecordKind.Workout, tombstone.SessionId);
+            RecordKey key = new(RestoreKind.Workout, tombstone.SessionId);
             WorkoutDigest? row = rows.GetValueOrDefault(tombstone.SessionId);
             RestoreAction action = (deleted.Contains(tombstone.SessionId), row) switch
             {
@@ -107,7 +107,7 @@ public static class RestorePlanner
         }
     }
 
-    private static IEnumerable<RestoreItem> CompareRecords(RecordKind kind, IReadOnlyList<RecordDigest> backup, IReadOnlyList<RecordDigest> local, RestoreMode mode)
+    private static IEnumerable<RestoreItem> CompareRecords(RestoreKind kind, IReadOnlyList<RecordDigest> backup, IReadOnlyList<RecordDigest> local, RestoreMode mode)
     {
         Dictionary<Guid, RecordDigest> rows = local.ToDictionary(static record => record.Id);
         foreach (RecordDigest record in backup)

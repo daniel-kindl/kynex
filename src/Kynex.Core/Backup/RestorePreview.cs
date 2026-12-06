@@ -31,9 +31,9 @@ public sealed class RestorePreview(RestoreMode mode, IReadOnlyList<RestoreItem> 
     /// <summary>Gives the choices for a conflict of a record kind.</summary>
     /// <param name="kind">The record kind.</param>
     /// <returns>The choices. The settings and the schedule have no Keep both.</returns>
-    public static IReadOnlyList<ConflictChoice> Choices(RecordKind kind)
+    public static IReadOnlyList<ConflictChoice> Choices(RestoreKind kind)
     {
-        return kind is RecordKind.Settings or RecordKind.Schedule ? s_singleChoices : s_allChoices;
+        return kind is RestoreKind.Settings or RestoreKind.Schedule ? s_singleChoices : s_allChoices;
     }
 
     /// <summary>Counts the records with an action.</summary>
@@ -48,7 +48,7 @@ public sealed class RestorePreview(RestoreMode mode, IReadOnlyList<RestoreItem> 
     /// <param name="kind">The record kind.</param>
     /// <param name="action">The action.</param>
     /// <returns>The count.</returns>
-    public int Count(RecordKind kind, RestoreAction action)
+    public int Count(RestoreKind kind, RestoreAction action)
     {
         return Items.Count(item => item.Key.Kind == kind && item.Action == action);
     }
