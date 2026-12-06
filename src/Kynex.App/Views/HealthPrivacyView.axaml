@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.HealthPrivacyView"
+             x:DataType="screens:HealthPrivacyViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource HealthPrivacyTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <!-- The privacy rationale that Health Connect links to from its permission screen. -->
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space4}">
+                <TextBlock Text="{StaticResource HealthPrivacyWrite}" TextWrapping="Wrap" />
+                <TextBlock Text="{StaticResource HealthPrivacyRead}" TextWrapping="Wrap" />
+                <TextBlock Text="{StaticResource HealthPrivacyChanges}" TextWrapping="Wrap" />
+                <TextBlock Text="{StaticResource HealthPrivacyLocal}" TextWrapping="Wrap" />
+                <TextBlock Text="{StaticResource HealthPrivacyRevoke}" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

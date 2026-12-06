@@ -15,8 +15,20 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <!-- Health Connect (HC-001): Kynex writes its own workouts and their heart rate, and reads the exercise sessions of
+       other apps. The smoke check also reads its own synthetic heart rate record back. -->
+  <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+  <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
   <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
   <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
+
+  <!-- History names the app of an imported session. Android shows Kynex the apps that offer a Health Connect rationale. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+      <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+    </intent>
+  </queries>
 
   <application android:label="@string/app_name" android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
     <!-- Health Connect shows the permission rationale through this alias. -->

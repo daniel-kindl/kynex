@@ -28,6 +28,7 @@
     <Compile Include="../Shared/Schedule/*.cs" Link="Support/Schedule/%(Filename)%(Extension)" />
     <Compile Include="../Shared/HeartRate/*.cs" Link="Support/HeartRate/%(Filename)%(Extension)" />
     <Compile Include="../Shared/Updates/MetadataFixtures.cs;../Shared/Updates/ManifestFields.cs;../Shared/Updates/LedgerFields.cs" Link="Support/Updates/%(Filename)%(Extension)" />
+    <Compile Include="../Shared/HealthSync/*.cs" Link="Support/HealthSync/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <ItemGroup>

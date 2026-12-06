@@ -122,6 +122,22 @@ public sealed class WorkoutApp
             : _shell.Navigator.ShowUpdatesAsync();
     }
 
+    /// <summary>
+    /// Starts <see cref="ShowHealthPrivacyAsync"/> and returns at once. Health Connect opens the app this way from its
+    /// permission screen. An unexpected failure goes to the UI thread.
+    /// </summary>
+    public void RequestHealthPrivacy()
+    {
+        Detached.Run(ShowHealthPrivacyAsync());
+    }
+
+    /// <summary>Shows how Kynex uses Health Connect. Back returns to the screen before.</summary>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task ShowHealthPrivacyAsync()
+    {
+        return _shell.Navigator.ShowHealthPrivacyAsync();
+    }
+
     /// <summary>Creates the view of the app.</summary>
     /// <returns>The view.</returns>
     /// <exception cref="InvalidOperationException">The app has not started, so it has no screen to show.</exception>

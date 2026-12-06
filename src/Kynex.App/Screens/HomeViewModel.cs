@@ -37,6 +37,7 @@ internal sealed class HomeViewModel : Screen
         OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
         DismissUpdateCommand = new AsyncCommand(DismissUpdateAsync, () => IsUpdateBannerVisible);
         RefreshUpdate();
+        HealthConnect = new HealthConnectPanel(context);
     }
 
     /// <summary>Gets a value indicating whether the app has an updater, so Home offers the update screen.</summary>
@@ -70,6 +71,9 @@ internal sealed class HomeViewModel : Screen
 
     /// <summary>Gets the command that hides the banner for the version that it shows.</summary>
     public AsyncCommand DismissUpdateCommand { get; }
+
+    /// <summary>Gets the Health Connect line.</summary>
+    public HealthConnectPanel HealthConnect { get; }
 
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
@@ -156,8 +160,16 @@ internal sealed class HomeViewModel : Screen
     public AsyncCommand ChooseRoutineCommand { get; }
 
     /// <inheritdoc/>
+    public override void Tick()
+    {
+        HealthConnect.Refresh();
+        RefreshUpdate();
+    }
+
+    /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
+        HealthConnect.Refresh();
         try
         {
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);
@@ -170,12 +182,6 @@ internal sealed class HomeViewModel : Screen
         {
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
-    }
-
-    /// <inheritdoc/>
-    public override void Tick()
-    {
-        RefreshUpdate();
     }
 
     private async Task DismissUpdateAsync()

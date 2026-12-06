@@ -190,11 +190,36 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// </exception>
     private TResult Run<TResult>(string operation, bool deferred, Func<IWorkoutSessionUnit, TResult> work)
     {
+        return Run(operation, deferred, (connection, transaction) => work(new SqliteSessionUnit(connection, transaction)));
+    }
+
+    /// <summary>Runs work on the open connection in one transaction, in the background, with the failure report of the store.</summary>
+    /// <typeparam name="TResult">The result type of the work.</typeparam>
+    /// <param name="operation">The operation name for the failure report.</param>
+    /// <param name="deferred">True for a read; false for a write.</param>
+    /// <param name="work">The work.</param>
+    /// <param name="cancellationToken">Cancels the start of the work.</param>
+    /// <returns>The result of the work.</returns>
+    /// <exception cref="WorkoutStoreException">SQLite failed, or the stored data cannot be read. The transaction did not commit.</exception>
+    internal Task<TResult> RunAsync<TResult>(string operation, bool deferred, Func<SqliteConnection, SqliteTransaction, TResult> work, CancellationToken cancellationToken)
+    {
+        return Task.Run(() => Run(operation, deferred, work), cancellationToken);
+    }
+
+    /// <summary>Runs work on the open connection in one transaction.</summary>
+    /// <typeparam name="TResult">The result type of the work.</typeparam>
+    /// <param name="operation">The operation name for the failure report.</param>
+    /// <param name="deferred">True for a read; false for a write.</param>
+    /// <param name="work">The work.</param>
+    /// <returns>The result of the work.</returns>
+    /// <exception cref="WorkoutStoreException">SQLite failed, or the stored data cannot be read. The transaction did not commit.</exception>
+    private TResult Run<TResult>(string operation, bool deferred, Func<SqliteConnection, SqliteTransaction, TResult> work)
+    {
         try
         {
             using SqliteConnection connection = OpenConnection();
             using SqliteTransaction transaction = connection.BeginTransaction(deferred);
-            TResult result = work(new SqliteSessionUnit(connection, transaction));
+            TResult result = work(connection, transaction);
             transaction.Commit();
             return result;
         }
