@@ -62,7 +62,7 @@ internal sealed partial class ActiveWorkoutViewModel
 
         if (Cardio.CreateSave(Context.Services.Sessions, SessionId, selected.ActivityId) is not { } save)
         {
-            Status = Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO);
+            RejectInput(Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO));
             return;
         }
 

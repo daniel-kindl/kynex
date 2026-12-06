@@ -9,6 +9,38 @@ public sealed class CardioActivityTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
 
+    [Fact]
+    public void TheLastLoggedTimeIsTheLatestSetOrTheStartOfTheCardio()
+    {
+        SessionActivity bare = new(Guid.NewGuid(), Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps), []);
+        SessionActivity lifted = new(
+            Guid.NewGuid(),
+            Exercises.Snapshot("Squat", MeasurementForm.WeightAndReps),
+            [new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(5)), new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(2))]);
+        SessionActivity ridden = new(Guid.NewGuid(), new CardioEntry(CardioType.Walking, distance: null, resistance: null), new ActivePeriod(T0.AddMinutes(9), End: null));
+        SessionActivity notStarted = new(Guid.NewGuid(), new CardioEntry(CardioType.Walking, distance: null, resistance: null));
+
+        Assert.Null(bare.LastLoggedAt);
+        Assert.Equal(T0.AddMinutes(5), lifted.LastLoggedAt);
+        Assert.Equal(T0.AddMinutes(9), ridden.LastLoggedAt);
+        Assert.Null(notStarted.LastLoggedAt);
+    }
+
+    [Fact]
+    public void TwoActivitiesLoggedAtTheSameInstantGiveTheLaterOneInTheWorkout()
+    {
+        WorkoutSession session = SessionIn(WorkoutSessionState.Active);
+        Guid squat = Guid.NewGuid();
+        Guid bike = Guid.NewGuid();
+        Assert.Equal(SessionChange.Applied, session.AddActivity(squat, Exercises.Custom("Squat", MeasurementForm.WeightAndReps)));
+        Assert.Equal(SessionChange.Applied, session.AddCardioActivity(bike, CardioType.IndoorCycling));
+        Assert.Null(session.MostRecentActivityId);
+        Assert.Equal(SessionChange.Applied, session.RecordSet(squat, new WorkingSet(Guid.NewGuid(), Measurements.Lift(60m, 8), T0.AddMinutes(3))));
+        Assert.Equal(SessionChange.Applied, session.StartCardio(bike, T0.AddMinutes(3)));
+
+        Assert.Equal(bike, session.MostRecentActivityId);
+    }
+
     [Theory]
     [InlineData(WorkoutSessionState.Draft)]
     [InlineData(WorkoutSessionState.Active)]

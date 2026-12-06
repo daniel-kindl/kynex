@@ -13,6 +13,7 @@ namespace Kynex.App.Screens;
 /// The exercise picker of the active workout: the recent exercises, the cardio kinds and a search. Only the result of
 /// the latest search shows, also when an older search ends later.
 /// </summary>
+/// <param name="formatter">The value formatter, which matches and orders the shown names.</param>
 /// <param name="search">Finds the exercises for a text.</param>
 /// <param name="recent">Gives the exercises that the user recorded last.</param>
 /// <param name="toChoice">Makes the choice that adds an exercise.</param>
@@ -20,6 +21,7 @@ namespace Kynex.App.Screens;
 /// <param name="readFailed">Tells the screen that a read failed.</param>
 /// <param name="openChanged">Tells the screen that the picker shows or hides.</param>
 internal sealed class ExercisePicker(
+    ValueFormatter formatter,
     Func<string, Task<IReadOnlyList<ExerciseDefinition>>> search,
     Func<Task<IReadOnlyList<ExerciseDefinition>>> recent,
     Func<ExerciseDefinition, ExerciseChoice> toChoice,
@@ -50,6 +52,7 @@ internal sealed class ExercisePicker(
     {
         ArgumentNullException.ThrowIfNull(context);
         return new ExercisePicker(
+            context.Formatter,
             async text => Find(context.Formatter, await context.Services.Catalog.SearchAsync(string.Empty, ScreenContext.NoCancel).ConfigureAwait(true), text),
             () => context.Services.Catalog.RecentAsync(RECENT_COUNT, ScreenContext.NoCancel),
             toChoice,
@@ -143,7 +146,7 @@ internal sealed class ExercisePicker(
             IReadOnlyList<ExerciseDefinition> found = await search(text ?? string.Empty).ConfigureAwait(true);
             if (number == _searchCount)
             {
-                Replace(Results, found.Select(toChoice));
+                Replace(Results, WithCardio(found.Select(toChoice), text ?? string.Empty));
             }
         }
         catch (WorkoutStoreException)
@@ -168,6 +171,23 @@ internal sealed class ExercisePicker(
             .Where(entry => formatter.NameContains(entry.Name, query))
             .Order(Comparer<(ExerciseDefinition Exercise, string Name)>.Create((left, right) => formatter.CompareNames(left.Name, right.Name)))
             .Select(static entry => entry.Exercise)];
+    }
+
+    /// <summary>
+    /// Adds the cardio kinds whose shown name contains the text, in the order of the shown names. A blank text adds none,
+    /// because the picker lists the cardio kinds apart then.
+    /// </summary>
+    /// <param name="exercises">The exercises that the search found.</param>
+    /// <param name="text">The search text.</param>
+    /// <returns>The choices to show.</returns>
+    private IEnumerable<ExerciseChoice> WithCardio(IEnumerable<ExerciseChoice> exercises, string text)
+    {
+        string query = text.Trim();
+        return query.Length == 0
+            ? exercises
+            : exercises
+                .Concat(cardioOptions().Where(choice => formatter.NameContains(choice.Name, query)))
+                .Order(Comparer<ExerciseChoice>.Create((left, right) => formatter.CompareNames(left.Name, right.Name)));
     }
 
     private static void Replace(ObservableCollection<ExerciseChoice> collection, IEnumerable<ExerciseChoice> items)

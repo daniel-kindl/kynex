@@ -117,6 +117,11 @@ public sealed class SessionActivity
     public IReadOnlyList<SetMeasurement> Targets { get; }
 
     /// <summary>
+    /// Gets the time of the latest recorded set, or the start of the cardio block, or null when the activity has neither.
+    /// </summary>
+    public DateTimeOffset? LastLoggedAt => IsCardio ? CardioPeriod?.Start : LastSetAt();
+
+    /// <summary>
     /// Gives the values of the recorded working sets as targets, in order, for a repeat or a new routine. A warm-up set is
     /// left out: a target has no warm-up mark, so a copied warm-up would become a working target (AC-008).
     /// </summary>
@@ -177,5 +182,10 @@ public sealed class SessionActivity
     {
         DateTimeOffset notBefore = value < start ? start : value;
         return notBefore > end ? end : notBefore;
+    }
+
+    private DateTimeOffset? LastSetAt()
+    {
+        return _sets.Count == 0 ? null : System.Linq.Enumerable.Max(_sets, static set => set.CompletedAt);
     }
 }

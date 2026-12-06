@@ -194,7 +194,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
 
         await correction.SaveSetCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidSet]", correction.Status);
+        Assert.Equal("[StatusInvalidSet]", correction.InputStatus);
         Assert.Equal(1, (await FindAsync(sessionId)).Revision);
     }
 
@@ -285,6 +285,22 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ARejectedSetErrorGoesWhenAnotherActivityIsSelected()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        WorkoutCorrectionViewModel correction = await OpenCorrectionAsync();
+        await correction.AddCardioAsync(CardioType.Walking);
+        await correction.Activities[0].SelectCommand.ExecuteAsync();
+        correction.Entry.RepsText = "many";
+        await correction.SaveSetCommand.ExecuteAsync();
+        Assert.True(correction.HasInputStatus);
+
+        await correction.Activities[1].SelectCommand.ExecuteAsync();
+
+        Assert.False(correction.HasInputStatus);
+    }
+
+    [Fact]
     public async Task ACardioValueThatIsNotValidShowsAStatusAndChangesNothing()
     {
         Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);
@@ -295,7 +311,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
 
         await correction.SaveCardioCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidCardioCorrection]", correction.Status);
+        Assert.Equal("[StatusInvalidCardioCorrection]", correction.InputStatus);
         Assert.Equal(revision, (await FindAsync(sessionId)).Revision);
     }
 

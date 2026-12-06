@@ -175,6 +175,7 @@
                         </Grid>
                     </StackPanel>
 
+                    <TextBlock Text="{Binding InputStatus}" IsVisible="{Binding HasInputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     <Button HorizontalAlignment="Stretch" Classes="primary" Command="{Binding SaveSetCommand}" Content="{Binding SaveSetLabel}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
                 </StackPanel>
@@ -198,6 +199,7 @@
                         <TextBlock x:Name="PeakLabel" Classes="label" Text="{StaticResource LabelPeakHeartRate}" TextWrapping="Wrap" />
                         <TextBox Text="{Binding Cardio.PeakHeartRateText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelPeakHeartRate}" AutomationProperties.LabeledBy="{Binding #PeakLabel}" />
                     </StackPanel>
+                    <TextBlock Text="{Binding InputStatus}" IsVisible="{Binding HasInputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     <Button HorizontalAlignment="Stretch" Classes="primary" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                 </StackPanel>
             </StackPanel>

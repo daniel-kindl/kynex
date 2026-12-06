@@ -17,6 +17,7 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
         get;
         protected set
         {
+            InputStatus = null;
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasStatus));
@@ -24,8 +25,41 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Gets the message that tells why a typed value is not valid, or null. It shows next to the inputs, because the
+    /// status at the top of the screen can be out of view. Any new status clears it.
+    /// </summary>
+    public string? InputStatus
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasInputStatus));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether an input message shows.</summary>
+    public bool HasInputStatus => InputStatus is not null;
+
     /// <summary>Gets a value indicating whether a status message shows.</summary>
     public bool HasStatus => Status is not null;
+
+    /// <summary>Shows why a typed value is not valid, next to the inputs.</summary>
+    /// <param name="message">The message.</param>
+    protected void RejectInput(string message)
+    {
+        Status = null;
+        InputStatus = message;
+    }
+
+    /// <summary>Hides the input message, for example when the user turns to other inputs.</summary>
+    protected void ClearInputStatus()
+    {
+        InputStatus = null;
+    }
 
     /// <summary>Gets the screen context.</summary>
     protected ScreenContext Context { get; } = context;
