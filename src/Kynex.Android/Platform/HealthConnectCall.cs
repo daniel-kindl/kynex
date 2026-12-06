@@ -12,9 +12,10 @@ using Class = Java.Lang.Class;
 namespace Kynex.Android.Platform;
 
 /// <summary>
-/// Runs one call of the framework Health Connect API and gives its result or its failure category. A call never throws,
-/// apart from <see cref="System.OperationCanceledException"/> when the token cancels it. No failure text leaves this class, so
-/// no record ID or health value can reach a log.
+/// Runs one call of the framework Health Connect API and gives its result or its failure category. Each Java exception
+/// of the platform, also one that the call throws at once, becomes a failure category. So a call throws only
+/// <see cref="System.OperationCanceledException"/> when the token cancels it, or the exception of a fault in the Kynex
+/// code of the call. No failure text leaves this class, so no record ID or health value can reach a log.
 /// </summary>
 internal static class HealthConnectCall
 {
@@ -42,9 +43,9 @@ internal static class HealthConnectCall
     public static async Task<HealthCallResult<T>> RunAsync<T>(Action<IOutcomeReceiver> call, CancellationToken cancellationToken)
         where T : Java.Lang.Object
     {
-        Task<ReceivedOutcome> outcome = Receiver.Start(call);
         try
         {
+            Task<ReceivedOutcome> outcome = Receiver.Start(call);
             ReceivedOutcome received = await outcome.WaitAsync(s_timeout, cancellationToken).ConfigureAwait(false);
             return received switch
             {
@@ -125,7 +126,7 @@ internal static class HealthConnectCall
 
         /// <summary>
         /// Starts a call with a new receiver. The receiver stays in the list of waiting receivers until Health Connect
-        /// answers. A call that throws before Health Connect takes the receiver releases it at once.
+        /// answers. A call that throws, with a Java or a managed exception, releases the receiver at once.
         /// </summary>
         /// <param name="call">Starts the call.</param>
         /// <returns>The task of the answer.</returns>
@@ -142,7 +143,7 @@ internal static class HealthConnectCall
             {
                 call(receiver);
             }
-            catch (Java.Lang.Exception)
+            catch
             {
                 receiver.Release();
                 throw;

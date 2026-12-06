@@ -68,6 +68,10 @@ public sealed partial class HealthConnectManifestTests
         Assert.Contains("private sealed class Receiver : Java.Lang.Object, IOutcomeReceiver", call, StringComparison.Ordinal);
         Assert.Contains("public Receiver(IntPtr handle, JniHandleOwnership transfer)", call, StringComparison.Ordinal);
         Assert.Equal(3, Count(call, "Release();"));
+
+        // A Java exception of the call itself also becomes a failure category, and each exception releases the receiver.
+        Assert.Matches(StartInsideTry, call);
+        Assert.Matches(ReleaseOnEachException, call);
     }
 
     [Fact]
@@ -108,4 +112,10 @@ public sealed partial class HealthConnectManifestTests
 
     [GeneratedRegex("REQUEST_CODE = (?<code>[0-9]+);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RequestCode { get; }
+
+    [GeneratedRegex(@"try\s*\{\s*Task<ReceivedOutcome> outcome = Receiver\.Start\(call\);", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex StartInsideTry { get; }
+
+    [GeneratedRegex(@"catch\s*\{\s*receiver\.Release\(\);\s*throw;", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ReleaseOnEachException { get; }
 }
