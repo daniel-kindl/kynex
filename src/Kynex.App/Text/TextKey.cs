@@ -237,7 +237,7 @@ internal static class TextKey
     /// <summary>The status when a typed cardio value of a correction is not valid.</summary>
     internal const string STATUS_INVALID_CARDIO_CORRECTION = "StatusInvalidCardioCorrection";
 
-    /// <summary>The question before the deletion of a finished workout. {0} is the date of the workout.</summary>
+    /// <summary>The question before the deletion of a finished workout. {0} is the date and {1} is the start time of the workout.</summary>
     internal const string DELETE_WORKOUT_TITLE = "DeleteWorkoutTitle";
 
     /// <summary>What the deletion of a finished workout does.</summary>

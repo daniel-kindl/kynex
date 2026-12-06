@@ -249,7 +249,7 @@
     <x:String x:Key="DetailPeakHeartRate">Peak heart rate</x:String>
     <x:String x:Key="EditWorkout">Edit workout</x:String>
     <x:String x:Key="DeleteWorkout">Delete workout</x:String>
-    <x:String x:Key="DeleteWorkoutTitle">Delete the workout of {0}?</x:String>
+    <x:String x:Key="DeleteWorkoutTitle">Delete the workout of {0} at {1}?</x:String>
     <x:String x:Key="DeleteWorkoutMessage">Kynex deletes the workout, its sets and its heart rate data from this phone. You cannot undo this.</x:String>
     <x:String x:Key="ConfirmDeleteWorkout">Delete workout</x:String>
 

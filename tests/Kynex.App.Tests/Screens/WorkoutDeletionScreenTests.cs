@@ -32,7 +32,7 @@ public sealed class WorkoutDeletionScreenTests : IDisposable
 
         Confirmation question = Assert.IsType<Confirmation>(detail.Confirmation);
         Assert.True(question.IsDestructive);
-        Assert.Equal("[DeleteWorkoutTitle]", question.Title);
+        Assert.Equal("Delete the workout of 12/5/2026 at 18:00?", question.Title);
         Assert.Equal("[ConfirmDeleteWorkout]", question.ConfirmLabel);
         Assert.True(detail.HasOverlay);
         Assert.False(detail.ShowsDetail);

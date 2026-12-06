@@ -16,6 +16,8 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
+    private (string Date, string Start) _when = (string.Empty, string.Empty);
+
     /// <summary>Initializes a new instance of the <see cref="WorkoutDetailViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="sessionId">The finished session.</param>
@@ -161,7 +163,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     private Task AskDeleteAsync()
     {
         Confirmation = new Confirmation(
-            Context.Formatter.Format(TextKey.DELETE_WORKOUT_TITLE, TitleText),
+            Context.Formatter.Format(TextKey.DELETE_WORKOUT_TITLE, _when.Date, _when.Start),
             Context.Formatter.Format(TextKey.DELETE_WORKOUT_MESSAGE),
             Context.Formatter.Format(TextKey.CONFIRM_DELETE_WORKOUT),
             Context.Formatter.Format(TextKey.CANCEL),
@@ -200,6 +202,8 @@ internal sealed class WorkoutDetailViewModel : Screen
     private void Show(WorkoutSession session, DisplayUnits units)
     {
         string date = SessionText.Date(Context, session);
+        string start = Context.Formatter.TimeOfDay(SessionText.LocalStart(Context, session));
+        _when = (date, start);
         TitleText = IsSummary ? Context.Formatter.Format(TextKey.SUMMARY_TITLE) : date;
         DurationText = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
         SizeText = SessionText.Size(Context, session);
@@ -207,7 +211,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         HasNotes = session.Notes is not null;
         Overview.Clear();
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), Context.Formatter.TimeOfDay(SessionText.LocalStart(Context, session))));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
         Activities.Clear();
