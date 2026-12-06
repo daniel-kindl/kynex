@@ -247,6 +247,42 @@ public sealed class ValueFormatterTests
         return measurement;
     }
 
+    [Theory]
+    [InlineData("en-US", "3.1")]
+    [InlineData("cs-CZ", "3,1")]
+    [InlineData("cs-CZ", "3.1")]
+    [InlineData("en-comma", "3.1")]
+    [InlineData("en-comma", "3,1")]
+    public void ADecimalValueAcceptsTheSeparatorOfTheLocaleAndTheDotOfTheKeyboard(string locale, string typed)
+    {
+        ValueFormatter formatter = Formatter(string.Equals(locale, "en-comma", StringComparison.Ordinal) ? EnglishWithComma() : CultureInfo.GetCultureInfo(locale));
+
+        Assert.True(formatter.TryParseDistance(typed, DistanceUnit.Kilometres, out Distance? distance));
+        Assert.Equal(3100m, distance.Metres);
+        Assert.True(formatter.TryParseWeight(typed, WeightUnit.Kilograms, out Weight? weight));
+        Assert.Equal(3.1m, weight.Kilograms);
+        Assert.True(formatter.TryParseNumber(typed, out decimal number));
+        Assert.Equal(3.1m, number);
+    }
+
+    [Fact]
+    public void AGroupSeparatorIsNotADecimalSeparator()
+    {
+        Assert.False(Formatter(English).TryParseNumber("1,000", out _));
+        Assert.False(Formatter(English).TryParseNumber("3,1", out _));
+        Assert.True(Formatter(Czech).TryParseNumber("1.000", out decimal one));
+        Assert.Equal(1m, one);
+        Assert.False(Formatter(Czech).TryParseNumber("1.000.5", out _));
+    }
+
+    private static CultureInfo EnglishWithComma()
+    {
+        CultureInfo culture = (CultureInfo)English.Clone();
+        culture.NumberFormat.NumberDecimalSeparator = ",";
+        culture.NumberFormat.NumberGroupSeparator = " ";
+        return culture;
+    }
+
     private static ValueFormatter Formatter(CultureInfo culture)
     {
         return new ValueFormatter(new FakeText(), culture);

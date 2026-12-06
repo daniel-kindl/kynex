@@ -158,10 +158,66 @@ public sealed class ActiveCardioTests : IDisposable
 
         await active.SaveCardioCommand.ExecuteAsync();
 
-        Assert.Equal("[StatusInvalidCardio]", active.Status);
+        Assert.Equal("[StatusInvalidCardio]", active.InputStatus);
+        Assert.True(active.HasInputStatus);
+        Assert.Null(active.Status);
         CardioEntry entry = Assert.Single((await SessionAsync(active)).Activities).Cardio!;
         Assert.Null(entry.Distance);
         Assert.Null(entry.Resistance);
+    }
+
+    [Fact]
+    public async Task ARejectedValueShowsItsErrorNextToTheFieldUntilTheNextSave()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        active.Cardio.DistanceText = "abc";
+        await active.SaveCardioCommand.ExecuteAsync();
+        Assert.True(active.HasInputStatus);
+
+        active.Cardio.DistanceText = "3.1";
+        await active.SaveCardioCommand.ExecuteAsync();
+
+        Assert.False(active.HasInputStatus);
+        Assert.Null(active.InputStatus);
+        Assert.Equal(3100, Assert.Single((await SessionAsync(active)).Activities).Cardio!.Distance!.Metres);
+    }
+
+    [Fact]
+    public async Task ASearchFindsACardioKindByItsShownName()
+    {
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+        await active.OpenPickerCommand.ExecuteAsync();
+
+        await active.Picker.SearchAsync("cardiorun");
+
+        ExerciseChoice found = Assert.Single(active.Picker.Results);
+        Assert.Equal("[CardioRunning]", found.Name);
+        await found.PickCommand.ExecuteAsync();
+        Assert.Equal(CardioType.Running, Assert.Single((await SessionAsync(active)).Activities).Cardio!.Type);
+    }
+
+    [Fact]
+    public async Task ASearchFindsAnExerciseAndACardioKindTogetherInTheOrderOfTheShownNames()
+    {
+        Assert.Equal(CatalogCommandOutcome.Applied, (await _workspace.Services.Catalog.CreateCustomAsync(Guid.NewGuid(), "[CardioRunning] drills", MeasurementForm.Reps, TestWorkspace.Cancel)).Outcome);
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+        await active.OpenPickerCommand.ExecuteAsync();
+
+        await active.Picker.SearchAsync("cardiorun");
+
+        Assert.Equal(["[CardioRunning]", "[CardioRunning] drills"], active.Picker.Results.Select(static choice => choice.Name), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnEmptySearchKeepsTheCardioKindsOutOfTheResults()
+    {
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+        await active.OpenPickerCommand.ExecuteAsync();
+
+        await active.Picker.SearchAsync(string.Empty);
+
+        Assert.DoesNotContain(active.Picker.Results, static choice => choice.Name.StartsWith("[Cardio", StringComparison.Ordinal));
+        Assert.Equal(4, active.Picker.CardioChoices.Count);
     }
 
     [Fact]

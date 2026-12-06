@@ -733,6 +733,15 @@ public sealed class WorkoutSession
         return Rest is { } rest ? ActiveTime.Positive(rest.Duration - ActiveTime.Between(_activePeriods, rest.StartedAt, at, at)) : null;
     }
 
+    /// <summary>
+    /// Gets the activity of the most recent set, or of the cardio block that started last. It is null when nothing is
+    /// logged. When two activities share the instant, the later one in the order of the workout wins.
+    /// </summary>
+    public Guid? MostRecentActivityId => _activities
+        .Where(static activity => activity.LastLoggedAt is not null)
+        .OrderBy(static activity => activity.LastLoggedAt)
+        .LastOrDefault()?.Id;
+
     /// <summary>Gets the active time up to an instant. Paused time is not active time.</summary>
     /// <param name="at">The UTC instant that ends a period that continues.</param>
     /// <returns>The sum of the active periods.</returns>
