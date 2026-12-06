@@ -23,7 +23,7 @@ internal static class BackupFiles
         MemoryStream output = new();
         await using (output.ConfigureAwait(false))
         {
-            _ = await new SqliteBackupStore(store).ExportAsync(output, Now, TestContext.Current.CancellationToken).ConfigureAwait(false);
+            _ = await new SqliteBackupStore(store).ExportAsync(output, Now, password: null, TestContext.Current.CancellationToken).ConfigureAwait(false);
             return output.ToArray();
         }
     }

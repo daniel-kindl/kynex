@@ -22,17 +22,26 @@ public sealed class SqliteBackupStore
         _store = store;
     }
 
-    /// <summary>Writes the complete local history to a backup file that is not encrypted, in one read transaction.</summary>
+    /// <summary>Writes the complete local history to a backup file, in one read transaction.</summary>
     /// <param name="output">The output.</param>
     /// <param name="createdAt">When the backup starts.</param>
+    /// <param name="password">The password that encrypts the file, or null for a file that is not encrypted.</param>
     /// <param name="cancellationToken">Cancels the start of the export.</param>
     /// <returns>The summary of the file.</returns>
-    internal Task<BackupSummary> ExportAsync(Stream output, DateTimeOffset createdAt, CancellationToken cancellationToken)
+    internal Task<BackupSummary> ExportAsync(Stream output, DateTimeOffset createdAt, string? password, CancellationToken cancellationToken)
     {
         return _store.RunAsync(EXPORT, deferred: true, (connection, transaction) =>
         {
             HistoryExport export = new(connection, transaction);
-            return BackupWriter.Write(output, export.ReadLibrary(), export.ReadWorkouts(), createdAt);
+            if (password is null)
+            {
+                return BackupWriter.Write(output, export.ReadLibrary(), export.ReadWorkouts(), createdAt);
+            }
+
+            using EncryptingStream encrypting = BackupEncryption.Encrypt(output, password);
+            BackupSummary summary = BackupWriter.Write(encrypting, export.ReadLibrary(), export.ReadWorkouts(), createdAt);
+            encrypting.Complete();
+            return summary with { IsEncrypted = true };
         }, cancellationToken);
     }
 
