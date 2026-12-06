@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
     <Grid>
-    <!-- The detail. It hides while a question shows, so a screen reader reads only the question. -->
+    <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
         <!-- The detail from History has a route back. The summary ends with Done. -->
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,4" ColumnSpacing="{StaticResource Space2}">
@@ -25,6 +26,11 @@
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
                 </Border>
+
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasSavedText}">
+                    <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding SavedText}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
 
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding IsSummary}">
                     <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
@@ -48,6 +54,12 @@
                         <TextBlock Classes="secondary tabular" Text="{Binding SizeText}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
+
+                <!-- Start this workout again, or keep it as a routine (AC-006, UC-02). -->
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <Button x:Name="RepeatButton" HorizontalAlignment="Stretch" Command="{Binding RepeatCommand}" Content="{StaticResource RepeatWorkout}" />
+                    <Button x:Name="SaveAsRoutineButton" HorizontalAlignment="Stretch" Command="{Binding SaveAsRoutineCommand}" Content="{StaticResource SaveAsRoutine}" />
+                </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasNotes}">
                     <TextBlock Classes="heading" Text="{StaticResource NotesTitle}" AutomationProperties.HeadingLevel="2" />
@@ -111,7 +123,7 @@
                     <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.EditZonesCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource EditZones}" />
                 </StackPanel>
 
-                <Button HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
+                <Button x:Name="DeleteButton" HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
             </StackPanel>
         </ScrollViewer>
 
@@ -119,6 +131,9 @@
             <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" Content="{StaticResource Done}" />
         </Border>
     </Grid>
+
+        <!-- The name of the new routine. -->
+        <views:RoutineNameSheetView x:Name="NameSheetView" DataContext="{Binding NameSheet}" IsVisible="{Binding IsOpen}" x:DataType="screens:RoutineNameSheet" />
 
         <!-- The question before the deletion (AC-013, AC-063). -->
         <!-- The question scrolls when the largest font makes it taller than the screen. -->

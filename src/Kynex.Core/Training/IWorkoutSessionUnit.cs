@@ -25,6 +25,10 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The completed sessions.</returns>
     IReadOnlyList<WorkoutSession> ListCompleted();
 
+    /// <summary>Finds the completed session with the newest start: the first session of <see cref="ListCompleted"/>.</summary>
+    /// <returns>The session, or null when no session is completed.</returns>
+    WorkoutSession? FindNewestCompleted();
+
     /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,6 +22,7 @@ public sealed class RoutineCommands
     private const string SET_TARGETS = "set-targets";
     private const string SET_ACTIVITY_REST = "set-routine-activity-rest";
     private const string SAVE_SESSION_AS_ROUTINE = "save-session-as-routine";
+    private const string DELETE_ROUTINE = "delete-routine";
 
     private readonly IWorkoutSessionRepository _repository;
 
@@ -228,6 +230,36 @@ public sealed class RoutineCommands
         RestTimer.RequireValidOrNone(rest, nameof(rest));
 
         return ChangeAsync(SET_ACTIVITY_REST, routineId, routine => routine.SetActivityRest(activityId, rest), cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes a routine with its activities and targets. A workout that started from the routine does not change. The
+    /// weekly schedule is separate from the routines, so the command refuses a routine that the schedule plans.
+    /// </summary>
+    /// <param name="routineId">The routine identifier.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>The result. The routine of an applied result is the deleted routine.</returns>
+    public Task<RoutineCommandResult> DeleteAsync(Guid routineId, CancellationToken cancellationToken)
+    {
+        return RunAsync(
+            DELETE_ROUTINE,
+            unit =>
+            {
+                Routine? routine = unit.FindRoutine(routineId);
+                if (routine is null)
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.NotFound, Routine: null);
+                }
+
+                if (unit.ReadSchedule().Assignments.Any(assignment => assignment.RoutineId == routineId))
+                {
+                    return new RoutineCommandResult(RoutineCommandOutcome.Scheduled, routine);
+                }
+
+                unit.DeleteRoutine(routineId);
+                return new RoutineCommandResult(RoutineCommandOutcome.Applied, routine);
+            },
+            cancellationToken);
     }
 
     /// <summary>Reads a routine.</summary>

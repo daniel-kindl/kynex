@@ -33,6 +33,7 @@ public sealed class WorkoutSessionCommands
     private const string ADJUST_REST = "adjust-rest";
     private const string SKIP_REST = "skip-rest";
     private const string LIST_COMPLETED = "list-completed";
+    private const string FIND_NEWEST_COMPLETED = "find-newest-completed";
     private const string DELETE = "delete";
 
     private readonly IWorkoutSessionRepository _repository;
@@ -458,6 +459,15 @@ public sealed class WorkoutSessionCommands
     public Task<IReadOnlyList<WorkoutSession>> ListCompletedAsync(CancellationToken cancellationToken)
     {
         return _repository.ReadAsync(LIST_COMPLETED, static unit => unit.ListCompleted(), cancellationToken);
+    }
+
+    /// <summary>Reads the completed session with the newest start, for the repeat on Workouts.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The session, or null when no session is completed.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<WorkoutSession?> FindNewestCompletedAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(FIND_NEWEST_COMPLETED, static unit => unit.FindNewestCompleted(), cancellationToken);
     }
 
     /// <summary>Creates, starts and saves a session with activities that have targets, each with a new identifier.</summary>

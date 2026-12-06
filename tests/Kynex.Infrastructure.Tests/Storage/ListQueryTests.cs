@@ -92,6 +92,32 @@ public sealed class ListQueryTests : IDisposable
         Assert.Empty(await _store.Sessions().ListCompletedAsync(Cancel));
     }
 
+    [Fact]
+    public async Task TheNewestFinishedWorkoutIsTheFirstOfTheListWithItsSets()
+    {
+        Assert.Null(await _store.Sessions().FindNewestCompletedAsync(Cancel));
+        _ = await FinishedWorkoutAsync(sets: 1);
+        _clock.Advance(TimeSpan.FromDays(1));
+        Guid newer = await FinishedWorkoutAsync(sets: 2);
+        _ = await _store.Sessions().StartAsync(Cancel);
+
+        WorkoutSession? newest = await _store.Sessions().FindNewestCompletedAsync(Cancel);
+
+        Assert.Equal(newer, newest?.Id);
+        Assert.Equal(2, Assert.Single(newest!.Activities).Sets.Count);
+    }
+
+    [Fact]
+    public async Task TheNewestFinishedWorkoutIsAReadThatStartsNoWriteTransaction()
+    {
+        CountingRepository counting = new(_store.Open());
+
+        _ = await new WorkoutSessionCommands(counting, _clock).FindNewestCompletedAsync(Cancel);
+
+        Assert.Equal(0, counting.Updates);
+        Assert.Equal(1, counting.Reads);
+    }
+
     private static Guid Squat => BuiltInExercises.All.Single(static exercise => string.Equals(exercise.BuiltInKey, "back-squat", StringComparison.Ordinal)).Id;
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
