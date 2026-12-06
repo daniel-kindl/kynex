@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using Kynex.App.Formatting;
 using Kynex.App.Screens;
@@ -34,6 +33,7 @@ internal sealed class TestWorkspace : IDisposable
         Updates = updates ? new FakeUpdateCenter() : null;
         _ = Directory.CreateDirectory(_directory);
         HeartRateSource = new FakeHeartRateSource(Clock);
+        BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
         Services = Open();
     }
 
@@ -57,13 +57,15 @@ internal sealed class TestWorkspace : IDisposable
 
     public AppServices Services { get; private set; }
 
+    public TestBackup BackupKit { get; }
+
     public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static Guid Squat => Exercise("back-squat");
+    public static Guid Squat => BuiltInIds.Of("back-squat");
 
-    public static Guid Bench => Exercise("bench-press");
+    public static Guid Bench => BuiltInIds.Of("bench-press");
 
-    public static Guid PullUp => Exercise("pull-up");
+    public static Guid PullUp => BuiltInIds.Of("pull-up");
 
     /// <summary>Opens the services again with Health Connect, as the app does on a phone that has it.</summary>
     /// <param name="healthConnect">The Health Connect services.</param>
@@ -94,11 +96,6 @@ internal sealed class TestWorkspace : IDisposable
         Directory.Delete(_directory, recursive: true);
     }
 
-    private static Guid Exercise(string key)
-    {
-        return BuiltInExercises.All.Single(exercise => string.Equals(exercise.BuiltInKey, key, StringComparison.Ordinal)).Id;
-    }
-
     private AppServices Open()
     {
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(StorePath, NullLogger<SqliteWorkoutStore>.Instance);
@@ -124,6 +121,7 @@ internal sealed class TestWorkspace : IDisposable
         {
             Updates = Updates,
             HealthConnect = _healthConnect,
+            Backup = BackupKit.Create(store, Clock),
         };
     }
 }

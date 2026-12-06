@@ -29,6 +29,7 @@ internal sealed class HomeViewModel : Screen
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
+        OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync);
         Planned = new PlannedTodayPanel(context, status => Status = status, () => OnPropertyChanged(nameof(ShowsPlanned)));
         UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
         UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
@@ -137,6 +138,12 @@ internal sealed class HomeViewModel : Screen
 
     /// <summary>Gets the command that opens the weekly schedule.</summary>
     public AsyncCommand OpenScheduleCommand { get; }
+
+    /// <summary>Gets the command that opens the backup screen.</summary>
+    public AsyncCommand OpenBackupCommand { get; }
+
+    /// <summary>Gets a value indicating whether the host has a backup, so Home shows its entry.</summary>
+    public bool HasBackup => Context.Services.Backup is not null;
 
     /// <summary>Gets the command that shows weights in kilograms.</summary>
     public AsyncCommand UseKilogramsCommand { get; }

@@ -35,6 +35,7 @@ public sealed class WorkoutApp
             navigator,
             new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture));
         _shell = new ShellViewModel(navigator);
+        services.Backup?.Commands.Restored += OnRestored;
     }
 
     /// <summary>
@@ -51,6 +52,18 @@ public sealed class WorkoutApp
     {
         _started = true;
         return _shell.Navigator.StartAsync(_context);
+    }
+
+    /// <summary>
+    /// After a restore, asks for a Health Connect sync of the restored workouts and checks the reminders of the restored
+    /// schedule. Both run in the background.
+    /// </summary>
+    /// <param name="sender">The backup commands.</param>
+    /// <param name="e">No data.</param>
+    private void OnRestored(object? sender, EventArgs e)
+    {
+        _context.Services.HealthConnect?.Sync.RequestSync();
+        Detached.Run(_context.Services.Reminders.CheckAsync(ReminderTrigger.Edited, ScreenContext.NoCancel));
     }
 
     /// <summary>
@@ -149,6 +162,7 @@ public sealed class WorkoutApp
         }
 
         ShellView view = new() { DataContext = _shell };
+        (_context.Services.Backup?.Files as StorageBackupFiles)?.Attach(view);
         Theme.TextScale.Apply(view, _textScale);
         _view = view;
         return view;

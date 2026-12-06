@@ -836,4 +836,142 @@ internal static class TextKey
 
     /// <summary>The status when the typed rest is not a duration from zero to one day.</summary>
     internal const string STATUS_INVALID_REST = "StatusInvalidRest";
+
+    /// <summary>The suggested name of a new backup file. {0} is the date as yyyy-MM-dd.</summary>
+    internal const string BACKUP_FILE_NAME = "BackupFileName";
+
+    /// <summary>The outcome of an export with a password. {0} is the number of workouts.</summary>
+    internal const string BACKUP_SAVED = "BackupSaved";
+
+    /// <summary>The outcome of an export without a password. {0} is the number of workouts.</summary>
+    internal const string BACKUP_SAVED_PLAIN = "BackupSavedPlain";
+
+    /// <summary>The input error of a password that is too short. {0} is the minimum length.</summary>
+    internal const string BACKUP_PASSWORD_SHORT = "BackupPasswordShort";
+
+    /// <summary>The input error of two passwords that are not the same.</summary>
+    internal const string BACKUP_PASSWORD_DIFFERENT = "BackupPasswordDifferent";
+
+    /// <summary>The input error of an export with no password and no choice to save without one.</summary>
+    internal const string BACKUP_PASSWORD_NEEDED = "BackupPasswordNeeded";
+
+    /// <summary>The outcome of an export that could not write the complete file.</summary>
+    internal const string BACKUP_EXPORT_FAILED = "BackupExportFailed";
+
+    /// <summary>The summary of a picked backup file. {0} date, {1} workouts, {2} routines, {3} custom exercises.</summary>
+    internal const string RESTORE_SUMMARY = "RestoreSummary";
+
+    /// <summary>The preview text when the backup changes nothing.</summary>
+    internal const string RESTORE_NO_CHANGE = "RestoreNoChange";
+
+    /// <summary>The preview label of the items that the backup adds.</summary>
+    internal const string RESTORE_COUNT_ADD = "RestoreCountAdd";
+
+    /// <summary>The preview label of the items that are the same.</summary>
+    internal const string RESTORE_COUNT_IDENTICAL = "RestoreCountIdentical";
+
+    /// <summary>The preview label of the items that are different.</summary>
+    internal const string RESTORE_COUNT_CONFLICT = "RestoreCountConflict";
+
+    /// <summary>The preview label of the items that the phone deleted.</summary>
+    internal const string RESTORE_COUNT_DELETED_ON_PHONE = "RestoreCountDeletedOnPhone";
+
+    /// <summary>The preview label of the items that the backup deleted.</summary>
+    internal const string RESTORE_COUNT_DELETE_LOCAL = "RestoreCountDeleteLocal";
+
+    /// <summary>The preview label of the items that a replace overwrites.</summary>
+    internal const string RESTORE_COUNT_REPLACE_LOCAL = "RestoreCountReplaceLocal";
+
+    /// <summary>The preview label of the items that a replace removes.</summary>
+    internal const string RESTORE_COUNT_REMOVE_LOCAL = "RestoreCountRemoveLocal";
+
+    /// <summary>The preview label of the deletions that the backup adds.</summary>
+    internal const string RESTORE_COUNT_ADD_TOMBSTONE = "RestoreCountAddTombstone";
+
+    /// <summary>The change of one record that the restore adds.</summary>
+    internal const string RESTORE_NAMED_ADD = "RestoreNamedAdd";
+
+    /// <summary>The change of one record that the backup deleted.</summary>
+    internal const string RESTORE_NAMED_DELETE_LOCAL = "RestoreNamedDeleteLocal";
+
+    /// <summary>The change of one record that the restore replaces.</summary>
+    internal const string RESTORE_NAMED_REPLACE_LOCAL = "RestoreNamedReplaceLocal";
+
+    /// <summary>The change of one record that the backup does not have.</summary>
+    internal const string RESTORE_NAMED_REMOVE_LOCAL = "RestoreNamedRemoveLocal";
+
+    /// <summary>The title of a workout with two versions. {0} is the date.</summary>
+    internal const string CONFLICT_WORKOUT = "ConflictWorkout";
+
+    /// <summary>The title of a routine with two versions. {0} is the name.</summary>
+    internal const string CONFLICT_ROUTINE = "ConflictRoutine";
+
+    /// <summary>The title of an exercise with two versions. {0} is the name.</summary>
+    internal const string CONFLICT_EXERCISE = "ConflictExercise";
+
+    /// <summary>The title of the settings with two versions.</summary>
+    internal const string CONFLICT_SETTINGS = "ConflictSettings";
+
+    /// <summary>The title of the weekly schedule with two versions.</summary>
+    internal const string CONFLICT_SCHEDULE = "ConflictSchedule";
+
+    /// <summary>The detail of an item that the backup deleted and the phone changed.</summary>
+    internal const string CONFLICT_BACKUP_DELETES = "ConflictBackupDeletes";
+
+    /// <summary>The choice that keeps the version on the phone.</summary>
+    internal const string CHOICE_KEEP_LOCAL = "ChoiceKeepLocal";
+
+    /// <summary>The choice that uses the version in the backup.</summary>
+    internal const string CHOICE_USE_BACKUP = "ChoiceUseBackup";
+
+    /// <summary>The choice that keeps both versions.</summary>
+    internal const string CHOICE_KEEP_BOTH = "ChoiceKeepBoth";
+
+    /// <summary>The accessible name of a choice. {0} is the item, {1} is the choice.</summary>
+    internal const string CHOICE_NAME = "ChoiceName";
+
+    /// <summary>The hint when an item has no chosen version.</summary>
+    internal const string RESTORE_CHOICES_MISSING = "RestoreChoicesMissing";
+
+    /// <summary>The title of the question before a replace.</summary>
+    internal const string RESTORE_REPLACE_TITLE = "RestoreReplaceTitle";
+
+    /// <summary>The message of the question before a replace.</summary>
+    internal const string RESTORE_REPLACE_MESSAGE = "RestoreReplaceMessage";
+
+    /// <summary>The confirm button of the question before a replace.</summary>
+    internal const string RESTORE_CONFIRM_REPLACE = "RestoreConfirmReplace";
+
+    /// <summary>The outcome of a restore.</summary>
+    internal const string RESTORE_DONE = "RestoreDone";
+
+    /// <summary>The failure of a file that is not a backup file.</summary>
+    internal const string BACKUP_NOT_A_BACKUP = "BackupNotABackup";
+
+    /// <summary>The failure of a wrong password.</summary>
+    internal const string BACKUP_WRONG_PASSWORD = "BackupWrongPassword";
+
+    /// <summary>The failure of a damaged file.</summary>
+    internal const string BACKUP_DAMAGED = "BackupDamaged";
+
+    /// <summary>The failure of a file that passes a limit.</summary>
+    internal const string BACKUP_TOO_LARGE = "BackupTooLarge";
+
+    /// <summary>The failure of a file from a newer version of Kynex.</summary>
+    internal const string BACKUP_NEWER_VERSION = "BackupNewerVersion";
+
+    /// <summary>The failure of a file with data that Kynex refuses.</summary>
+    internal const string BACKUP_INVALID_CONTENT = "BackupInvalidContent";
+
+    /// <summary>The failure of a restore while a workout is open.</summary>
+    internal const string BACKUP_WORKOUT_OPEN = "BackupWorkoutOpen";
+
+    /// <summary>The failure of a restore after the data changed.</summary>
+    internal const string BACKUP_CHANGED = "BackupChanged";
+
+    /// <summary>The failure when the phone has not enough free storage.</summary>
+    internal const string BACKUP_STORAGE_FULL = "BackupStorageFull";
+
+    /// <summary>The failure when the store could not complete the operation.</summary>
+    internal const string BACKUP_STORE_FAILED = "BackupStoreFailed";
 }

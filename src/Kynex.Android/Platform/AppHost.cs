@@ -97,7 +97,9 @@ internal static class AppHost
     private static SqliteWorkoutStore OpenStore()
     {
         string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
-        return SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
+        SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
+        BackupHost.CheckAtLaunch(store);
+        return store;
     }
 
     /// <summary>Gets the store of the process. The store opens at the first use.</summary>
@@ -140,6 +142,7 @@ internal static class AppHost
         {
             HealthConnect = healthConnect,
             Updates = UpdateHost.Center,
+            Backup = BackupHost.Create(store),
         };
     }
 

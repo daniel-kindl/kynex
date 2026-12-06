@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android system backup and device transfer (AC-035, D-021). Only the workout store goes: kynex.db and its write-ahead
+     log. An include rule leaves out each other file, so the update state, the shared preferences and the caches stay on
+     the phone. Android never copies the no-backup folder, with the pending APK, the restore work files and the
+     installation identifier. The cloud backup runs only with end-to-end encryption, which needs a screen lock. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="kynex.db" />
+        <include domain="file" path="kynex.db-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="kynex.db" />
+        <include domain="file" path="kynex.db-wal" />
+    </device-transfer>
+</data-extraction-rules>

@@ -30,7 +30,8 @@
     </intent>
   </queries>
 
-  <application android:label="@string/app_name" android:allowBackup="false" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+  <!-- Android system backup copies only the workout store (AC-035). The rules list what goes. -->
+  <application android:label="@string/app_name" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
     <!-- Health Connect shows the permission rationale through this alias. -->
     <activity-alias
         android:name="ViewPermissionUsageActivity"

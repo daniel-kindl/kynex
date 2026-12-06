@@ -45,6 +45,9 @@
         <DataTemplate DataType="screens:HeartRateZonesViewModel">
             <views:HeartRateZonesView />
         </DataTemplate>
+        <DataTemplate DataType="screens:BackupViewModel">
+            <views:BackupView />
+        </DataTemplate>
     </UserControl.DataTemplates>
     <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The decorator makes
          the screen shorter while the keyboard shows, so the bottom action stays above it (AC-056). -->
