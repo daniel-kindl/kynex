@@ -26,7 +26,7 @@ public sealed class UpdateCenter(
     IUpdateTransferScheduler scheduler,
     IUpdateNotifier notifier,
     IUpdateDownloadListener listener,
-    Func<CancellationToken, Task<InstalledRelease>> installed) : IDisposable
+    Func<CancellationToken, Task<InstalledRelease>> installed) : IUpdateCenter, IDisposable
 {
     private readonly UpdateChecker _checker = checker ?? throw new ArgumentNullException(nameof(checker));
     private readonly UpdateDownloader _downloader = downloader ?? throw new ArgumentNullException(nameof(downloader));
@@ -40,10 +40,10 @@ public sealed class UpdateCenter(
     private CancellationTokenSource? _transfer;
     private int _generation;
 
-    /// <summary>Occurs when <see cref="Snapshot"/> changes. It can occur on any thread.</summary>
+    /// <inheritdoc/>
     public event EventHandler? Changed;
 
-    /// <summary>Gets the state for the banner and the update screen.</summary>
+    /// <inheritdoc/>
     public UpdateSnapshot Snapshot
     {
         get
@@ -73,13 +73,7 @@ public sealed class UpdateCenter(
         _ = await CheckAsync(UpdateCheckTrigger.Scheduled, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Runs an update check, removes the download files that the result does not allow, and posts the notification when
-    /// the user turned it on. It never starts a download.
-    /// </summary>
-    /// <param name="trigger">What started the check.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
-    /// <returns>The status.</returns>
+    /// <inheritdoc/>
     public async Task<UpdateStatus> CheckAsync(UpdateCheckTrigger trigger, CancellationToken cancellationToken)
     {
         UpdateStatus status = await RunCheckAsync(trigger, cancellationToken).ConfigureAwait(false);
@@ -87,9 +81,7 @@ public sealed class UpdateCenter(
         return status;
     }
 
-    /// <summary>Hides the banner for the version that it shows. A newer version shows it again. Workouts stay usable.</summary>
-    /// <param name="cancellationToken">Cancels the save.</param>
-    /// <returns>A task that completes after the save.</returns>
+    /// <inheritdoc/>
     public Task DismissBannerAsync(CancellationToken cancellationToken)
     {
         string? version = Snapshot.Candidate?.Manifest.Version.ToString();
@@ -98,19 +90,13 @@ public sealed class UpdateCenter(
             : ChangePreferencesAsync(current => current with { DismissedVersion = version }, cancellationToken);
     }
 
-    /// <summary>Turns the optional notification about a new version on or off.</summary>
-    /// <param name="enabled">True to post the notification.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
-    /// <returns>A task that completes after the save.</returns>
+    /// <inheritdoc/>
     public Task SetNotificationsAsync(bool enabled, CancellationToken cancellationToken)
     {
         return ChangePreferencesAsync(current => current with { NotificationsEnabled = enabled }, cancellationToken);
     }
 
-    /// <summary>Stores the consent of the user for one release and schedules the background transfer. Only a tap calls it.</summary>
-    /// <param name="chosen">The candidate that the user chose.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
-    /// <returns>True when the transfer is scheduled.</returns>
+    /// <inheritdoc/>
     public async Task<bool> RequestDownloadAsync(UpdateCandidate chosen, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chosen);
@@ -162,9 +148,7 @@ public sealed class UpdateCenter(
         }
     }
 
-    /// <summary>Cancels the download at the request of the user: it cancels the job, removes the partial file and the consent.</summary>
-    /// <param name="cancellationToken">Cancels the wait for the transfer to stop.</param>
-    /// <returns>A task that completes after the removal.</returns>
+    /// <inheritdoc/>
     public async Task CancelDownloadAsync(CancellationToken cancellationToken)
     {
         _ = Interlocked.Increment(ref _generation);

@@ -5,6 +5,7 @@ using Kynex.App.Presentation;
 using Kynex.App.Text;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
+using Kynex.Core.Updates;
 
 namespace Kynex.App.Screens;
 
@@ -14,6 +15,7 @@ internal sealed class HomeViewModel : Screen
     private Guid? _openSessionId;
     private DisplayUnits _units = DisplayUnits.Default;
     private bool _isSavingUnits;
+    private UpdateSnapshot? _update;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -30,7 +32,42 @@ internal sealed class HomeViewModel : Screen
         UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
         UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
         UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }), CanSaveUnits);
+        OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
+        DismissUpdateCommand = new AsyncCommand(DismissUpdateAsync, () => IsUpdateBannerVisible);
+        RefreshUpdate();
     }
+
+    /// <summary>Gets a value indicating whether the app has an updater, so Home offers the update screen.</summary>
+    public bool HasUpdates => Context.Services.Updates is not null;
+
+    /// <summary>
+    /// Gets a value indicating whether the update banner shows: a newer version is offered, and the user did not dismiss
+    /// it (AC-045). The banner never blocks a workout action.
+    /// </summary>
+    public bool IsUpdateBannerVisible
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                DismissUpdateCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    /// <summary>Gets the text of the update banner.</summary>
+    public string UpdateBannerText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the command that opens the update screen.</summary>
+    public AsyncCommand OpenUpdatesCommand { get; }
+
+    /// <summary>Gets the command that hides the banner for the version that it shows.</summary>
+    public AsyncCommand DismissUpdateCommand { get; }
 
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
@@ -121,6 +158,36 @@ internal sealed class HomeViewModel : Screen
         {
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
+    }
+
+    /// <inheritdoc/>
+    public override void Tick()
+    {
+        RefreshUpdate();
+    }
+
+    private async Task DismissUpdateAsync()
+    {
+        if (Context.Services.Updates is { } updates)
+        {
+            await updates.DismissBannerAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+            RefreshUpdate();
+        }
+    }
+
+    private void RefreshUpdate()
+    {
+        UpdateSnapshot? snapshot = Context.Services.Updates?.Snapshot;
+        if (ReferenceEquals(snapshot, _update))
+        {
+            return;
+        }
+
+        _update = snapshot;
+        UpdateBannerText = snapshot?.Candidate is { } candidate
+            ? Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString())
+            : string.Empty;
+        IsUpdateBannerVisible = snapshot?.IsBannerVisible == true;
     }
 
     private bool CanSaveUnits()

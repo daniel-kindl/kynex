@@ -25,6 +25,7 @@
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="Support/ManualTimeProvider.cs" />
     <Compile Include="../Shared/Recording/*.cs" Link="Support/Recording/%(Filename)%(Extension)" />
     <Compile Include="../Shared/HeartRate/*.cs" Link="Support/HeartRate/%(Filename)%(Extension)" />
+    <Compile Include="../Shared/Updates/MetadataFixtures.cs;../Shared/Updates/ManifestFields.cs;../Shared/Updates/LedgerFields.cs" Link="Support/Updates/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <ItemGroup>
