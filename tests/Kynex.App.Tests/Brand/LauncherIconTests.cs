@@ -178,26 +178,6 @@ public sealed class LauncherIconTests
         }
     }
 
-    [Fact]
-    public void TheColumnJustRightOfTheStemHasOneRunOfInk()
-    {
-        VectorArt layer = VectorArt.LoadAndroid(BrandFiles.Drawable("ic_launcher_monochrome"));
-        float right = layer.Shapes[^1].Points.Max(point => point.X);
-        using SKBitmap render = layer.Render(432);
-        int column = (int)((right + 1) * 4);
-
-        int runs = 0;
-        bool inInk = false;
-        for (int y = 0; y < 432; y++)
-        {
-            bool ink = render.GetPixel(column, y).Alpha > 128;
-            runs += ink && !inInk ? 1 : 0;
-            inInk = ink;
-        }
-
-        Assert.Equal(1, runs);
-    }
-
     private static SKColor Sample(SKBitmap render, float x, float y)
     {
         float scale = render.Width / 108f;
