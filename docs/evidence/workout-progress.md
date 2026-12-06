@@ -18,7 +18,8 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | Repository checks | PASS |
 | Headless UI tests: targets, names, edit box labels, headings, focus order, 200% text | PASS |
 | Android host restore, build with `-warnaserror` and format check | PASS, 0 warnings |
-| Device checks | NOT RUN |
+| Device checks on the Pixel 9a, Android 17: Progress with data, 200% text, zones not configured and configured | PASS. See [Device checks](#device-checks). |
+| Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN. Manual mutations of the 5 s limit, the zone snapshot at the start, the warm-up column and the warm-up toggle each made tests fail. |
 
@@ -61,6 +62,46 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 
 The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`: `Progress-*`, `Progress-full-*`, `Progress-cardio-table-*`, `Zones-*`, `Detail-heart-rate-*` and `Active-warm-up-*`. The `Progress-full-*` captures show the whole screen at 320 dp, 411 dp and 320 dp with 200% text. The agent looked at the captures. The audit found three problems, and the agent fixed them. A radio button label did not wrap at 200% text. A zone range took the row from the zone name. At 200% text, the label of the table toggle went past the right edge of the button.
 
+## Device checks
+
+- Date: 2026-12-06, 14:11 to 14:27 local time.
+- Device: Pixel 9a, Android 17 (API 37), locale `en-CZ`, display density 356 dpi.
+- App: a Release build of commit `8c69cee` (`main`) with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `3b7d7402d7f29710883d97d9de14a073bb1c0753c39a554dde9702698cdadd0c`. Clean install.
+- Run by: the device verification agent, with `adb` taps and screenshots. The [offline workout evidence](offline-workouts.md#second-device-pass) gives the same run.
+- Data: synthetic workouts only. No sensor was connected. For the heart rate check, the agent wrote 50 synthetic samples into the store with SQL, while the app was stopped during an active workout. The samples are 1 s apart, from 100 to 172 bpm, and use the sensor address `02:00:00:00:00:01`.
+
+| Check | Result |
+| --- | --- |
+| Progress with 3 workouts: Bench press 60 kg x 8 and 62,5 kg x 8, Back squat 80 kg x 5, Deadlift 100 kg x 3 | PASS. The total is "1 680 kg × reps". The Bench press chart shows 480 and 500. The record is 62,5 kg × 8. The Chest trend shows 240, 250 and 0, because each Bench press set shares its volume between two muscle groups. |
+| Cardio chart: Running with 3,1 km, and a repeat with no value | PASS. The chart shows 3,1 km and one outline marked "No value". The cue counts 1 workout with no value. |
+| Zones not configured | PASS. Progress shows "0 of 3 workouts have zone times." Each summary and detail shows "Not configured". |
+| Configure zones: maximum heart rate 190 bpm, default limits | PASS. The settings show zone 1 95 to 113, zone 2 114 to 132, zone 3 133 to 151, zone 4 152 to 170 and zone 5 171 to 190 bpm. These are the hand-calculated boundaries. |
+| A cycling workout with the synthetic samples, started after the zone change | PASS. Coverage 0:54 of 1:26, average 139 bpm, peak 172 bpm. The zone times are 0:10, 0:12, 0:14, 0:12 and 0:06. The agent calculated each value by hand from HR-001. The last sample covers 5 s, because the next ledger entry comes later. |
+| Progress with configured zones | PASS. "1 of 5 workouts have zone times." The zone totals agree with the summary. The measured average heart rate chart shows 139. |
+| 200% text (`font_scale` 2.0) | PASS. Progress, the zone totals and the zone settings show whole words, and no text is cut off. The radio rows are 108 pixels apart, which is 48.5 dp. The bar labels touch each other, as the known limits say. After the run, `font_scale` is 1.0. |
+
+![Progress with strength data](workout-progress/device-strength.png)
+
+![The cardio chart with a missing value](workout-progress/device-cardio.png)
+
+![Zone times with zones not configured](workout-progress/device-zones-unconfigured.png)
+
+![The zone settings with a maximum of 190 bpm](workout-progress/device-zone-settings.png)
+
+![The heart rate summary of the synthetic samples](workout-progress/device-heart-rate-summary.png)
+
+![Zone times with zones configured](workout-progress/device-zones-configured.png)
+
+![The measured average heart rate chart](workout-progress/device-heart-rate-trend.png)
+
+![Progress at 200% text](workout-progress/device-200-top.png)
+
+![Zone totals at 200% text](workout-progress/device-200-zones.png)
+
+![The zone settings at 200% text](workout-progress/device-200-zone-settings.png)
+
+Finding that is not a criterion: the chart summary says "1 workouts" for one workout, for example "Measured average heart rate per workout (bpm): 1 workouts." The plural does not agree with the number.
+
 ## Decisions made in place of the owner
 
 | Decision | Reason |
@@ -74,7 +115,8 @@ The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/cap
 
 | Item | Reason |
 | --- | --- |
-| Device checks of Progress, the zone settings and the warm-up toggle | No Android 16 device was available. The brief for this work said not to use the Pixel 9a. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The minimum SDK stays at 36. No emulator was started. The headless UI tests are the visual check. |
+| Device checks on Android 16 | No Android 16 device is available. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The Pixel 9a checks ran on Android 17. See [Device checks](#device-checks). |
+| The warm-up toggle on a device | The device pass did not use the toggle. The headless tests cover it. |
 | TalkBack speech | No device. A person must listen to the chart summaries and the radio buttons. |
 | Mutation tests | The Stryker run did not take place for this change. |
 

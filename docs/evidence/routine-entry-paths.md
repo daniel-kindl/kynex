@@ -17,7 +17,7 @@ This record gives the evidence for the "Work" part of issue #16, "Verify offline
 | Format check | PASS |
 | Repository checks: maps, context, dashes, project writing, links and consumer | PASS |
 | AC-006: repeat, save as routine and start from a routine in the UI (`UI`, `IT`) | PASS in the headless tests. |
-| AC-006: the same paths on a phone in airplane mode (`DT`) | NOT RUN. The device pass covers it. |
+| AC-006: the same paths on a phone in airplane mode (`DT`) | PASS on the Pixel 9a with Android 17. See [the offline workout evidence](offline-workouts.md#second-device-pass). |
 | R-006, D-047, UC-01: add, remove and reorder the strength and cardio activities of a routine, and change their targets and rest (`UI`, `IT`) | PASS in the headless tests. |
 | AC-013 and AC-063: a remove and a delete ask first, and Cancel or back changes nothing (`UI`) | PASS in the headless tests. The tombstone part of AC-013 does not apply to a routine. See [Decisions](#decisions). |
 | AC-062: a refused change shows its message next to the control that caused it, in view (`UI`) | PASS in the headless tests. |
@@ -68,9 +68,9 @@ The headless tests save each capture to `tests/Kynex.App.Tests/bin/Release/net11
 | Focus into each overlay and back, and after a move or a select | PASS, headless |
 | Each message of a refused change in the viewport | PASS, headless |
 | Contrast | PASS. The views use only the existing tokens, which the token contrast tests check. |
-| Android 17 render on the Pixel 9a | NOT RUN. The device pass covers it. |
+| Android 17 render on the Pixel 9a | PASS at 100% text. See [the offline workout evidence](offline-workouts.md#second-device-pass). |
 | TalkBack speech | NOT RUN |
 
 ## Device checks
 
-NOT RUN. Only the device agent uses the phone. The device pass re-runs the AC-006 paths of issue #16 on the Pixel 9a. These are start from a routine, free start, repeat, and save as routine. Then it restarts the app and starts the routine.
+The second device pass ran the AC-006 paths of issue #16 on the Pixel 9a in airplane mode. Each path passed. The pass saved a routine, restarted the app and started the routine. It used Repeat on the detail, on Workouts and on the summary. It also made a new routine with strength and cardio in the editor. The [offline workout evidence](offline-workouts.md#second-device-pass) gives the steps and the screenshots. Android 16 is NOT RUN.
