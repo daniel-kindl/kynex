@@ -3,4 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Version>0.1.0</Version>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kynex.Core.Tests" />
+  </ItemGroup>
 </Project>

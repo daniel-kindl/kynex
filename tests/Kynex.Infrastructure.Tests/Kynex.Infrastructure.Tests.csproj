@@ -16,6 +16,7 @@
     <Compile Include="../Shared/Recording/*.cs" Link="Recording/%(Filename)%(Extension)" />
     <Compile Include="../Shared/Schedule/*.cs" Link="Schedule/%(Filename)%(Extension)" />
     <Compile Include="../Shared/TestZones.cs" Link="TestZones.cs" />
+    <Compile Include="../Shared/Updates/*.cs" Exclude="../Shared/Updates/TestJson.cs" Link="Updates/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <ItemGroup>
