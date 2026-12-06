@@ -177,6 +177,7 @@ public sealed class UpdateScreenTests : IDisposable
         Updates.Snapshot = FakeUpdateCenter.Offered(_candidate) with { Phase = UpdatePhase.Interrupted };
         UpdateViewModel update = await ShowUpdateAsync();
         Assert.True(update.IsInterrupted);
+        Assert.True(update.CanDownload);
 
         await update.CancelCommand.ExecuteAsync();
 

@@ -121,7 +121,14 @@ public sealed class MainActivity : AvaloniaMainActivity
         app.Launch();
         Content = app.CreateView();
         BackRequested += OnBackRequested;
-        ShowFinishWhenAsked(Intent);
+        ActivityRequests.OnIntent(Intent, app);
+    }
+
+    /// <summary>Runs the update check when the user returns to the app. The checker runs only a check that is due.</summary>
+    protected override void OnResume()
+    {
+        base.OnResume();
+        ActivityRequests.OnResumed(_app);
     }
 
     /// <summary>Shows the finish question when the Finish action of the workout notification opened the app.</summary>
@@ -129,16 +136,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        ShowFinishWhenAsked(intent);
-    }
-
-    private void ShowFinishWhenAsked(Intent? intent)
-    {
-        if (intent?.GetBooleanExtra(RecordingNotificationBuilder.FINISH_EXTRA, defaultValue: false) == true)
-        {
-            intent.RemoveExtra(RecordingNotificationBuilder.FINISH_EXTRA);
-            _app?.RequestFinish();
-        }
+        ActivityRequests.OnIntent(intent, _app);
     }
 
     /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>

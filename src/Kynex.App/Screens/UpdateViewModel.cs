@@ -70,8 +70,11 @@ internal sealed class UpdateViewModel : Screen
         ? Context.Formatter.Format(TextKey.UPDATE_DOWNLOAD, Megabytes(candidate.Manifest.ApkSize, CultureInfo.CurrentCulture))
         : string.Empty;
 
-    /// <summary>Gets a value indicating whether the user can ask for the download: a release is offered, and no download runs or is ready.</summary>
-    public bool CanDownload => HasCandidate && _snapshot.Phase is UpdatePhase.Idle or UpdatePhase.Failed;
+    /// <summary>
+    /// Gets a value indicating whether the user can ask for the download: a release is offered, and no download waits,
+    /// runs or is ready. After an interruption, the request resumes the partial file, for example after a restart.
+    /// </summary>
+    public bool CanDownload => HasCandidate && _snapshot.Phase is UpdatePhase.Idle or UpdatePhase.Failed or UpdatePhase.Interrupted;
 
     /// <summary>Gets a value indicating whether the download waits for Android to start it.</summary>
     public bool IsWaiting => _snapshot.Phase == UpdatePhase.Waiting;

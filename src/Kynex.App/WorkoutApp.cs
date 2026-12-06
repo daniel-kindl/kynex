@@ -93,6 +93,26 @@ public sealed class WorkoutApp
         }
     }
 
+    /// <summary>
+    /// Starts <see cref="ShowUpdatesAsync"/> and returns at once. An unexpected failure goes to the UI thread.
+    /// </summary>
+    public void RequestUpdates()
+    {
+        Detached.Run(ShowUpdatesAsync());
+    }
+
+    /// <summary>
+    /// Shows the update screen. The update notification calls it. The screen shows once, also after a second tap. With
+    /// no updater, the current screen stays.
+    /// </summary>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task ShowUpdatesAsync()
+    {
+        return _context.Services.Updates is null || _shell.Navigator.Current is UpdateViewModel
+            ? Task.CompletedTask
+            : _shell.Navigator.ShowUpdatesAsync();
+    }
+
     /// <summary>Creates the view of the app.</summary>
     /// <returns>The view.</returns>
     /// <exception cref="InvalidOperationException">The app has not started, so it has no screen to show.</exception>

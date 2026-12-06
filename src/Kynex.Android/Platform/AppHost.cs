@@ -72,6 +72,9 @@ internal static class AppHost
             heartRate,
             Recording,
             BluetoothAccess,
-            Clock);
+            Clock)
+        {
+            Updates = UpdateHost.Center,
+        };
     }
 }
