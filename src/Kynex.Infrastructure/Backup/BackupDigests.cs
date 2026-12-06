@@ -39,17 +39,19 @@ internal static class BackupDigests
 
     /// <summary>Gives the checksum of the settings.</summary>
     /// <param name="settings">The settings.</param>
-    /// <returns>The SHA-256.</returns>
-    public static string Settings(BackupSettings settings)
+    /// <returns>The SHA-256, or null when the user set no setting.</returns>
+    public static string? Settings(BackupSettings settings)
     {
-        return BackupFormat.Hash(writer => SettingsJson.WriteSettings(writer, settings));
+        bool empty = settings is { Units: null, GlobalRest: null, Zones: null, ExerciseRests.Count: 0, Favorites.Count: 0 };
+        return empty ? null : BackupFormat.Hash(writer => SettingsJson.WriteSettings(writer, settings));
     }
 
     /// <summary>Gives the checksum of the weekly schedule.</summary>
     /// <param name="schedule">The schedule.</param>
-    /// <returns>The SHA-256.</returns>
-    public static string Schedule(WeeklySchedule schedule)
+    /// <returns>The SHA-256, or null when the schedule has no assignment and no skip.</returns>
+    public static string? Schedule(WeeklySchedule schedule)
     {
-        return BackupFormat.Hash(writer => SettingsJson.WriteSchedule(writer, schedule));
+        bool empty = schedule.Assignments.Count == 0 && schedule.Skips.Count == 0;
+        return empty ? null : BackupFormat.Hash(writer => SettingsJson.WriteSchedule(writer, schedule));
     }
 }

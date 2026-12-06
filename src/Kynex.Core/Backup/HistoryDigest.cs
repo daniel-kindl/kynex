@@ -12,15 +12,15 @@ namespace Kynex.Core.Backup;
 /// <param name="Tombstones">The tombstones of the deleted workouts.</param>
 /// <param name="Routines">The routines.</param>
 /// <param name="Exercises">The custom exercises.</param>
-/// <param name="Settings">The SHA-256 of the settings, as one record.</param>
-/// <param name="Schedule">The SHA-256 of the weekly schedule, as one record.</param>
+/// <param name="Settings">The SHA-256 of the settings as one record, or null when the user set no setting.</param>
+/// <param name="Schedule">The SHA-256 of the weekly schedule as one record, or null when the schedule is empty.</param>
 public sealed record HistoryDigest(
     IReadOnlyList<WorkoutDigest> Workouts,
     IReadOnlyList<WorkoutTombstone> Tombstones,
     IReadOnlyList<RecordDigest> Routines,
     IReadOnlyList<RecordDigest> Exercises,
-    string Settings,
-    string Schedule)
+    string? Settings,
+    string? Schedule)
 {
     /// <summary>
     /// Gets the highest revision that the phone knows for each workout identifier, from a sync record of a workout that is
