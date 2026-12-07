@@ -16,8 +16,9 @@
 #   reconnect   30 trials, only with --reconnect: from the lost link to the
 #               issued connect attempt. It needs a standard heart rate sensor
 #               that a person or a script turns off and on 30 times.
-# The script writes each raw sample, the logcat captures and the device record
-# to the output folder, and the summary from scripts/perf-001-summary.mjs.
+# The script writes each raw sample, the logcat captures, the device record and
+# a memory baseline to the output folder, and the summary from
+# scripts/perf-001-summary.mjs. The memory baseline has no pass limit.
 # --keep keeps the smoke app and its data set after the run.
 # Exit status: 0 each operation passes, 1 an operation fails, 2 usage or build
 # error, 3 no failure but an operation is NOT RUN.
@@ -179,6 +180,10 @@ samples_of setsave
 echo "== Navigation: 20 rounds of six transitions"
 run_mode navigation 900 || echo "FAIL navigation" >&2
 samples_of navigation
+
+echo "== Memory baseline after the navigation run (no pass limit)"
+"${ADB[@]}" shell dumpsys meminfo "$PACKAGE" | tr -d '\r' > "$OUT_DIR/meminfo.txt"
+grep -m1 -E "TOTAL PSS|TOTAL:" "$OUT_DIR/meminfo.txt" || true
 
 if [[ "$RECONNECT" == true ]]; then
   echo "== Reconnect: 30 trials"

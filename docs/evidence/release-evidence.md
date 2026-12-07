@@ -1,0 +1,131 @@
+# Release evidence
+
+This record gives the release evidence for issue #25, "Verify Android release evidence". It covers AC-036, AC-039, AC-059, AC-062 and AC-066 of the Kynex v0.6 specification in issue #5. The [evidence ledger](ledger.md) traces all 66 criteria. The decisions are in the [plan of issue #25](https://github.com/daniel-kindl/kynex/issues/25#issuecomment-7476711101).
+
+- Date: 2026-12-07.
+- Branch: `test/25-release-evidence`.
+- Run by: the agent on the owner's workstation.
+- Data: synthetic only. The PERF-001 data set comes from a fixed seed. No health data of a person is in a test, a log or this record.
+
+The owner decided on 2026-12-07 to do the portable part first. The only connected phone, the SM-A146P on Android 15 (API 35), cannot install Kynex, because Kynex needs API 36. So each measurement on a device in this record is NOT RUN, and the release stays blocked.
+
+## Summary
+
+| Check | Result |
+| --- | --- |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 29 PASS, 35 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
+| PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
+| PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
+| PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
+| PERF-001 on an Android 16 ARM64 device (AC-039) | NOT RUN. No Android 16 device was available. On the SM-A146P the script stopped with NOT RUN and changed nothing. |
+| Release audit of the source: permissions, network clients, web hosts, log calls (AC-036) | PASS in the tests. |
+| Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
+| Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
+| Logcat and storage audit of a release build on a device (AC-036) | NOT RUN. |
+| Screen and accessibility matrix on Android 16 (AC-059, AC-062, AC-066) | NOT RUN. The headless checks pass. See [Screens and accessibility](#screens-and-accessibility). |
+
+## Devices
+
+| Device | Android | Use |
+| --- | --- | --- |
+| Pixel 9a | 17 (API 37), ARM64 | The reference device for the earlier device checks. It holds the owner's own data, so a run uses only the smoke app and synthetic data. It was not used for this issue. |
+| SM-A146P (MediaTek MT6833, 3.5 GB RAM) | 15 (API 35), ARM64 | Connected. It cannot install Kynex. |
+| An Android 16 (API 36) device | none | Not available. Each "Android 16" check is NOT RUN. |
+
+The specification names Android 16 as the platform of the device checks. The earlier device results in the ledger come from the Pixel 9a on Android 17 and the SM-A146P on Android 15. The owner decides whether a result on Android 17 stands for Android 16. Until then, the criteria that name Android 16 in their text stay PORTABLE PASS or NOT RUN.
+
+## PERF-001
+
+### What the run measures
+
+| Operation | Trials | p95 limit | Start | End |
+| --- | --- | --- | --- | --- |
+| `cold-start` | 30 | 3,000 ms | `am start` after a force-stop | "Fully drawn" in logcat. The app reports it when Home has its data. |
+| `setsave` | 100 | 200 ms | The change of a working set, with the command of the active workout | The store acknowledges the durable commit. |
+| `navigation` | 120: 20 rounds of 6 transitions | 150 ms | The request for the screen | The screen has its data, and the UI thread finished its layout and render work. |
+| `reconnect` | 30 | 5,000 ms | The capture handles the lost link | The capture issues the connect attempt. |
+
+The six transitions go from Home to History, to the detail of a workout and back to History. Then they go to Progress, to Workouts and to Home. A trial that fails or does not end in 5 s (15 s for a cold start) is a failure. It stays in the count and ranks after each time. The nearest-rank p95 of an operation must be at or under its limit, with at least the trial count in the table.
+
+The reconnect time starts when the capture handles the lost link, not when the Bluetooth stack detects it. The time that Android takes to report a lost link is not in it. The log event is `HeartRateReconnectAttempt`. A retry after a failed attempt is not timed.
+
+### How to run it
+
+1. Connect an Android 16 or later ARM64 device with USB debugging on. Turn on airplane mode. For the reconnect, turn on Bluetooth only.
+2. Let the device rest until it is cool, and connect it to power.
+3. Run `scripts/perf-001.sh`. Add `--reconnect` when a standard heart rate sensor is ready. The script asks a person to make the sensor lose the link 30 times.
+4. Read `summary.tsv` in the output folder. Keep the whole folder as the evidence.
+
+The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. It removes the smoke app at the end, unless you give `--keep`. Do not give the smoke app the Health Connect permissions during a run. Then the synthetic workouts cannot go to Health Connect.
+
+The script writes these files:
+
+- `device.txt`: the device model, the SoC, the RAM and the Android build. Also airplane mode, Bluetooth, battery saver, the battery state and the thermal state. Also the .NET SDK, the Avalonia version, the commit and the APK hash.
+- `samples.tsv`: each raw sample in milliseconds, or FAIL.
+- `logcat-*.txt`: the raw logcat lines of each mode, with their timestamps.
+- `meminfo.txt`: the memory baseline after the navigation run. It has no pass limit.
+- `summary.tsv`: the trials, the failures, the median, the p95 and the result of each operation.
+
+The exit status is 0 when each operation passed and 1 when an operation failed. It is 2 for a usage or build error, and 3 when an operation is NOT RUN.
+
+A battery baseline needs a 60-minute recording with the screen off. Record the battery level before and after, and the thermal state. The specification gives no pass number, so the record has no pass number.
+
+### Run on the SM-A146P
+
+The script read the device and stopped before the build. It installed nothing.
+
+```text
+model=samsung SM-A146P
+soc=Mediatek MT6833
+release=15
+sdk=35
+abi=arm64-v8a
+NOT RUN: PERF-001 needs Android 16 (API 36) or later on ARM64. This device has API 35 and ABI arm64-v8a.
+```
+
+Exit status: 3. Each operation in the summary is NOT RUN.
+
+## Release audit
+
+The tests in `tests/Kynex.App.Tests/Release/ReleaseAuditTests.cs` read the source on each CI run:
+
+- The app asks for exactly 15 permissions. Each has a reason in the test. No permission is for location, and the Bluetooth scan has `neverForLocation`.
+- Only the updater in `src/Kynex.Infrastructure/Updates` makes a network client.
+- Each web address in the source is `https://github.com` or `https://api.github.com`.
+- Only the Android logger and the smoke report write a log line. The smoke report writes only check outcomes and PERF-001 times.
+
+A deliberate break of each rule made its test fail. The breaks were a location permission, a `new HttpClient` outside the updater, another web host and a `Console.WriteLine`.
+
+`aapt2` read the Release APK of the Android host, version 0.1.0, built on 2026-12-07:
+
+- It has the same 15 permissions. The one other permission, `dev.danielkindl.kynex.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, comes from AndroidX and is limited to Kynex itself.
+- The APK is not debuggable.
+- The native code is `arm64-v8a` and `x86_64`.
+
+`dotnet list package --vulnerable --include-transitive` found no vulnerable package in the eight projects of `Kynex.slnx` and in the Android host.
+
+The log tests of each feature check that no event holds a health value. They are in the ledger row of AC-036. The audit of the logcat, the crash reports and the storage paths of a release build on a device is NOT RUN.
+
+## Screens and accessibility
+
+| Check | Result |
+| --- | --- |
+| Headless render of each screen and state, with the touch targets, the accessible names, the focus order and 200% text | PASS. `TargetAudit`, `FocusOrderTests`, `TextScaleTests` and the view tests in the [ledger](ledger.md). |
+| Contrast of the color tokens | PASS. `TokenContrastTests`. |
+| Status with text and an icon, never color only (AC-059) | PASS in the headless tests. On a device, the Home status passed on the Pixel 9a. The update states are NOT RUN. |
+| Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. NOT RUN on a device. |
+| Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). |
+| Device render of each screen on Android 16, at the narrowest width and a wider width (AC-066) | NOT RUN. |
+| TalkBack speech on a device | NOT RUN. |
+| Reduced motion on a device | NOT RUN. |
+
+## NOT RUN
+
+These checks need an Android 16 ARM64 device, a sensor or the owner:
+
+1. PERF-001 with `scripts/perf-001.sh --reconnect` on an Android 16 ARM64 device, with a standard heart rate sensor (AC-039).
+2. A 60-minute battery baseline with the screen off.
+3. The logcat, crash report and storage audit of a release build on Android 16 (AC-036).
+4. The screen matrix on Android 16 (AC-059, AC-062, AC-066): each screen and state at the narrowest and a wider width. Also TalkBack, font scale 2.0, keyboard focus and reduced motion.
+5. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
+6. The owner decision whether the Pixel 9a on Android 17 stands for the Android 16 reference device.
