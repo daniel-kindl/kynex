@@ -22,7 +22,7 @@ public interface IHeartRateCaptureListener
     /// Reports the first connect attempt after a lost link: the PERF-001 reconnect time (AC-039). A retry after a
     /// failed attempt does not report it again.
     /// </summary>
-    /// <param name="delay">The monotonic time from the moment the capture handled the lost link to the issued attempt.</param>
+    /// <param name="delay">The monotonic time from the disconnect callback, or the tick that found the lost link, to the issued attempt.</param>
     void OnReconnectAttempt(TimeSpan delay);
 
     /// <summary>Reports the counts of a recording when it stops.</summary>

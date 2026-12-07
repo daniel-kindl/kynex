@@ -243,6 +243,22 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task TheReconnectTimeStartsAtTheDisconnectCallbackNotWhenTheQueueGetsToIt()
+    {
+        await ConnectAsync(s_strap);
+        using ManualResetEventSlim gate = new(initialState: false);
+        _store.OnAppend = () => gate.Wait(TestContext.Current.CancellationToken);
+        _source.LastAttempt.Notify(0x00, 120);
+
+        _source.LastAttempt.Disconnect();
+        _clock.Advance(TimeSpan.FromMilliseconds(500));
+        gate.Set();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal([TimeSpan.FromMilliseconds(500)], _listener.ReconnectAttempts);
+    }
+
+    [Fact]
     public async Task AnAttemptAfterBluetoothCameBackIsNotATimedReconnect()
     {
         await ConnectAsync(s_strap);

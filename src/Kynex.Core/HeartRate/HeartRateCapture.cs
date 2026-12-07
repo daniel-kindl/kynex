@@ -36,7 +36,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     private bool _attemptPending;
     private TimeSpan _lastAttemptStart;
 
-    /// <summary>The monotonic time at which the capture handled a lost link, until the first attempt after it starts.</summary>
+    /// <summary>The monotonic time at which the app learned of a lost link, until the first attempt after it starts.</summary>
     private TimeSpan? _linkLost;
     private TimeSpan _lastSample;
     private int _valid;
@@ -412,7 +412,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
             // the availability or a long silence then ends the link, so that the capture can connect again.
             if (_source.Availability != HeartRateAvailability.Available || now - _lastSample >= s_silentLinkAfter)
             {
-                await LinkLostAsync().ConfigureAwait(false);
+                await LinkLostAsync(now).ConfigureAwait(false);
             }
             else if (status is HeartRateStatus.Connected or HeartRateStatus.Live or HeartRateStatus.NoContact
                 && now - _lastSample >= s_staleAfter)
@@ -585,23 +585,24 @@ public sealed class HeartRateCapture : IAsyncDisposable
         SetState(shown ? HeartRateStatus.Live : HeartRateStatus.NoContact, shown ? measurement.BeatsPerMinute : null);
     }
 
-    private async Task DisconnectedAsync(int attempt)
+    private async Task DisconnectedAsync(int attempt, TimeSpan detected)
     {
         if (attempt != _attempt || _connection is null)
         {
             return;
         }
 
-        await LinkLostAsync().ConfigureAwait(false);
+        await LinkLostAsync(detected).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Closes the lost link and writes the gap. Then the capture reconnects at once, or writes and shows why the phone
     /// cannot use a sensor now.
     /// </summary>
-    private async Task LinkLostAsync()
+    /// <param name="detected">The monotonic time at which the app learned of the lost link: the disconnect callback, or the tick that found it.</param>
+    private async Task LinkLostAsync(TimeSpan detected)
     {
-        _linkLost = Now().Elapsed;
+        _linkLost = detected;
         await CloseAsync().ConfigureAwait(false);
         await AppendEventAsync(HeartRateEntryKind.Disconnected).ConfigureAwait(false);
         if (_source.Availability == HeartRateAvailability.Available)
@@ -714,7 +715,8 @@ public sealed class HeartRateCapture : IAsyncDisposable
 
         public void OnDisconnected()
         {
-            _ = capture.Post(() => capture.DisconnectedAsync(attempt));
+            TimeSpan detected = capture.Now().Elapsed;
+            _ = capture.Post(() => capture.DisconnectedAsync(attempt, detected));
         }
     }
 }
