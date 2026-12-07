@@ -12,6 +12,8 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
 
     public List<HeartRateConnectOutcome> Connections { get; } = [];
 
+    public List<TimeSpan> ReconnectAttempts { get; } = [];
+
     public List<HeartRateCounts> Stops { get; } = [];
 
     public List<TimeSpan?> Interruptions { get; } = [];
@@ -28,6 +30,11 @@ internal sealed class RecordingCaptureListener : IHeartRateCaptureListener
     public void OnConnectAttempt(HeartRateConnectOutcome outcome)
     {
         Connections.Add(outcome);
+    }
+
+    public void OnReconnectAttempt(TimeSpan delay)
+    {
+        ReconnectAttempts.Add(delay);
     }
 
     public void OnStopped(HeartRateCounts counts)

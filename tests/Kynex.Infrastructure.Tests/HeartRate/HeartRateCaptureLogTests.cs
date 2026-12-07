@@ -48,6 +48,17 @@ public sealed class HeartRateCaptureLogTests
     }
 
     [Fact]
+    public void AReconnectAttemptReportsItsDelayInMilliseconds()
+    {
+        new HeartRateCaptureLog(_logger).OnReconnectAttempt(TimeSpan.FromMilliseconds(42.6));
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal("HeartRateReconnectAttempt", entry.EventId.Name);
+        Assert.Equal(42.6, Field(entry, "DelayMilliseconds"));
+    }
+
+    [Fact]
     public void TheStopReportsTheCounts()
     {
         new HeartRateCaptureLog(_logger).OnStopped(new HeartRateCounts(Valid: 3600, Invalid: 2, Stored: 3599, ConnectAttempts: 4));

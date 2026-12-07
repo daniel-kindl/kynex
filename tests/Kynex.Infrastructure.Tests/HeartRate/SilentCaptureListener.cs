@@ -15,6 +15,10 @@ internal sealed class SilentCaptureListener : IHeartRateCaptureListener
     {
     }
 
+    public void OnReconnectAttempt(TimeSpan delay)
+    {
+    }
+
     public void OnStopped(HeartRateCounts counts)
     {
     }

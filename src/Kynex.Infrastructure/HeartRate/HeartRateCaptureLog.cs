@@ -28,6 +28,12 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
     }
 
     /// <inheritdoc/>
+    public void OnReconnectAttempt(TimeSpan delay)
+    {
+        ReconnectAttempt(_logger, delay.TotalMilliseconds);
+    }
+
+    /// <inheritdoc/>
     public void OnStopped(HeartRateCounts counts)
     {
         ArgumentNullException.ThrowIfNull(counts);
@@ -59,6 +65,9 @@ public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> log
 
     [LoggerMessage(EventId = 21, EventName = "HeartRateConnectAttempt", Message = "Heart rate connect attempt: {Outcome}")]
     private static partial void ConnectAttempt(ILogger logger, LogLevel level, HeartRateConnectOutcome outcome);
+
+    [LoggerMessage(EventId = 28, EventName = "HeartRateReconnectAttempt", Level = LogLevel.Information, Message = "Heart rate reconnect attempt issued: delayMilliseconds={DelayMilliseconds}")]
+    private static partial void ReconnectAttempt(ILogger logger, double delayMilliseconds);
 
     [LoggerMessage(EventId = 22, EventName = "HeartRateCaptureStopped", Level = LogLevel.Information, Message = "Heart rate capture stopped: valid={Valid} invalid={Invalid} stored={Stored} connectAttempts={ConnectAttempts}")]
     private static partial void Stopped(ILogger logger, int valid, int invalid, int stored, int connectAttempts);

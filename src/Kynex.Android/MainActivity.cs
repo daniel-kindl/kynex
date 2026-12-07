@@ -93,10 +93,11 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         bool smokeBuild = PackageName?.EndsWith(SMOKE_SUFFIX, StringComparison.Ordinal) == true;
-        if (smokeBuild && Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true)
+
+        // PERF-001 (scripts/perf-001.sh): only a smoke build runs a benchmark mode.
+        string? perf = smokeBuild ? Intent?.GetStringExtra(PerfRun.EXTRA) : null;
+        if (smokeBuild && StartHarness(perf))
         {
-            Content = new SmokeView { DataContext = new SmokeViewModel() };
-            StartSmokeChecks();
             return;
         }
 
@@ -130,6 +131,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         else
         {
             AppHost.Attach(this);
+            WatchReady(app, string.Equals(perf, PerfRun.NAVIGATION, StringComparison.Ordinal));
             app.Launch();
         }
 
@@ -187,6 +189,48 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         BackRequested -= OnBackRequested;
         base.OnDestroy();
+    }
+
+    /// <summary>Shows the smoke harness in place of the app when the intent asks for the smoke checks or a PERF-001 mode that runs alone.</summary>
+    /// <param name="perf">The PERF-001 mode, or null.</param>
+    /// <returns>True when the harness shows.</returns>
+    private bool StartHarness(string? perf)
+    {
+        bool smoke = Intent?.GetBooleanExtra(SMOKE_EXTRA, defaultValue: false) == true;
+        if (!smoke && !PerfRun.RunsAlone(perf))
+        {
+            return false;
+        }
+
+        Content = new SmokeView { DataContext = new SmokeViewModel() };
+        if (smoke)
+        {
+            StartSmokeChecks();
+        }
+        else
+        {
+            PerfRun.Start(perf!);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Reports the app as fully drawn when Home has its data: the end of the PERF-001 cold start. In the navigation mode
+    /// of a smoke build, it then starts the navigation benchmark.
+    /// </summary>
+    /// <param name="app">The app.</param>
+    /// <param name="navigation">True to start the navigation benchmark.</param>
+    private void WatchReady(WorkoutApp app, bool navigation)
+    {
+        app.Ready += (_, _) =>
+        {
+            ReportFullyDrawn();
+            if (navigation)
+            {
+                PerfRun.StartNavigation(app);
+            }
+        };
     }
 
     private void StartSmokeChecks()

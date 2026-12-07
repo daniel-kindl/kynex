@@ -12,6 +12,7 @@ namespace Kynex.Android.Smoke;
 internal static class SmokeReport
 {
     private const string TAG = "KynexSmoke";
+    private const string PERF_TAG = "KynexPerf";
     private static readonly Lock s_gate = new();
     private static readonly List<SmokeResult> s_results = [];
     private static Action<SmokeResult>? s_listener;
@@ -56,6 +57,13 @@ internal static class SmokeReport
     public static void Done()
     {
         _ = Log.Info(TAG, "DONE");
+    }
+
+    /// <summary>Writes one PERF-001 line to logcat (tag KynexPerf). A line holds a time or a count, never health data.</summary>
+    /// <param name="line">The line, for example "SAMPLE setsave 3 12.41".</param>
+    public static void Perf(string line)
+    {
+        _ = Log.Info(PERF_TAG, line);
     }
 
     private static void Report(string check, SmokeOutcome outcome, string detail)
