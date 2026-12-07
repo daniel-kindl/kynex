@@ -13,8 +13,9 @@ namespace Kynex.Infrastructure.Storage;
 /// <summary>
 /// The recovery snapshot of the workout store before a schema change (R-050, UPD-001 step 8). When an update finds a store
 /// with an older schema, the open copies the store to the recovery folder and verifies the copy before the first schema
-/// step. A marker file stays until the last step completes. While the marker exists, a later open keeps the snapshot and
-/// makes no new one, so a repeated failed launch never replaces the state from before the update. The folder must be in
+/// step. A marker file with the target schema version stays until the last step completes. While the store is below
+/// that version, a later open keeps the snapshot and makes no new one, so a repeated failed launch never replaces the
+/// state from before the update. A marker that stayed after its update completed does not keep an old snapshot. The folder must be in
 /// the no-backup storage of the app.
 /// </summary>
 /// <param name="folder">The recovery folder. The open creates it.</param>
@@ -71,7 +72,7 @@ public sealed class MigrationRecovery(string folder, Func<string, long> freeByte
             return;
         }
 
-        if (IsMigrationPending)
+        if (IsPendingBelowTarget(current))
         {
             StoreLog.Snapshot(logger, KEPT, current);
             return;
@@ -87,7 +88,7 @@ public sealed class MigrationRecovery(string folder, Func<string, long> freeByte
             }
 
             MakeSnapshot(connection, current);
-            WriteMarker(current);
+            WriteMarker(target);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SqliteException or InvalidDataException)
         {
@@ -107,7 +108,31 @@ public sealed class MigrationRecovery(string folder, Func<string, long> freeByte
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // The next update then keeps this snapshot. That keeps more data, never less.
+            // The marker names the completed target version, so the next update ignores it and makes a new snapshot.
+        }
+    }
+
+    /// <summary>
+    /// Tells whether an earlier update that has not completed made the snapshot. The marker holds the target version of
+    /// that update. A marker that cannot be read counts as pending, because then the snapshot is the safer copy to keep.
+    /// </summary>
+    /// <param name="current">The stored schema version.</param>
+    /// <returns>True when the snapshot must stay.</returns>
+    private bool IsPendingBelowTarget(long current)
+    {
+        if (!IsMigrationPending)
+        {
+            return false;
+        }
+
+        try
+        {
+            string text = File.ReadAllText(MarkerPath, Encoding.ASCII).Trim();
+            return !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long target) || current < target;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return true;
         }
     }
 
@@ -203,7 +228,7 @@ public sealed class MigrationRecovery(string folder, Func<string, long> freeByte
     }
 
     /// <summary>Writes the marker durably: a new file, a flush to the disk and a rename.</summary>
-    /// <param name="version">The schema version of the snapshot.</param>
+    /// <param name="version">The target schema version of the update.</param>
     private void WriteMarker(long version)
     {
         string temporary = MarkerPath + ".tmp";

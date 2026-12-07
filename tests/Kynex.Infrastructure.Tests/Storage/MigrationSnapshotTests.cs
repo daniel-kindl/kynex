@@ -126,6 +126,29 @@ public sealed class MigrationSnapshotTests : IDisposable
     }
 
     [Fact]
+    public void AMarkerThatStayedAfterACompletedUpdateDoesNotKeepTheOldSnapshot()
+    {
+        MigrationRecovery recovery = Recovery();
+        _ = Open(recovery, Step(1, NOTE));
+        _ = Open(recovery, Step(1, NOTE), Step(2, "CREATE TABLE extra (value INTEGER);"));
+
+        // The update to schema 2 completed, but the marker was not deleted. Then the user logged more data.
+        File.WriteAllText(Path.Combine(_folder, "migration-pending"), "2");
+        _database.Execute($"INSERT INTO note VALUES ('{MARKER}');");
+
+        _ = Assert.Throws<StoreMigrationException>(() => Open(
+            recovery,
+            Step(1, NOTE),
+            Step(2, "CREATE TABLE extra (value INTEGER);"),
+            Step(3, "DELETE FROM note;"),
+            Step(4, "INSERT INTO missing VALUES (1);")));
+
+        Assert.True(recovery.IsMigrationPending);
+        Assert.Equal(2, SnapshotScalar(recovery, "PRAGMA user_version"));
+        Assert.Equal(1, SnapshotScalar(recovery, $"SELECT count(*) FROM note WHERE text = '{MARKER}'"));
+    }
+
+    [Fact]
     public void TooLittleFreeSpaceStopsTheUpdateWithNoChange()
     {
         MigrationRecovery recovery = Recovery();
