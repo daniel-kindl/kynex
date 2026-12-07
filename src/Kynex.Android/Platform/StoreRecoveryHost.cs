@@ -17,9 +17,14 @@ internal static class StoreRecoveryHost
 
     /// <summary>Gets the path of the workout store.</summary>
     /// <exception cref="InvalidOperationException">The app files folder is not available.</exception>
-    public static string DatabasePath => Path.Combine(
-        global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available."),
-        "kynex.db");
+    public static string DatabasePath
+    {
+        get
+        {
+            string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
+            return Path.Combine(folder, "kynex.db");
+        }
+    }
 
     /// <summary>Gets the recovery snapshot of the workout store, in the no-backup folder of the app.</summary>
     public static MigrationRecovery Recovery => s_recovery.Value;
