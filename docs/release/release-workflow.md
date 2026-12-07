@@ -10,7 +10,7 @@ Only the owner starts a release, approves the signing and publishes the release.
 - The `sign` job uses a protected environment, so it waits for the owner's approval before it signs.
 - The `sign` job needs the Verify checks, the version check and the APK build. If one of them fails, nothing is signed.
 - CI never has the metadata key. The owner signs the manifest and the ledger offline.
-- Each job runs only on `main`, and the default permissions are `contents: read`.
+- Each job runs only on `main`, and no job condition uses a status function such as `always()`. The default permissions are `contents: read`.
 - A run step never expands an input. The inputs go through environment variables.
 
 The repository check `node scripts/check-release-workflow.mjs` keeps these rules. CI runs it with its tests.

@@ -9,7 +9,10 @@
 //   between release-dryrun and release. An empty environment has no approval.
 // - release.yml starts only by hand (workflow_dispatch). Each job condition
 //   starts with the main guard and has no "||", so no other condition can skip
-//   it. The default permissions are "contents: read".
+//   it. A job condition has no status function (always, cancelled, failure),
+//   so a job never runs after a job that it needs failed. The default
+//   permissions are "contents: read". GitHub ignores the case of context
+//   names, so the secret rules ignore it too.
 // - Only the "sign" and "check" jobs of release.yml can write, and only the
 //   "sign" job needs the reusable Verify workflow, the plan and the build.
 // - No "run" block of release.yml expands an expression. Inputs go through env.
@@ -101,12 +104,12 @@ export function checkWorkflows(files) {
       }
       const job = jobOf(workflow, index);
       const inSign = isRelease && job === SIGN;
-      if (/\bsecrets\b/.test(line)) {
+      if (/\bsecrets\b/i.test(line)) {
         if (!inSign) {
           error(file, index, `only the sign job of ${RELEASE} can read a secret`);
         } else {
-          const named = [...line.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/g)];
-          const uses = [...line.matchAll(/\bsecrets\b/g)];
+          const named = [...line.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/gi)];
+          const uses = [...line.matchAll(/\bsecrets\b/gi)];
           if (named.length !== uses.length) error(file, index, "the sign job must name each secret as secrets.NAME");
           for (const match of named) {
             if (/METADATA|ED25519/i.test(match[1])) error(file, index, "CI must never have the metadata signing key");
@@ -148,6 +151,8 @@ function checkRelease(file, workflow, error) {
     const condition = jobValue(entries, "if");
     if (condition === null || !GUARDED.test(condition)) {
       error(file, entries[0]?.index ?? 0, `the job ${name} must run only on main (${MAIN_GUARD})`);
+    } else if (/\b(always|cancelled|failure)\s*\(/i.test(condition)) {
+      error(file, entries[0]?.index ?? 0, `the job ${name} must not use a status function, so it never runs after a failed job`);
     }
   }
 

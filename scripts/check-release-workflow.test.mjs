@@ -152,3 +152,24 @@ test("an environment that can be empty fails", () => {
   assert.match(errors.join("\n"), /protected environment/);
 });
 
+
+for (const status of ["always()", "!cancelled()", "failure()"]) {
+  test(`a sign job that runs after a failed check (${status}) fails`, () => {
+    const errors = check(
+      "release.yml",
+      "    needs: [verify, plan, build]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build'",
+      `    needs: [verify, plan, build]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build' && ${status}`,
+    );
+    assert.match(errors.join("\n"), /status function/);
+  });
+}
+
+test("a secret in another case in another job fails", () => {
+  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          ALL: ${{ toJSON(SECRETS) }}\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("a metadata key in another case in the sign job fails", () => {
+  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ Secrets.KYNEX_METADATA_KEY }}");
+  assert.match(errors.join("\n"), /never have the metadata signing key/);
+});

@@ -21,7 +21,7 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
 
-The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, an `||` in a job condition, and an environment that can be empty. The protected environment, its required reviewer and its branch rule are the real gate.
+The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, an `||` or a status function such as `always()` in a job condition, and an environment that can be empty. The protected environment, its required reviewer and its branch rule are the real gate.
 
 ## Automated checks
 
@@ -30,7 +30,7 @@ The repository check reads the workflow text. It does not run the workflow. It r
 | `tests/Kynex.ReleaseTool.Tests`: 53 tests for the aapt2 and apksigner output, the version plan, the manifest source and the draft check | PASS |
 | Mutation of three rules (extra asset, revoked release, equal version code) | Each break failed one test. |
 | `node scripts/check-release-workflow.mjs` | PASS, 3 workflows |
-| `node --test scripts/check-release-workflow.test.mjs`: 23 tests, each breaks one trust rule | PASS |
+| `node --test scripts/check-release-workflow.test.mjs`: 28 tests, each breaks one trust rule | PASS |
 | `actionlint` 1.7.12 on the three workflows, checksum verified | PASS. Its shellcheck step is NOT RUN, because shellcheck is not installed. |
 
 ## Local dry run
