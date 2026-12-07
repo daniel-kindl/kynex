@@ -24,4 +24,18 @@ internal static partial class StoreLog
     /// <param name="outcome">The outcome.</param>
     [LoggerMessage(EventId = 1, EventName = "StoreOperationFailed", Level = LogLevel.Error, Message = "Workout store operation {Operation} failed: {Outcome}")]
     public static partial void OperationFailed(ILogger logger, string operation, string outcome);
+
+    /// <summary>Reports that the open made or kept the recovery snapshot before a schema change.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="outcome">"made" or "kept".</param>
+    /// <param name="fromVersion">The schema version of the snapshot or of the store.</param>
+    [LoggerMessage(EventId = 88, EventName = "StoreSnapshot", Level = LogLevel.Information, Message = "Workout store recovery snapshot {Outcome}, schema version {FromVersion}")]
+    public static partial void Snapshot(ILogger logger, string outcome, long fromVersion);
+
+    /// <summary>Reports that the open made no recovery snapshot, so no schema step ran.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="outcome">The category, for example "low storage".</param>
+    /// <param name="fromVersion">The schema version of the store.</param>
+    [LoggerMessage(EventId = 89, EventName = "StoreSnapshotFailed", Level = LogLevel.Error, Message = "Workout store recovery snapshot not made: {Outcome}, schema version {FromVersion}")]
+    public static partial void SnapshotFailed(ILogger logger, string outcome, long fromVersion);
 }
