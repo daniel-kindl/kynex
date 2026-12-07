@@ -220,3 +220,8 @@ _Avoid_: blocklist
 **Partial download**: The bytes of an update download that Kynex has written but not verified. A later run resumes it, unless the user cancels it or it is older than 7 days.
 
 **Pending APK**: The one downloaded APK whose size and SHA-256 match the signed manifest. It waits for the installation. Kynex keeps at most one.
+
+**Install guard**: The checks that Kynex runs after a tap on Install update and before it hands the pending APK to the Android installer. A failed check stops the installation and changes no data.
+
+**Recovery copy**: The verified copy of the workout store that Kynex makes before the first schema step after an update. It stays until a later update completes its steps and makes a new one.
+_Avoid_: backup (a backup is a file that the user saves)
