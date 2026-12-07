@@ -39,6 +39,27 @@ public sealed class ApkToolOutputTests
     }
 
     [Fact]
+    public void TheBuildTools37SignerOutputGivesTheCertificateDigest()
+    {
+        // apksigner 37.0.0 names the scheme in place of "Signer #1".
+        string text = "V3.0 Signer: certificate DN: CN=Kynex Dry Run, O=Synthetic\n"
+            + "V3.0 Signer: certificate SHA-256 digest: " + new string('B', 64) + "\n"
+            + "V3.0 Signer: certificate SHA-1 digest: " + new string('b', 40) + "\n"
+            + "V3.0 Signer: certificate MD5 digest: " + new string('b', 32) + "\n";
+
+        Assert.Equal([new string('b', 64)], ApkSigners.Parse(text));
+    }
+
+    [Fact]
+    public void TheBuildTools37OutputWithTwoSignersGivesBothDigests()
+    {
+        string text = "V3.0 Signer: certificate SHA-256 digest: " + new string('a', 64) + "\n"
+            + "V3.1 Signer: certificate SHA-256 digest: " + new string('c', 64) + "\n";
+
+        Assert.Equal([new string('a', 64), new string('c', 64)], ApkSigners.Parse(text));
+    }
+
+    [Fact]
     public void ASignerOutputWithNoDigestHasNoCertificate()
     {
         Assert.Empty(ApkSigners.Parse("Verifies\nVerified using v2 scheme (APK Signature Scheme v2): true\n"));
