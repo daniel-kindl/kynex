@@ -7,13 +7,15 @@ import { checkLedger, testClasses } from "./check-evidence-ledger.mjs";
 
 const HEADER = "| AC | R | Tests | Evidence | Device | Result |\n| --- | --- | --- | --- | --- | --- |\n";
 
+const RUNS = "\n## Device runs\n\n| Build | Branch | Date | Device | Evidence |\n| --- | --- | --- | --- | --- |\n| #1 | b | d | Pixel 9a | x |\n| #55 | b | d | Pixel 9a | x |\n| `8c69cee` | main | d | Pixel 9a | x |\n";
+
 function rows(change = {}) {
   const lines = [];
   for (let n = 1; n <= 66; n++) {
     const id = String(n).padStart(3, "0");
     lines.push(change[n] ?? `| AC-${id} | R-${id} | \`Alpha${id}Tests\` | none | NONE | PORTABLE PASS |`);
   }
-  return HEADER + lines.join("\n") + "\n";
+  return HEADER + lines.join("\n") + "\n" + RUNS;
 }
 
 function classes(extra = {}) {
@@ -104,4 +106,13 @@ test("a passed or partial device result names its build", () => {
   assert.match(check(rows({ 2: "| AC-002 | R-002 | `Alpha002Tests` | none | PARTIAL Pixel 9a | PORTABLE PASS |" })), /name its build/);
   assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, #55 | PASS |" })), "");
   assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, `8c69cee` | PASS |" })), "");
+});
+
+test("each build of a device result is in the device runs table", () => {
+  assert.match(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, `89d0be2` | PASS |" })), /89d0be2 is not in the device runs table/);
+  assert.match(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, #54 | PASS |" })), /#54 is not in the device runs table/);
+});
+
+test("a ledger with no device runs table fails", () => {
+  assert.match(check(rows().replace(RUNS, "")), /device runs" table/i);
 });

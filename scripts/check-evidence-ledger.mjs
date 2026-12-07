@@ -11,7 +11,8 @@
 // - The device result starts with PASS, PARTIAL, NOT RUN, FAIL or NONE (no
 //   device check needed). A PASS or PARTIAL device result names the build
 //   that ran it: a pull request (#N) or a commit. The result is PASS,
-//   PORTABLE PASS, NOT RUN or FAIL.
+//   PORTABLE PASS, NOT RUN or FAIL. Each build of a device result is in the
+//   first column of the "Device runs" table of the ledger.
 // - PASS needs an evidence page or a test, and a device result of PASS or NONE.
 //   PORTABLE PASS (the automated checks pass, a device check is still open)
 //   needs a test.
@@ -28,6 +29,7 @@ const COUNT = 66;
 const RESULTS = new Set(["PASS", "PORTABLE PASS", "NOT RUN", "FAIL"]);
 const DEVICE = /^(PASS|PARTIAL|NOT RUN|FAIL|NONE)\b/;
 const BUILD = /#\d+\b|`[0-9a-f]{7,40}`/;
+const BUILDS = new RegExp(BUILD.source, "g");
 const ROW = /^\|\s*(AC-\d{3})\s*\|(.*)\|\s*$/;
 
 const id = (n) => `AC-${String(n).padStart(3, "0")}`;
@@ -68,6 +70,18 @@ export function checkLedger(text, { classes, pages }) {
     rows.push({ ac: match[1], r, tests, evidence, device, result, line: index + 1 });
   });
 
+  // The builds in the first column of the "Device runs" table.
+  const section = /^## Device runs\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text);
+  const runs = new Set();
+  if (!section) {
+    errors.push(`${LEDGER}: the ledger needs a "## Device runs" table`);
+  } else {
+    for (const line of section[1].split(/\r?\n/)) {
+      const first = /^\|([^|]*)\|/.exec(line)?.[1] ?? "";
+      for (const m of first.matchAll(BUILDS)) runs.add(m[0].replaceAll("`", ""));
+    }
+  }
+
   const seen = new Map(rows.map((row) => [row.ac, row]));
   for (let n = 1; n <= COUNT; n++) {
     if (!seen.has(id(n))) errors.push(`${LEDGER}: ${id(n)} has no row`);
@@ -93,6 +107,12 @@ export function checkLedger(text, { classes, pages }) {
     if (!DEVICE.test(row.device)) errors.push(`${where}: the device result must start with PASS, PARTIAL, NOT RUN, FAIL or NONE`);
     if (/^(PASS|PARTIAL)\b/.test(row.device) && !BUILD.test(row.device)) {
       errors.push(`${where}: a PASS or PARTIAL device result must name its build: a pull request (#N) or a commit`);
+    }
+    if (section) {
+      for (const m of row.device.matchAll(BUILDS)) {
+        const build = m[0].replaceAll("`", "");
+        if (!runs.has(build)) errors.push(`${where}: the build ${build} is not in the device runs table`);
+      }
     }
     if (!RESULTS.has(row.result)) {
       errors.push(`${where}: the result ${row.result} is not PASS, PORTABLE PASS, NOT RUN or FAIL`);
