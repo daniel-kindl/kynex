@@ -21,7 +21,7 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
 
-The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, an `||` or a status function such as `always()` in a job condition, and an environment that can be empty. The protected environment, its required reviewer and its branch rule are the real gate.
+The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, and an environment that can be empty. A job condition with `||` or a status function such as `always()` also fails. The protected environment, its required reviewer and its branch rule are the real gate.
 
 ## Automated checks
 
