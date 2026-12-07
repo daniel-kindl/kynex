@@ -266,6 +266,117 @@ public sealed class UpdateScreenTests : IDisposable
         Assert.Equal(["Check:Manual"], Updates.Calls);
     }
 
+    [Fact]
+    public async Task AReadyApkOffersInstallAndOnlyTheTapAsksTheUpdater()
+    {
+        Updates.Snapshot = Ready();
+
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        Assert.True(update.CanInstall);
+        Assert.True(update.InstallCommand.CanExecute(parameter: null));
+        Assert.False(update.IsInstallBlocked);
+        Assert.Empty(Updates.Calls);
+
+        await update.InstallCommand.ExecuteAsync();
+
+        Assert.Equal(["Install"], Updates.Calls);
+        Assert.True(update.IsHandedOff);
+        Assert.False(update.CanInstall);
+    }
+
+    [Fact]
+    public async Task DuringAnOpenWorkoutInstallIsNotAvailableAndTheDownloadStays()
+    {
+        Updates.Snapshot = Ready();
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator));
+        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync();
+        await navigator.ShowUpdatesAsync();
+        UpdateViewModel update = Assert.IsType<UpdateViewModel>(navigator.Current);
+
+        Assert.True(update.IsReady);
+        Assert.True(update.IsInstallBlocked);
+        Assert.False(update.CanInstall);
+        Assert.False(update.InstallCommand.CanExecute(parameter: null));
+        Assert.True(update.CanDelete);
+    }
+
+    [Fact]
+    public async Task TheChecksBeforeTheInstallationShow()
+    {
+        Updates.Snapshot = Ready() with { Install = InstallPhase.Checking };
+
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        Assert.True(update.IsInstallChecking);
+        Assert.False(update.CanInstall);
+        Assert.False(update.CanDelete);
+        Assert.False(update.CheckCommand.CanExecute(parameter: null));
+    }
+
+    [Fact]
+    public async Task ADeniedInstallPermissionShowsTheGuidanceAndOpensTheSettings()
+    {
+        Updates.Snapshot = Ready() with { InstallFailure = InstallFailure.PermissionNeeded };
+
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        Assert.True(update.NeedsInstallPermission);
+        Assert.False(update.HasInstallFailure);
+        Assert.True(update.CanInstall);
+
+        await update.InstallSettingsCommand.ExecuteAsync();
+
+        Assert.Equal(["InstallSettings"], Updates.Calls);
+    }
+
+    [Theory]
+    [InlineData(InstallFailure.WorkoutOpen, TextKey.UPDATE_INSTALL_BLOCKED)]
+    [InlineData(InstallFailure.Cancelled, TextKey.UPDATE_INSTALL_CANCELLED)]
+    [InlineData(InstallFailure.InstallerFailed, TextKey.UPDATE_INSTALL_FAILED)]
+    [InlineData(InstallFailure.LowStorage, TextKey.UPDATE_INSTALL_STORAGE)]
+    [InlineData(InstallFailure.RevocationNotFresh, TextKey.UPDATE_FAILED_UNCONFIRMED)]
+    [InlineData(InstallFailure.CheckFailed, TextKey.UPDATE_FAILED_UNCONFIRMED)]
+    [InlineData(InstallFailure.NotConfigured, TextKey.UPDATE_NOT_CONFIGURED)]
+    [InlineData(InstallFailure.NoCandidate, TextKey.UPDATE_FAILED_GONE)]
+    [InlineData(InstallFailure.CandidateChanged, TextKey.UPDATE_FAILED_CHANGED)]
+    [InlineData(InstallFailure.FileChanged, TextKey.UPDATE_INSTALL_REJECTED)]
+    [InlineData(InstallFailure.ApkUnreadable, TextKey.UPDATE_INSTALL_REJECTED)]
+    [InlineData(InstallFailure.PackageMismatch, TextKey.UPDATE_INSTALL_REJECTED)]
+    [InlineData(InstallFailure.VersionMismatch, TextKey.UPDATE_INSTALL_REJECTED)]
+    [InlineData(InstallFailure.SignerMismatch, TextKey.UPDATE_INSTALL_REJECTED)]
+    [InlineData(InstallFailure.StorageFailed, TextKey.UPDATE_INSTALL_UNAVAILABLE)]
+    [InlineData(InstallFailure.NotReady, TextKey.UPDATE_INSTALL_UNAVAILABLE)]
+    public async Task AnInstallFailureTellsWhatToDo(InstallFailure failure, string key)
+    {
+        Updates.Snapshot = Ready() with { InstallFailure = failure };
+
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        Assert.True(update.HasInstallFailure);
+        Assert.Equal("[" + key + "]", update.InstallFailureText);
+    }
+
+    [Fact]
+    public async Task AFailedInstallTapShowsItsReason()
+    {
+        Updates.Snapshot = Ready();
+        Updates.InstallResult = InstallFailure.Cancelled;
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        await update.InstallCommand.ExecuteAsync();
+
+        Assert.Equal("[" + TextKey.UPDATE_INSTALL_CANCELLED + "]", update.InstallFailureText);
+        Assert.True(update.CanInstall);
+    }
+
+    private UpdateSnapshot Ready()
+    {
+        DownloadRecord record = DownloadRecord.Start(_candidate.Manifest, TestWorkspace.T0) with { IsVerified = true };
+        return FakeUpdateCenter.Offered(_candidate) with { Phase = UpdatePhase.Ready, Download = record };
+    }
+
     private async Task<HomeViewModel> StartHomeAsync()
     {
         Navigator navigator = new();

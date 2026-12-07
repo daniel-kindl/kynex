@@ -118,7 +118,7 @@ public sealed class UpdateCenter(
         await ChangePreferencesAsync(
             current => current with { ConsentedDigest = chosen.Manifest.Digest, ConsentedTag = chosen.Manifest.Tag },
             cancellationToken).ConfigureAwait(false);
-        Publish(snapshot => snapshot with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None, Progress = null });
+        Publish(snapshot => snapshot with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None, Progress = null, InstallFailure = InstallFailure.None });
         if (_scheduler.Schedule(chosen.Manifest.ApkSize))
         {
             return true;
@@ -332,6 +332,9 @@ public sealed class UpdateCenter(
         failure = CompareApk(await ports.Inspector.InspectPendingAsync(cancellationToken).ConfigureAwait(false), manifest);
         if (failure != InstallFailure.None)
         {
+            // Kynex keeps no APK that it would never install (UPD-001 step 6).
+            _ = await _downloader.DiscardAsync(CleanupReason.Rejected, cancellationToken).ConfigureAwait(false);
+            Publish(snapshot => snapshot with { Download = null, Phase = UpdatePhase.Idle });
             return failure;
         }
 

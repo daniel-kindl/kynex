@@ -15,6 +15,14 @@
     <x:String x:Key="StatusReadFailed">Kynex could not read your workouts. Close the app and open it again.</x:String>
     <x:String x:Key="StoreErrorTitle">Kynex cannot open your workouts</x:String>
     <x:String x:Key="StoreErrorText">Your workouts stay on this phone. Kynex cannot open them now. Make sure that you have the newest version of Kynex, then open the app again.</x:String>
+    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Your data from before the update is safe in a recovery copy on this phone. Kynex does not change or delete it.</x:String>
+    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again. Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
+    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely. Your data did not change. Free some space on the phone, then try again.</x:String>
+    <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it. Your data did not change. Install the newest version of Kynex.</x:String>
+    <x:String x:Key="StoreSaveCopy">Save recovery copy</x:String>
+    <x:String x:Key="StoreCopySaved">The recovery copy is saved.</x:String>
+    <x:String x:Key="StoreCopyNotSaved">Kynex could not save the recovery copy. Try again.</x:String>
+    <x:String x:Key="StoreRetry">Try again</x:String>
     <x:String x:Key="StatusSaveFailed">Kynex could not save this change. Your values are still here. Try again.</x:String>
 
     <!-- Navigation -->
@@ -425,7 +433,18 @@
     <x:String x:Key="UpdateCheck">Check for updates</x:String>
     <x:String x:Key="UpdateWaiting">The download waits for Android to start it.</x:String>
     <x:String x:Key="UpdateInterrupted">The download stopped. Tap Download to continue it.</x:String>
-    <x:String x:Key="UpdateReady">The update is downloaded and verified. Kynex cannot install it yet.</x:String>
+    <x:String x:Key="UpdateReady">The update is downloaded and verified.</x:String>
+    <x:String x:Key="UpdateInstall">Install update</x:String>
+    <x:String x:Key="UpdateInstallBlocked">Finish or discard your workout first. Kynex never installs an update during a workout. The download stays.</x:String>
+    <x:String x:Key="UpdateInstallChecking">Kynex checks the update again before it installs it.</x:String>
+    <x:String x:Key="UpdateInstallHandedOff">Android asks you to confirm the installation.</x:String>
+    <x:String x:Key="UpdateInstallPermission">Android does not allow Kynex to install apps. Open the settings and allow Kynex to install unknown apps. Then come back and select Install update.</x:String>
+    <x:String x:Key="UpdateInstallSettings">Open settings</x:String>
+    <x:String x:Key="UpdateInstallCancelled">You cancelled the installation. Your app and your data did not change.</x:String>
+    <x:String x:Key="UpdateInstallFailed">Android did not install the update. Your app and your data did not change. Try again.</x:String>
+    <x:String x:Key="UpdateInstallStorage">There is not enough free space to install the update safely. Free some space, then try again.</x:String>
+    <x:String x:Key="UpdateInstallRejected">The update file did not match the signed release data. Kynex deleted it and did not install it.</x:String>
+    <x:String x:Key="UpdateInstallUnavailable">Kynex cannot install the update now. Download it again.</x:String>
     <x:String x:Key="UpdateCancel">Cancel download</x:String>
     <x:String x:Key="UpdateDelete">Delete download</x:String>
     <x:String x:Key="UpdateNotifyTitle">New version notification</x:String>

@@ -461,6 +461,39 @@ internal static class TextKey
     /// <summary>The download failed because Kynex could not write the file.</summary>
     internal const string UPDATE_FAILED_SAVE = "UpdateFailedSave";
 
+    /// <summary>The action that installs the pending APK.</summary>
+    internal const string UPDATE_INSTALL = "UpdateInstall";
+
+    /// <summary>A workout is open, so the pending APK waits.</summary>
+    internal const string UPDATE_INSTALL_BLOCKED = "UpdateInstallBlocked";
+
+    /// <summary>Kynex runs the checks before the installation.</summary>
+    internal const string UPDATE_INSTALL_CHECKING = "UpdateInstallChecking";
+
+    /// <summary>The Android installer asks the user to confirm.</summary>
+    internal const string UPDATE_INSTALL_HANDED_OFF = "UpdateInstallHandedOff";
+
+    /// <summary>Android does not allow Kynex to install apps, and how to allow it.</summary>
+    internal const string UPDATE_INSTALL_PERMISSION = "UpdateInstallPermission";
+
+    /// <summary>The action that opens the Android setting for installs.</summary>
+    internal const string UPDATE_INSTALL_SETTINGS = "UpdateInstallSettings";
+
+    /// <summary>The user cancelled the Android installer.</summary>
+    internal const string UPDATE_INSTALL_CANCELLED = "UpdateInstallCancelled";
+
+    /// <summary>The Android installer failed.</summary>
+    internal const string UPDATE_INSTALL_FAILED = "UpdateInstallFailed";
+
+    /// <summary>The free space is too small for the installation and the first start of the new version.</summary>
+    internal const string UPDATE_INSTALL_STORAGE = "UpdateInstallStorage";
+
+    /// <summary>The APK does not agree with the signed release data. Kynex deleted it.</summary>
+    internal const string UPDATE_INSTALL_REJECTED = "UpdateInstallRejected";
+
+    /// <summary>Kynex cannot install the update now.</summary>
+    internal const string UPDATE_INSTALL_UNAVAILABLE = "UpdateInstallUnavailable";
+
     /// <summary>The release is not offered now, for example because it is revoked.</summary>
     internal const string UPDATE_FAILED_GONE = "UpdateFailedGone";
 

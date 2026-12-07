@@ -26,4 +26,7 @@ public enum CleanupReason
 
     /// <summary>The verified file no longer has the size or the SHA-256 of the manifest (UPD-F03).</summary>
     Altered = 7,
+
+    /// <summary>The APK does not agree with the signed manifest, or Android cannot read it (AC-043).</summary>
+    Rejected = 8,
 }

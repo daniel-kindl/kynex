@@ -35,6 +35,32 @@
                     </StackPanel>
                     <TextBlock Text="{StaticResource UpdateInterrupted}" TextWrapping="Wrap" IsVisible="{Binding IsInterrupted}" AutomationProperties.LiveSetting="Polite" />
                     <TextBlock Text="{StaticResource UpdateReady}" TextWrapping="Wrap" IsVisible="{Binding IsReady}" AutomationProperties.LiveSetting="Polite" />
+
+                    <!-- The installation: only a tap starts the checks, and Android asks the user to confirm (AC-048). -->
+                    <Button Classes="primary" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" Content="{StaticResource UpdateInstall}" />
+                    <Border Classes="surface" IsVisible="{Binding IsInstallBlocked}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource UpdateInstallBlocked}" TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{StaticResource UpdateInstallChecking}" TextWrapping="Wrap" IsVisible="{Binding IsInstallChecking}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{StaticResource UpdateInstallHandedOff}" TextWrapping="Wrap" IsVisible="{Binding IsHandedOff}" AutomationProperties.LiveSetting="Polite" />
+                    <Border Classes="surface" IsVisible="{Binding NeedsInstallPermission}">
+                        <StackPanel Spacing="{StaticResource Space3}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{StaticResource UpdateInstallPermission}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                            </Grid>
+                            <Button HorizontalAlignment="Stretch" Command="{Binding InstallSettingsCommand}" Content="{StaticResource UpdateInstallSettings}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="surface" IsVisible="{Binding HasInstallFailure}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{Binding InstallFailureText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
+                    </Border>
                     <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" Content="{StaticResource UpdateCancel}" />
                     <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanDelete}" Content="{StaticResource UpdateDelete}" />
                 </StackPanel>

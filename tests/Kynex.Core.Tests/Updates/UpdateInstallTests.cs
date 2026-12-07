@@ -180,6 +180,10 @@ public sealed class UpdateInstallTests : IDisposable
 
         Assert.Equal(0, _h.Installer.Handoffs);
         Assert.Equal(expected, Assert.Single(_h.Listener.InstallFailed).Reason);
+        Assert.Null(_h.Downloads.Verified);
+        Assert.Null(_h.Center.Snapshot.Download);
+        Assert.Equal(UpdatePhase.Idle, _h.Center.Snapshot.Phase);
+        Assert.Contains(_h.Listener.CleanedUp, static entry => entry.Reason == CleanupReason.Rejected);
     }
 
     [Fact]
@@ -271,6 +275,19 @@ public sealed class UpdateInstallTests : IDisposable
         _ = await _h.Center.InstallAsync(CancellationToken.None);
 
         Assert.Equal(InstallPhase.Checking, seen);
+    }
+
+    [Fact]
+    public async Task ANewDownloadRequestClearsTheLastInstallFailureAsync()
+    {
+        UpdateManifest manifest = await ReadyAsync();
+        _h.Inspector.Facts = ApkFactsFixtures.Of(manifest) with { SignerSha256 = ApkFactsFixtures.OtherCertificate };
+        _ = await _h.Center.InstallAsync(CancellationToken.None);
+        Assert.Equal(InstallFailure.SignerMismatch, _h.Center.Snapshot.InstallFailure);
+
+        _ = await _h.Center.RequestDownloadAsync(_h.Center.Snapshot.Candidate!, CancellationToken.None);
+
+        Assert.Equal(InstallFailure.None, _h.Center.Snapshot.InstallFailure);
     }
 
     [Fact]
