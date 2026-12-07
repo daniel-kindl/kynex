@@ -160,7 +160,6 @@ public sealed class MainActivity : AvaloniaMainActivity
         ActivityRequests.OnIntent(intent, _app);
     }
 
-
     /// <summary>
     /// Checks the reminders and the updates when the app comes to the front. The reminder check sets the alarm for the next
     /// reminder again, so an alarm that the platform lost, or a permission that the user changed in the settings, does not
