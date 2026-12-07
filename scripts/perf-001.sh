@@ -24,8 +24,9 @@
 # --keep keeps the smoke app and its data set after the run.
 # The device must stay unlocked. Android starts an app behind the lock screen,
 # but the app does not draw, so each timed launch would fail. The script checks
-# the lock screen before the build and before each mode and each cold start.
-# When the device is locked, the script stops and records no failure.
+# the lock screen before the build, before and after each mode, and before each
+# cold start. When the device is locked at a check, the script stops. It keeps
+# no trial of the mode that ran when the lock showed.
 # Exit status: 0 each operation passes, 1 an operation fails, 2 usage or build
 # error or a locked device, 3 no failure but an operation is NOT RUN.
 set -euo pipefail
@@ -47,7 +48,9 @@ while [[ $# -gt 0 ]]; do
     --out) OUT_DIR=$2; shift 2 ;;
     --reconnect) RECONNECT=true; shift ;;
     --keep) KEEP=true; shift ;;
-    --only) ONLY=${2:-}; shift 2 || shift ;;
+    --only)
+      [[ $# -ge 2 && -n "$2" ]] || { echo "$USAGE" >&2; exit 2; }
+      ONLY=$2; shift 2 ;;
     *) echo "$USAGE" >&2; exit 2 ;;
   esac
 done
@@ -74,8 +77,12 @@ runs() { [[ -z "$ONLY" || "$ONLY" == "$1" ]]; }
 # Stop the run when the lock screen shows. A launch behind the lock screen
 # does not draw, so it is not a failure of the app. Remove the smoke app first,
 # unless --keep. The samples so far stay in the output folder.
+# Read the whole output first: with pipefail, "grep -q" on a pipe can end the
+# writer early, and the pipe then fails although the line was found.
 require_unlocked() {
-  if "${ADB[@]}" shell dumpsys window | tr -d '\r' | grep -q "isKeyguardShowing=true"; then
+  local windows
+  windows=$("${ADB[@]}" shell dumpsys window | tr -d '\r')
+  if [[ "$windows" == *"isKeyguardShowing=true"* ]]; then
     echo "STOPPED: the device is locked. Unlock it, set the screen lock to a time longer than the run, and run the script again." >&2
     if [[ "$KEEP" != true && "${INSTALLED:-false}" == true ]]; then
       "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
@@ -169,12 +176,15 @@ samples_of() {
   sed -n 's/.*KynexPerf: SAMPLE \([a-z-]*\) \([0-9]*\) \([0-9.]*\|FAIL\)$/\1\t\2\t\3/p' "$OUT_DIR/logcat-$1.txt" >> "$SAMPLES"
 }
 
-# Run a mode and keep its samples. When the mode stops with an error or a
+# Run a mode and keep its samples. When the device is locked after the mode,
+# stop and keep no trial of the mode. When the mode stops with an error or a
 # timeout, write an ABORTED line: the summary then counts each trial that the
 # mode did not report as a failure, not as NOT RUN.
 samples_of_run() {
-  local mode=$1 timeout=$2
-  if run_mode "$mode" "$timeout"; then
+  local mode=$1 timeout=$2 status=0
+  run_mode "$mode" "$timeout" || status=$?
+  require_unlocked
+  if (( status == 0 )); then
     samples_of "$mode"
   else
     echo "FAIL $mode" >&2
@@ -222,6 +232,8 @@ if runs cold-start; then
   for trial in $(seq 0 29); do
     require_unlocked
     drawn=$(launch_once)
+    # A launch that did not draw because the lock screen showed is no trial.
+    [[ -n "$drawn" ]] || require_unlocked
     printf 'cold-start\t%s\t%s\n' "$trial" "${drawn:-FAIL}" | tee -a "$SAMPLES"
   done
 fi

@@ -53,7 +53,7 @@ The reconnect time starts when the app gets the disconnect callback. The time th
 ### How to run it
 
 1. Connect an Android 16 or later ARM64 device with USB debugging on. Turn on airplane mode. For the reconnect, turn on Bluetooth only.
-2. Let the device rest until it is cool, and connect it to power. Unlock it, and set the screen lock to a time longer than the run, for example 30 minutes. Android starts an app behind the lock screen, but the app does not draw. So the script stops when the lock screen shows, and records no failure.
+2. Let the device rest until it is cool, and connect it to power. Unlock it, and set the screen lock to a time longer than the run, for example 30 minutes. Android starts an app behind the lock screen, but the app does not draw. So the script checks the lock screen before the build, before and after each mode, and before each cold start. When the lock screen shows at a check, the script stops. It keeps no trial of the mode that ran then, and records no failure for it.
 3. Run `scripts/perf-001.sh`. Add `--reconnect` when a standard heart rate sensor is ready. The script asks a person to make the sensor lose the link 30 times. To time only one operation, add `--only cold-start`, `--only setsave` or `--only navigation`. The other operations are then NOT RUN.
 4. Read `summary.tsv` in the output folder. Keep the whole folder as the evidence.
 

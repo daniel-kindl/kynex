@@ -14,6 +14,9 @@ const HERE = new URL(".", import.meta.url).pathname;
 
 // The fake adb keeps its state in files. LOCK_AFTER is the number of timed
 // launches ("am start -W") after which the device shows its lock screen.
+// LOCK_ON_MODE locks the device once that perf mode starts. A real
+// "dumpsys window" is long, so the fake prints many lines after the keyguard
+// line.
 const FAKE_ADB = `#!/usr/bin/env bash
 state="$FAKE_STATE"
 echo "$*" >> "$state/adb.log"
@@ -23,7 +26,13 @@ case "$*" in
   "shell getprop ro.build.version.sdk") echo 37 ;;
   "shell getprop ro.product.cpu.abi") echo arm64-v8a ;;
   "shell dumpsys window")
-    if (( launches >= LOCK_AFTER )); then echo "isKeyguardShowing=true"; else echo "isKeyguardShowing=false"; fi ;;
+    mode=$(cat "$state/mode" 2>/dev/null || true)
+    if (( launches >= LOCK_AFTER )) || [[ -n "$LOCK_ON_MODE" && "$mode" == "$LOCK_ON_MODE" ]]; then
+      echo "isKeyguardShowing=true"
+    else
+      echo "isKeyguardShowing=false"
+    fi
+    seq 1 30000 | sed 's/^/  window line /' ;;
   "shell am start -W "*)
     echo $((launches + 1)) > "$state/launches"
     echo "Status: ok" ;;
@@ -43,7 +52,10 @@ case "$*" in
     esac
     echo "I KynexPerf: DONE $mode" ;;
   "logcat -d -s ActivityTaskManager:I ActivityManager:I")
-    echo "I ActivityTaskManager: Fully drawn dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity: +650ms" ;;
+    # An app behind the lock screen does not draw.
+    if (( launches < LOCK_AFTER )); then
+      echo "I ActivityTaskManager: Fully drawn dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity: +650ms"
+    fi ;;
   "shell dumpsys meminfo "*) echo "TOTAL PSS: 1" ;;
 esac
 exit 0
@@ -70,7 +82,7 @@ function fake(folder, name, text) {
 }
 
 // Copy the script into a new repository root with fake tools, and run it.
-function run(args, { lockAfter = 1000 } = {}) {
+function run(args, { lockAfter = 1000, lockOnMode = "" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "perf-001-"));
   const state = join(root, "state");
   const bin = join(root, "bin");
@@ -91,7 +103,7 @@ function run(args, { lockAfter = 1000 } = {}) {
   const result = spawnSync("bash", [join(root, "scripts/perf-001.sh"), "--serial", "FAKE", "--out", out, ...args], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ANDROID_HOME: sdk, FAKE_STATE: state, LOCK_AFTER: String(lockAfter) },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ANDROID_HOME: sdk, FAKE_STATE: state, LOCK_AFTER: String(lockAfter), LOCK_ON_MODE: lockOnMode },
   });
   const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
   return {
@@ -113,12 +125,13 @@ test("a locked device stops the run before the build", () => {
 });
 
 test("a device that locks during the cold starts stops the run and records no failure", () => {
-  // Three warm-up launches, then five timed cold starts, then the lock screen.
+  // Three warm-up launches and four timed cold starts. The lock screen shows
+  // at the fifth cold start, so the app does not draw.
   const run1 = run([], { lockAfter: 8 });
   assert.equal(run1.status, 2);
   assert.match(run1.output, /STOPPED: the device is locked/);
   assert.doesNotMatch(run1.samples, /FAIL|ABORTED/);
-  assert.equal(run1.samples.split("\n").filter((line) => line.startsWith("cold-start\t")).length, 5);
+  assert.equal(run1.samples.split("\n").filter((line) => line.startsWith("cold-start\t")).length, 4);
   assert.equal(run1.summary, "");
   assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
 });
@@ -145,4 +158,35 @@ test("an unknown --only value is a usage error", () => {
   assert.equal(run1.status, 2);
   assert.match(run1.output, /Usage:/);
   assert.equal(run1.dotnet, "");
+});
+
+test("a device that locks during a mode stops the run and keeps no trial of that mode", () => {
+  const run1 = run(["--only", "setsave"], { lockOnMode: "setsave" });
+  assert.equal(run1.status, 2, run1.output);
+  assert.match(run1.output, /STOPPED: the device is locked/);
+  assert.doesNotMatch(run1.samples, /^setsave\t/m);
+  assert.equal(run1.summary, "");
+});
+
+test("--only setsave runs no cold start and no navigation", () => {
+  const run1 = run(["--only", "setsave"]);
+  assert.equal(run1.status, 3, run1.output);
+  assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
+  assert.doesNotMatch(run1.adb, /am start -W/);
+  assert.doesNotMatch(run1.adb, /--es perf navigation/);
+});
+
+test("--only with --reconnect does not ask for the sensor", () => {
+  const run1 = run(["--only", "navigation", "--reconnect"]);
+  assert.equal(run1.status, 3, run1.output);
+  assert.doesNotMatch(run1.output, /== Reconnect/);
+});
+
+test("--only with no value or an empty value is a usage error", () => {
+  for (const args of [["--only"], ["--only", ""]]) {
+    const run1 = run(args);
+    assert.equal(run1.status, 2, run1.output);
+    assert.match(run1.output, /Usage:/);
+    assert.equal(run1.dotnet, "");
+  }
 });

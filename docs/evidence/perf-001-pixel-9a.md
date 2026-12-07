@@ -27,7 +27,7 @@ Trials 0 to 24 drew Home with its data. Their times were 640 ms to 728 ms. The m
 
 Trials 25 to 29 failed. In each of them, `am start -W` gave `LaunchState: UNKNOWN (0)` and no `TotalTime`. A second run with 40 cold starts showed the cause. The lock screen showed (`isKeyguardShowing=true`). Android started the process of the app, but the app did not come to the front and did not draw. So no "Fully drawn" line came. In the first run, the phone locked after about 25 trials.
 
-The owner decided on 2026-12-07 to record this run as it is, with no new cold start run. Since this run, the script stops when the lock screen shows and records no failure. Its tests are in `scripts/perf-001.test.mjs`.
+The owner decided on 2026-12-07 to record this run as it is, with no new cold start run. Since this run, the script checks the lock screen before and after each mode and before each cold start. When the lock screen shows at a check, the script stops and keeps no trial of that mode. Its tests are in `scripts/perf-001.test.mjs`.
 
 ## Navigation
 
