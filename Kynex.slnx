@@ -8,5 +8,9 @@
     <Project Path="tests/Kynex.App.Tests/Kynex.App.Tests.csproj" />
     <Project Path="tests/Kynex.Core.Tests/Kynex.Core.Tests.csproj" />
     <Project Path="tests/Kynex.Infrastructure.Tests/Kynex.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Kynex.ReleaseTool.Tests/Kynex.ReleaseTool.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Kynex.ReleaseTool/Kynex.ReleaseTool.csproj" />
   </Folder>
 </Solution>

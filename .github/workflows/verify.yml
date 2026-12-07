@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   push:
     branches: [main]
+  # The release workflow runs these same checks on the commit that it releases.
+  workflow_call:
 
 permissions:
   contents: read
@@ -52,6 +54,8 @@ jobs:
           node scripts/check-project-writing.mjs
           node scripts/check-links.mjs
           node scripts/check-consumer.mjs --tag kynex-bootstrap
+          node scripts/check-release-workflow.mjs
+          node --test scripts/check-release-workflow.test.mjs
       - name: Verify ADRs and titles
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

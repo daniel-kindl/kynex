@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <!-- Each test name states the behavior it checks.
+         An XML summary would repeat that name. Production code still fails on CS1591. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <!-- The synthetic update metadata and the test Ed25519 signer are shared with the other test projects. -->
+  <ItemGroup>
+    <Compile Include="../Shared/Updates/*.cs" Exclude="../Shared/Updates/TestJson.cs" Link="Updates/%(Filename)%(Extension)" />
+    <Compile Include="../Kynex.Infrastructure.Tests/Updates/Ed25519TestSigner.cs" Link="Updates/Ed25519TestSigner.cs" />
+    <Using Include="Kynex.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../tools/Kynex.ReleaseTool/Kynex.ReleaseTool.csproj" />
+  </ItemGroup>
+</Project>
