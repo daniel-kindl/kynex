@@ -22,21 +22,21 @@ public sealed partial class ReleaseAuditTests
     /// <summary>Each permission of the app and the feature that needs it. A new permission needs a new row and a reason.</summary>
     private static readonly Dictionary<string, string> Permissions = new(StringComparer.Ordinal)
     {
-        ["android.permission.INTERNET"] = "update check and APK download from GitHub (R-044, R-045)",
-        ["android.permission.ACCESS_NETWORK_STATE"] = "the download job waits for a network (R-045)",
-        ["android.permission.RUN_USER_INITIATED_JOBS"] = "the user-initiated download job (R-045)",
+        ["android.permission.INTERNET"] = "update check and APK download from GitHub (R-044, R-046)",
+        ["android.permission.ACCESS_NETWORK_STATE"] = "the download job waits for a network (R-046)",
+        ["android.permission.RUN_USER_INITIATED_JOBS"] = "the user-initiated download job (R-046)",
         ["android.permission.REQUEST_INSTALL_PACKAGES"] = "the user installs a verified update (R-048)",
-        ["android.permission.POST_NOTIFICATIONS"] = "the workout, reminder and update notifications (R-018, R-041)",
-        ["android.permission.RECEIVE_BOOT_COMPLETED"] = "the reminders survive a restart (R-041)",
-        ["android.permission.SCHEDULE_EXACT_ALARM"] = "a reminder at the chosen time (R-041)",
+        ["android.permission.POST_NOTIFICATIONS"] = "the workout, reminder and update notifications (R-019, R-023, R-045)",
+        ["android.permission.RECEIVE_BOOT_COMPLETED"] = "the reminders survive a restart (R-023)",
+        ["android.permission.SCHEDULE_EXACT_ALARM"] = "a reminder at the chosen time (R-023)",
         ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R-018)",
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R-018)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R-014)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R-014)",
-        ["android.permission.health.READ_EXERCISE"] = "find the Kynex records in Health Connect (R-032)",
-        ["android.permission.health.WRITE_EXERCISE"] = "write a workout to Health Connect (R-032)",
-        ["android.permission.health.READ_HEART_RATE"] = "find the Kynex heart rate records (R-032)",
-        ["android.permission.health.WRITE_HEART_RATE"] = "write the heart rate of a workout (R-032)",
+        ["android.permission.health.READ_EXERCISE"] = "read the workouts in Health Connect (R-031, R-032)",
+        ["android.permission.health.WRITE_EXERCISE"] = "write a workout to Health Connect (R-030)",
+        ["android.permission.health.READ_HEART_RATE"] = "read the heart rate records in Health Connect (R-031, R-032)",
+        ["android.permission.health.WRITE_HEART_RATE"] = "write the heart rate of a workout (R-030)",
     };
 
     private static readonly string[] AllowedHosts = ["https://github.com", "https://api.github.com"];
