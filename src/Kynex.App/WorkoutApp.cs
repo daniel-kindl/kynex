@@ -35,8 +35,15 @@ public sealed class WorkoutApp
             navigator,
             new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture));
         _shell = new ShellViewModel(navigator);
+        navigator.Left += OnLeft;
         services.Backup?.Commands.Restored += OnRestored;
     }
+
+    /// <summary>
+    /// Occurs when the user goes back from the privacy screen that <see cref="LaunchHealthPrivacy"/> shows. The host
+    /// then closes, so Health Connect shows again (issue #71).
+    /// </summary>
+    public event EventHandler? Left;
 
     /// <summary>
     /// Shows Home at once and reads its data in the background. An unexpected failure goes to the UI thread.
@@ -52,6 +59,28 @@ public sealed class WorkoutApp
     {
         _started = true;
         return _shell.Navigator.StartAsync(_context);
+    }
+
+    /// <summary>
+    /// Starts <see cref="StartHealthPrivacyAsync"/> and returns at once. Health Connect opens the app this way from its
+    /// permission request.
+    /// </summary>
+    public void LaunchHealthPrivacy()
+    {
+        Detached.Run(StartHealthPrivacyAsync());
+    }
+
+    /// <summary>Shows only how Kynex uses Health Connect. Back raises <see cref="Left"/> in place of showing Home.</summary>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task StartHealthPrivacyAsync()
+    {
+        _started = true;
+        return _shell.Navigator.StartHealthPrivacyAsync(_context);
+    }
+
+    private void OnLeft(object? sender, EventArgs e)
+    {
+        Left?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

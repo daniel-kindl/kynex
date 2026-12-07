@@ -13,11 +13,22 @@ namespace Kynex.App.Screens;
 internal sealed class Navigator : ObservableObject
 {
     private readonly List<Screen> _stack = [];
+    private bool _privacyOnly;
+
+    /// <summary>
+    /// Occurs when the user goes back from the privacy screen that Health Connect opened (issue #71). The host then
+    /// closes, so Health Connect shows again.
+    /// </summary>
+    public event EventHandler? Left;
+
     /// <summary>Gets the screen that shows.</summary>
     public Screen Current => _stack[^1];
 
-    /// <summary>Gets a value indicating whether back stays in the app: an overlay shows, or a screen is under the current one.</summary>
-    public bool CanGoBack => Current.HasOverlay || _stack.Count > 1;
+    /// <summary>
+    /// Gets a value indicating whether the navigator handles back: an overlay shows, a screen is under the current one, or
+    /// the privacy screen that Health Connect opened shows. Back on that screen raises <see cref="Left"/>.
+    /// </summary>
+    public bool CanGoBack => Current.HasOverlay || _stack.Count > 1 || _privacyOnly;
 
     /// <summary>Gets the selected tab of the bottom navigation.</summary>
     public Tab SelectedTab
@@ -39,6 +50,20 @@ internal sealed class Navigator : ObservableObject
     {
         Context = context;
         return ShowTabAsync(Tab.Home);
+    }
+
+    /// <summary>
+    /// Shows only how Kynex uses Health Connect, with no screen under it. Health Connect opens it from its permission
+    /// request. Back raises <see cref="Left"/>.
+    /// </summary>
+    /// <param name="context">The screen context.</param>
+    /// <returns>A task that completes when the screen shows.</returns>
+    public Task StartHealthPrivacyAsync(ScreenContext context)
+    {
+        Context = context;
+        _privacyOnly = true;
+        _stack.Clear();
+        return PushAsync(new HealthPrivacyViewModel(Context));
     }
 
     /// <summary>Shows a tab. The stack becomes Home, then the tab.</summary>
@@ -163,8 +188,11 @@ internal sealed class Navigator : ObservableObject
         return ShowTabAsync(Tab.Home);
     }
 
-    /// <summary>Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.</summary>
-    /// <returns>False when Home shows, so the app leaves. True when the navigator went back.</returns>
+    /// <summary>
+    /// Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.
+    /// On the privacy screen that Health Connect opened, it raises <see cref="Left"/>, so the host closes.
+    /// </summary>
+    /// <returns>False when Home shows, so the app leaves. True when the navigator handled back.</returns>
     public async Task<bool> GoBackAsync()
     {
         if (Current.TryCloseOverlay())
@@ -174,7 +202,13 @@ internal sealed class Navigator : ObservableObject
 
         if (_stack.Count <= 1)
         {
-            return false;
+            if (!_privacyOnly)
+            {
+                return false;
+            }
+
+            Left?.Invoke(this, EventArgs.Empty);
+            return true;
         }
 
         _stack.RemoveAt(_stack.Count - 1);
@@ -190,6 +224,7 @@ internal sealed class Navigator : ObservableObject
 
     private Task ResetAsync(Screen screen)
     {
+        _privacyOnly = false;
         _stack.Clear();
         if (screen is not HomeViewModel)
         {
