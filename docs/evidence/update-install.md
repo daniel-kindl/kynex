@@ -26,7 +26,7 @@ This record gives the evidence for issue #22, "Guard installation and upgrades".
 | Behavior | Criteria | Tests |
 | --- | --- | --- |
 | Install hands the pending APK to the installer only after a manual check that completes online with a fresh ledger that is not cached and offers the same manifest digest. The check fetches the ledger again. | AC-048, UPD-F05 | `UpdateInstallTests` |
-| An active or paused workout refuses Install and never calls the installer, also when the workout opens during the checks. After the workout ends, Install works. The update screen shows why Install waits and has no Install button. | AC-049, UPD-F06 | `UpdateInstallTests`, `UpdateScreenTests`, `UpdateViewTests` |
+| An active or paused workout refuses Install and never calls the installer, also when the workout opens during the checks. A workout that opens after the handoff stops the Android confirmation. After the workout ends, Install works. The update screen shows why Install waits and has no Install button. | AC-049, UPD-F06 | `UpdateInstallTests`, `UpdateScreenTests`, `UpdateViewTests` |
 | A stale ledger, a failed check, a newer release and no pinned key refuse Install. A revoked release is deleted. | AC-043, UPD-F04, UPD-F05 | `UpdateInstallTests` |
 | A file that changed after the download is deleted and not installed. | UPD-F03 | `UpdateInstallTests` |
 | An APK that Android cannot read, or with another application ID, version name, version code, min SDK, signer or a second signer, is deleted and not installed. | AC-043 | `UpdateInstallTests` |
@@ -36,7 +36,7 @@ This record gives the evidence for issue #22, "Guard installation and upgrades".
 | A cancel or a failure of the Android installer keeps the pending APK and shows the result. | AC-048 | `UpdateInstallTests`, `UpdateScreenTests` |
 | The pending file can be read again for the check. A missing file gives the store failure. | AC-043 | `FileUpdateDownloadStoreTests` |
 | Before the first schema step of an update, the open makes a recovery copy and checks it: integrity, schema version, tables and row counts. A new store and a current store make no copy. | AC-050 | `MigrationSnapshotTests` |
-| A failed step keeps the full state from before the update in the copy, and the old schema opens a copy of it. A second failed start keeps the first copy. A successful start ends the pending update, and the next update replaces the copy. | AC-050, UPD-F09 | `MigrationSnapshotTests` |
+| A failed step keeps the full state from before the update in the copy, and the old schema opens a copy of it. A second failed start keeps the first copy. A marker that stayed after a completed update does not keep an old copy. A successful start ends the pending update, and the next update replaces the copy. | AC-050, UPD-F09 | `MigrationSnapshotTests` |
 | Too little free space, or a copy that cannot be made, stops the update before any schema step. The store does not change. | UPD-F08 | `MigrationSnapshotTests` |
 | From each schema version 1 to 19, one open reaches schema 20, the integrity check and the foreign key check pass, and a second open changes nothing. A store at schema 1 keeps its logged sets. | AC-050, UPD-F10 | `MigrationSnapshotTests` |
 | The recovery view tells why the store does not open, saves the recovery copy to a picked file, shows the result, and tries again. Data from a newer version offers no new try. | AC-050 | `StoreRecoveryTests`, `StoreErrorViewTests` |

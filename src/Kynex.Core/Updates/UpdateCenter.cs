@@ -220,6 +220,29 @@ public sealed class UpdateCenter(
         return InstallFailure.None;
     }
 
+    /// <summary>
+    /// Checks the open workout again just before Android asks the user to confirm the installation (R-049). The
+    /// installer session takes time to copy the APK, and the user can start a workout in that time. When a workout is open,
+    /// the installation stops, and the pending APK stays.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>True when Android can ask the user to confirm.</returns>
+    public async Task<bool> MayConfirmInstallAsync(CancellationToken cancellationToken)
+    {
+        if (Installation is not { } ports)
+        {
+            return false;
+        }
+
+        if (await ports.Workouts.HasOpenWorkoutAsync(cancellationToken).ConfigureAwait(false))
+        {
+            _ = FailInstall(Snapshot.Download?.Tag, InstallFailure.WorkoutOpen);
+            return false;
+        }
+
+        return true;
+    }
+
     /// <inheritdoc/>
     public void OpenInstallSettings()
     {

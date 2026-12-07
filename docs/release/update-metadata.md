@@ -50,13 +50,13 @@ Kynex installs the pending APK only when the user taps Install update. Android t
 5. The APK has exactly one signer, the certificate of the manifest. Kynex deletes an APK that does not agree.
 6. The free space is at least the APK, plus two times the store and its write-ahead log, plus 64 MiB.
 7. Android allows Kynex to install apps. If not, the screen opens the Android setting for Kynex.
-8. No workout opened during the checks.
+8. No workout opened during the checks. Kynex checks this again before Android asks the user to confirm.
 
 The next start needs the free space of step 6 for the recovery copy. Thus a release must agree with its manifest in each of these values. Android itself also refuses an APK with another signer than the installed app.
 
 ## Recovery copy
 
-Before the first schema step, the first start of a new version copies the workout store to `recovery/pre-migration.db`. The file is in the no-backup folder. Kynex checks the copy: the SQLite integrity check, the schema version, the tables and the row count of each table. A marker file stays until the last schema step completes. While the marker exists, a later start keeps the copy. When a step fails, the app shows the recovery screen, where the user can save the copy to a file. Kynex never deletes the store or the copy there. Do not tell a user to uninstall Kynex, because that deletes the store.
+Before the first schema step, the first start of a new version copies the workout store to `recovery/pre-migration.db`. The file is in the no-backup folder. Kynex checks the copy: the SQLite integrity check, the schema version, the tables and the row count of each table. A marker file stays until the last schema step completes. While the store is below the version in the marker, a later start keeps the copy. When a step fails, the app shows the recovery screen, where the user can save the copy to a file. Kynex never deletes the store or the copy there. Do not tell a user to uninstall Kynex, because that deletes the store.
 
 ## Canonical JSON
 

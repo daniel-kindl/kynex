@@ -254,6 +254,43 @@ public sealed class UpdateInstallTests : IDisposable
     }
 
     [Fact]
+    public async Task AWorkoutThatOpensAfterTheHandoffStopsTheConfirmationAsync()
+    {
+        _ = await ReadyAsync();
+        _ = await _h.Center.InstallAsync(CancellationToken.None);
+        _h.Workouts.IsOpen = true;
+
+        Assert.False(await _h.Center.MayConfirmInstallAsync(CancellationToken.None));
+
+        Assert.Equal(InstallPhase.Idle, _h.Center.Snapshot.Install);
+        Assert.Equal(InstallFailure.WorkoutOpen, _h.Center.Snapshot.InstallFailure);
+        Assert.True(_h.Center.Snapshot.Download!.IsVerified);
+        Assert.Equal(InstallFailure.WorkoutOpen, Assert.Single(_h.Listener.InstallFailed).Reason);
+    }
+
+    [Fact]
+    public async Task WithNoOpenWorkoutTheConfirmationOpensAsync()
+    {
+        _ = await ReadyAsync();
+        _ = await _h.Center.InstallAsync(CancellationToken.None);
+
+        Assert.True(await _h.Center.MayConfirmInstallAsync(CancellationToken.None));
+
+        Assert.Equal(InstallPhase.HandedOff, _h.Center.Snapshot.Install);
+        Assert.Empty(_h.Listener.InstallFailed);
+    }
+
+    [Fact]
+    public async Task WithNoInstallPortsTheConfirmationDoesNotOpenAsync()
+    {
+        _ = await ReadyAsync();
+        _ = await _h.Center.InstallAsync(CancellationToken.None);
+        _h.Center.Installation = null;
+
+        Assert.False(await _h.Center.MayConfirmInstallAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task AnInstallerThatDoesNotAcceptTheFileReportsAFailureAsync()
     {
         _ = await ReadyAsync();
