@@ -91,6 +91,13 @@ internal sealed class MemoryDownloadStore : IUpdateDownloadStore
         return Task.CompletedTask;
     }
 
+    public Task<Stream> OpenVerifiedForReadAsync(CancellationToken cancellationToken)
+    {
+        return Verified is null
+            ? Task.FromException<Stream>(new FileNotFoundException("No verified file."))
+            : Task.FromResult<Stream>(new MemoryStream(Verified, writable: false));
+    }
+
     public Task<long?> GetVerifiedLengthAsync(CancellationToken cancellationToken)
     {
         return Task.FromResult<long?>(Verified?.Length);

@@ -48,6 +48,11 @@ public interface IUpdateDownloadStore
     /// <returns>A task that completes after the change.</returns>
     Task PromoteAsync(CancellationToken cancellationToken);
 
+    /// <summary>Opens the verified file to read it.</summary>
+    /// <param name="cancellationToken">Cancels the open.</param>
+    /// <returns>The stream. The caller disposes it.</returns>
+    Task<Stream> OpenVerifiedForReadAsync(CancellationToken cancellationToken);
+
     /// <summary>Gets the length of the verified file.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The length, or null when there is no verified file.</returns>

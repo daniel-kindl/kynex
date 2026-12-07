@@ -6,7 +6,7 @@ namespace Kynex.Infrastructure.Updates;
 
 /// <summary>
 /// The log events of the update downloads: retries, restarts, results, refusals, cleanups, the recovery at the app start,
-/// and the start and stop of the download job. An event has the release tag and categories. It has no URL, no entity
+/// the start and stop of the download job, and the installation failures and handoffs. An event has the release tag and categories. It has no URL, no entity
 /// tag, no path and no exception text.
 /// </summary>
 /// <param name="logger">The logger.</param>
@@ -64,6 +64,28 @@ public sealed partial class UpdateDownloadLog(ILogger<UpdateDownloadLog> logger)
         Recovered(_logger, level, tag, recovery);
     }
 
+    /// <inheritdoc/>
+    public void OnInstallFailed(string? tag, InstallFailure reason)
+    {
+        LogLevel level = reason switch
+        {
+            InstallFailure.WorkoutOpen or InstallFailure.PermissionNeeded or InstallFailure.Cancelled or InstallFailure.NotReady
+                or InstallFailure.NotAvailable or InstallFailure.None => LogLevel.Information,
+            InstallFailure.FileChanged or InstallFailure.ApkUnreadable or InstallFailure.PackageMismatch or InstallFailure.VersionMismatch
+                or InstallFailure.SignerMismatch or InstallFailure.InstallerFailed or InstallFailure.StorageFailed => LogLevel.Error,
+            InstallFailure.NotConfigured or InstallFailure.CheckFailed or InstallFailure.RevocationNotFresh or InstallFailure.NoCandidate
+                or InstallFailure.CandidateChanged or InstallFailure.LowStorage => LogLevel.Warning,
+            _ => LogLevel.Warning,
+        };
+        InstallFailed(_logger, level, tag, reason);
+    }
+
+    /// <inheritdoc/>
+    public void OnInstallHandedOff(string tag)
+    {
+        InstallHandedOff(_logger, tag);
+    }
+
     /// <summary>Logs the start of the download job.</summary>
     public void OnJobStarted()
     {
@@ -94,6 +116,12 @@ public sealed partial class UpdateDownloadLog(ILogger<UpdateDownloadLog> logger)
 
     [LoggerMessage(EventId = 70, EventName = "UpdateTransferRecovered", Message = "Download of {Tag} found at the app start: {Recovery}")]
     private static partial void Recovered(ILogger logger, LogLevel level, string? tag, TransferRecovery recovery);
+
+    [LoggerMessage(EventId = 90, EventName = "UpdateInstallFailed", Message = "Installation of {Tag} not started or not completed: {Reason}")]
+    private static partial void InstallFailed(ILogger logger, LogLevel level, string? tag, InstallFailure reason);
+
+    [LoggerMessage(EventId = 91, EventName = "UpdateInstallHandedOff", Level = LogLevel.Information, Message = "Installation of {Tag} handed to the Android installer")]
+    private static partial void InstallHandedOff(ILogger logger, string tag);
 
     [LoggerMessage(EventId = 71, EventName = "UpdateTransferJobStarted", Level = LogLevel.Information, Message = "Download job started")]
     private static partial void JobStarted(ILogger logger);

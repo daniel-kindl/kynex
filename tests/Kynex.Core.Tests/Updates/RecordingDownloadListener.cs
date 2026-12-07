@@ -17,6 +17,20 @@ internal sealed class RecordingDownloadListener : IUpdateDownloadListener
 
     public List<(string? Tag, TransferRecovery Recovery)> Recovered { get; } = [];
 
+    public List<(string? Tag, InstallFailure Reason)> InstallFailed { get; } = [];
+
+    public List<string> HandedOff { get; } = [];
+
+    public void OnInstallFailed(string? tag, InstallFailure reason)
+    {
+        InstallFailed.Add((tag, reason));
+    }
+
+    public void OnInstallHandedOff(string tag)
+    {
+        HandedOff.Add(tag);
+    }
+
     public void OnRecovered(string? tag, TransferRecovery recovery)
     {
         Recovered.Add((tag, recovery));
