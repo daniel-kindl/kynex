@@ -30,7 +30,7 @@ public sealed class UpdateCheckerTests
     [Fact]
     public async Task WithNoPinnedKeyTheCheckSendsNoRequestAsync()
     {
-        using UpdateChecker checker = new(UpdateTrust.Production, _source, _store, _signer, _time, _listener);
+        using UpdateChecker checker = new(MetadataFixtures.Unpinned, _source, _store, _signer, _time, _listener);
 
         UpdateStatus status = await checker.CheckAsync(UpdateCheckTrigger.Manual, _installed, CancellationToken.None);
 

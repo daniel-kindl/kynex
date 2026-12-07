@@ -170,7 +170,7 @@ public sealed class UpdateCenterTests : IDisposable
     [Fact]
     public async Task WithNoPinnedKeyNothingIsOfferedOrDownloadedAsync()
     {
-        using UpdateCenterHarness unconfigured = new(UpdateTrust.Production);
+        using UpdateCenterHarness unconfigured = new(MetadataFixtures.Unpinned);
         unconfigured.Publish();
 
         UpdateStatus status = await unconfigured.Center.CheckAsync(UpdateCheckTrigger.Manual, CancellationToken.None);

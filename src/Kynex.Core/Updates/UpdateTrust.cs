@@ -47,11 +47,16 @@ public sealed class UpdateTrust
     }
 
     /// <summary>
-    /// Gets the production trust anchor. The owner has not pinned the production metadata key and APK certificate yet,
-    /// so it is not configured, and the updater sends no request. The release operator steps in
+    /// Gets the production trust anchor: the owner's Ed25519 metadata key and the SHA-256 of the owner's APK signing
+    /// certificate, both created on 2026-12-07. The owner keeps both private keys. A new key needs a new app release, because
+    /// an installed app trusts only the pins it was built with. The release operator steps in
     /// "docs/release/update-metadata.md" say how to pin them here.
     /// </summary>
-    public static UpdateTrust Production { get; } = new("daniel-kindl/kynex", "dev.danielkindl.kynex", [], string.Empty);
+    public static UpdateTrust Production { get; } = new(
+        "daniel-kindl/kynex",
+        "dev.danielkindl.kynex",
+        Convert.FromBase64String("eKHsL2DOSqCiR3NyAPnA3Eq/bV45/XcVAA9mBg1R2G4="),
+        "064aeaf5f5719d907b9b2c6e61ae1cfdb2a176a5f4f0dd211dca1db6e4c2becd");
 
     /// <summary>Gets the canonical repository as "owner/name".</summary>
     public string Repository { get; }

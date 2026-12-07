@@ -77,7 +77,7 @@ cp release/manifest-source.json draft/; check || echo "exit=$? (left-over manife
 : > empty.txt; check empty.txt || echo "exit=$? (no notes)"
 cp "draft/kynex-$VERSION.apk" apk.bak; printf 'x' >> "draft/kynex-$VERSION.apk"; check || echo "exit=$? (changed APK)"; mv apk.bak "draft/kynex-$VERSION.apk"
 tool check --folder draft --tag "v$VERSION" --notes notes.txt --badging badging.txt --signers signers.txt --public-key "$PUBLIC_KEY" --certificate "$(printf 'f%.0s' {1..64})" || echo "exit=$? (other pinned certificate)"
-tool check --folder draft --tag "v$VERSION" --notes notes.txt --badging badging.txt --signers signers.txt || echo "exit=$? (production pins, not pinned yet)"
+tool check --folder draft --tag "v$VERSION" --notes notes.txt --badging badging.txt --signers signers.txt || echo "exit=$? (production pins, not the test key)"
 tool next --version "$VERSION" --version-code 3 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT" || echo "exit=$? (same version again)"
 tool next --version 0.3.0 --version-code "$VERSION_CODE" --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT" || echo "exit=$? (same version code again)"
 tool next --version 0.3.0 --version-code 3 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT"
