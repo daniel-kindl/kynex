@@ -6,6 +6,8 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <!-- The update download runs as a user-initiated data transfer job after the user taps Download. -->
   <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+  <!-- Install update hands the verified APK to the Android installer. Android asks the user to allow it and to confirm each installation. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Reminders: the alarms of the platform are gone after a restart, so the receiver sets the next one again. -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

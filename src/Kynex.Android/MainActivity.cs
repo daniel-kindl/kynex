@@ -8,13 +8,11 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
-using Android.Util;
 using Android.Views;
 using Avalonia.Android;
 using Kynex.Android.Platform;
 using Kynex.Android.Smoke;
 using Kynex.App;
-using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android;
 
@@ -110,17 +108,13 @@ public sealed class MainActivity : AvaloniaMainActivity
             return;
         }
 
-        AppServices services;
-        try
+        // When the store does not open, show why and what to do in place of a crash on each launch.
+        if (StoreRecoveryHost.ShowIfStoreFails(this))
         {
-            services = AppHost.Services;
-        }
-        catch (StoreMigrationException)
-        {
-            // The store logged the failure. Show what to do in place of a crash on each launch.
-            Content = WorkoutApp.CreateStoreErrorView();
             return;
         }
+
+        AppServices services = AppHost.Services;
 
         WorkoutApp app = new(services);
         _app = app;
@@ -217,8 +211,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     /// <exception cref="InvalidOperationException">The display metrics are not available.</exception>
     private double ToFontSize(double size)
     {
-        DisplayMetrics metrics = Resources?.DisplayMetrics ?? throw new InvalidOperationException("The display metrics are not available.");
-        return TypedValue.ApplyDimension(ComplexUnitType.Sp, (float)size, metrics) / metrics.Density;
+        return FontScale.ToFontSize(Resources, size);
     }
 
     private void OnBackRequested(object? sender, AndroidBackRequestedEventArgs e)
