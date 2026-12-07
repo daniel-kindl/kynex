@@ -43,11 +43,11 @@ The specification names Android 16 as the platform of the device checks. The ear
 | `cold-start` | 30 | 3,000 ms | `am start` after a force-stop | "Fully drawn" in logcat. The app reports it when Home has its data. |
 | `setsave` | 100 | 200 ms | The change of a working set, with the command of the active workout | The store acknowledges the durable commit. |
 | `navigation` | 120: 20 rounds of 6 transitions | 150 ms | The request for the screen | The screen has its data, and the UI thread finished its layout and render work. |
-| `reconnect` | 30 | 5,000 ms | The capture handles the lost link | The capture issues the connect attempt. |
+| `reconnect` | 30 | 5,000 ms | The disconnect callback of the app, or the check that finds a silent link | The capture issues the connect attempt. |
 
-The six transitions go from Home to History, to the detail of a workout and back to History. Then they go to Progress, to Workouts and to Home. A trial that fails or does not end in 5 s (15 s for a cold start) is a failure. It stays in the count and ranks after each time. The nearest-rank p95 of an operation must be at or under its limit, with at least the trial count in the table.
+The six transitions go from Home to History, to the detail of a workout and back to History. Then they go to Progress, to Workouts and to Home. A trial that fails or does not end in 5 s (15 s for a cold start) is a failure. It stays in the count and ranks after each time. When a mode stops with an error or a timeout, the script writes an ABORTED line. Each trial that the mode did not report then counts as a failure, so the operation fails and is not NOT RUN. The nearest-rank p95 of an operation must be at or under its limit, with at least the trial count in the table.
 
-The reconnect time starts when the capture handles the lost link, not when the Bluetooth stack detects it. The time that Android takes to report a lost link is not in it. The log event is `HeartRateReconnectAttempt`. A retry after a failed attempt is not timed.
+The reconnect time starts when the app gets the disconnect callback. The time that Android takes to report a lost link is not in it. The log event is `HeartRateReconnectAttempt`. A retry after a failed attempt is not timed.
 
 ### How to run it
 

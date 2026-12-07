@@ -76,7 +76,7 @@ test("PASS needs an evidence page or a test, and no open device check", () => {
   assert.match(check(rows({ 1: "| AC-001 | R-001 | none | none | PASS Pixel 9a | PASS |" }), map), /PASS needs an evidence page or a test/);
   assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | none | NONE | PASS |" })), "");
   assert.match(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | NOT RUN | PASS |" })), /PASS needs a passed device check/);
-  assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a | PASS |" })), "");
+  assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, #1 | PASS |" })), "");
 });
 
 test("PORTABLE PASS needs a test", () => {
@@ -97,4 +97,11 @@ test("the test classes and their citations come from the C# files", () => {
   assert.deepEqual([...map.get("StoreTests")].sort(), ["AC-003", "AC-029"]);
   assert.deepEqual([...map.get("Helper")], []);
   assert.deepEqual([...map.get("Fixture")], ["AC-001"]);
+});
+
+test("a passed or partial device result names its build", () => {
+  assert.match(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a | PASS |" })), /name its build/);
+  assert.match(check(rows({ 2: "| AC-002 | R-002 | `Alpha002Tests` | none | PARTIAL Pixel 9a | PORTABLE PASS |" })), /name its build/);
+  assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, #55 | PASS |" })), "");
+  assert.equal(check(rows({ 1: "| AC-001 | R-001 | `Alpha001Tests` | [offline](offline-workouts.md) | PASS Pixel 9a, `8c69cee` | PASS |" })), "");
 });
