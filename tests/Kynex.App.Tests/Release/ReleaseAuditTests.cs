@@ -12,7 +12,7 @@ namespace Kynex.App.Tests.Release;
 
 /// <summary>
 /// AC-036 and AC-028 on the source of the release: Kynex asks only for the permissions that a feature needs, talks only
-/// to GitHub for updates, and writes no raw log line outside its logger. The merged manifest of a device build is a
+/// to GitHub for updates, and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
 /// separate record in docs/evidence/release-evidence.md.
 /// </summary>
 public sealed partial class ReleaseAuditTests
@@ -82,12 +82,16 @@ public sealed partial class ReleaseAuditTests
         Assert.Equal(AllowedHosts.Order(StringComparer.Ordinal), hosts, StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// The Android logger writes the app events, which carry no health values. The smoke report writes only the check
+    /// outcomes and the PERF-001 times of the smoke build. No other file writes a log line.
+    /// </summary>
     [Fact]
-    public void OnlyTheLoggerWritesARawLogLine()
+    public void OnlyTheLoggerAndTheSmokeReportWriteARawLogLine()
     {
-        string[] writers = [.. SourceFiles().Where(static file => RawLog.IsMatch(File.ReadAllText(file))).Select(Relative)];
+        string[] writers = [.. SourceFiles().Where(static file => RawLog.IsMatch(File.ReadAllText(file))).Select(Relative).Order(StringComparer.Ordinal)];
 
-        Assert.Equal(["src/Kynex.Android/Platform/AndroidLogger.cs"], writers);
+        Assert.Equal(["src/Kynex.Android/Platform/AndroidLogger.cs", "src/Kynex.Android/Smoke/SmokeReport.cs"], writers);
     }
 
     private static IEnumerable<string> SourceFiles()
@@ -110,6 +114,6 @@ public sealed partial class ReleaseAuditTests
     [GeneratedRegex("\"(?<host>https?://[^\"/]+)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex WebAddress { get; }
 
-    [GeneratedRegex(@"Console\.(Write|WriteLine|Error|Out)\b|Debug\.Write|Trace\.Write|Android\.Util\.Log\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"Console\.(Write|WriteLine|Error|Out)\b|Debug\.Write|Trace\.Write|Android\.Util\.Log\b|\bLog\.(Info|Debug|Warn|Error|Verbose|Wtf|WriteLine|Println)\s*\(", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RawLog { get; }
 }

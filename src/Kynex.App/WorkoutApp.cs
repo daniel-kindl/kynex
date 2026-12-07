@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Screens;
@@ -22,6 +25,7 @@ public sealed class WorkoutApp
     private readonly ScreenContext _context;
     private Func<double, double> _textScale = static size => size;
     private Control? _view;
+    private static readonly TimeSpan s_trialTimeout = TimeSpan.FromSeconds(5);
     private bool _started;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture, and it asks the clock for the time zone at each use.</summary>
@@ -46,11 +50,17 @@ public sealed class WorkoutApp
     public event EventHandler? Left;
 
     /// <summary>
+    /// Occurs once after <see cref="Launch"/>, when Home has its data. The Android host then reports the app as fully
+    /// drawn, so the PERF-001 cold start ends at a responsive Home (AC-039).
+    /// </summary>
+    public event EventHandler? Ready;
+
+    /// <summary>
     /// Shows Home at once and reads its data in the background. An unexpected failure goes to the UI thread.
     /// </summary>
     public void Launch()
     {
-        Detached.Run(StartAsync());
+        Detached.Run(LaunchAsync());
     }
 
     /// <summary>Shows Home and reads its data.</summary>
@@ -59,6 +69,26 @@ public sealed class WorkoutApp
     {
         _started = true;
         return _shell.Navigator.StartAsync(_context);
+    }
+
+    /// <summary>
+    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Home, History, the detail of a workout,
+    /// Progress and Workouts. A trial ends when the screen has its data and the UI thread finished its layout and render
+    /// work. Only the smoke build of the Android host calls it.
+    /// </summary>
+    /// <param name="detailSessionId">A finished workout to open in the detail.</param>
+    /// <param name="rounds">The number of rounds. Each round times each transition once.</param>
+    /// <param name="cancellationToken">Stops the benchmark between two trials.</param>
+    /// <returns>Each trial, in the order of the run.</returns>
+    public Task<IReadOnlyList<NavigationTrial>> MeasureNavigationAsync(Guid detailSessionId, int rounds, CancellationToken cancellationToken)
+    {
+        return NavigationBenchmark.RunAsync(
+            _shell.Navigator,
+            detailSessionId,
+            rounds,
+            static () => Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Background).GetTask(),
+            s_trialTimeout,
+            cancellationToken);
     }
 
     /// <summary>
@@ -247,5 +277,11 @@ public sealed class WorkoutApp
     public Task<bool> GoBackAsync()
     {
         return _shell.Navigator.GoBackAsync();
+    }
+
+    private async Task LaunchAsync()
+    {
+        await StartAsync().ConfigureAwait(true);
+        Ready?.Invoke(this, EventArgs.Empty);
     }
 }
