@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the PERF-001 benchmark of Kynex on a connected Android device (AC-039, issue #25).
 #
-# Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--reconnect] [--keep]
+# Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--only OPERATION] [--reconnect] [--keep]
 #
 # The device must run Android 16 (API 36) or later on ARM64. On another device
 # the script changes nothing, writes the device record and reports NOT RUN.
@@ -19,9 +19,16 @@
 # The script writes each raw sample, the logcat captures, the device record and
 # a memory baseline to the output folder, and the summary from
 # scripts/perf-001-summary.mjs. The memory baseline has no pass limit.
+# --only times one operation: cold-start, setsave or navigation. The others
+# are NOT RUN.
 # --keep keeps the smoke app and its data set after the run.
+# The device must stay unlocked. Android starts an app behind the lock screen,
+# but the app does not draw, so each timed launch would fail. The script checks
+# the lock screen before the build, before and after each mode, and before each
+# cold start. When the device is locked at a check, the script stops. It keeps
+# no trial of the mode that ran when the lock showed.
 # Exit status: 0 each operation passes, 1 an operation fails, 2 usage or build
-# error, 3 no failure but an operation is NOT RUN.
+# error or a locked device, 3 no failure but an operation is NOT RUN.
 set -euo pipefail
 
 FRAMEWORK=net11.0-android
@@ -32,6 +39,8 @@ SERIAL=""
 OUT_DIR=""
 RECONNECT=false
 KEEP=false
+ONLY=""
+USAGE="Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--only cold-start|setsave|navigation] [--reconnect] [--keep]"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -39,9 +48,16 @@ while [[ $# -gt 0 ]]; do
     --out) OUT_DIR=$2; shift 2 ;;
     --reconnect) RECONNECT=true; shift ;;
     --keep) KEEP=true; shift ;;
-    *) echo "Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--reconnect] [--keep]" >&2; exit 2 ;;
+    --only)
+      [[ $# -ge 2 && -n "$2" ]] || { echo "$USAGE" >&2; exit 2; }
+      ONLY=$2; shift 2 ;;
+    *) echo "$USAGE" >&2; exit 2 ;;
   esac
 done
+case "$ONLY" in
+  "" | cold-start | setsave | navigation) ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
+esac
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -54,6 +70,27 @@ ADB=(adb)
 [[ -n "$SERIAL" ]] && ADB+=(-s "$SERIAL")
 prop() { "${ADB[@]}" shell getprop "$1" | tr -d '\r'; }
 setting() { "${ADB[@]}" shell settings get global "$1" | tr -d '\r'; }
+
+# True when the operation runs: no --only, or --only names it.
+runs() { [[ -z "$ONLY" || "$ONLY" == "$1" ]]; }
+
+# Stop the run when the lock screen shows. A launch behind the lock screen
+# does not draw, so it is not a failure of the app. Remove the smoke app first,
+# unless --keep. The samples so far stay in the output folder.
+# Read the whole output first: with pipefail, "grep -q" on a pipe can end the
+# writer early, and the pipe then fails although the line was found.
+require_unlocked() {
+  local windows
+  windows=$("${ADB[@]}" shell dumpsys window | tr -d '\r')
+  if [[ "$windows" == *"isKeyguardShowing=true"* ]]; then
+    echo "STOPPED: the device is locked. Unlock it, set the screen lock to a time longer than the run, and run the script again." >&2
+    if [[ "$KEEP" != true && "${INSTALLED:-false}" == true ]]; then
+      "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+    fi
+    echo "Evidence so far: $OUT_DIR" >&2
+    exit 2
+  fi
+}
 
 summarize() {
   echo "== Summary"
@@ -93,6 +130,7 @@ if [[ ! "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 36 )) || [[ "$abi" != arm64-v8a ]]; th
   exit 0
 fi
 [[ "$(setting airplane_mode_on)" == 1 ]] || echo "WARN: airplane mode is off. PERF-001 asks for airplane mode, with Bluetooth on only for the reconnect."
+require_unlocked
 
 echo "== Build ($FRAMEWORK, Release, clean)"
 dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" --no-incremental \
@@ -111,6 +149,7 @@ if grep -q "^application-debuggable" "$OUT_DIR/badging.txt"; then echo "FAIL bui
 echo "== Clean install"
 "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
 "${ADB[@]}" install "$APK" >/dev/null
+INSTALLED=true
 # Grant the prompts that the app shows at launch, so no dialog covers a timed screen.
 for permission in android.permission.POST_NOTIFICATIONS android.permission.BLUETOOTH_SCAN android.permission.BLUETOOTH_CONNECT; do
   "${ADB[@]}" shell pm grant "$PACKAGE" "$permission"
@@ -137,12 +176,15 @@ samples_of() {
   sed -n 's/.*KynexPerf: SAMPLE \([a-z-]*\) \([0-9]*\) \([0-9.]*\|FAIL\)$/\1\t\2\t\3/p' "$OUT_DIR/logcat-$1.txt" >> "$SAMPLES"
 }
 
-# Run a mode and keep its samples. When the mode stops with an error or a
+# Run a mode and keep its samples. When the device is locked after the mode,
+# stop and keep no trial of the mode. When the mode stops with an error or a
 # timeout, write an ABORTED line: the summary then counts each trial that the
 # mode did not report as a failure, not as NOT RUN.
 samples_of_run() {
-  local mode=$1 timeout=$2
-  if run_mode "$mode" "$timeout"; then
+  local mode=$1 timeout=$2 status=0
+  run_mode "$mode" "$timeout" || status=$?
+  require_unlocked
+  if (( status == 0 )); then
     samples_of "$mode"
   else
     echo "FAIL $mode" >&2
@@ -152,11 +194,13 @@ samples_of_run() {
 }
 
 # Print the "Fully drawn" time of the last launch in milliseconds, or nothing.
+# With no line yet, grep fails the pipe under pipefail. Return 0 then, so that
+# set -e does not end the script.
 fully_drawn() {
   "${ADB[@]}" logcat -d -s ActivityTaskManager:I ActivityManager:I | tr -d '\r' \
     | grep "Fully drawn $PACKAGE/" | tail -1 \
     | sed -n 's/.*: +\(\([0-9]*\)s\)\?\([0-9]*\)ms.*/\2 \3/p' \
-    | awk '{ if (NF == 2) print $1 * 1000 + $2; else print $1 }'
+    | awk '{ if (NF == 2) print $1 * 1000 + $2; else print $1 }' || true
 }
 
 launch_once() {
@@ -174,30 +218,47 @@ launch_once() {
 }
 
 echo "== Seed the data set"
+require_unlocked
 run_mode seed 900 || { echo "FAIL seed" >&2; exit 2; }
 grep -m1 "SEEDED" "$OUT_DIR/logcat-seed.txt" || true
 
-echo "== Warm-up: three launches, not timed"
-for _ in 1 2 3; do launch_once > /dev/null; done
+if runs cold-start; then
+  echo "== Warm-up: three launches, not timed"
+  for _ in 1 2 3; do
+    require_unlocked
+    drawn=$(launch_once)
+    # A launch that did not draw because the lock screen showed stops the run.
+    [[ -n "$drawn" ]] || require_unlocked
+  done
 
-echo "== Cold start: 30 trials"
-: > "$OUT_DIR/launch.txt"
-for trial in $(seq 0 29); do
-  drawn=$(launch_once)
-  printf 'cold-start\t%s\t%s\n' "$trial" "${drawn:-FAIL}" | tee -a "$SAMPLES"
-done
+  echo "== Cold start: 30 trials"
+  : > "$OUT_DIR/launch.txt"
+  for trial in $(seq 0 29); do
+    require_unlocked
+    drawn=$(launch_once)
+    # A launch that did not draw because the lock screen showed is no trial.
+    [[ -n "$drawn" ]] || require_unlocked
+    printf 'cold-start\t%s\t%s\n' "$trial" "${drawn:-FAIL}" | tee -a "$SAMPLES"
+  done
+fi
 
-echo "== Set save: 100 trials"
-samples_of_run setsave 600
+if runs setsave; then
+  echo "== Set save: 100 trials"
+  require_unlocked
+  samples_of_run setsave 600
+fi
 
-echo "== Navigation: 20 rounds of six transitions"
-samples_of_run navigation 900
+if runs navigation; then
+  echo "== Navigation: 20 rounds of six transitions"
+  require_unlocked
+  samples_of_run navigation 900
 
-echo "== Memory baseline after the navigation run (no pass limit)"
-"${ADB[@]}" shell dumpsys meminfo "$PACKAGE" | tr -d '\r' > "$OUT_DIR/meminfo.txt"
-grep -m1 -E "TOTAL PSS|TOTAL:" "$OUT_DIR/meminfo.txt" || true
+  echo "== Memory baseline after the navigation run (no pass limit)"
+  "${ADB[@]}" shell dumpsys meminfo "$PACKAGE" | tr -d '\r' > "$OUT_DIR/meminfo.txt"
+  grep -m1 -E "TOTAL PSS|TOTAL:" "$OUT_DIR/meminfo.txt" || true
+fi
 
-if [[ "$RECONNECT" == true ]]; then
+if [[ "$RECONNECT" == true && -z "$ONLY" ]]; then
   echo "== Reconnect: 30 trials"
   "${ADB[@]}" shell am force-stop "$PACKAGE"
   "${ADB[@]}" logcat -c

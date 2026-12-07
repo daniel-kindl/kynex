@@ -1,0 +1,205 @@
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 728
+WaitTime: 736
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 683
+WaitTime: 686
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 662
+WaitTime: 664
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 654
+WaitTime: 658
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 641
+WaitTime: 643
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 643
+WaitTime: 648
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 692
+WaitTime: 694
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 701
+WaitTime: 703
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 652
+WaitTime: 657
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 697
+WaitTime: 699
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 646
+WaitTime: 649
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 640
+WaitTime: 642
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 693
+WaitTime: 695
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 646
+WaitTime: 648
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 656
+WaitTime: 658
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 701
+WaitTime: 703
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 659
+WaitTime: 662
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 678
+WaitTime: 680
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 674
+WaitTime: 677
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 640
+WaitTime: 642
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 711
+WaitTime: 714
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 715
+WaitTime: 717
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 662
+WaitTime: 665
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 648
+WaitTime: 650
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+TotalTime: 704
+WaitTime: 706
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+WaitTime: 3024
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+WaitTime: 3022
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+WaitTime: 3021
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+WaitTime: 3021
+Complete
+Starting: Intent { cmp=dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity
+WaitTime: 3014
+Complete

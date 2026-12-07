@@ -1,0 +1,18 @@
+date_utc=2026-12-07T15:15:09Z
+model=Google Pixel 9a
+soc=Google Tensor G4
+ram=7752852 kB
+release=17
+sdk=37
+abi=arm64-v8a
+build=CP4A.261105.040.A1 16581829
+airplane_mode=1
+bluetooth=1
+battery_saver=0
+battery=AC powered=false USB powered=true level=66 temperature=226
+thermal=Thermal Status: 0
+dotnet_sdk=11.0.100
+avalonia=12.2.1
+commit=6db2898b240589e1f169256a506f70f410c48cf7
+apk_sha256=1393262adf87d65947d58b95b2bf6f014c8519da912e62b86c8a0e8e526143c0
+apk_version=0.1.0
