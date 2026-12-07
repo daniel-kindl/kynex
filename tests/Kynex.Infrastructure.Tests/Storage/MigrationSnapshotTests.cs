@@ -148,6 +148,25 @@ public sealed class MigrationSnapshotTests : IDisposable
         Assert.Equal(1, SnapshotScalar(recovery, $"SELECT count(*) FROM note WHERE text = '{MARKER}'"));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a version")]
+    [InlineData("-3")]
+    public void AMarkerThatCannotBeReadKeepsTheFirstSnapshot(string text)
+    {
+        MigrationRecovery recovery = Recovery();
+        _ = Open(recovery, Step(1, NOTE));
+        _database.Execute($"INSERT INTO note VALUES ('{MARKER}');");
+        _ = Assert.Throws<StoreMigrationException>(() => Open(recovery, FailingUpdate()));
+        File.WriteAllText(Path.Combine(_folder, "migration-pending"), text);
+
+        _ = Assert.Throws<StoreMigrationException>(() => Open(recovery, FailingUpdate()));
+
+        Assert.True(recovery.IsMigrationPending);
+        Assert.Equal(1, SnapshotScalar(recovery, "PRAGMA user_version"));
+        Assert.Equal(1, SnapshotScalar(recovery, $"SELECT count(*) FROM note WHERE text = '{MARKER}'"));
+    }
+
     [Fact]
     public void TooLittleFreeSpaceStopsTheUpdateWithNoChange()
     {
