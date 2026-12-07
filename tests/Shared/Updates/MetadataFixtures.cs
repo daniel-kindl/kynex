@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Kynex.Core.Updates;
 
 namespace Kynex.Tests.Updates;
 
@@ -16,6 +17,9 @@ internal static class MetadataFixtures
     public static string ApplicationId => "dev.danielkindl.kynex";
 
     public static string CertificateSha256 { get; } = new('c', 64);
+
+    /// <summary>Gets a trust anchor of the production repository with no pinned key and no pinned certificate.</summary>
+    public static UpdateTrust Unpinned { get; } = new(Repository, ApplicationId, [], string.Empty);
 
     /// <summary>Returns the SHA-256 that the fixtures use for the APK of a version.</summary>
     /// <param name="version">The version.</param>

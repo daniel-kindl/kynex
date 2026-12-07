@@ -3,7 +3,7 @@
 This document is for the release operator. Kynex finds an update in the public GitHub Releases of `daniel-kindl/kynex`. Kynex offers a release only when its signed manifest and the signed revocation ledger pass every check. This document gives the formats and the owner steps. Issue #20 added the check and issue #21 added the download. The decisions are in the [plan of issue #20](https://github.com/daniel-kindl/kynex/issues/20#issuecomment-7447070785) and the [plan of issue #21](https://github.com/daniel-kindl/kynex/issues/21#issuecomment-7448944247).
 
 > [!IMPORTANT]
-> The production metadata key is not pinned yet. Until the owner pins it, `UpdateTrust.Production` has no key, and the update check returns `NotConfigured` and sends no request.
+> Since 2026-12-07, `UpdateTrust.Production` pins the production metadata key and the APK certificate. An installed app trusts only the pins that it was built with. So a new key needs a new app release, and the users must install that release before the new key signs anything.
 
 ## What Kynex checks
 

@@ -8,13 +8,21 @@ namespace Kynex.Core.Tests.Updates;
 public sealed class UpdateTrustTests
 {
     [Fact]
-    public void TheProductionTrustHasTheCanonicalRepositoryAndNoPinnedKeyYet()
+    public void TheProductionTrustPinsTheOwnersMetadataKeyAndApkCertificate()
     {
         UpdateTrust production = UpdateTrust.Production;
 
         Assert.Equal("daniel-kindl/kynex", production.Repository);
         Assert.Equal("dev.danielkindl.kynex", production.ApplicationId);
-        Assert.False(production.IsConfigured);
+        Assert.Equal("eKHsL2DOSqCiR3NyAPnA3Eq/bV45/XcVAA9mBg1R2G4=", Convert.ToBase64String(production.MetadataPublicKey.Span));
+        Assert.Equal("064aeaf5f5719d907b9b2c6e61ae1cfdb2a176a5f4f0dd211dca1db6e4c2becd", production.SigningCertificateSha256);
+        Assert.True(production.IsConfigured);
+    }
+
+    [Fact]
+    public void ATrustWithNoKeyAndNoCertificateIsNotConfigured()
+    {
+        Assert.False(MetadataFixtures.Unpinned.IsConfigured);
     }
 
     [Fact]

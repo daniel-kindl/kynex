@@ -42,6 +42,16 @@ The second command gives the SHA-256 of the certificate. Write it as 64 lowercas
 
 Follow [pin the key and the certificate](update-metadata.md#pin-the-key-and-the-certificate). The release tool reads the pins from `UpdateTrust.Production`. Until they are pinned, the workflow refuses each release.
 
+### Current setup
+
+On 2026-12-07 the owner had the agent do these steps:
+
+- The agent created the APK signing key with the commands above, and the Ed25519 metadata key with Node.js crypto in the same PKCS#8 format. It created them on the owner's workstation, not on an offline computer. Both private keys and the keystore password are in a folder that only the owner's user can read.
+- `UpdateTrust.Production` pins the metadata public key and the certificate SHA-256 `064aeaf5f5719d907b9b2c6e61ae1cfdb2a176a5f4f0dd211dca1db6e4c2becd`.
+- The environment `release` exists. Its required reviewer is the owner, it allows only `main`, and administrators cannot bypass it. It has the four secrets below.
+
+These owner steps are still open: the encrypted offline backup of both keys, the `release-dryrun` environment, and the bypass for the release tag.
+
 ### Create the environments
 
 In Settings, Environments, create the environment `release`:

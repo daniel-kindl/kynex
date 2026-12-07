@@ -74,3 +74,4 @@
 - Keep SkiaSharp on the version that Avalonia lists. Dependabot no longer proposes SkiaSharp updates.
 - `scripts/perf-001.sh` stops when the device is locked, and `--only` times one PERF-001 operation.
 - Record the first PERF-001 run on a device, the Pixel 9a on Android 17. Set save passes. Navigation fails, because History and Progress are too slow.
+- Pin the production metadata key and the APK signing certificate in `UpdateTrust.Production`. The updater can now check the GitHub releases.
