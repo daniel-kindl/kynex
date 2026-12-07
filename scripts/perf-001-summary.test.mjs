@@ -95,3 +95,27 @@ test("the header line is ignored", () => {
   const rows = summarize(["operation\ttrial\tmilliseconds", ...samples("setsave", ms(100))]);
   assert.equal(row(rows, "setsave").trials, 100);
 });
+
+test("an aborted mode with no samples fails and counts each missing trial", () => {
+  const rows = summarize(["setsave\t-\tABORTED"]);
+  const setsave = row(rows, "setsave");
+  assert.equal(setsave.trials, 100);
+  assert.equal(setsave.failures, 100);
+  assert.equal(setsave.result, "FAIL");
+  assert.equal(exitCode(rows), 1);
+});
+
+test("an aborted mode keeps its samples and adds the missing trials as failures", () => {
+  const setsave = row(summarize([...samples("setsave", ms(40)), "setsave\t-\tABORTED"]), "setsave");
+  assert.equal(setsave.trials, 100);
+  assert.equal(setsave.failures, 60);
+  assert.equal(setsave.p95, null);
+  assert.equal(setsave.result, "FAIL");
+});
+
+test("an aborted navigation run fills each transition with failures", () => {
+  const rows = summarize(["navigation\t-\tABORTED"]);
+  assert.equal(row(rows, "navigation").trials, 120);
+  assert.equal(row(rows, "navigation").result, "FAIL");
+  for (const name of NAVIGATION) assert.equal(row(rows, name).failures, 20);
+});

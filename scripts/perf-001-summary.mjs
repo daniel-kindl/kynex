@@ -6,6 +6,8 @@
 // An operation passes when it has at least the PERF-001 trial count and its
 // p95 is at or under its limit. The navigation result covers the six screen
 // transitions together. The rows for each transition are for information.
+// A line "operation<TAB>-<TAB>ABORTED" marks a mode that stopped with an error
+// or a timeout. Each trial that it did not report then counts as a failure.
 // Usage: node scripts/perf-001-summary.mjs <samples.tsv>
 // Exit 0: each operation passes. Exit 1: an operation fails.
 // Exit 2: usage or read error. Exit 3: no failure, but an operation is NOT RUN.
@@ -21,6 +23,9 @@ const OPERATIONS = [
 ];
 const TRANSITIONS = ["home-history", "history-detail", "detail-history", "history-progress", "progress-workouts", "workouts-home"];
 const SAMPLE = /^([a-z-]+)\t(\d+)\t(FAIL|\d+(?:\.\d+)?)$/;
+const ABORTED = /^(setsave|navigation|reconnect)\t-\tABORTED$/;
+const REQUIRED = { setsave: 100, reconnect: 30 };
+const PER_TRANSITION = 20;
 
 function rank(times, count, percentile) {
   if (count === 0) return null;
@@ -41,8 +46,14 @@ function stats(values) {
 // Return one row for each operation and each navigation transition.
 export function summarize(lines) {
   const values = new Map([...OPERATIONS.map((o) => o.name), ...TRANSITIONS].map((name) => [name, []]));
+  const aborted = new Set();
   lines.forEach((line, index) => {
     if (line.trim() === "" || line.startsWith("operation\t")) return;
+    const stop = ABORTED.exec(line);
+    if (stop) {
+      aborted.add(stop[1]);
+      return;
+    }
     const match = SAMPLE.exec(line);
     const name = match?.[1];
     if (!match || !(values.has(name) && name !== "navigation")) {
@@ -52,6 +63,22 @@ export function summarize(lines) {
     values.get(name).push(value);
     if (TRANSITIONS.includes(name)) values.get("navigation").push(value);
   });
+
+  // Fill each trial that an aborted mode did not report with a failure.
+  const fill = (name, count) => {
+    while (values.get(name).length < count) values.get(name).push(null);
+  };
+  for (const name of aborted) {
+    if (name === "navigation") {
+      for (const transition of TRANSITIONS) {
+        const missing = PER_TRANSITION - values.get(transition).length;
+        fill(transition, PER_TRANSITION);
+        for (let i = 0; i < missing; i++) values.get("navigation").push(null);
+      }
+    } else {
+      fill(name, REQUIRED[name]);
+    }
+  }
 
   const rows = OPERATIONS.map(({ name, limit, trials }) => {
     const s = stats(values.get(name));

@@ -137,6 +137,20 @@ samples_of() {
   sed -n 's/.*KynexPerf: SAMPLE \([a-z-]*\) \([0-9]*\) \([0-9.]*\|FAIL\)$/\1\t\2\t\3/p' "$OUT_DIR/logcat-$1.txt" >> "$SAMPLES"
 }
 
+# Run a mode and keep its samples. When the mode stops with an error or a
+# timeout, write an ABORTED line: the summary then counts each trial that the
+# mode did not report as a failure, not as NOT RUN.
+samples_of_run() {
+  local mode=$1 timeout=$2
+  if run_mode "$mode" "$timeout"; then
+    samples_of "$mode"
+  else
+    echo "FAIL $mode" >&2
+    samples_of "$mode"
+    printf '%s\t-\tABORTED\n' "$mode" >> "$SAMPLES"
+  fi
+}
+
 # Print the "Fully drawn" time of the last launch in milliseconds, or nothing.
 fully_drawn() {
   "${ADB[@]}" logcat -d -s ActivityTaskManager:I ActivityManager:I | tr -d '\r' \
@@ -174,12 +188,10 @@ for trial in $(seq 0 29); do
 done
 
 echo "== Set save: 100 trials"
-run_mode setsave 600 || echo "FAIL setsave" >&2
-samples_of setsave
+samples_of_run setsave 600
 
 echo "== Navigation: 20 rounds of six transitions"
-run_mode navigation 900 || echo "FAIL navigation" >&2
-samples_of navigation
+samples_of_run navigation 900
 
 echo "== Memory baseline after the navigation run (no pass limit)"
 "${ADB[@]}" shell dumpsys meminfo "$PACKAGE" | tr -d '\r' > "$OUT_DIR/meminfo.txt"
@@ -196,6 +208,8 @@ if [[ "$RECONNECT" == true ]]; then
   "${ADB[@]}" logcat -d -s Kynex:I | tr -d '\r' > "$OUT_DIR/logcat-reconnect.txt"
   sed -n 's/.*HeartRateReconnectAttempt .*delayMilliseconds=\([0-9.]*\).*/\1/p' "$OUT_DIR/logcat-reconnect.txt" \
     | awk '{ printf "reconnect\t%d\t%s\n", NR - 1, $1 }' >> "$SAMPLES"
+  # A disconnect with no reported attempt is a failed trial.
+  printf 'reconnect\t-\tABORTED\n' >> "$SAMPLES"
 fi
 
 if [[ "$KEEP" != true ]]; then
