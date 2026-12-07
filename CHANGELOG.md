@@ -76,3 +76,4 @@
 - Record the first PERF-001 run on a device, the Pixel 9a on Android 17. Set save passes. Navigation fails, because History and Progress are too slow.
 - Pin the production metadata key and the APK signing certificate in `UpdateTrust.Production`. The updater can now check the GitHub releases.
 - The release tool reads the signer lines of apksigner from build-tools 37 too. The first dry run in GitHub found that the tool saw no signer.
+- Record the release setup: the `release-dryrun` environment and the first dry run, which passed.
