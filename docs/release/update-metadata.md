@@ -156,7 +156,7 @@ Set `issuedAt` to the output of `date +%s`, and set `sequence` to the last seque
 The [release workflow](release-workflow.md) builds and signs the APK and creates a draft release. Then:
 
 1. Sign the manifest source of the draft.
-2. Upload the APK, `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json`. These are the only assets of a release.
+2. Upload `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json` to the draft, and delete `manifest-source.json`. Then the draft has only the assets of a release: the APK and these three files.
 3. Run the check of the release workflow, then publish the draft.
 4. Do not change the assets after the release. Kynex compares the APK name, size and GitHub digest with the manifest.
 

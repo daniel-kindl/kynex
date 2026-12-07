@@ -80,6 +80,10 @@ jobs:
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/previous"
+          if [[ "$DRY_RUN" == true ]]; then
+            # The dry-run key cannot verify a production manifest, so a dry run does not compare with the last release.
+            exit 0
+          fi
           tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
           if [[ -n "$tag" ]]; then
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/previous" \

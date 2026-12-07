@@ -21,6 +21,8 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
 
+The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, an `||` in a job condition, and an environment that can be empty. The protected environment, its required reviewer and its branch rule are the real gate.
+
 ## Automated checks
 
 | Check | Result |
@@ -28,7 +30,7 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | `tests/Kynex.ReleaseTool.Tests`: 53 tests for the aapt2 and apksigner output, the version plan, the manifest source and the draft check | PASS |
 | Mutation of three rules (extra asset, revoked release, equal version code) | Each break failed one test. |
 | `node scripts/check-release-workflow.mjs` | PASS, 3 workflows |
-| `node --test scripts/check-release-workflow.test.mjs`: 16 tests, each breaks one trust rule | PASS |
+| `node --test scripts/check-release-workflow.test.mjs`: 23 tests, each breaks one trust rule | PASS |
 | `actionlint` 1.7.12 on the three workflows, checksum verified | PASS. Its shellcheck step is NOT RUN, because shellcheck is not installed. |
 
 ## Local dry run
@@ -73,6 +75,6 @@ These steps need the owner:
 1. Create the `release-dryrun` environment, its test secrets and the two dry-run variables, as [release workflow](../release/release-workflow.md#create-the-environments) says.
 2. Run the workflow with mode `build`, `dry_run` on and version `0.0.1`. The `sign` job must wait for approval.
 3. Reject one run: nothing is signed. Approve the next run: the job summary shows the test certificate.
-4. Make the Verify check fail on a test commit, and check that the `sign` job does not start.
+4. In the run graph of a dry run, check that the `sign` job starts only after the Verify jobs pass. Each job runs only on `main`, so a failing Verify run is not easy to make on purpose. GitHub skips a job when a job that it needs fails.
 5. Run mode `check` on the draft before and after the metadata upload. Then delete the draft.
 6. Pin the production key and certificate, create the `release` environment, and do the restore check of the real backup.

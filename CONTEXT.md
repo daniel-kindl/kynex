@@ -211,7 +211,7 @@ _Avoid_: blocklist
 
 **Release environment**: The protected GitHub environment that holds the APK signing secrets. Only the sign job of the release workflow uses it, and it waits for the owner's approval.
 
-**Draft release**: A release that the release workflow creates and only the owner can see. It becomes a stable release only after the release check passes and the owner publishes it.
+**Draft release**: A release that the release workflow creates. Only people with write access to the repository can see it. It becomes a stable release only after the release check passes and the owner publishes it.
 
 **Trusted sequence**: The highest manifest or ledger sequence that Kynex accepted. Kynex refuses a lower one as a replay.
 

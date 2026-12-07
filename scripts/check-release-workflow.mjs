@@ -2,9 +2,14 @@
 // Check the publisher trust rules of the GitHub Actions workflows (AC-051, AC-052, C-015).
 // - No workflow uses the pull_request_target or workflow_run trigger.
 // - Only the "sign" job of release.yml reads a secret or uses an environment.
-//   No job reads a metadata signing key, because the owner signs metadata offline.
-// - release.yml starts only by hand (workflow_dispatch), each job runs only on
-//   refs/heads/main, and the default permissions are "contents: read".
+//   Any use of "secrets" counts, also "secrets: inherit", toJSON(secrets) and
+//   secrets['NAME']. The sign job names each secret as secrets.NAME, and no job
+//   reads a metadata signing key, because the owner signs metadata offline.
+// - The sign job uses only the release environment, or the dry-run choice
+//   between release-dryrun and release. An empty environment has no approval.
+// - release.yml starts only by hand (workflow_dispatch). Each job condition
+//   starts with the main guard and has no "||", so no other condition can skip
+//   it. The default permissions are "contents: read".
 // - Only the "sign" and "check" jobs of release.yml can write, and only the
 //   "sign" job needs the reusable Verify workflow, the plan and the build.
 // - No "run" block of release.yml expands an expression. Inputs go through env.
@@ -22,6 +27,8 @@ const VERIFY = "verify.yml";
 const SIGN = "sign";
 const WRITERS = new Set([SIGN, "check"]);
 const MAIN_GUARD = "github.ref == 'refs/heads/main'";
+const GUARDED = /^github\.ref == 'refs\/heads\/main'( && [^|]+)?$/;
+const ENVIRONMENTS = new Set(["release", "${{ inputs.dry_run && 'release-dryrun' || 'release' }}"]);
 
 const indentOf = (line) => line.length - line.trimStart().length;
 const isContent = (line) => line.trim() !== "" && !line.trimStart().startsWith("#");
@@ -94,9 +101,17 @@ export function checkWorkflows(files) {
       }
       const job = jobOf(workflow, index);
       const inSign = isRelease && job === SIGN;
-      for (const match of line.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/g)) {
-        if (!inSign) error(file, index, `only the sign job of ${RELEASE} can read a secret (secrets.${match[1]})`);
-        else if (/METADATA|ED25519/i.test(match[1])) error(file, index, "CI must never have the metadata signing key");
+      if (/\bsecrets\b/.test(line)) {
+        if (!inSign) {
+          error(file, index, `only the sign job of ${RELEASE} can read a secret`);
+        } else {
+          const named = [...line.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/g)];
+          const uses = [...line.matchAll(/\bsecrets\b/g)];
+          if (named.length !== uses.length) error(file, index, "the sign job must name each secret as secrets.NAME");
+          for (const match of named) {
+            if (/METADATA|ED25519/i.test(match[1])) error(file, index, "CI must never have the metadata signing key");
+          }
+        }
       }
       if (/^\s*environment:/.test(line) && !inSign) {
         error(file, index, `only the sign job of ${RELEASE} can use an environment`);
@@ -131,7 +146,7 @@ function checkRelease(file, workflow, error) {
 
   for (const [name, entries] of workflow.jobs) {
     const condition = jobValue(entries, "if");
-    if (condition === null || !condition.includes(MAIN_GUARD)) {
+    if (condition === null || !GUARDED.test(condition)) {
       error(file, entries[0]?.index ?? 0, `the job ${name} must run only on main (${MAIN_GUARD})`);
     }
   }
@@ -140,8 +155,8 @@ function checkRelease(file, workflow, error) {
   if (!sign) {
     error(file, 0, "the release workflow must have a sign job");
   } else {
-    if (jobValue(sign, "environment") === null) {
-      error(file, sign[0].index, "the sign job must use a protected environment");
+    if (!ENVIRONMENTS.has(jobValue(sign, "environment"))) {
+      error(file, sign[0].index, "the sign job must use the protected environment release, or release-dryrun in a dry run");
     }
     const needs = jobValue(sign, "needs") ?? "";
     for (const required of ["verify", "plan", "build"]) {

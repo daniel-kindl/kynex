@@ -58,7 +58,7 @@ In Settings, Environments, create the environment `release`:
 | `KYNEX_APK_KEY_ALIAS` | `kynex`. |
 | `KYNEX_APK_KEY_PASSWORD` | The key password. For a PKCS12 keystore, it is the keystore password. |
 
-For a dry run, create the environment `release-dryrun` with the same protection rules. Give it the same secrets, but from a throwaway test keystore. Then set two repository variables with the test pins: `KYNEX_DRYRUN_METADATA_PUBLIC_KEY` (base64) and `KYNEX_DRYRUN_CERTIFICATE_SHA256` (lowercase hex). Never put a production value in the dry-run environment.
+For a dry run, create the environment `release-dryrun` with the same protection rules. Give it the same secrets, but from a throwaway test keystore. Then set two repository variables with the test pins: `KYNEX_DRYRUN_METADATA_PUBLIC_KEY` (base64) and `KYNEX_DRYRUN_CERTIFICATE_SHA256` (lowercase hex). Never put a production value in the dry-run environment. A dry run does not compare its version with the last release, because the dry-run key cannot verify a production manifest.
 
 ### Allow the release tag
 

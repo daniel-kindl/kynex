@@ -108,3 +108,47 @@ test("a verify workflow that cannot be called fails", () => {
   const errors = check("verify.yml", "  workflow_call:\n", "");
   assert.match(errors.join("\n"), /workflow_call/);
 });
+
+test("secrets: inherit on the verify call fails", () => {
+  const errors = check("release.yml", "    uses: ./.github/workflows/verify.yml\n", "    uses: ./.github/workflows/verify.yml\n    secrets: inherit\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("all secrets as JSON in another job fails", () => {
+  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          ALL: ${{ toJSON(secrets) }}\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("all secrets as JSON in the sign job fails", () => {
+  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ toJSON(secrets) }}");
+  assert.match(errors.join("\n"), /name each secret/);
+});
+
+test("a secret by index in another job fails", () => {
+  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          KEY: ${{ secrets['KYNEX_APK_KEY_ALIAS'] }}\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("a metadata key by index in the sign job fails", () => {
+  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ secrets['KYNEX_METADATA_KEY'] }}");
+  assert.match(errors.join("\n"), /name each secret|never have the metadata signing key/);
+});
+
+test("a main guard that another condition can skip fails", () => {
+  const errors = check(
+    "release.yml",
+    "    name: Build the APK\n    needs: [plan]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build'",
+    "    name: Build the APK\n    needs: [plan]\n    if: github.ref == 'refs/heads/main' || true",
+  );
+  assert.match(errors.join("\n"), /the job build must run only on main/);
+});
+
+test("an environment that can be empty fails", () => {
+  const errors = check(
+    "release.yml",
+    "environment: ${{ inputs.dry_run && 'release-dryrun' || 'release' }}",
+    "environment: ${{ inputs.dry_run && 'release-dryrun' || '' }}",
+  );
+  assert.match(errors.join("\n"), /protected environment/);
+});
+
