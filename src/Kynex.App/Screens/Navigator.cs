@@ -24,7 +24,10 @@ internal sealed class Navigator : ObservableObject
     /// <summary>Gets the screen that shows.</summary>
     public Screen Current => _stack[^1];
 
-    /// <summary>Gets a value indicating whether back stays in the app: an overlay shows, or a screen is under the current one.</summary>
+    /// <summary>
+    /// Gets a value indicating whether the navigator handles back: an overlay shows, a screen is under the current one, or
+    /// the privacy screen that Health Connect opened shows. Back on that screen raises <see cref="Left"/>.
+    /// </summary>
     public bool CanGoBack => Current.HasOverlay || _stack.Count > 1 || _privacyOnly;
 
     /// <summary>Gets the selected tab of the bottom navigation.</summary>
@@ -185,8 +188,11 @@ internal sealed class Navigator : ObservableObject
         return ShowTabAsync(Tab.Home);
     }
 
-    /// <summary>Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.</summary>
-    /// <returns>False when Home shows, so the app leaves. True when the navigator went back.</returns>
+    /// <summary>
+    /// Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.
+    /// On the privacy screen that Health Connect opened, it raises <see cref="Left"/>, so the host closes.
+    /// </summary>
+    /// <returns>False when Home shows, so the app leaves. True when the navigator handled back.</returns>
     public async Task<bool> GoBackAsync()
     {
         if (Current.TryCloseOverlay())
