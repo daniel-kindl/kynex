@@ -44,7 +44,8 @@ printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
 rm -f "$keystore"
 "$tools/apksigner" verify --print-certs "release/kynex-$VERSION.apk" > signers.txt
 "$tools/aapt2" dump badging "release/kynex-$VERSION.apk" > badging.txt
-CERT=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' signers.txt)
+# Build-tools 36 writes "Signer #1 certificate ...", and build-tools 37 "V3.0 Signer: certificate ...".
+CERT=$(sed -n 's/^\(Signer #1\|V[0-9.]* Signer:\) certificate SHA-256 digest: //p' signers.txt | head -1)
 echo "signers: $(grep -c 'certificate SHA-256 digest' signers.txt), debug signer gone: $(grep -c 'Android Debug' signers.txt || true)"
 grep -E "^package:|^minSdk|^native-code" badging.txt | cut -c1-90
 
