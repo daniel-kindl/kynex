@@ -24,6 +24,12 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
+    # SkiaSharp must have the version that Avalonia.Skia lists. Avalonia.Skia
+    # brings the native SkiaSharp library of that version, and SkiaSharp refuses
+    # a native library of another version (PR #76: 257 tests failed). Set
+    # SkiaSharp by hand in the PR that moves Avalonia.
+    ignore:
+      - dependency-name: "SkiaSharp"
     groups:
       # The Avalonia packages must have the same version. Majors are included
       # because a major version must move all of them together.
