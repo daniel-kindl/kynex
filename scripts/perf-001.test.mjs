@@ -190,3 +190,12 @@ test("--only with no value or an empty value is a usage error", () => {
     assert.equal(run1.dotnet, "");
   }
 });
+
+test("a device that locks during the warm-up stops the run and removes the smoke app", () => {
+  // The lock screen shows at the second warm-up launch, so the app does not draw.
+  const run1 = run([], { lockAfter: 2 });
+  assert.equal(run1.status, 2, run1.output);
+  assert.match(run1.output, /STOPPED: the device is locked/);
+  assert.doesNotMatch(run1.samples, /^cold-start\t/m);
+  assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+});

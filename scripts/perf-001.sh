@@ -194,11 +194,13 @@ samples_of_run() {
 }
 
 # Print the "Fully drawn" time of the last launch in milliseconds, or nothing.
+# With no line yet, grep fails the pipe under pipefail. Return 0 then, so that
+# set -e does not end the script.
 fully_drawn() {
   "${ADB[@]}" logcat -d -s ActivityTaskManager:I ActivityManager:I | tr -d '\r' \
     | grep "Fully drawn $PACKAGE/" | tail -1 \
     | sed -n 's/.*: +\(\([0-9]*\)s\)\?\([0-9]*\)ms.*/\2 \3/p' \
-    | awk '{ if (NF == 2) print $1 * 1000 + $2; else print $1 }'
+    | awk '{ if (NF == 2) print $1 * 1000 + $2; else print $1 }' || true
 }
 
 launch_once() {
@@ -224,7 +226,9 @@ if runs cold-start; then
   echo "== Warm-up: three launches, not timed"
   for _ in 1 2 3; do
     require_unlocked
-    launch_once > /dev/null
+    drawn=$(launch_once)
+    # A launch that did not draw because the lock screen showed stops the run.
+    [[ -n "$drawn" ]] || require_unlocked
   done
 
   echo "== Cold start: 30 trials"
