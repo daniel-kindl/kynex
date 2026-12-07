@@ -268,6 +268,34 @@ public sealed class UpdateInstallTests : IDisposable
         Assert.Equal(InstallFailure.WorkoutOpen, Assert.Single(_h.Listener.InstallFailed).Reason);
     }
 
+    [Theory]
+    [InlineData(InstallerOutcome.Cancelled)]
+    [InlineData(InstallerOutcome.Failed)]
+    public async Task TheAbortOfAnAbandonedSessionKeepsTheWorkoutReasonAsync(InstallerOutcome outcome)
+    {
+        _ = await ReadyAsync();
+        _ = await _h.Center.InstallAsync(CancellationToken.None);
+        _h.Workouts.IsOpen = true;
+        _ = await _h.Center.MayConfirmInstallAsync(CancellationToken.None);
+
+        _h.Center.OnInstallerFinished(outcome);
+
+        Assert.Equal(InstallFailure.WorkoutOpen, _h.Center.Snapshot.InstallFailure);
+        Assert.Equal(InstallFailure.WorkoutOpen, Assert.Single(_h.Listener.InstallFailed).Reason);
+    }
+
+    [Fact]
+    public async Task AnInstallerAnswerWithNoHandoffChangesNothingAsync()
+    {
+        _ = await ReadyAsync();
+
+        _h.Center.OnInstallerFinished(InstallerOutcome.Cancelled);
+
+        Assert.Equal(InstallPhase.Idle, _h.Center.Snapshot.Install);
+        Assert.Equal(InstallFailure.None, _h.Center.Snapshot.InstallFailure);
+        Assert.Empty(_h.Listener.InstallFailed);
+    }
+
     [Fact]
     public async Task WithNoOpenWorkoutTheConfirmationOpensAsync()
     {

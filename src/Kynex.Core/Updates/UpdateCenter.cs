@@ -254,8 +254,17 @@ public sealed class UpdateCenter(
     /// try again.
     /// </summary>
     /// <param name="outcome">The answer.</param>
+    /// <remarks>
+    /// Only an answer after a handoff counts. When Kynex abandons a session, for example because a workout opened,
+    /// Android also reports an abort. That answer must not replace the reason that Kynex showed.
+    /// </remarks>
     public void OnInstallerFinished(InstallerOutcome outcome)
     {
+        if (Snapshot.Install != InstallPhase.HandedOff)
+        {
+            return;
+        }
+
         InstallFailure failure = outcome == InstallerOutcome.Cancelled ? InstallFailure.Cancelled : InstallFailure.InstallerFailed;
         _ = FailInstall(Snapshot.Download?.Tag, failure);
     }
