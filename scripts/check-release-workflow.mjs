@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+// Check the publisher trust rules of the GitHub Actions workflows (AC-051, AC-052, C-015).
+// - No workflow uses the pull_request_target or workflow_run trigger.
+// - Only the "sign" job of release.yml reads a secret or uses an environment.
+//   No job reads a metadata signing key, because the owner signs metadata offline.
+// - release.yml starts only by hand (workflow_dispatch), each job runs only on
+//   refs/heads/main, and the default permissions are "contents: read".
+// - Only the "sign" and "check" jobs of release.yml can write, and only the
+//   "sign" job needs the reusable Verify workflow, the plan and the build.
+// - No "run" block of release.yml expands an expression. Inputs go through env.
+// - verify.yml can be called by release.yml (workflow_call).
+// Usage: node scripts/check-release-workflow.mjs [root]
+// Exit 0: pass. Exit 1: findings. Exit 2: usage or read error.
+
+import { readdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const FOLDER = ".github/workflows";
+const RELEASE = "release.yml";
+const VERIFY = "verify.yml";
+const SIGN = "sign";
+const WRITERS = new Set([SIGN, "check"]);
+const MAIN_GUARD = "github.ref == 'refs/heads/main'";
+
+const indentOf = (line) => line.length - line.trimStart().length;
+const isContent = (line) => line.trim() !== "" && !line.trimStart().startsWith("#");
+
+// Split a workflow into its top-level keys and its jobs. Each entry keeps the
+// line numbers, so a finding can name the line.
+export function parseWorkflow(text) {
+  const lines = text.split(/\r?\n/);
+  const top = new Map();
+  const jobs = new Map();
+  let key = null;
+  let job = null;
+  lines.forEach((line, index) => {
+    if (!isContent(line)) return;
+    const indent = indentOf(line);
+    const name = /^\s*([A-Za-z0-9_-]+):/.exec(line)?.[1] ?? null;
+    if (indent === 0 && name) {
+      key = name;
+      job = null;
+      top.set(key, []);
+      return;
+    }
+    if (key === null) return;
+    top.get(key).push({ line, index, indent });
+    if (key !== "jobs") return;
+    if (indent === 2 && name) {
+      job = name;
+      jobs.set(job, []);
+      return;
+    }
+    if (job !== null) jobs.get(job).push({ line, index, indent });
+  });
+  return { lines, top, jobs };
+}
+
+// Return the job-level value of a key, for example "environment" or "if".
+function jobValue(entries, key) {
+  const entry = entries.find((e) => e.indent === 4 && e.line.trimStart().startsWith(`${key}:`));
+  return entry ? entry.line.trimStart().slice(key.length + 1).trim() : null;
+}
+
+// Return the names under a top-level or job-level key, for example the triggers under "on".
+function childNames(entries, parentIndent) {
+  return entries
+    .filter((e) => e.indent === parentIndent + 2)
+    .map((e) => /^\s*([A-Za-z0-9_-]+):?/.exec(e.line)?.[1])
+    .filter(Boolean);
+}
+
+function jobOf(workflow, index) {
+  for (const [name, entries] of workflow.jobs) {
+    if (entries.some((e) => e.index === index)) return name;
+  }
+  return null;
+}
+
+// Return the problems of the workflows, as "path:line: message".
+// files maps each file name in .github/workflows to its text.
+export function checkWorkflows(files) {
+  const errors = [];
+  const error = (file, index, message) => errors.push(`${FOLDER}/${file}:${index + 1}: ${message}`);
+
+  for (const [file, text] of files) {
+    const workflow = parseWorkflow(text);
+    const isRelease = file === RELEASE;
+    workflow.lines.forEach((line, index) => {
+      if (!isContent(line)) return;
+      if (/\b(pull_request_target|workflow_run)\b/.test(line)) {
+        error(file, index, "a workflow must not use pull_request_target or workflow_run");
+      }
+      const job = jobOf(workflow, index);
+      const inSign = isRelease && job === SIGN;
+      for (const match of line.matchAll(/\bsecrets\.([A-Za-z0-9_]+)/g)) {
+        if (!inSign) error(file, index, `only the sign job of ${RELEASE} can read a secret (secrets.${match[1]})`);
+        else if (/METADATA|ED25519/i.test(match[1])) error(file, index, "CI must never have the metadata signing key");
+      }
+      if (/^\s*environment:/.test(line) && !inSign) {
+        error(file, index, `only the sign job of ${RELEASE} can use an environment`);
+      }
+      if (isRelease && /:\s*write\b/.test(line) && !WRITERS.has(job)) {
+        error(file, index, "only the sign and check jobs can have write permissions");
+      }
+    });
+    if (isRelease) checkRelease(file, workflow, error);
+    if (file === VERIFY) {
+      const on = workflow.top.get("on") ?? [];
+      if (!childNames(on, 0).includes("workflow_call")) {
+        error(file, 0, `${VERIFY} must have the workflow_call trigger, so that ${RELEASE} runs the same checks`);
+      }
+    }
+  }
+
+  if (!files.has(RELEASE)) errors.push(`${FOLDER}/${RELEASE}: the release workflow is missing`);
+  return errors;
+}
+
+function checkRelease(file, workflow, error) {
+  const triggers = childNames(workflow.top.get("on") ?? [], 0);
+  if (triggers.length !== 1 || triggers[0] !== "workflow_dispatch") {
+    error(file, 0, "the release workflow must start only by hand (workflow_dispatch)");
+  }
+
+  const permissions = (workflow.top.get("permissions") ?? []).map((e) => e.line.trim());
+  if (permissions.length !== 1 || permissions[0] !== "contents: read") {
+    error(file, 0, 'the default permissions must be only "contents: read"');
+  }
+
+  for (const [name, entries] of workflow.jobs) {
+    const condition = jobValue(entries, "if");
+    if (condition === null || !condition.includes(MAIN_GUARD)) {
+      error(file, entries[0]?.index ?? 0, `the job ${name} must run only on main (${MAIN_GUARD})`);
+    }
+  }
+
+  const sign = workflow.jobs.get(SIGN);
+  if (!sign) {
+    error(file, 0, "the release workflow must have a sign job");
+  } else {
+    if (jobValue(sign, "environment") === null) {
+      error(file, sign[0].index, "the sign job must use a protected environment");
+    }
+    const needs = jobValue(sign, "needs") ?? "";
+    for (const required of ["verify", "plan", "build"]) {
+      if (!new RegExp(`\\b${required}\\b`).test(needs)) {
+        error(file, sign[0].index, `the sign job must need the ${required} job`);
+      }
+    }
+  }
+
+  const verify = workflow.jobs.get("verify");
+  if (!verify || jobValue(verify, "uses") !== `./${FOLDER}/${VERIFY}`) {
+    error(file, verify?.[0]?.index ?? 0, `the verify job must call ./${FOLDER}/${VERIFY}`);
+  }
+
+  let run = null;
+  workflow.lines.forEach((line, index) => {
+    if (!isContent(line)) return;
+    const indent = indentOf(line);
+    if (run !== null && indent <= run) run = null;
+    const start = /^\s*(-\s+)?run:\s*(.*)$/.exec(line);
+    if (start) {
+      if (start[2].includes("${{")) error(file, index, "a run step must not expand an expression; pass it through env");
+      run = indent + (start[1] ? start[1].length : 0);
+      return;
+    }
+    if (run !== null && line.includes("${{")) {
+      error(file, index, "a run step must not expand an expression; pass it through env");
+    }
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args.length > 1) {
+    console.error("Usage: node scripts/check-release-workflow.mjs [root]");
+    return 2;
+  }
+  const root = resolve(args[0] ?? ".");
+  const folder = join(root, FOLDER);
+  const files = new Map();
+  try {
+    for (const name of (await readdir(folder)).filter((n) => /\.ya?ml$/.test(n)).sort()) {
+      files.set(name, await readFile(join(folder, name), "utf8"));
+    }
+  } catch (cause) {
+    console.error(`Cannot read ${FOLDER}: ${cause.message}`);
+    return 2;
+  }
+  const errors = checkWorkflows(files);
+  for (const message of errors) console.error(message);
+  if (errors.length > 0) return 1;
+  console.log(`${files.size} workflow(s) keep the release trust rules.`);
+  return 0;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await main();
+}
