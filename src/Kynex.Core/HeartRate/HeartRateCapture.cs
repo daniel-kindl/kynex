@@ -35,6 +35,9 @@ public sealed class HeartRateCapture : IAsyncDisposable
     private int _attempt;
     private bool _attemptPending;
     private TimeSpan _lastAttemptStart;
+
+    /// <summary>The monotonic time at which the capture handled a lost link, until the first attempt after it starts.</summary>
+    private TimeSpan? _linkLost;
     private TimeSpan _lastSample;
     private int _valid;
     private int _invalid;
@@ -444,6 +447,8 @@ public sealed class HeartRateCapture : IAsyncDisposable
         };
         if (unavailable is { } reason)
         {
+            // No attempt can start now, so the next attempt is not a timed reconnect.
+            _linkLost = null;
             if (_state.Status != reason)
             {
                 await AppendEventAsync(reason == HeartRateStatus.PermissionDenied ? HeartRateEntryKind.PermissionDenied : HeartRateEntryKind.BluetoothOff).ConfigureAwait(false);
@@ -463,6 +468,12 @@ public sealed class HeartRateCapture : IAsyncDisposable
         _attemptPending = true;
         _lastAttemptStart = Now().Elapsed;
         _connectAttempts++;
+        if (_linkLost is { } lost)
+        {
+            _linkLost = null;
+            _listener.OnReconnectAttempt(_lastAttemptStart - lost);
+        }
+
         Task<IAsyncDisposable?> connecting = _source.ConnectAsync(sensor, new AttemptObserver(this, attempt), _lifetime.Token);
         _ = ForwardAttemptAsync(attempt, connecting);
     }
@@ -590,6 +601,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     /// </summary>
     private async Task LinkLostAsync()
     {
+        _linkLost = Now().Elapsed;
         await CloseAsync().ConfigureAwait(false);
         await AppendEventAsync(HeartRateEntryKind.Disconnected).ConfigureAwait(false);
         if (_source.Availability == HeartRateAvailability.Available)

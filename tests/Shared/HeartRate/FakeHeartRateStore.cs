@@ -16,6 +16,9 @@ internal sealed class FakeHeartRateStore : IHeartRateStore
 
     public int FailNextAppends { get; set; }
 
+    /// <summary>Runs before each append, for example to move a manual clock while the store writes.</summary>
+    public Action? OnAppend { get; set; }
+
     public IReadOnlyList<HeartRateEntry> Ledger(Guid sessionId)
     {
         return _ledgers.TryGetValue(sessionId, out List<HeartRateEntry>? ledger) ? ledger : [];
@@ -23,6 +26,7 @@ internal sealed class FakeHeartRateStore : IHeartRateStore
 
     public Task AppendAsync(Guid sessionId, HeartRateEntry entry, CancellationToken cancellationToken)
     {
+        OnAppend?.Invoke();
         if (FailNextAppends > 0)
         {
             FailNextAppends--;

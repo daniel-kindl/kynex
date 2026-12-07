@@ -229,6 +229,51 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
             _store.Ledger(s_session).TakeLast(2).Select(static entry => entry.Kind));
     }
 
+    /// <summary>PERF-001 (AC-039): the reconnect time runs from the moment the capture handles the lost link to the issued attempt.</summary>
+    [Fact]
+    public async Task TheFirstReconnectAttemptReportsTheTimeFromTheLostLink()
+    {
+        await ConnectAsync(s_strap);
+        _store.OnAppend = () => _clock.Advance(TimeSpan.FromMilliseconds(30));
+
+        _source.LastAttempt.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+
+        Assert.Equal([TimeSpan.FromMilliseconds(60)], _listener.ReconnectAttempts);
+    }
+
+    [Fact]
+    public async Task AnAttemptAfterBluetoothCameBackIsNotATimedReconnect()
+    {
+        await ConnectAsync(s_strap);
+        _source.Availability = HeartRateAvailability.BluetoothOff;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await _capture.TickAsync(Cancel);
+
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        _source.Availability = HeartRateAvailability.Available;
+        await _capture.TickAsync(Cancel);
+
+        Assert.Equal(2, _source.Attempts.Count);
+        Assert.Empty(_listener.ReconnectAttempts);
+    }
+
+    [Fact]
+    public async Task ARetryAfterAFailedReconnectIsNotAFirstReconnectAttempt()
+    {
+        await ConnectAsync(s_strap);
+        _source.LastAttempt.Disconnect();
+        await _capture.WhenIdleAsync(Cancel);
+        _source.LastAttempt.Fail();
+        await _capture.WhenIdleAsync(Cancel);
+
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        await _capture.TickAsync(Cancel);
+
+        Assert.Equal(3, _source.Attempts.Count);
+        _ = Assert.Single(_listener.ReconnectAttempts);
+    }
+
     [Theory]
     [InlineData(HeartRateAvailability.BluetoothOff, HeartRateStatus.BluetoothOff, HeartRateEntryKind.BluetoothOff)]
     [InlineData(HeartRateAvailability.PermissionDenied, HeartRateStatus.PermissionDenied, HeartRateEntryKind.PermissionDenied)]

@@ -18,6 +18,13 @@ public interface IHeartRateCaptureListener
     /// <param name="outcome">The outcome.</param>
     void OnConnectAttempt(HeartRateConnectOutcome outcome);
 
+    /// <summary>
+    /// Reports the first connect attempt after a lost link: the PERF-001 reconnect time (AC-039). A retry after a
+    /// failed attempt does not report it again.
+    /// </summary>
+    /// <param name="delay">The monotonic time from the moment the capture handled the lost link to the issued attempt.</param>
+    void OnReconnectAttempt(TimeSpan delay);
+
     /// <summary>Reports the counts of a recording when it stops.</summary>
     /// <param name="counts">The counts.</param>
     void OnStopped(HeartRateCounts counts);
