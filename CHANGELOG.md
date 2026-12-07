@@ -71,3 +71,4 @@
 - Add the evidence ledger, `docs/evidence/ledger.md`. It traces each of the 66 criteria to its requirement, tests, evidence and device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps it true.
 - Add the PERF-001 benchmark: a synthetic data set with 1,000 workouts, timing modes in the smoke build, and `scripts/perf-001.sh` for an Android 16 device. The heart rate capture logs the time to the first reconnect attempt.
 - Audit the release source: each permission has a reason, only the updater uses the network and only GitHub hosts, and only the logger and the smoke report write log lines.
+- Keep SkiaSharp on the version that Avalonia lists. Dependabot no longer proposes SkiaSharp updates.
