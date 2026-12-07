@@ -1,0 +1,78 @@
+# Release workflow evidence
+
+This record gives the evidence for issue #23, "Gate stable APK publishing". It covers AC-051 and AC-052 of the Kynex v0.6 specification in issue #5. The decisions are in the [plan of issue #23](https://github.com/daniel-kindl/kynex/issues/23#issuecomment-7475715518). The owner decided that the agent changes no repository setting, so the run on GitHub with the protected environment waits for the owner setup.
+
+- Date: 2026-12-07.
+- Branch: `ci/23-gate-release`.
+- Run by: the agent on the owner's workstation.
+- Keys: throwaway only. The tests make an Ed25519 key at run time. The dry run makes a throwaway keystore and a throwaway metadata key, and deletes them. No production key exists in the repository, in a test, in a log or in this record.
+
+## Summary
+
+| Criterion | Result |
+| --- | --- |
+| Pull request and ordinary builds cannot read a production key or publish (AC-051) | PASS by the repository check. Only the `sign` job of `release.yml` reads a secret. `verify.yml` and `mutation.yml` have none. No workflow uses `pull_request_target` or `workflow_run`. |
+| The protected environment waits for the owner before signing and publishing (AC-051) | PASS by the repository check: the `sign` job uses an environment. The wait itself is NOT RUN, because the environments do not exist yet. |
+| Each failed required check blocks publication (AC-051) | PASS by the repository check: the `sign` job needs the reusable Verify workflow, the plan and the build. A run on GitHub is NOT RUN. |
+| Exactly one universal APK with the manifest, the signature, the ledger and notes (AC-051) | PASS by the tool tests and the dry run. |
+| Version monotonicity | PASS by the tool tests and the dry run. |
+| Separate signing identities: CI never has the metadata key (C-013) | PASS by the repository check and the dry run. |
+| The pinned APK certificate (AC-052) | PASS by the tool tests and the dry run. |
+| No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
+| Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
+
+## Automated checks
+
+| Check | Result |
+| --- | --- |
+| `tests/Kynex.ReleaseTool.Tests`: 53 tests for the aapt2 and apksigner output, the version plan, the manifest source and the draft check | PASS |
+| Mutation of three rules (extra asset, revoked release, equal version code) | Each break failed one test. |
+| `node scripts/check-release-workflow.mjs` | PASS, 3 workflows |
+| `node --test scripts/check-release-workflow.test.mjs`: 16 tests, each breaks one trust rule | PASS |
+| `actionlint` 1.7.12 on the three workflows, checksum verified | PASS. Its shellcheck step is NOT RUN, because shellcheck is not installed. |
+
+## Local dry run
+
+`scripts/release-dry-run.sh` ran on a Release build of the Android host, version 0.2.0 and version code 2, with build tools 36.0.0, OpenSSL 4.0.3 and GnuPG. The hashes are replaced with `<sha256>` here.
+
+```text
+== 3. Sign job: decode the keystore and sign, as release.yml does
+signers: 1, debug signer gone: 0
+package: name='dev.danielkindl.kynex' versionCode='2' versionName='0.2.0'
+minSdkVersion:'36'
+native-code: 'arm64-v8a' 'x86_64'
+== 4. Plan job: first release
+sequence=1
+== 5. Sign job: manifest source
+passed: manifest source written
+== 6. Owner steps from docs/release/update-metadata.md, offline
+manifest source is already canonical
+== 7. Check job: the draft as the owner left it
+passed: the draft release is complete
+== 8. Negative checks
+problem: ExtraAsset (left-over manifest source)
+problem: NoReleaseNotes (no notes)
+problem: ApkMismatch (changed APK)
+problem: ManifestInvalid (other pinned certificate)
+problem: the production metadata key and APK certificate are not pinned in UpdateTrust.Production
+problem: VersionNotHigher (same version again)
+problem: VersionCodeNotHigher (same version code again)
+sequence=2
+== 9. Encrypted offline backup of the signing key, and the restore check
+backup is not the plain keystore: yes
+restored fingerprint equals the APK certificate: yes
+a wrong passphrase does not decrypt: yes
+```
+
+The re-signed APK has one signer, so `apksigner` replaced the debug signature of the build. The owner commands of [update metadata](../release/update-metadata.md) made a manifest that the tool accepted. The manifest source is already in the canonical form, so `jq -cSj .` does not change it.
+
+## NOT RUN
+
+These steps need the owner:
+
+1. Create the `release-dryrun` environment, its test secrets and the two dry-run variables, as [release workflow](../release/release-workflow.md#create-the-environments) says.
+2. Run the workflow with mode `build`, `dry_run` on and version `0.0.1`. The `sign` job must wait for approval.
+3. Reject one run: nothing is signed. Approve the next run: the job summary shows the test certificate.
+4. Make the Verify check fail on a test commit, and check that the `sign` job does not start.
+5. Run mode `check` on the draft before and after the metadata upload. Then delete the draft.
+6. Pin the production key and certificate, create the `release` environment, and do the restore check of the real backup.

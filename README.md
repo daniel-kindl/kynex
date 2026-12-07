@@ -60,7 +60,7 @@ The [Android host compatibility evidence](docs/evidence/android-host-compatibili
 
 ## Releases
 
-Kynex finds updates in the public GitHub Releases of this repository. The [update metadata](docs/release/update-metadata.md) document gives the signed formats, the owner steps to publish and revoke a release, and how the app downloads an update.
+Kynex finds updates in the public GitHub Releases of this repository. The [update metadata](docs/release/update-metadata.md) document gives the signed formats, the owner steps to publish and revoke a release, and how the app downloads an update. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` checks a release with the same readers as the app. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks and the dry run.
 
 ## Contribute
 

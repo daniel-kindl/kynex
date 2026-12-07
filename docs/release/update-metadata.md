@@ -153,9 +153,12 @@ Set `issuedAt` to the output of `date +%s`, and set `sequence` to the last seque
 
 ### Publish a release
 
-1. Sign the manifest of the release.
-2. Create a stable release with the tag `v<version>`. Upload the APK, `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json`.
-3. Do not change the assets after the release. Kynex compares the APK name, size and GitHub digest with the manifest.
+The [release workflow](release-workflow.md) builds and signs the APK and creates a draft release. Then:
+
+1. Sign the manifest source of the draft.
+2. Upload the APK, `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json`. These are the only assets of a release.
+3. Run the check of the release workflow, then publish the draft.
+4. Do not change the assets after the release. Kynex compares the APK name, size and GitHub digest with the manifest.
 
 ### Publish the live ledger
 
