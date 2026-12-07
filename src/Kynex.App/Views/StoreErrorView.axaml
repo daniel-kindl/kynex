@@ -1,11 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Kynex.App.Views.StoreErrorView">
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.StoreErrorView"
+             x:DataType="screens:StoreRecoveryViewModel">
     <ScrollViewer>
         <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space3}">
             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" HorizontalAlignment="Left" />
             <TextBlock Classes="title" Text="{StaticResource StoreErrorTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-            <TextBlock Text="{StaticResource StoreErrorText}" TextWrapping="Wrap" />
+
+            <!-- Each text says that the data did not change, and what to do. Kynex never deletes the data here. -->
+            <TextBlock Text="{StaticResource StoreErrorText}" TextWrapping="Wrap" IsVisible="{Binding IsUnknown}" />
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsUpdateFailed}">
+                <TextBlock Text="{StaticResource StoreUpdateFailedText}" TextWrapping="Wrap" />
+                <TextBlock Text="{StaticResource StoreUpdateFailedHint}" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="{StaticResource StoreLowStorageText}" TextWrapping="Wrap" IsVisible="{Binding IsLowStorage}" />
+            <TextBlock Text="{StaticResource StoreNewerDataText}" TextWrapping="Wrap" IsVisible="{Binding IsNewerData}" />
+
+            <Button Classes="primary" HorizontalAlignment="Stretch" Command="{Binding SaveCopyCommand}" IsVisible="{Binding CanSaveCopy}" Content="{StaticResource StoreSaveCopy}" />
+            <TextBlock Text="{StaticResource StoreCopySaved}" TextWrapping="Wrap" IsVisible="{Binding IsCopySaved}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{StaticResource StoreCopyNotSaved}" TextWrapping="Wrap" IsVisible="{Binding IsCopyNotSaved}" AutomationProperties.LiveSetting="Assertive" />
+            <Button HorizontalAlignment="Stretch" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Content="{StaticResource StoreRetry}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

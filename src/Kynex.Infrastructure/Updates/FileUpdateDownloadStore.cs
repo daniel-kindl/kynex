@@ -133,6 +133,13 @@ public sealed class FileUpdateDownloadStore : IUpdateDownloadStore
     }
 
     /// <inheritdoc/>
+    public Task<Stream> OpenVerifiedForReadAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Run<Stream>("read the verified file", () => new FileStream(VerifiedPath, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, useAsync: true));
+    }
+
+    /// <inheritdoc/>
     public Task<long?> GetVerifiedLengthAsync(CancellationToken cancellationToken)
     {
         return Run<long?>("read the verified length", () => new FileInfo(VerifiedPath) is { Exists: true } file ? file.Length : null);

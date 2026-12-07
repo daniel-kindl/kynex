@@ -24,6 +24,12 @@ public sealed record UpdateSnapshot
     /// <summary>Gets the stored download, partial or verified, or null.</summary>
     public DownloadRecord? Download { get; init; }
 
+    /// <summary>Gets what the installation does now.</summary>
+    public InstallPhase Install { get; init; }
+
+    /// <summary>Gets why the last installation did not start or did not complete, or none.</summary>
+    public InstallFailure InstallFailure { get; init; }
+
     /// <summary>Gets the preferences of the user.</summary>
     public UpdatePreferences Preferences { get; init; } = UpdatePreferences.Default;
 

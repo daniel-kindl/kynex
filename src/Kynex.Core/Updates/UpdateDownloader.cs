@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -177,6 +178,50 @@ public sealed class UpdateDownloader(
         }
     }
 
+    /// <summary>Gets the free space of the download storage.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The free bytes.</returns>
+    /// <exception cref="UpdateDownloadStoreException">The store failed.</exception>
+    public Task<long> GetFreeBytesAsync(CancellationToken cancellationToken)
+    {
+        return _store.GetFreeBytesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks the pending APK again before the installation: the record is verified and for the manifest, and the file has
+    /// the size and the SHA-256 of the manifest. Kynex removes a file that changed (UPD-F03).
+    /// </summary>
+    /// <param name="manifest">The manifest of the release that a fresh check offers.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>True when the pending file is the APK of the manifest.</returns>
+    /// <exception cref="UpdateDownloadStoreException">The store failed.</exception>
+    public async Task<bool> VerifyPendingAsync(UpdateManifest manifest, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            DownloadRecord? record = await _store.ReadRecordAsync(cancellationToken).ConfigureAwait(false);
+            if (record is not { IsVerified: true } || !record.IsFor(manifest))
+            {
+                return false;
+            }
+
+            bool same = await _store.GetVerifiedLengthAsync(cancellationToken).ConfigureAwait(false) == manifest.ApkSize
+                && string.Equals(await HashVerifiedAsync(cancellationToken).ConfigureAwait(false), manifest.ApkSha256, StringComparison.Ordinal);
+            if (!same)
+            {
+                await RemoveAsync(record.Tag, CleanupReason.Altered, cancellationToken).ConfigureAwait(false);
+            }
+
+            return same;
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -332,6 +377,23 @@ public sealed class UpdateDownloader(
             { IsVerified: false } when _time.GetUtcNow() - record.StartedAt > PartialTimeToLive => CleanupReason.Expired,
             _ => null,
         };
+    }
+
+    private async Task<string> HashVerifiedAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            Stream file = await _store.OpenVerifiedForReadAsync(cancellationToken).ConfigureAwait(false);
+            await using (file.ConfigureAwait(false))
+            {
+                byte[] hash = await SHA256.HashDataAsync(file, cancellationToken).ConfigureAwait(false);
+                return Convert.ToHexStringLower(hash);
+            }
+        }
+        catch (IOException exception)
+        {
+            throw new UpdateDownloadStoreException("The verified file cannot be read.", exception);
+        }
     }
 
     private static bool IsPermanent(DownloadFailure failure)

@@ -75,6 +75,25 @@ internal sealed class FakeUpdateCenter : IUpdateCenter
         return Task.CompletedTask;
     }
 
+    /// <summary>Gets or sets the result of the next Install.</summary>
+    public InstallFailure InstallResult { get; set; }
+
+    public Task<InstallFailure> InstallAsync(CancellationToken cancellationToken)
+    {
+        Calls.Add("Install");
+        Snapshot = Snapshot with
+        {
+            Install = InstallResult == InstallFailure.None ? InstallPhase.HandedOff : InstallPhase.Idle,
+            InstallFailure = InstallResult,
+        };
+        return Task.FromResult(InstallResult);
+    }
+
+    public void OpenInstallSettings()
+    {
+        Calls.Add("InstallSettings");
+    }
+
     public Task<bool> RequestDownloadAsync(UpdateCandidate chosen, CancellationToken cancellationToken)
     {
         Calls.Add("Download");

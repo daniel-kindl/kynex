@@ -47,7 +47,7 @@ public sealed class BackupRulesTests
     [Fact]
     public void TheStoreIsTheFileThatTheRulesName()
     {
-        string host = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "AppHost.cs"));
+        string host = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "StoreRecoveryHost.cs"));
 
         Assert.Contains("FilesDir?.AbsolutePath", host, StringComparison.Ordinal);
         Assert.Contains("Path.Combine(folder, \"kynex.db\")", host, StringComparison.Ordinal);

@@ -114,6 +114,34 @@ public sealed class FileUpdateDownloadStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TheVerifiedFileCanBeReadAgainForTheInstallCheckAsync()
+    {
+        byte[] apk = SyntheticApk.Bytes(5000);
+        await WritePartialAsync(apk);
+        await _store.PromoteAsync(CancellationToken.None);
+
+        byte[] read;
+        Stream file = await _store.OpenVerifiedForReadAsync(CancellationToken.None);
+        await using (file)
+        {
+            MemoryStream copy = new();
+            await using (copy.ConfigureAwait(false))
+            {
+                await file.CopyToAsync(copy, TestContext.Current.CancellationToken);
+                read = copy.ToArray();
+            }
+        }
+
+        Assert.Equal(apk, read);
+    }
+
+    [Fact]
+    public async Task AMissingVerifiedFileThrowsTheStoreExceptionAsync()
+    {
+        _ = await Assert.ThrowsAsync<UpdateDownloadStoreException>(() => _store.OpenVerifiedForReadAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task DeleteAllRemovesTheRecordAndEachFileAlsoAnUnknownFileAsync()
     {
         await _store.SaveRecordAsync(Record(), CancellationToken.None);

@@ -4,6 +4,7 @@ using System.Net.Http;
 using Android.Content;
 using Android.OS;
 using Kynex.Core.Updates;
+using Kynex.Infrastructure.Storage;
 using Kynex.Infrastructure.Updates;
 
 namespace Kynex.Android.Platform;
@@ -44,11 +45,8 @@ internal static class UpdateComposition
             new Ed25519MetadataVerifier(),
             TimeProvider.System,
             new UpdateCheckLog(new AndroidLogger<UpdateCheckLog>()));
-        s_downloader = new UpdateDownloader(
-            s_apks,
-            new FileUpdateDownloadStore(Path.Combine(noBackup, "updates"), FreeBytes),
-            TimeProvider.System,
-            log);
+        FileUpdateDownloadStore downloads = new(Path.Combine(noBackup, "updates"), FreeBytes);
+        s_downloader = new UpdateDownloader(s_apks, downloads, TimeProvider.System, log);
         s_center = new UpdateCenter(
             s_checker,
             s_downloader,
@@ -56,7 +54,15 @@ internal static class UpdateComposition
             new JobTransferScheduler(context),
             new UpdateNotifier(context, AppHost.NotificationAccess),
             log,
-            InstalledApp.ReadAsync);
+            InstalledApp.ReadAsync)
+        {
+            // The guard checks the open workout in the store, and the free space for the snapshot of the next start.
+            Installation = new InstallPorts(
+                new StoreWorkoutProbe(static () => AppHost.Store),
+                new PendingApkInspector(context, downloads.VerifiedPath),
+                new PackageInstallerAccess(context, downloads.VerifiedPath),
+                () => MigrationRecovery.RequiredBytes(StoreRecoveryHost.DatabasePath)),
+        };
         return new UpdateParts(s_center, log);
     }
 

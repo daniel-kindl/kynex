@@ -47,9 +47,31 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         return Open(databasePath, logger, StoreSchema.Migrations);
     }
 
+    /// <summary>
+    /// Opens the store and moves its schema to the current version. Before the first schema step of an update, the open
+    /// makes a verified recovery snapshot of the store (R-050).
+    /// </summary>
+    /// <param name="databasePath">The path of the database file. The open creates the file when it does not exist.</param>
+    /// <param name="recovery">The recovery snapshot.</param>
+    /// <param name="logger">The logger for the snapshot and the terminal store failures.</param>
+    /// <returns>The open store.</returns>
+    /// <exception cref="StoreMigrationException">
+    /// The schema could not move to the current version. The reason tells why. No schema step ran without a verified snapshot.
+    /// </exception>
+    public static SqliteWorkoutStore Open(string databasePath, MigrationRecovery recovery, ILogger<SqliteWorkoutStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(recovery);
+        return Open(databasePath, logger, StoreSchema.Migrations, recovery);
+    }
+
     internal static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations)
     {
         return Open(databasePath, logger, migrations, BUSY_TIMEOUT_SECONDS);
+    }
+
+    internal static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations, MigrationRecovery? recovery)
+    {
+        return Open(databasePath, logger, migrations, BUSY_TIMEOUT_SECONDS, recovery);
     }
 
     /// <summary>Opens the store with a busy timeout. A test uses a short timeout to make a locked file fail fast.</summary>
@@ -59,6 +81,18 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
     /// <param name="busyTimeoutSeconds">How long a command waits for a lock that another connection holds.</param>
     /// <returns>The open store.</returns>
     internal static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations, int busyTimeoutSeconds)
+    {
+        return Open(databasePath, logger, migrations, busyTimeoutSeconds, recovery: null);
+    }
+
+    /// <summary>Opens the store with a busy timeout and an optional recovery snapshot.</summary>
+    /// <param name="databasePath">The path of the database file.</param>
+    /// <param name="logger">The logger for terminal store failures.</param>
+    /// <param name="migrations">The schema steps, in order.</param>
+    /// <param name="busyTimeoutSeconds">How long a command waits for a lock that another connection holds.</param>
+    /// <param name="recovery">The recovery snapshot, or null for no snapshot.</param>
+    /// <returns>The open store.</returns>
+    private static SqliteWorkoutStore Open(string databasePath, ILogger logger, IReadOnlyList<StoreMigration> migrations, int busyTimeoutSeconds, MigrationRecovery? recovery)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         ArgumentNullException.ThrowIfNull(logger);
@@ -73,8 +107,13 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         }.ToString();
         SqliteWorkoutStore store = new(databasePath, connectionString, logger);
         using SqliteConnection connection = store.OpenDatabase(migrations);
+        if (recovery is not null)
+        {
+            store.PrepareRecovery(connection, migrations, recovery);
+        }
 
         store.Migrate(connection, migrations);
+        recovery?.Complete();
         return store;
     }
 
@@ -137,8 +176,32 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         catch (SqliteException exception)
         {
             StoreLog.OperationFailed(_logger, MIGRATE, StoreLog.Outcome(exception));
-            throw new StoreMigrationException(StoreMigrationException.UnknownVersion, migrations.Count == 0 ? 0 : migrations[^1].Version, exception);
+            throw new StoreMigrationException(StoreMigrationException.UnknownVersion, migrations.Count == 0 ? 0 : migrations[^1].Version, StoreMigrationFailure.OpenFailed, exception);
         }
+    }
+
+    /// <summary>Reads the stored schema version and makes the recovery snapshot when an update changes the schema.</summary>
+    /// <param name="connection">The open connection, with no transaction.</param>
+    /// <param name="migrations">The schema steps, in order.</param>
+    /// <param name="recovery">The recovery snapshot.</param>
+    /// <exception cref="StoreMigrationException">The version could not be read, or no verified snapshot could be made.</exception>
+    private void PrepareRecovery(SqliteConnection connection, IReadOnlyList<StoreMigration> migrations, MigrationRecovery recovery)
+    {
+        long target = migrations.Count == 0 ? 0 : migrations[^1].Version;
+        long current;
+        try
+        {
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version;";
+            current = Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        catch (SqliteException exception)
+        {
+            StoreLog.OperationFailed(_logger, MIGRATE, StoreLog.Outcome(exception));
+            throw new StoreMigrationException(StoreMigrationException.UnknownVersion, target, StoreMigrationFailure.OpenFailed, exception);
+        }
+
+        recovery.Prepare(connection, DatabasePath, current, target, _logger);
     }
 
     /// <summary>Opens a connection. A commit returns only after SQLite wrote it durably.</summary>
@@ -294,7 +357,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
                 if (current > target)
                 {
                     StoreLog.OperationFailed(_logger, MIGRATE, "unsupported schema version");
-                    throw new StoreMigrationException(current, target, innerException: null);
+                    throw new StoreMigrationException(current, target, StoreMigrationFailure.NewerSchema, innerException: null);
                 }
 
                 next = FindNextStep(migrations, current);

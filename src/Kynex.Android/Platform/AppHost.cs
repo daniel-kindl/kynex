@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading;
 using Android.Content;
 using Kynex.App;
@@ -26,8 +25,8 @@ namespace Kynex.Android.Platform;
 internal static class AppHost
 {
     private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
-    private static readonly Lazy<AppServices> s_services = new(Create);
-    private static readonly Lazy<SqliteWorkoutStore> s_store = new(OpenStore);
+    private static readonly RetryLazy<AppServices> s_services = new(Create);
+    private static readonly RetryLazy<SqliteWorkoutStore> s_store = new(OpenStore);
 
     /// <summary>Gets the services of the process.</summary>
     public static AppServices Services => s_services.Value;
@@ -96,8 +95,8 @@ internal static class AppHost
 
     private static SqliteWorkoutStore OpenStore()
     {
-        string folder = global::Android.App.Application.Context.FilesDir?.AbsolutePath ?? throw new InvalidOperationException("The app files folder is not available.");
-        SqliteWorkoutStore store = SqliteWorkoutStore.Open(Path.Combine(folder, "kynex.db"), new AndroidLogger<SqliteWorkoutStore>());
+        // Before the first schema step of an update, the open makes a verified recovery snapshot (R-050).
+        SqliteWorkoutStore store = SqliteWorkoutStore.Open(StoreRecoveryHost.DatabasePath, StoreRecoveryHost.Recovery, new AndroidLogger<SqliteWorkoutStore>());
         BackupHost.CheckAtLaunch(store);
         return store;
     }
@@ -107,6 +106,8 @@ internal static class AppHost
 
     private static AppServices Create()
     {
+        // The store opens first, so a failed open leaves no receiver behind, and a retry starts clean.
+        SqliteWorkoutStore store = s_store.Value;
         RecordingLog.OnProcessStarted(Elapsed);
         TimeZoneReceiver = new TimeZoneChangeReceiver();
         using (IntentFilter zoneChanged = new(Intent.ActionTimezoneChanged))
@@ -114,7 +115,6 @@ internal static class AppHost
             _ = global::Android.App.Application.Context.RegisterReceiver(TimeZoneReceiver, zoneChanged, ReceiverFlags.NotExported);
         }
 
-        SqliteWorkoutStore store = s_store.Value;
         HeartRateCapture heartRate = new(
             new BleHeartRateSource(global::Android.App.Application.Context, new AndroidLogger<BleHeartRateSource>()),
             new HeartRateStore(store),

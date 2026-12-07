@@ -197,11 +197,18 @@ public sealed class WorkoutApp
         return view;
     }
 
-    /// <summary>Creates the view that shows when the store does not open, for example after a downgrade.</summary>
+    /// <summary>
+    /// Creates the view that shows when the store does not open, for example after a failed update or a downgrade. It
+    /// tells why, and offers to save the recovery copy and to try again.
+    /// </summary>
+    /// <param name="recovery">What to show and offer.</param>
     /// <returns>The view.</returns>
-    public static Control CreateStoreErrorView()
+    public static Control CreateStoreErrorView(StoreRecovery recovery)
     {
-        return new StoreErrorView();
+        StorageBackupFiles files = new();
+        StoreErrorView view = new() { DataContext = new StoreRecoveryViewModel(recovery, files) };
+        files.Attach(view);
+        return view;
     }
 
     /// <summary>

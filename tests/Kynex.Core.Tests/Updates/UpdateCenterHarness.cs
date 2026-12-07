@@ -46,6 +46,14 @@ internal sealed class UpdateCenterHarness : IDisposable
 
     public ManualTimeProvider Time { get; } = new(Start);
 
+    public FakeOpenWorkoutProbe Workouts { get; } = new();
+
+    public FakeApkInspector Inspector { get; } = new();
+
+    public FakePackageInstaller Installer { get; } = new();
+
+    public long MigrationBytes { get; set; } = 1_000_000;
+
     public InstalledRelease Installed { get; set; } = ReleaseFixtures.Installed("1.0.0", 10);
 
     public UpdateCenter Center { get; private set; }
@@ -73,6 +81,9 @@ internal sealed class UpdateCenterHarness : IDisposable
     {
         _checker = new UpdateChecker(_trust, Releases, _state, Signer, Time, new RecordingUpdateListener(), () => 0);
         _downloader = new UpdateDownloader(Apks, Downloads, Time, Listener, () => 1, (_, _) => Task.CompletedTask);
-        return new UpdateCenter(_checker, _downloader, Preferences, Scheduler, Notifier, Listener, _ => Task.FromResult(Installed));
+        return new UpdateCenter(_checker, _downloader, Preferences, Scheduler, Notifier, Listener, _ => Task.FromResult(Installed))
+        {
+            Installation = new InstallPorts(Workouts, Inspector, Installer, () => MigrationBytes),
+        };
     }
 }

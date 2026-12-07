@@ -66,6 +66,39 @@ public sealed class UpdateDownloadLogTests
         Assert.Contains("RevocationNotFresh", entry.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(InstallFailure.WorkoutOpen, LogLevel.Information)]
+    [InlineData(InstallFailure.PermissionNeeded, LogLevel.Information)]
+    [InlineData(InstallFailure.Cancelled, LogLevel.Information)]
+    [InlineData(InstallFailure.RevocationNotFresh, LogLevel.Warning)]
+    [InlineData(InstallFailure.LowStorage, LogLevel.Warning)]
+    [InlineData(InstallFailure.SignerMismatch, LogLevel.Error)]
+    [InlineData(InstallFailure.FileChanged, LogLevel.Error)]
+    [InlineData(InstallFailure.InstallerFailed, LogLevel.Error)]
+    public void AnInstallFailureHasTheReasonAndItsLevel(InstallFailure reason, LogLevel level)
+    {
+        _log.OnInstallFailed("v1.2.0", reason);
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(90, entry.EventId.Id);
+        Assert.Equal("UpdateInstallFailed", entry.EventId.Name);
+        Assert.Equal(level, entry.Level);
+        Assert.Equal(["Tag", "Reason"], entry.FieldNames);
+        Assert.Contains(reason.ToString(), entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AHandoffHasTheTagOnly()
+    {
+        _log.OnInstallHandedOff("v1.2.0");
+
+        LogEntry entry = Assert.Single(_logger.Entries);
+        Assert.Equal(91, entry.EventId.Id);
+        Assert.Equal("UpdateInstallHandedOff", entry.EventId.Name);
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Equal(["Tag"], entry.FieldNames);
+    }
+
     [Fact]
     public void ACleanupHasTheReason()
     {

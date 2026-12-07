@@ -46,6 +46,9 @@ public sealed class UpdateCenter(
     /// <inheritdoc/>
     public event EventHandler? Changed;
 
+    /// <summary>Gets or sets the parts of the host that the installation needs, or null when this build cannot install.</summary>
+    public InstallPorts? Installation { get; set; }
+
     /// <inheritdoc/>
     public UpdateSnapshot Snapshot
     {
@@ -115,7 +118,7 @@ public sealed class UpdateCenter(
         await ChangePreferencesAsync(
             current => current with { ConsentedDigest = chosen.Manifest.Digest, ConsentedTag = chosen.Manifest.Tag },
             cancellationToken).ConfigureAwait(false);
-        Publish(snapshot => snapshot with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None, Progress = null });
+        Publish(snapshot => snapshot with { Phase = UpdatePhase.Waiting, Failure = DownloadFailure.None, Progress = null, InstallFailure = InstallFailure.None });
         if (_scheduler.Schedule(chosen.Manifest.ApkSize))
         {
             return true;
@@ -159,6 +162,113 @@ public sealed class UpdateCenter(
         }
     }
 
+    /// <summary>
+    /// Runs the checks before the installation (R-043, R-048, R-049, UPD-001 step 7), in this order: a verified APK is
+    /// pending, no workout is open, a manual check confirms a fresh ledger online and offers the same release, the file
+    /// still has the size and the SHA-256 of the manifest, the APK agrees with the manifest, the free space holds the APK
+    /// and the recovery snapshot of the update, and Android allows Kynex to install apps. Then it checks the open workout
+    /// again and hands the APK to the Android installer. A failed check changes nothing, except that a revoked, obsolete
+    /// or changed file is removed.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the checks.</param>
+    /// <returns>None when the installer has the APK, or why Kynex did not hand it over.</returns>
+    public async Task<InstallFailure> InstallAsync(CancellationToken cancellationToken)
+    {
+        InstallPorts? ports = Installation;
+        DownloadRecord? pending = Snapshot.Download;
+        if (ports is null)
+        {
+            return FailInstall(pending?.Tag, InstallFailure.NotAvailable);
+        }
+
+        if (pending is not { IsVerified: true })
+        {
+            return FailInstall(pending?.Tag, InstallFailure.NotReady);
+        }
+
+        if (await ports.Workouts.HasOpenWorkoutAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return FailInstall(pending.Tag, InstallFailure.WorkoutOpen);
+        }
+
+        Publish(snapshot => snapshot with { Install = InstallPhase.Checking, InstallFailure = InstallFailure.None });
+        try
+        {
+            InstallFailure failure = await GuardAsync(ports, pending, cancellationToken).ConfigureAwait(false);
+            if (failure == InstallFailure.None && !await ports.Installer.InstallPendingAsync(cancellationToken).ConfigureAwait(false))
+            {
+                failure = InstallFailure.InstallerFailed;
+            }
+
+            if (failure != InstallFailure.None)
+            {
+                return FailInstall(pending.Tag, failure);
+            }
+        }
+        catch (UpdateDownloadStoreException)
+        {
+            return FailInstall(pending.Tag, InstallFailure.StorageFailed);
+        }
+        catch (OperationCanceledException)
+        {
+            Publish(snapshot => snapshot with { Install = InstallPhase.Idle });
+            throw;
+        }
+
+        _listener.OnInstallHandedOff(pending.Tag);
+        Publish(snapshot => snapshot with { Install = InstallPhase.HandedOff });
+        return InstallFailure.None;
+    }
+
+    /// <summary>
+    /// Checks the open workout again just before Android asks the user to confirm the installation (R-049). The
+    /// installer session takes time to copy the APK, and the user can start a workout in that time. When a workout is open,
+    /// the installation stops, and the pending APK stays.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>True when Android can ask the user to confirm.</returns>
+    public async Task<bool> MayConfirmInstallAsync(CancellationToken cancellationToken)
+    {
+        if (Installation is not { } ports)
+        {
+            return false;
+        }
+
+        if (await ports.Workouts.HasOpenWorkoutAsync(cancellationToken).ConfigureAwait(false))
+        {
+            _ = FailInstall(Snapshot.Download?.Tag, InstallFailure.WorkoutOpen);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public void OpenInstallSettings()
+    {
+        Installation?.Installer.OpenInstallSettings();
+    }
+
+    /// <summary>
+    /// Takes the answer of the Android installer when it did not replace the app. The pending APK stays, and the user can
+    /// try again.
+    /// </summary>
+    /// <param name="outcome">The answer.</param>
+    /// <remarks>
+    /// Only an answer after a handoff counts. When Kynex abandons a session, for example because a workout opened,
+    /// Android also reports an abort. That answer must not replace the reason that Kynex showed.
+    /// </remarks>
+    public void OnInstallerFinished(InstallerOutcome outcome)
+    {
+        if (Snapshot.Install != InstallPhase.HandedOff)
+        {
+            return;
+        }
+
+        InstallFailure failure = outcome == InstallerOutcome.Cancelled ? InstallFailure.Cancelled : InstallFailure.InstallerFailed;
+        _ = FailInstall(Snapshot.Download?.Tag, failure);
+    }
+
     /// <inheritdoc/>
     public async Task CancelDownloadAsync(CancellationToken cancellationToken)
     {
@@ -198,6 +308,88 @@ public sealed class UpdateCenter(
             _ when !string.Equals(status.Candidate.Manifest.Digest, digest, StringComparison.Ordinal) => DownloadFailure.CandidateChanged,
             _ => DownloadFailure.None,
         };
+    }
+
+    private static InstallFailure InstallGate(UpdateStatus status, string digest)
+    {
+        return Gate(status, digest) switch
+        {
+            DownloadFailure.None => InstallFailure.None,
+            DownloadFailure.NotConfigured => InstallFailure.NotConfigured,
+            DownloadFailure.RevocationNotFresh => InstallFailure.RevocationNotFresh,
+            DownloadFailure.NoCandidate => InstallFailure.NoCandidate,
+            DownloadFailure.CandidateChanged => InstallFailure.CandidateChanged,
+            DownloadFailure.CheckFailed or DownloadFailure.LowStorage or DownloadFailure.Offline or DownloadFailure.RateLimited
+                or DownloadFailure.ServerError or DownloadFailure.ClientError or DownloadFailure.InvalidResponse
+                or DownloadFailure.SizeMismatch or DownloadFailure.HashMismatch or DownloadFailure.StorageFailed
+                or DownloadFailure.NotScheduled => InstallFailure.CheckFailed,
+            _ => InstallFailure.CheckFailed,
+        };
+    }
+
+    /// <summary>Compares the facts of the APK file with the signed manifest (AC-043).</summary>
+    /// <param name="facts">The facts that Android read, or null.</param>
+    /// <param name="manifest">The manifest.</param>
+    /// <returns>None when the APK agrees with the manifest.</returns>
+    private static InstallFailure CompareApk(ApkFacts? facts, UpdateManifest manifest)
+    {
+        return facts switch
+        {
+            null => InstallFailure.ApkUnreadable,
+            _ when !string.Equals(facts.PackageName, manifest.ApplicationId, StringComparison.Ordinal) => InstallFailure.PackageMismatch,
+            _ when facts.VersionCode != manifest.VersionCode
+                || facts.MinSdk != manifest.MinSdk
+                || !string.Equals(facts.VersionName, manifest.Version.ToString(), StringComparison.Ordinal) => InstallFailure.VersionMismatch,
+            { SignerSha256: [string signer] } when string.Equals(signer, manifest.SigningCertificateSha256, StringComparison.OrdinalIgnoreCase) => InstallFailure.None,
+            _ => InstallFailure.SignerMismatch,
+        };
+    }
+
+    private async Task<InstallFailure> GuardAsync(InstallPorts ports, DownloadRecord pending, CancellationToken cancellationToken)
+    {
+        UpdateStatus status = await RunCheckAsync(UpdateCheckTrigger.Manual, cancellationToken).ConfigureAwait(false);
+        InstallFailure failure = InstallGate(status, pending.ManifestDigest);
+        if (failure != InstallFailure.None)
+        {
+            return failure;
+        }
+
+        UpdateManifest manifest = status.Candidate!.Manifest;
+        if (!await _downloader.VerifyPendingAsync(manifest, cancellationToken).ConfigureAwait(false))
+        {
+            Publish(snapshot => snapshot with { Download = null, Phase = UpdatePhase.Idle });
+            return InstallFailure.FileChanged;
+        }
+
+        failure = CompareApk(await ports.Inspector.InspectPendingAsync(cancellationToken).ConfigureAwait(false), manifest);
+        if (failure != InstallFailure.None)
+        {
+            // Kynex keeps no APK that it would never install (UPD-001 step 6).
+            _ = await _downloader.DiscardAsync(CleanupReason.Rejected, cancellationToken).ConfigureAwait(false);
+            Publish(snapshot => snapshot with { Download = null, Phase = UpdatePhase.Idle });
+            return failure;
+        }
+
+        long free = await _downloader.GetFreeBytesAsync(cancellationToken).ConfigureAwait(false);
+        if (free < manifest.ApkSize + ports.MigrationBytes())
+        {
+            return InstallFailure.LowStorage;
+        }
+
+        if (!ports.Installer.CanRequestInstalls)
+        {
+            return InstallFailure.PermissionNeeded;
+        }
+
+        // The user can start a workout while the checks run. The installer must never start during a workout.
+        return await ports.Workouts.HasOpenWorkoutAsync(cancellationToken).ConfigureAwait(false) ? InstallFailure.WorkoutOpen : InstallFailure.None;
+    }
+
+    private InstallFailure FailInstall(string? tag, InstallFailure failure)
+    {
+        _listener.OnInstallFailed(tag, failure);
+        Publish(snapshot => snapshot with { Install = InstallPhase.Idle, InstallFailure = failure });
+        return failure;
     }
 
     private static UpdatePhase PhaseAtStart(UpdatePhase current, DownloadRecord? kept)

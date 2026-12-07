@@ -36,6 +36,17 @@ public interface IUpdateCenter
     /// <returns>True when the transfer is scheduled.</returns>
     Task<bool> RequestDownloadAsync(UpdateCandidate chosen, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Runs the checks before the installation and hands the pending APK to the Android installer. Only a tap calls it.
+    /// The Android installer then asks the user to confirm.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the checks.</param>
+    /// <returns>None when the installer has the APK, or why Kynex did not hand it over.</returns>
+    Task<InstallFailure> InstallAsync(CancellationToken cancellationToken);
+
+    /// <summary>Opens the Android settings screen where the user allows Kynex to install apps.</summary>
+    void OpenInstallSettings();
+
     /// <summary>Cancels the download and removes its files and the consent.</summary>
     /// <param name="cancellationToken">Cancels the wait for the transfer to stop.</param>
     /// <returns>A task that completes after the removal.</returns>

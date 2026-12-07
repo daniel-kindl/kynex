@@ -35,4 +35,13 @@ public interface IUpdateDownloadListener
     /// <param name="tag">The release tag that the user chose, or null.</param>
     /// <param name="recovery">What Kynex did.</param>
     void OnRecovered(string? tag, TransferRecovery recovery);
+
+    /// <summary>Reports that Kynex did not hand the pending APK to the installer, or what the installer answered.</summary>
+    /// <param name="tag">The release tag of the pending APK, or null.</param>
+    /// <param name="reason">Why. It never has a workout detail.</param>
+    void OnInstallFailed(string? tag, InstallFailure reason);
+
+    /// <summary>Reports that Kynex handed the pending APK to the Android installer.</summary>
+    /// <param name="tag">The release tag.</param>
+    void OnInstallHandedOff(string tag);
 }

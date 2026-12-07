@@ -7,15 +7,17 @@ using Kynex.Core.Updates;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The update screen (R-045, R-046): the result of the last check, the release notes, the download with its progress,
-/// cancel and retry, and the choice of the optional notification. Only the Download tap asks for a download (AC-045).
-/// The screen reads the state of the updater on each tick.
+/// The update screen (R-045, R-046, R-048, R-049): the result of the last check, the release notes, the download with
+/// its progress, cancel and retry, the installation, and the choice of the optional notification. Only the Download tap
+/// asks for a download (AC-045), and only the Install tap asks for the installation. During an open workout, Install is
+/// not available (AC-049). The screen reads the state of the updater on each tick.
 /// </summary>
 internal sealed class UpdateViewModel : Screen
 {
     private const double BYTES_PER_MEGABYTE = 1_000_000;
 
     private UpdateSnapshot _snapshot = UpdateSnapshot.Initial;
+    private bool _hasOpenWorkout;
 
     /// <summary>Initializes a new instance of the <see cref="UpdateViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -26,6 +28,8 @@ internal sealed class UpdateViewModel : Screen
         CheckCommand = new AsyncCommand(CheckAsync, CanCheck);
         DownloadCommand = new AsyncCommand(DownloadAsync, () => CanDownload);
         CancelCommand = new AsyncCommand(CancelAsync, () => CanCancel || CanDelete);
+        InstallCommand = new AsyncCommand(InstallAsync, () => CanInstall);
+        InstallSettingsCommand = new AsyncCommand(OpenInstallSettingsAsync);
         NotificationsOnCommand = new AsyncCommand(() => SetNotificationsAsync(enabled: true));
         NotificationsOffCommand = new AsyncCommand(() => SetNotificationsAsync(enabled: false));
     }
@@ -41,6 +45,12 @@ internal sealed class UpdateViewModel : Screen
 
     /// <summary>Gets the command that cancels the download, or deletes the downloaded APK.</summary>
     public AsyncCommand CancelCommand { get; }
+
+    /// <summary>Gets the command that runs the checks before the installation and hands the APK to Android.</summary>
+    public AsyncCommand InstallCommand { get; }
+
+    /// <summary>Gets the command that opens the Android setting that allows Kynex to install apps.</summary>
+    public AsyncCommand InstallSettingsCommand { get; }
 
     /// <summary>Gets the command that turns the notification on.</summary>
     public AsyncCommand NotificationsOnCommand { get; }
@@ -99,8 +109,30 @@ internal sealed class UpdateViewModel : Screen
     /// <summary>Gets a value indicating whether a download waits, runs or stopped, so the user can cancel it.</summary>
     public bool CanCancel => IsWaiting || IsDownloading || IsInterrupted;
 
-    /// <summary>Gets a value indicating whether a verified APK is pending, so the user can delete it.</summary>
-    public bool CanDelete => IsReady;
+    /// <summary>Gets a value indicating whether a verified APK is pending and no installation step runs, so the user can delete it.</summary>
+    public bool CanDelete => IsReady && _snapshot.Install == InstallPhase.Idle;
+
+    /// <summary>Gets a value indicating whether the user can install the pending APK: no workout is open and no installation step runs.</summary>
+    public bool CanInstall => IsReady && !_hasOpenWorkout && _snapshot.Install == InstallPhase.Idle;
+
+    /// <summary>Gets a value indicating whether a workout is open, so the pending APK waits (AC-049).</summary>
+    public bool IsInstallBlocked => IsReady && _hasOpenWorkout && _snapshot.Install == InstallPhase.Idle;
+
+    /// <summary>Gets a value indicating whether Kynex runs the checks before the installation.</summary>
+    public bool IsInstallChecking => _snapshot.Install == InstallPhase.Checking;
+
+    /// <summary>Gets a value indicating whether the Android installer has the APK and asks the user.</summary>
+    public bool IsHandedOff => _snapshot.Install == InstallPhase.HandedOff;
+
+    /// <summary>Gets a value indicating whether Android does not allow Kynex to install apps (AC-048).</summary>
+    public bool NeedsInstallPermission => IsReady && _snapshot.Install == InstallPhase.Idle && _snapshot.InstallFailure == InstallFailure.PermissionNeeded;
+
+    /// <summary>Gets a value indicating whether the last installation did not start or did not complete, for another reason than the permission.</summary>
+    public bool HasInstallFailure => _snapshot.Install == InstallPhase.Idle
+        && _snapshot.InstallFailure is not InstallFailure.None and not InstallFailure.PermissionNeeded;
+
+    /// <summary>Gets why the last installation did not start or did not complete, and what to do.</summary>
+    public string InstallFailureText => HasInstallFailure ? Text(InstallFailureKey(_snapshot.InstallFailure)) : string.Empty;
 
     /// <summary>Gets a value indicating whether the last download did not start or did not complete.</summary>
     public bool HasFailure => _snapshot.Phase == UpdatePhase.Failed && _snapshot.Failure != DownloadFailure.None;
@@ -124,10 +156,11 @@ internal sealed class UpdateViewModel : Screen
     }
 
     /// <inheritdoc/>
-    public override Task ActivateAsync()
+    public override async Task ActivateAsync()
     {
+        // A workout can open or close only on another screen, so the screen reads it when it shows.
+        _hasOpenWorkout = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true) is not null;
         Refresh(force: true);
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
@@ -155,6 +188,26 @@ internal sealed class UpdateViewModel : Screen
         };
     }
 
+    private static string InstallFailureKey(InstallFailure failure)
+    {
+        return failure switch
+        {
+            InstallFailure.WorkoutOpen => TextKey.UPDATE_INSTALL_BLOCKED,
+            InstallFailure.Cancelled => TextKey.UPDATE_INSTALL_CANCELLED,
+            InstallFailure.InstallerFailed => TextKey.UPDATE_INSTALL_FAILED,
+            InstallFailure.LowStorage => TextKey.UPDATE_INSTALL_STORAGE,
+            InstallFailure.RevocationNotFresh or InstallFailure.CheckFailed => TextKey.UPDATE_FAILED_UNCONFIRMED,
+            InstallFailure.NotConfigured => TextKey.UPDATE_NOT_CONFIGURED,
+            InstallFailure.NoCandidate => TextKey.UPDATE_FAILED_GONE,
+            InstallFailure.CandidateChanged => TextKey.UPDATE_FAILED_CHANGED,
+            InstallFailure.FileChanged or InstallFailure.ApkUnreadable or InstallFailure.PackageMismatch
+                or InstallFailure.VersionMismatch or InstallFailure.SignerMismatch => TextKey.UPDATE_INSTALL_REJECTED,
+            InstallFailure.None or InstallFailure.NotAvailable or InstallFailure.NotReady or InstallFailure.StorageFailed
+                or InstallFailure.PermissionNeeded => TextKey.UPDATE_INSTALL_UNAVAILABLE,
+            _ => TextKey.UPDATE_INSTALL_UNAVAILABLE,
+        };
+    }
+
     private string Text(string key)
     {
         return Context.Formatter.Format(key);
@@ -162,7 +215,7 @@ internal sealed class UpdateViewModel : Screen
 
     private bool CanCheck()
     {
-        return Context.Services.Updates is not null && !_snapshot.IsChecking && !IsWaiting && !IsDownloading;
+        return Context.Services.Updates is not null && !_snapshot.IsChecking && !IsWaiting && !IsDownloading && !IsInstallChecking;
     }
 
     private async Task CheckAsync()
@@ -181,6 +234,21 @@ internal sealed class UpdateViewModel : Screen
             _ = await updates.RequestDownloadAsync(candidate, ScreenContext.NoCancel).ConfigureAwait(true);
             Refresh(force: false);
         }
+    }
+
+    private async Task InstallAsync()
+    {
+        if (Context.Services.Updates is { } updates)
+        {
+            _ = await updates.InstallAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+            Refresh(force: false);
+        }
+    }
+
+    private Task OpenInstallSettingsAsync()
+    {
+        Context.Services.Updates?.OpenInstallSettings();
+        return Task.CompletedTask;
     }
 
     private async Task CancelAsync()
@@ -214,5 +282,6 @@ internal sealed class UpdateViewModel : Screen
         CheckCommand.RaiseCanExecuteChanged();
         DownloadCommand.RaiseCanExecuteChanged();
         CancelCommand.RaiseCanExecuteChanged();
+        InstallCommand.RaiseCanExecuteChanged();
     }
 }
