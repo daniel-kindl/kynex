@@ -53,7 +53,7 @@ internal static class StoreRecoveryHost
 
     /// <summary>
     /// Creates the recovery view for a store that does not open. The view offers the recovery copy only when an
-    /// update did not complete, and it can try again unless the data comes from a newer version.
+    /// update did not complete.
     /// </summary>
     /// <param name="failure">The failure of the open.</param>
     /// <param name="retry">Opens the store again, for example by a new start of the activity.</param>
@@ -73,7 +73,7 @@ internal static class StoreRecoveryHost
         return WorkoutApp.CreateStoreErrorView(new StoreRecovery(problem)
         {
             RecoveryCopyPath = recovery.IsMigrationPending && recovery.HasSnapshot ? recovery.SnapshotPath : null,
-            Retry = problem == StoreProblem.NewerData ? null : retry,
+            Retry = retry,
         });
     }
 

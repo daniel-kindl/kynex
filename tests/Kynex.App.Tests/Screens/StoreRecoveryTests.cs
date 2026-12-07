@@ -90,6 +90,15 @@ public sealed class StoreRecoveryTests : IDisposable
     }
 
     [Fact]
+    public void DataFromANewerVersionOffersNoRetry()
+    {
+        StoreRecoveryViewModel model = new(new StoreRecovery(StoreProblem.NewerData) { Retry = static () => { } }, _files);
+
+        Assert.False(model.CanRetry);
+        Assert.False(model.RetryCommand.CanExecute(parameter: null));
+    }
+
+    [Fact]
     public async Task RetryAsksTheHostToOpenTheStoreAgain()
     {
         int retries = 0;

@@ -51,8 +51,11 @@ internal sealed class StoreRecoveryViewModel : ObservableObject
     /// <summary>Gets a value indicating whether a recovery copy exists that the user can save.</summary>
     public bool CanSaveCopy => _recovery.RecoveryCopyPath is not null;
 
-    /// <summary>Gets a value indicating whether the host can open the store again.</summary>
-    public bool CanRetry => _recovery.Retry is not null;
+    /// <summary>
+    /// Gets a value indicating whether the host can open the store again. Data from a newer version needs the newer
+    /// version, so a new try cannot help.
+    /// </summary>
+    public bool CanRetry => _recovery.Retry is not null && _recovery.Problem != StoreProblem.NewerData;
 
     /// <summary>Gets a value indicating whether the last save completed.</summary>
     public bool IsCopySaved => _saved == true;

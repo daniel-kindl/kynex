@@ -52,7 +52,7 @@ public sealed class StoreErrorViewTests
             _ = UiTree.Find<TextBlock>(window, UiTree.Text(textKey));
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("StoreErrorText")));
             Assert.Equal(problem == StoreProblem.UpdateFailed, UiTree.Has<Button>(window, UiTree.Text("StoreSaveCopy")));
-            _ = UiTree.Find<Button>(window, UiTree.Text("StoreRetry"));
+            Assert.Equal(problem != StoreProblem.NewerData, UiTree.Has<Button>(window, UiTree.Text("StoreRetry")));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"StoreError-{problem}-{width}x{height}-{textScale * 100}"));
         });
     }
