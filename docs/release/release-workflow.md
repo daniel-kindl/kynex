@@ -49,8 +49,11 @@ On 2026-12-07 the owner had the agent do these steps:
 - The agent created the APK signing key with the commands above, and the Ed25519 metadata key with Node.js crypto in the same PKCS#8 format. It created them on the owner's workstation, not on an offline computer. Both private keys and the keystore password are in a folder that only the owner's user can read.
 - `UpdateTrust.Production` pins the metadata public key and the certificate SHA-256 `064aeaf5f5719d907b9b2c6e61ae1cfdb2a176a5f4f0dd211dca1db6e4c2becd`.
 - The environment `release` exists. Its required reviewer is the owner, it allows only `main`, and administrators cannot bypass it. It has the four secrets below.
+- The environment `release-dryrun` exists with the same rules. Its secrets come from a throwaway test keystore. The repository variables `KYNEX_DRYRUN_METADATA_PUBLIC_KEY` and `KYNEX_DRYRUN_CERTIFICATE_SHA256` hold the public test pins. The private test keys were kept only in a temporary folder of the agent. So a later dry run can need new test keys, new secrets and new variables.
 
-These owner steps are still open: the encrypted offline backup of both keys, the `release-dryrun` environment, and the bypass for the release tag.
+A dry run of version 0.0.1 passed on 2026-12-07. The [build run](https://github.com/daniel-kindl/kynex/actions/runs/47928569007) signed the APK with the test key after the owner's approval and made the draft. The agent then signed the manifest and a ledger with the test metadata key and uploaded them. The [check run](https://github.com/daniel-kindl/kynex/actions/runs/47930469437) gave "passed: the draft release is complete". The agent deleted the draft, and no tag was made. An [earlier run](https://github.com/daniel-kindl/kynex/actions/runs/47908812067) failed, because the tool did not read the signer lines of apksigner 37. Pull request #83 fixed it.
+
+These owner steps are still open: the encrypted offline backup of both production keys, and the bypass for the release tag.
 
 ### Create the environments
 
