@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The tool uses the manifest and ledger readers of the updater, so the publisher and the app apply the same rules. -->
+    <ProjectReference Include="../../src/Kynex.Infrastructure/Kynex.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kynex.ReleaseTool.Tests" />
+  </ItemGroup>
+</Project>
