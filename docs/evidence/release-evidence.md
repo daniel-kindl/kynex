@@ -52,8 +52,8 @@ The reconnect time starts when the app gets the disconnect callback. The time th
 ### How to run it
 
 1. Connect an Android 16 or later ARM64 device with USB debugging on. Turn on airplane mode. For the reconnect, turn on Bluetooth only.
-2. Let the device rest until it is cool, and connect it to power.
-3. Run `scripts/perf-001.sh`. Add `--reconnect` when a standard heart rate sensor is ready. The script asks a person to make the sensor lose the link 30 times.
+2. Let the device rest until it is cool, and connect it to power. Unlock it, and set the screen lock to a time longer than the run, for example 30 minutes. Android starts an app behind the lock screen, but the app does not draw. So the script stops when the lock screen shows, and records no failure.
+3. Run `scripts/perf-001.sh`. Add `--reconnect` when a standard heart rate sensor is ready. The script asks a person to make the sensor lose the link 30 times. To time only one operation, add `--only cold-start`, `--only setsave` or `--only navigation`. The other operations are then NOT RUN.
 4. Read `summary.tsv` in the output folder. Keep the whole folder as the evidence.
 
 The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. It removes the smoke app at the end, unless you give `--keep`. Do not give the smoke app the Health Connect permissions during a run. Then the synthetic workouts cannot go to Health Connect.
@@ -66,7 +66,7 @@ The script writes these files:
 - `meminfo.txt`: the memory baseline after the navigation run. It has no pass limit.
 - `summary.tsv`: the trials, the failures, the median, the p95 and the result of each operation.
 
-The exit status is 0 when each operation passed and 1 when an operation failed. It is 2 for a usage or build error, and 3 when an operation is NOT RUN.
+The exit status is 0 when each operation passed and 1 when an operation failed. It is 2 for a usage or build error or a locked device, and 3 when an operation is NOT RUN.
 
 A battery baseline needs a 60-minute recording with the screen off. Record the battery level before and after, and the thermal state. The specification gives no pass number, so the record has no pass number.
 

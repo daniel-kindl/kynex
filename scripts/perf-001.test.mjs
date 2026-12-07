@@ -1,0 +1,148 @@
+// Tests for perf-001.sh: the device checks and the run options (AC-039).
+// The tests replace adb, dotnet, aapt2 and sleep with small fakes, so no
+// device and no Android SDK is needed.
+// Usage: node --test scripts/perf-001.test.mjs
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const HERE = new URL(".", import.meta.url).pathname;
+
+// The fake adb keeps its state in files. LOCK_AFTER is the number of timed
+// launches ("am start -W") after which the device shows its lock screen.
+const FAKE_ADB = `#!/usr/bin/env bash
+state="$FAKE_STATE"
+echo "$*" >> "$state/adb.log"
+[[ "$1" == "-s" ]] && shift 2
+launches=$(cat "$state/launches" 2>/dev/null || echo 0)
+case "$*" in
+  "shell getprop ro.build.version.sdk") echo 37 ;;
+  "shell getprop ro.product.cpu.abi") echo arm64-v8a ;;
+  "shell dumpsys window")
+    if (( launches >= LOCK_AFTER )); then echo "isKeyguardShowing=true"; else echo "isKeyguardShowing=false"; fi ;;
+  "shell am start -W "*)
+    echo $((launches + 1)) > "$state/launches"
+    echo "Status: ok" ;;
+  "shell am start "*"--es perf "*) echo "\${@: -1}" > "$state/mode" ;;
+  "logcat -d -s KynexPerf:I")
+    mode=$(cat "$state/mode")
+    case "$mode" in
+      seed) echo "I KynexPerf: SEEDED 1000" ;;
+      setsave) for i in $(seq 0 99); do echo "I KynexPerf: SAMPLE setsave $i 5"; done ;;
+      navigation)
+        i=0
+        for round in $(seq 1 20); do
+          for name in home-history history-detail detail-history history-progress progress-workouts workouts-home; do
+            echo "I KynexPerf: SAMPLE $name $i 20"; i=$((i + 1))
+          done
+        done ;;
+    esac
+    echo "I KynexPerf: DONE $mode" ;;
+  "logcat -d -s ActivityTaskManager:I ActivityManager:I")
+    echo "I ActivityTaskManager: Fully drawn dev.danielkindl.kynex.smoke/dev.danielkindl.kynex.MainActivity: +650ms" ;;
+  "shell dumpsys meminfo "*) echo "TOTAL PSS: 1" ;;
+esac
+exit 0
+`;
+
+const FAKE_DOTNET = `#!/usr/bin/env bash
+echo "$*" >> "$FAKE_STATE/dotnet.log"
+if [[ "$1" == "--version" ]]; then echo 11.0.100; exit 0; fi
+if [[ "$1" == "build" ]]; then
+  mkdir -p src/Kynex.Android/bin/Release/net11.0-android
+  echo apk > src/Kynex.Android/bin/Release/net11.0-android/dev.danielkindl.kynex.smoke-Signed.apk
+fi
+exit 0
+`;
+
+const FAKE_AAPT2 = `#!/usr/bin/env bash
+echo "package: name='dev.danielkindl.kynex.smoke' versionCode='1'"
+`;
+
+function fake(folder, name, text) {
+  const path = join(folder, name);
+  writeFileSync(path, text);
+  chmodSync(path, 0o755);
+}
+
+// Copy the script into a new repository root with fake tools, and run it.
+function run(args, { lockAfter = 1000 } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "perf-001-"));
+  const state = join(root, "state");
+  const bin = join(root, "bin");
+  const sdk = join(root, "sdk");
+  for (const folder of ["scripts", "src/Kynex.Android", "state", "bin", "sdk/build-tools/99.0.0"]) {
+    mkdirSync(join(root, folder), { recursive: true });
+  }
+  copyFileSync(join(HERE, "perf-001.sh"), join(root, "scripts/perf-001.sh"));
+  copyFileSync(join(HERE, "perf-001-summary.mjs"), join(root, "scripts/perf-001-summary.mjs"));
+  writeFileSync(join(root, "Directory.Packages.props"), '<PackageVersion Include="Avalonia" Version="12.2.1" />\n');
+  fake(bin, "adb", FAKE_ADB);
+  fake(bin, "dotnet", FAKE_DOTNET);
+  fake(bin, "sleep", "#!/usr/bin/env bash\nexit 0\n");
+  fake(join(sdk, "build-tools/99.0.0"), "aapt2", FAKE_AAPT2);
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  spawnSync("git", ["-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "t"], { cwd: root });
+  const out = join(root, "out");
+  const result = spawnSync("bash", [join(root, "scripts/perf-001.sh"), "--serial", "FAKE", "--out", out, ...args], {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ANDROID_HOME: sdk, FAKE_STATE: state, LOCK_AFTER: String(lockAfter) },
+  });
+  const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
+  return {
+    status: result.status,
+    output: result.stdout + result.stderr,
+    adb: read(join(state, "adb.log")),
+    dotnet: read(join(state, "dotnet.log")),
+    samples: read(join(out, "samples.tsv")),
+    summary: read(join(out, "summary.tsv")),
+  };
+}
+
+test("a locked device stops the run before the build", () => {
+  const run1 = run([], { lockAfter: 0 });
+  assert.equal(run1.status, 2);
+  assert.match(run1.output, /STOPPED: the device is locked/);
+  assert.doesNotMatch(run1.dotnet, /^build/m);
+  assert.doesNotMatch(run1.adb, / install /);
+});
+
+test("a device that locks during the cold starts stops the run and records no failure", () => {
+  // Three warm-up launches, then five timed cold starts, then the lock screen.
+  const run1 = run([], { lockAfter: 8 });
+  assert.equal(run1.status, 2);
+  assert.match(run1.output, /STOPPED: the device is locked/);
+  assert.doesNotMatch(run1.samples, /FAIL|ABORTED/);
+  assert.equal(run1.samples.split("\n").filter((line) => line.startsWith("cold-start\t")).length, 5);
+  assert.equal(run1.summary, "");
+  assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+});
+
+test("an unlocked device runs each operation, and the reconnect is NOT RUN without --reconnect", () => {
+  const run1 = run([]);
+  assert.equal(run1.status, 3, run1.output);
+  assert.match(run1.summary, /^reconnect\t0\t.*\tNOT RUN$/m);
+  assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
+  assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
+  assert.match(run1.summary, /^navigation\t120\t0\t.*\tPASS$/m);
+});
+
+test("--only cold-start times only the cold starts", () => {
+  const run1 = run(["--only", "cold-start"]);
+  assert.equal(run1.status, 3, run1.output);
+  assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
+  assert.match(run1.summary, /^setsave\t0\t.*\tNOT RUN$/m);
+  assert.doesNotMatch(run1.adb, /--es perf (setsave|navigation)/);
+});
+
+test("an unknown --only value is a usage error", () => {
+  const run1 = run(["--only", "reconnect-fast"]);
+  assert.equal(run1.status, 2);
+  assert.match(run1.output, /Usage:/);
+  assert.equal(run1.dotnet, "");
+});

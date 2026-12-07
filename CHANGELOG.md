@@ -72,3 +72,4 @@
 - Add the PERF-001 benchmark: a synthetic data set with 1,000 workouts, timing modes in the smoke build, and `scripts/perf-001.sh` for an Android 16 device. The heart rate capture logs the time to the first reconnect attempt.
 - Audit the release source: each permission has a reason, only the updater uses the network and only GitHub hosts, and only the logger and the smoke report write log lines.
 - Keep SkiaSharp on the version that Avalonia lists. Dependabot no longer proposes SkiaSharp updates.
+- `scripts/perf-001.sh` stops when the device is locked, and `--only` times one PERF-001 operation.

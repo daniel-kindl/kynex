@@ -57,6 +57,7 @@ jobs:
           node scripts/check-release-workflow.mjs
           node --test scripts/check-release-workflow.test.mjs
           node --test scripts/perf-001-summary.test.mjs
+          node --test scripts/perf-001.test.mjs
           node scripts/check-evidence-ledger.mjs
           node --test scripts/check-evidence-ledger.test.mjs
       - name: Verify ADRs and titles
