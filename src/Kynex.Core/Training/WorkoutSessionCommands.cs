@@ -33,6 +33,7 @@ public sealed class WorkoutSessionCommands
     private const string ADJUST_REST = "adjust-rest";
     private const string SKIP_REST = "skip-rest";
     private const string LIST_COMPLETED = "list-completed";
+    private const string LIST_SUMMARIES = "list-summaries";
     private const string FIND_NEWEST_COMPLETED = "find-newest-completed";
     private const string DELETE = "delete";
 
@@ -452,13 +453,22 @@ public sealed class WorkoutSessionCommands
         return _repository.FindOpenAsync(cancellationToken);
     }
 
-    /// <summary>Reads each completed session, the newest start first, for History.</summary>
+    /// <summary>Reads each completed session, the newest start first.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The completed sessions.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
     public Task<IReadOnlyList<WorkoutSession>> ListCompletedAsync(CancellationToken cancellationToken)
     {
         return _repository.ReadAsync(LIST_COMPLETED, static unit => unit.ListCompleted(), cancellationToken);
+    }
+
+    /// <summary>Reads the summary of each completed session, the newest start first, for History.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The summaries.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<WorkoutSummary>> ListSummariesAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(LIST_SUMMARIES, static unit => unit.ListCompletedSummaries(), cancellationToken);
     }
 
     /// <summary>Reads the completed session with the newest start, for the repeat on Workouts.</summary>

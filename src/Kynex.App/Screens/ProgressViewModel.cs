@@ -13,13 +13,18 @@ namespace Kynex.App.Screens;
 /// <summary>
 /// The Progress tab (STR-001, HR-001): the strength and cardio trends of a period, the personal records, the volume by
 /// muscle group and the time in heart rate zones. Each value comes from the stored workouts and their corrections at
-/// each read. Each chart has a unit, a cue for a missing value and a text summary.
+/// each read. Each chart has a unit, a cue for a missing value and a text summary. The screen reads only the workouts
+/// of the period with their heart rate, and for the records the workouts of the selected exercise (AC-039). A choice
+/// that needs other workouts reads again, and only the newest read shows.
 /// </summary>
 internal sealed class ProgressViewModel : Screen
 {
     private static readonly int?[] s_periodDays = [28, 84, null];
 
-    private IReadOnlyList<WorkoutProgress> _all = [];
+    private IReadOnlyList<WorkoutProgress> _workouts = [];
+    private IReadOnlyList<WorkoutSession> _withExercise = [];
+    private int _periodReads;
+    private int _exerciseReads;
     private DisplayUnits _units = DisplayUnits.Default;
     private int _period;
     private ExerciseKey? _exercise;
@@ -36,7 +41,7 @@ internal sealed class ProgressViewModel : Screen
         for (int index = 0; index < periods.Length; index++)
         {
             int period = index;
-            Periods.Add(new ProgressChoice(nameof(Periods), context.Formatter.Format(periods[index]), () => SelectAsync(() => _period = period)));
+            Periods.Add(new ProgressChoice(nameof(Periods), context.Formatter.Format(periods[index]), () => ReadPeriodAsync(period)));
         }
 
         string[] series = [TextKey.SERIES_TIME, TextKey.SERIES_DISTANCE, TextKey.SERIES_AVERAGE_HEART_RATE];
@@ -153,7 +158,6 @@ internal sealed class ProgressViewModel : Screen
         try
         {
             _units = await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            _all = await Context.Services.Sessions.Progress.ListAsync(ScreenContext.NoCancel).ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -161,8 +165,7 @@ internal sealed class ProgressViewModel : Screen
             return;
         }
 
-        Status = null;
-        Refresh();
+        await ReadPeriodAsync(_period).ConfigureAwait(true);
     }
 
     private Task SelectAsync(Action select)
@@ -172,11 +175,104 @@ internal sealed class ProgressViewModel : Screen
         return Task.CompletedTask;
     }
 
+    private Task SelectExerciseAsync(ExerciseKey exercise)
+    {
+        _exercise = exercise;
+        Refresh();
+        return ReadRecordsAsync();
+    }
+
+    /// <summary>
+    /// Reads the workouts of a period and shows them, then the records of the selected exercise. After a failed read the
+    /// shown period stays.
+    /// </summary>
+    /// <param name="period">The index of the period in <see cref="Periods"/>.</param>
+    private async Task ReadPeriodAsync(int period)
+    {
+        int read = ++_periodReads;
+        DateTimeOffset now = Context.Services.Clock.GetUtcNow();
+        IReadOnlyList<WorkoutProgress> workouts;
+        try
+        {
+            workouts = s_periodDays[period] is { } days
+                ? await Context.Services.Sessions.Progress.ListAsync(now.AddDays(-days), ScreenContext.NoCancel).ConfigureAwait(true)
+                : await Context.Services.Sessions.Progress.ListAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            if (read == _periodReads)
+            {
+                Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
+            }
+
+            return;
+        }
+
+        if (read != _periodReads)
+        {
+            return;
+        }
+
+        Status = null;
+        _period = period;
+        _workouts = workouts;
+        Refresh();
+        await ReadRecordsAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Reads the workouts of the selected exercise and shows its records from all of them (AC-008).</summary>
+    private async Task ReadRecordsAsync()
+    {
+        int read = ++_exerciseReads;
+        ExerciseSnapshot? selected = SelectedExercise();
+        IReadOnlyList<WorkoutSession> sessions = [];
+        if (selected is not null)
+        {
+            try
+            {
+                sessions = await Context.Services.Sessions.Progress.ListWithExerciseAsync(selected, ScreenContext.NoCancel).ConfigureAwait(true);
+            }
+            catch (WorkoutStoreException)
+            {
+                if (read == _exerciseReads)
+                {
+                    Records.Clear();
+                    Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
+                }
+
+                return;
+            }
+        }
+
+        if (read != _exerciseReads)
+        {
+            return;
+        }
+
+        Status = null;
+        _withExercise = sessions;
+        Records.Clear();
+        if (selected is not null)
+        {
+            foreach (DetailLine line in StrengthProgress.Records(Context, _withExercise, selected, _units.Weight))
+            {
+                Records.Add(line);
+            }
+        }
+    }
+
+    private ExerciseSnapshot? SelectedExercise()
+    {
+        return _exercise is { } key
+            ? _workouts.SelectMany(static workout => workout.Session.Activities).Select(static activity => activity.Exercise).FirstOrDefault(exercise => exercise is not null && ExerciseKey.Of(exercise) == key)
+            : null;
+    }
+
     private void Refresh()
     {
         DateTimeOffset now = Context.Services.Clock.GetUtcNow();
         int? days = s_periodDays[_period];
-        List<WorkoutProgress> workouts = [.. _all
+        List<WorkoutProgress> workouts = [.. _workouts
             .Where(workout => days is null || SessionText.StartedAt(workout.Session) >= now.AddDays(-days.Value))
             .OrderBy(static workout => SessionText.StartedAt(workout.Session))
             .ThenBy(static workout => workout.Session.Id)];
@@ -208,11 +304,10 @@ internal sealed class ProgressViewModel : Screen
         foreach (ExerciseSnapshot exercise in exercises)
         {
             ExerciseKey key = ExerciseKey.Of(exercise);
-            Exercises.Add(new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectAsync(() => _exercise = key)) { IsSelected = key == _exercise });
+            Exercises.Add(new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectExerciseAsync(key)) { IsSelected = key == _exercise });
         }
 
         HasStrength = exercises.Count > 0;
-        Records.Clear();
         if (exercises.Find(exercise => ExerciseKey.Of(exercise) == _exercise) is not { } selected)
         {
             StrengthChart.Show(string.Empty, [], Context.Formatter.Number);
@@ -220,10 +315,6 @@ internal sealed class ProgressViewModel : Screen
         }
 
         StrengthProgress.ShowTrend(Context, StrengthChart, sessions, selected, _units.Weight);
-        foreach (DetailLine line in StrengthProgress.Records(Context, [.. _all.Select(static workout => workout.Session)], selected, _units.Weight))
-        {
-            Records.Add(line);
-        }
     }
 
     private static ExerciseKey? NewestExercise(List<WorkoutSession> sessions)

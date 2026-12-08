@@ -48,7 +48,10 @@ public sealed class HistoryViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "History-" + size);
 
-            Button row = UiTree.All<Button>(window).Single(button => button.DataContext is HistoryItem item && item.SessionId == later);
+            // The list builds only the rows on the screen. At the largest font the row is below the screen, so show it first.
+            HistoryItem laterItem = Assert.IsType<HistoryViewModel>(navigator.Current).Workouts().Single(item => item.SessionId == later);
+            UiTree.ScrollIntoView(window, laterItem);
+            Button row = UiTree.All<Button>(window).Single(button => ReferenceEquals(button.DataContext, laterItem));
             await UiTree.ClickAsync(row).ConfigureAwait(true);
 
             _ = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);

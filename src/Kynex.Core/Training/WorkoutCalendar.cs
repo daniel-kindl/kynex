@@ -34,6 +34,26 @@ public static class WorkoutCalendar
         return session.EndedAt is { } end ? ToLocal(session, end, fallback) : null;
     }
 
+    /// <summary>Gets the start of a finished workout in its local time.</summary>
+    /// <param name="workout">The workout.</param>
+    /// <param name="fallback">The zone of the device now.</param>
+    /// <returns>The local start.</returns>
+    public static DateTimeOffset LocalStart(WorkoutSummary workout, TimeZoneInfo fallback)
+    {
+        ArgumentNullException.ThrowIfNull(workout);
+        return TimeZoneInfo.ConvertTime(workout.StartedAt, ZoneFor(workout.UtcOffset, workout.StartedAt, fallback));
+    }
+
+    /// <summary>Gets the end of a finished workout in its local time.</summary>
+    /// <param name="workout">The workout.</param>
+    /// <param name="fallback">The zone of the device now.</param>
+    /// <returns>The local end.</returns>
+    public static DateTimeOffset LocalEnd(WorkoutSummary workout, TimeZoneInfo fallback)
+    {
+        ArgumentNullException.ThrowIfNull(workout);
+        return TimeZoneInfo.ConvertTime(workout.EndedAt, ZoneFor(workout.UtcOffset, workout.StartedAt, fallback));
+    }
+
     /// <summary>Gets an instant of a workout in its local time, in the zone of <see cref="ZoneOf"/>.</summary>
     /// <param name="session">The workout.</param>
     /// <param name="instant">The instant.</param>
@@ -55,10 +75,7 @@ public static class WorkoutCalendar
     public static TimeZoneInfo ZoneOf(WorkoutSession session, TimeZoneInfo device)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(device);
-        return session is { UtcOffset: { } offset, StartedAt: { } start } && device.GetUtcOffset(start) != offset
-            ? TimeZoneInfo.CreateCustomTimeZone("UTC" + offset.ToString(offset < TimeSpan.Zero ? @"\-hh\:mm" : @"\+hh\:mm", CultureInfo.InvariantCulture), offset, displayName: null, standardDisplayName: null)
-            : device;
+        return ZoneFor(session.UtcOffset, session.StartedAt, device);
     }
 
     /// <summary>
@@ -78,24 +95,28 @@ public static class WorkoutCalendar
             : new DateTimeOffset(clock, zone.IsAmbiguousTime(clock) ? zone.GetAmbiguousTimeOffsets(clock).Max() : zone.GetUtcOffset(clock));
     }
 
-    /// <summary>
-    /// Groups workouts by the local date of their start: the newest date first, and in a date the newest start first.
-    /// A draft has no start and is left out.
-    /// </summary>
-    /// <param name="sessions">The workouts.</param>
+    /// <summary>Groups finished workouts by the local date of their start: the newest date first, and in a date the newest start first.</summary>
+    /// <param name="workouts">The workouts.</param>
     /// <param name="fallback">The zone of the device now.</param>
     /// <returns>The dates with their workouts.</returns>
-    public static IReadOnlyList<WorkoutDay> Group(IEnumerable<WorkoutSession> sessions, TimeZoneInfo fallback)
+    public static IReadOnlyList<WorkoutDay> Group(IEnumerable<WorkoutSummary> workouts, TimeZoneInfo fallback)
     {
-        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(workouts);
         ArgumentNullException.ThrowIfNull(fallback);
         return
         [
-            .. sessions
-                .Where(static session => session.StartedAt is not null)
-                .GroupBy(session => DateOnly.FromDateTime(LocalStart(session, fallback)!.Value.DateTime))
+            .. workouts
+                .GroupBy(workout => DateOnly.FromDateTime(LocalStart(workout, fallback).DateTime))
                 .OrderByDescending(static day => day.Key)
-                .Select(static day => new WorkoutDay(day.Key, [.. day.OrderByDescending(static session => session.StartedAt).ThenBy(static session => session.Id)])),
+                .Select(static day => new WorkoutDay(day.Key, [.. day.OrderByDescending(static workout => workout.StartedAt).ThenBy(static workout => workout.Id)])),
         ];
+    }
+
+    private static TimeZoneInfo ZoneFor(TimeSpan? offset, DateTimeOffset? start, TimeZoneInfo device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        return offset is { } stored && start is { } at && device.GetUtcOffset(at) != stored
+            ? TimeZoneInfo.CreateCustomTimeZone("UTC" + stored.ToString(stored < TimeSpan.Zero ? @"\-hh\:mm" : @"\+hh\:mm", CultureInfo.InvariantCulture), stored, displayName: null, standardDisplayName: null)
+            : device;
     }
 }

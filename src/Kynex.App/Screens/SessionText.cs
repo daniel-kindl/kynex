@@ -41,18 +41,23 @@ internal static class SessionText
         return end.Date > LocalStart(context, session).Date ? context.Formatter.Format(TextKey.TIME_NEXT_DAY, time) : time;
     }
 
-    /// <summary>Gets the start and the end time of a workout, with "next day" when it ends on a later date.</summary>
+    /// <summary>Gets the date of a finished workout: the local date of its start.</summary>
     /// <param name="context">The screen context.</param>
-    /// <param name="session">The workout.</param>
-    /// <returns>For example "23:30 to 00:40 (next day)".</returns>
-    public static string Times(ScreenContext context, WorkoutSession session)
+    /// <param name="workout">The workout.</param>
+    /// <returns>For example "12/5/2026".</returns>
+    public static string Date(ScreenContext context, WorkoutSummary workout)
     {
-        DateTimeOffset start = LocalStart(context, session);
-        if (WorkoutCalendar.LocalEnd(session, context.TimeZone) is not { } end)
-        {
-            return context.Formatter.TimeOfDay(start);
-        }
+        return context.Formatter.Date(DateOnly.FromDateTime(WorkoutCalendar.LocalStart(workout, context.TimeZone).DateTime));
+    }
 
+    /// <summary>Gets the start and the end time of a finished workout, with "next day" when it ends on a later date.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="workout">The workout.</param>
+    /// <returns>For example "23:30 to 00:40 (next day)".</returns>
+    public static string Times(ScreenContext context, WorkoutSummary workout)
+    {
+        DateTimeOffset start = WorkoutCalendar.LocalStart(workout, context.TimeZone);
+        DateTimeOffset end = WorkoutCalendar.LocalEnd(workout, context.TimeZone);
         string range = context.Formatter.Format(TextKey.TIME_RANGE, context.Formatter.TimeOfDay(start), context.Formatter.TimeOfDay(end));
         return end.Date > start.Date ? context.Formatter.Format(TextKey.TIME_NEXT_DAY, range) : range;
     }
@@ -71,8 +76,21 @@ internal static class SessionText
     /// <returns>For example "Exercises: 2 · Sets: 6".</returns>
     public static string Size(ScreenContext context, WorkoutSession session)
     {
-        int sets = session.Activities.Sum(static activity => activity.Sets.Count);
-        return context.Formatter.Format(TextKey.SESSION_SIZE, context.Formatter.Count(session.Activities.Count), context.Formatter.Count(sets));
+        return Size(context, session.Activities.Count, session.Activities.Sum(static activity => activity.Sets.Count));
+    }
+
+    /// <summary>Gets the number of exercises and sets of a finished workout, as text.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="workout">The workout.</param>
+    /// <returns>For example "Exercises: 2 · Sets: 6".</returns>
+    public static string Size(ScreenContext context, WorkoutSummary workout)
+    {
+        return Size(context, workout.ActivityCount, workout.SetCount);
+    }
+
+    private static string Size(ScreenContext context, int activities, int sets)
+    {
+        return context.Formatter.Format(TextKey.SESSION_SIZE, context.Formatter.Count(activities), context.Formatter.Count(sets));
     }
 
     /// <summary>Gets the position of a set as text. A warm-up set says so.</summary>

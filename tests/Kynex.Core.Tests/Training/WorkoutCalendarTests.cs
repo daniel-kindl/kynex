@@ -22,11 +22,11 @@ public sealed class WorkoutCalendarTests
         WorkoutSession evening = Completed(new DateTimeOffset(2026, 12, 5, 18, 0, 0, s_prague), TimeSpan.FromMinutes(60));
         WorkoutSession yesterday = Completed(new DateTimeOffset(2026, 12, 4, 18, 0, 0, s_prague), TimeSpan.FromMinutes(60));
 
-        WorkoutDay[] days = [.. WorkoutCalendar.Group([morning, yesterday, evening], TimeZoneInfo.Utc)];
+        WorkoutDay[] days = [.. WorkoutCalendar.Group(Summaries(morning, yesterday, evening), TimeZoneInfo.Utc)];
 
         Assert.Equal([new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 4)], days.Select(static day => day.Date));
-        Assert.Equal([evening.Id, morning.Id], days[0].Sessions.Select(static session => session.Id));
-        Assert.Equal([yesterday.Id], days[1].Sessions.Select(static session => session.Id));
+        Assert.Equal([evening.Id, morning.Id], days[0].Workouts.Select(static workout => workout.Id));
+        Assert.Equal([yesterday.Id], days[1].Workouts.Select(static workout => workout.Id));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class WorkoutCalendarTests
     {
         WorkoutSession late = Completed(new DateTimeOffset(2026, 12, 5, 23, 30, 0, s_prague), TimeSpan.FromMinutes(70));
 
-        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([late], TimeZoneInfo.Utc));
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group(Summaries(late), TimeZoneInfo.Utc));
 
         Assert.Equal(new DateOnly(2026, 12, 5), day.Date);
         Assert.Equal(new DateTimeOffset(2026, 12, 5, 23, 30, 0, s_prague), WorkoutCalendar.LocalStart(late, TimeZoneInfo.Utc));
@@ -48,7 +48,7 @@ public sealed class WorkoutCalendarTests
     {
         WorkoutSession afterMidnight = Completed(new DateTimeOffset(2026, 12, 6, 0, 30, 0, s_prague), TimeSpan.FromMinutes(40));
 
-        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([afterMidnight], s_newYorkZone));
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group(Summaries(afterMidnight), s_newYorkZone));
 
         Assert.Equal(new DateOnly(2026, 12, 6), day.Date);
         Assert.Equal(new DateTime(2026, 12, 6, 0, 30, 0), WorkoutCalendar.LocalStart(afterMidnight, s_newYorkZone)!.Value.DateTime);
@@ -61,11 +61,11 @@ public sealed class WorkoutCalendarTests
         WorkoutSession prague = Completed(new DateTimeOffset(2026, 12, 6, 1, 0, 0, s_prague), TimeSpan.FromMinutes(30));
         WorkoutSession newYork = Completed(new DateTimeOffset(2026, 12, 5, 20, 0, 0, s_newYork), TimeSpan.FromMinutes(30));
 
-        WorkoutDay[] days = [.. WorkoutCalendar.Group([newYork, prague], TimeZoneInfo.Utc)];
+        WorkoutDay[] days = [.. WorkoutCalendar.Group(Summaries(newYork, prague), TimeZoneInfo.Utc)];
 
         Assert.Equal([new DateOnly(2026, 12, 6), new DateOnly(2026, 12, 5)], days.Select(static day => day.Date));
-        Assert.Equal(prague.Id, Assert.Single(days[0].Sessions).Id);
-        Assert.Equal(newYork.Id, Assert.Single(days[1].Sessions).Id);
+        Assert.Equal(prague.Id, Assert.Single(days[0].Workouts).Id);
+        Assert.Equal(newYork.Id, Assert.Single(days[1].Workouts).Id);
     }
 
     [Fact]
@@ -75,18 +75,17 @@ public sealed class WorkoutCalendarTests
         WorkoutSession stored = WorkoutSession.Restore(
             Guid.NewGuid(), WorkoutSessionState.Completed, [new ActivePeriod(start, start.AddMinutes(30))], [], rest: null, SessionMetadata.Initial);
 
-        WorkoutDay day = Assert.Single(WorkoutCalendar.Group([stored], s_newYorkZone));
+        WorkoutDay day = Assert.Single(WorkoutCalendar.Group(Summaries(stored), s_newYorkZone));
 
         Assert.Equal(new DateOnly(2026, 12, 5), day.Date);
         Assert.Equal(new DateTime(2026, 12, 5, 21, 0, 0), WorkoutCalendar.LocalStart(stored, s_newYorkZone)!.Value.DateTime);
     }
 
     [Fact]
-    public void ADraftHasNoDateAndIsLeftOut()
+    public void ADraftHasNoLocalStartOrEnd()
     {
         WorkoutSession draft = WorkoutSession.CreateDraft(Guid.NewGuid());
 
-        Assert.Empty(WorkoutCalendar.Group([draft], TimeZoneInfo.Utc));
         Assert.Null(WorkoutCalendar.LocalStart(draft, TimeZoneInfo.Utc));
         Assert.Null(WorkoutCalendar.LocalEnd(draft, TimeZoneInfo.Utc));
     }
@@ -107,6 +106,27 @@ public sealed class WorkoutCalendarTests
         Assert.Equal(start.AddMinutes(40), session.EndedAt);
         Assert.Equal(TimeSpan.FromMinutes(5), session.GetPausedDuration(DateTimeOffset.MaxValue));
         Assert.Equal(TimeSpan.Zero, WorkoutSession.CreateDraft(Guid.NewGuid()).GetPausedDuration(start));
+    }
+
+    [Fact]
+    public void ASummaryShowsInTheSameZoneAsItsWorkout()
+    {
+        DateTimeOffset start = new(2026, 12, 6, 0, 30, 0, s_prague);
+        WorkoutSession stored = WorkoutSession.Restore(
+            Guid.NewGuid(), WorkoutSessionState.Completed, [new ActivePeriod(start, start.AddMinutes(70))], [], rest: null, new SessionMetadata(1, Notes: null, s_prague));
+        WorkoutSummary summary = WorkoutSummary.Of(stored);
+
+        foreach (TimeZoneInfo device in new[] { TimeZoneInfo.Utc, s_newYorkZone })
+        {
+            Assert.Equal(WorkoutCalendar.LocalStart(stored, device), WorkoutCalendar.LocalStart(summary, device));
+            Assert.Equal(WorkoutCalendar.LocalEnd(stored, device), WorkoutCalendar.LocalEnd(summary, device));
+            Assert.Equal(WorkoutCalendar.LocalStart(stored, device)!.Value.Offset, WorkoutCalendar.LocalStart(summary, device).Offset);
+        }
+    }
+
+    private static WorkoutSummary[] Summaries(params WorkoutSession[] sessions)
+    {
+        return Array.ConvertAll(sessions, WorkoutSummary.Of);
     }
 
     private static WorkoutSession Completed(DateTimeOffset start, TimeSpan duration)

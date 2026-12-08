@@ -67,6 +67,21 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return [.. ids.Select(id => Find(id)!)];
     }
 
+    public IReadOnlyList<WorkoutSummary> ListCompletedSummaries()
+    {
+        return Completed.ListCompleted();
+    }
+
+    public IReadOnlyList<WorkoutSession> ListCompletedSince(DateTimeOffset since)
+    {
+        return [.. Completed.ListIdsSince(since).Select(id => Find(id)!)];
+    }
+
+    public IReadOnlyList<WorkoutSession> ListCompletedWith(ExerciseSnapshot exercise)
+    {
+        return [.. Completed.ListIdsWith(exercise).Select(id => Find(id)!)];
+    }
+
     public WorkoutSession? FindNewestCompleted()
     {
         using SqliteCommand command = CreateCommand();
@@ -338,6 +353,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
     }
 
     private SessionCardioRows Cardio => field ??= new(CreateCommand);
+
+    private CompletedSessionRows Completed => field ??= new(CreateCommand);
 
     private SessionRestRows Rests => field ??= new(CreateCommand);
 

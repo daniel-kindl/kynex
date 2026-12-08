@@ -77,3 +77,6 @@
 - Pin the production metadata key and the APK signing certificate in `UpdateTrust.Production`. The updater can now check the GitHub releases.
 - The release tool reads the signer lines of apksigner from build-tools 37 too. The first dry run in GitHub found that the tool saw no signer.
 - Record the release setup: the `release-dryrun` environment and the first dry run, which passed.
+- Open History fast with a long history. History reads a summary of each workout in one read and builds only the rows on the screen. Back from a workout brings its row into view.
+- Open Progress faster. Progress reads only the workouts of its period, and the workouts of the selected exercise for its records. On the Pixel 9a with 1,000 workouts it still takes about 270 ms, more than the 150 ms limit of PERF-001.
+- The PERF-001 data set ends on the day before the seed date, and `scripts/perf-001-headless.sh` times each navigation step on the workstation.

@@ -66,6 +66,15 @@ internal static class UiTree
         return root.GetVisualDescendants().OfType<T>().Where(static control => control.IsEffectivelyVisible);
     }
 
+    /// <summary>Scrolls the row of an item into view in the list that has it, so that a list that builds only the rows on the screen builds it.</summary>
+    /// <param name="root">The window.</param>
+    /// <param name="item">The item of the row.</param>
+    public static void ScrollIntoView(Visual root, object item)
+    {
+        All<ItemsControl>(root).Single(list => list.Items.Contains(item)).ScrollIntoView(item);
+        Settle();
+    }
+
     public static T Find<T>(Visual root, string name)
         where T : Control
     {

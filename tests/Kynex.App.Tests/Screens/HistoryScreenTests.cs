@@ -45,6 +45,23 @@ public sealed class HistoryScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task TheRowsAreEachDateHeadingThenItsWorkoutsInTheOrderThatTheyShow()
+    {
+        Guid first = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _workspace.Clock.Advance(TimeSpan.FromHours(2));
+        Guid second = await _workspace.FinishedWorkoutAsync(sets: 2);
+        _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        Guid next = await _workspace.FinishedWorkoutAsync(sets: 1);
+
+        HistoryViewModel history = await ShowHistoryAsync();
+
+        Assert.Equal(
+            [new HistoryHeading(Heading(2026, 12, 6), IsFirst: true), next, new HistoryHeading(Heading(2026, 12, 5), IsFirst: false), second, first],
+            history.Rows.Select(static row => row is HistoryItem item ? item.SessionId : row));
+        Assert.Same(history.Days[1].Workouts[0], history.Rows[3]);
+    }
+
+    [Fact]
     public async Task AWorkoutAcrossMidnightIsOnTheDateOfItsStartAndEndsOnTheNextDay()
     {
         _workspace.Clock.Advance(TimeSpan.FromMinutes(330));
@@ -82,6 +99,7 @@ public sealed class HistoryScreenTests : IDisposable
 
         Assert.True(history.IsEmpty);
         Assert.Empty(history.Days);
+        Assert.Empty(history.Rows);
     }
 
     private static string Heading(int year, int month, int day)
