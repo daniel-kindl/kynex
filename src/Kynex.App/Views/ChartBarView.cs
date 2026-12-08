@@ -104,7 +104,8 @@ public sealed partial class ChartBarView : Control
         _label?.Dispose();
         _value = Layout(ValueText, ValueBrush);
         _label = Layout(Label, LabelBrush);
-        double width = Math.Max(MinimumWidth, Math.Max(ValueWidth, LabelWidth));
+        // A text block rounds its width up to a whole pixel, so a bar as wide as its text does the same.
+        double width = Math.Max(MinimumWidth, Math.Ceiling(Math.Max(ValueWidth, LabelWidth)));
         double height = Line(_value) + GAP + ProgressChart.PlotHeight + GAP + 1d + GAP + Line(_label);
         return new Size(width, height);
     }
@@ -119,7 +120,7 @@ public sealed partial class ChartBarView : Control
         }
 
         double width = Bounds.Width;
-        _value.Draw(context, new Point((width - ValueWidth) / 2d, 0d));
+        _value.Draw(context, new Point(Center(width, ValueWidth), 0d));
         double plotTop = Line(_value) + GAP;
         double plotBottom = plotTop + ProgressChart.PlotHeight;
         double barWidth = Math.Max(0d, width - (2d * INSET));
@@ -142,7 +143,20 @@ public sealed partial class ChartBarView : Control
             context.FillRectangle(line, new Rect(0d, lineTop, width, 1d));
         }
 
-        _label.Draw(context, new Point((width - LabelWidth) / 2d, lineTop + 1d + GAP));
+        _label.Draw(context, new Point(Center(width, LabelWidth), lineTop + 1d + GAP));
+    }
+
+    /// <summary>
+    /// Gets the left edge of a text in the middle of the bar, as a centered text block places it: the box of the text is
+    /// rounded up to a whole pixel and placed on a whole pixel, and the text is in the middle of its box.
+    /// </summary>
+    /// <param name="width">The width of the bar.</param>
+    /// <param name="text">The width of the text.</param>
+    /// <returns>The left edge.</returns>
+    private static double Center(double width, double text)
+    {
+        double box = Math.Ceiling(text);
+        return Math.Round((width - box) / 2d, MidpointRounding.ToEven) + ((box - text) / 2d);
     }
 
     /// <summary>Gets the height of a text line, rounded up to a whole pixel as a text block does.</summary>

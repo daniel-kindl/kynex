@@ -7,8 +7,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
-using Kynex.App.Views;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
