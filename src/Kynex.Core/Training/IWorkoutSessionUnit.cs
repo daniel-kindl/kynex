@@ -29,6 +29,16 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The summaries.</returns>
     IReadOnlyList<WorkoutSummary> ListCompletedSummaries();
 
+    /// <summary>Reads each completed session that starts at or after an instant, the newest start first.</summary>
+    /// <param name="since">The earliest start.</param>
+    /// <returns>The sessions.</returns>
+    IReadOnlyList<WorkoutSession> ListCompletedSince(DateTimeOffset since);
+
+    /// <summary>Reads each completed session with an activity of an exercise, the newest start first.</summary>
+    /// <param name="exercise">The exercise. It matches as its <see cref="ExerciseKey"/> does.</param>
+    /// <returns>The sessions.</returns>
+    IReadOnlyList<WorkoutSession> ListCompletedWith(ExerciseSnapshot exercise);
+
     /// <summary>Finds the completed session with the newest start: the first session of <see cref="ListCompleted"/>.</summary>
     /// <returns>The session, or null when no session is completed.</returns>
     WorkoutSession? FindNewestCompleted();

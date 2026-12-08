@@ -6,12 +6,47 @@ using Microsoft.Data.Sqlite;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// Reads the History summaries of the completed sessions in the transaction of a session unit, with two statements for
-/// all sessions in place of one full read of each session (AC-039).
+/// Reads the completed sessions for History and Progress in the transaction of a session unit (AC-039): the History
+/// summaries with two statements for all sessions, and the identifiers of the sessions of a period or of an exercise,
+/// so that Progress reads in full only the sessions that it shows.
 /// </summary>
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>
-internal sealed class SessionSummaryRows(Func<SqliteCommand> createCommand)
+internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
 {
+    /// <summary>Reads the identifiers of the completed sessions that start at or after an instant, the newest start first.</summary>
+    /// <param name="since">The earliest start.</param>
+    /// <returns>The identifiers.</returns>
+    public IReadOnlyList<Guid> ListIdsSince(DateTimeOffset since)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "SELECT s.id FROM workout_session AS s JOIN session_active_period AS p ON p.session_id = s.id "
+            + "WHERE s.state = 'completed' GROUP BY s.id HAVING min(p.started_utc) >= $since "
+            + "ORDER BY min(p.started_utc) DESC, s.id;";
+        _ = command.Parameters.AddWithValue("$since", StoredValue.ToText(since));
+        return ReadIds(command);
+    }
+
+    /// <summary>
+    /// Reads the identifiers of the completed sessions with an activity of an exercise, the newest start first. An exercise
+    /// with an identifier matches by the identifier, else by the name among the activities with no identifier, as
+    /// <see cref="Core.Progress.ExerciseKey"/> does.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The identifiers.</returns>
+    public IReadOnlyList<Guid> ListIdsWith(ExerciseSnapshot exercise)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "SELECT s.id FROM workout_session AS s WHERE s.state = 'completed' AND EXISTS ("
+            + "SELECT 1 FROM session_activity AS a WHERE a.session_id = s.id "
+            + "AND (a.exercise_id = $id OR ($id IS NULL AND a.exercise_id IS NULL AND a.exercise_name = $name))) "
+            + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) DESC, s.id;";
+        _ = command.Parameters.AddWithValue("$id", exercise.ExerciseId is { } id ? StoredValue.ToText(id) : DBNull.Value);
+        _ = command.Parameters.AddWithValue("$name", exercise.Name);
+        return ReadIds(command);
+    }
+
     /// <summary>Reads the summary of each completed session, in the order of the full list: the newest start first, then by identifier.</summary>
     /// <returns>The summaries.</returns>
     public IReadOnlyList<WorkoutSummary> ListCompleted()
@@ -62,6 +97,18 @@ internal sealed class SessionSummaryRows(Func<SqliteCommand> createCommand)
 
         (int activities, int sets) = sizes.GetValueOrDefault(id);
         summaries.Add(new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, activities, sets));
+    }
+
+    private static List<Guid> ReadIds(SqliteCommand command)
+    {
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<Guid> ids = [];
+        while (reader.Read())
+        {
+            ids.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return ids;
     }
 
     private Dictionary<string, (int Activities, int Sets)> ReadCompletedSizes()
