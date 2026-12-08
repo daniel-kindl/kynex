@@ -8,7 +8,8 @@ namespace Kynex.App.Tests.Support;
 
 /// <summary>
 /// Passes each call to the store and keeps the name of each read. When the test sets <see cref="FailUpdates"/>, each
-/// update fails as a broken store does. A read whose name is in <see cref="FailedReads"/> fails in the same way.
+/// update fails as a broken store does. A read whose name is in <see cref="FailedReads"/> fails in the same way. The next
+/// read whose name is in <see cref="HeldReads"/> ends only after its task, so a test can make reads end out of order.
 /// </summary>
 /// <param name="inner">The real store.</param>
 internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) : IWorkoutSessionRepository
@@ -18,6 +19,8 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
     public ISet<string> FailedReads { get; } = new HashSet<string>(StringComparer.Ordinal);
 
     public List<string> Reads { get; } = [];
+
+    public Dictionary<string, Task> HeldReads { get; } = [with(StringComparer.Ordinal)];
 
     public Task<TResult> UpdateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
     {
@@ -29,9 +32,20 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
     public Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
     {
         Reads.Add(operation);
-        return FailedReads.Contains(operation)
-            ? Task.FromException<TResult>(new WorkoutStoreException("The test store failed."))
-            : inner.ReadAsync(operation, work, cancellationToken);
+        if (FailedReads.Contains(operation))
+        {
+            return Task.FromException<TResult>(new WorkoutStoreException("The test store failed."));
+        }
+
+        Task<TResult> read = inner.ReadAsync(operation, work, cancellationToken);
+        return HeldReads.Remove(operation, out Task? hold) ? HoldAsync(read, hold) : read;
+    }
+
+    private static async Task<TResult> HoldAsync<TResult>(Task<TResult> read, Task hold)
+    {
+        TResult result = await read.ConfigureAwait(false);
+        await hold.ConfigureAwait(false);
+        return result;
     }
 
     public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)

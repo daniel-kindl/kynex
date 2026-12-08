@@ -65,20 +65,27 @@ public sealed class ProgressReadTests : IDisposable
     }
 
     [Fact]
-    public async Task WhenTwoPeriodsAreChosenFastTheLastOneShows()
+    public async Task WhenAnOlderReadEndsAfterANewerOneTheNewerChoiceStays()
     {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _workspace.Clock.Advance(TimeSpan.FromDays(60));
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         _workspace.Clock.Advance(TimeSpan.FromDays(40));
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         ProgressViewModel progress = await ShowProgressAsync();
+        Assert.StartsWith("1 ", progress.SummaryText, StringComparison.Ordinal);
+        TaskCompletionSource release = new();
+        _workspace.Sessions.HeldReads.Add("list-progress", release.Task);
 
         Task all = progress.Periods[2].SelectCommand.ExecuteAsync();
-        Task fourWeeks = progress.Periods[0].SelectCommand.ExecuteAsync();
-        await Task.WhenAll(all, fourWeeks);
+        await progress.Periods[1].SelectCommand.ExecuteAsync();
+        Assert.StartsWith("2 ", progress.SummaryText, StringComparison.Ordinal);
+        release.SetResult();
+        await all.ConfigureAwait(true);
 
-        Assert.True(progress.Periods[0].IsSelected);
+        Assert.True(progress.Periods[1].IsSelected);
         Assert.False(progress.Periods[2].IsSelected);
-        Assert.StartsWith("1 ", progress.SummaryText, StringComparison.Ordinal);
+        Assert.StartsWith("2 ", progress.SummaryText, StringComparison.Ordinal);
     }
 
     private async Task<ProgressViewModel> ShowProgressAsync()
