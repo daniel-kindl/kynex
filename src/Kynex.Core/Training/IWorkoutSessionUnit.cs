@@ -25,6 +25,10 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The completed sessions.</returns>
     IReadOnlyList<WorkoutSession> ListCompleted();
 
+    /// <summary>Reads the summary of each completed session, in the order of <see cref="ListCompleted"/>, with no sets and no heart rate.</summary>
+    /// <returns>The summaries.</returns>
+    IReadOnlyList<WorkoutSummary> ListCompletedSummaries();
+
     /// <summary>Finds the completed session with the newest start: the first session of <see cref="ListCompleted"/>.</summary>
     /// <returns>The session, or null when no session is completed.</returns>
     WorkoutSession? FindNewestCompleted();

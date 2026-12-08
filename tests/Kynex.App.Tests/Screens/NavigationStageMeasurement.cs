@@ -74,7 +74,7 @@ public sealed class NavigationStageMeasurement : IDisposable
 
     private async Task ReadHistoryAsync()
     {
-        _ = await _workspace.Services.Sessions.ListCompletedAsync(TestWorkspace.Cancel).ConfigureAwait(true);
+        _ = await _workspace.Services.Sessions.ListSummariesAsync(TestWorkspace.Cancel).ConfigureAwait(true);
     }
 
     private static async Task<double> TimeAsync(Func<Task> action)

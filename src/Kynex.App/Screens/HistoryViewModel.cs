@@ -51,10 +51,10 @@ internal sealed class HistoryViewModel : Screen
     {
         try
         {
-            IReadOnlyList<WorkoutSession> sessions = await Context.Services.Sessions.ListCompletedAsync(ScreenContext.NoCancel).ConfigureAwait(true);
+            IReadOnlyList<WorkoutSummary> summaries = await Context.Services.Sessions.ListSummariesAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             IReadOnlyDictionary<DateOnly, IReadOnlyList<ImportedHistoryItem>> imported = await ImportedHistory.ReadAsync(Context).ConfigureAwait(true);
-            Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(sessions, Context.TimeZone)
-                .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Sessions.Select(ToItem)]);
+            Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
+                .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
             Days.Clear();
             foreach (DateOnly date in workouts.Keys.Union(imported.Keys).OrderDescending())
             {
@@ -69,13 +69,13 @@ internal sealed class HistoryViewModel : Screen
         }
     }
 
-    private HistoryItem ToItem(WorkoutSession session)
+    private HistoryItem ToItem(WorkoutSummary workout)
     {
-        Guid sessionId = session.Id;
-        string date = SessionText.Date(Context, session);
-        string time = SessionText.Times(Context, session);
-        string duration = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
-        string size = SessionText.Size(Context, session);
+        Guid sessionId = workout.Id;
+        string date = SessionText.Date(Context, workout);
+        string time = SessionText.Times(Context, workout);
+        string duration = Context.Formatter.Duration(workout.ActiveDuration);
+        string size = SessionText.Size(Context, workout);
         return new HistoryItem(
             sessionId,
             date,
