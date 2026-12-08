@@ -176,6 +176,12 @@ internal sealed class ProgressViewModel : Screen
 
     private Task SelectExerciseAsync(ExerciseKey exercise)
     {
+        // The records of the old exercise do not stay on the screen while the read of the new records runs.
+        if (exercise != _exercise)
+        {
+            Records.Clear();
+        }
+
         _exercise = exercise;
         Refresh();
         return ReadRecordsAsync();
