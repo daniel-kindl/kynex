@@ -30,6 +30,17 @@ internal sealed class HistoryViewModel : Screen
     /// <summary>Gets the local dates with their finished workouts, the newest date first.</summary>
     public ObservableCollection<HistoryDay> Days { get; } = [];
 
+    /// <summary>
+    /// Gets the rows of the list in the order that they show: for each date its <see cref="HistoryHeading"/>, its
+    /// <see cref="HistoryItem"/> rows and its <see cref="ImportedHistoryItem"/> rows. The list builds only the rows on the
+    /// screen, so a long history opens fast (AC-039).
+    /// </summary>
+    public IReadOnlyList<object> Rows
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
+
     /// <summary>Gets a value indicating whether no workout is finished.</summary>
     public bool IsEmpty
     {
@@ -56,11 +67,17 @@ internal sealed class HistoryViewModel : Screen
             Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
                 .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
             Days.Clear();
+            List<object> rows = [];
             foreach (DateOnly date in workouts.Keys.Union(imported.Keys).OrderDescending())
             {
-                Days.Add(new HistoryDay(Context.Formatter.LongDate(date), workouts.GetValueOrDefault(date, []), imported.GetValueOrDefault(date, [])));
+                HistoryDay day = new(Context.Formatter.LongDate(date), workouts.GetValueOrDefault(date, []), imported.GetValueOrDefault(date, []));
+                Days.Add(day);
+                rows.Add(new HistoryHeading(day.Heading, rows.Count == 0));
+                rows.AddRange(day.Workouts);
+                rows.AddRange(day.Imported);
             }
 
+            Rows = rows;
             IsEmpty = Days.Count == 0;
         }
         catch (WorkoutStoreException)

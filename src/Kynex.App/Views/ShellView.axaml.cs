@@ -52,14 +52,32 @@ internal sealed partial class ShellView : UserControl
 
     /// <summary>
     /// Puts focus on the control of the item that the screen names as its focus target, else on the control named
-    /// <see cref="INITIAL_FOCUS"/>, else on the first control that takes focus.
+    /// <see cref="INITIAL_FOCUS"/>, else on the first control that takes focus. A list that builds only the rows on the
+    /// screen first scrolls the row of the item into view, so that its control exists.
     /// </summary>
     private void FocusScreen()
     {
         object? item = (DataContext as ShellViewModel)?.Navigator.Current.FocusTarget;
-        Control? target = (item is null ? null : Screen.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.DataContext, item) && button.IsEffectivelyVisible))
+        Control? target = (item is null ? null : FindItemButton(item) ?? ScrollIntoView(item))
             ?? Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, INITIAL_FOCUS, StringComparison.Ordinal) && control.IsEffectivelyVisible)
             ?? Screen.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(static element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) as Control;
         _ = target?.Focus(NavigationMethod.Unspecified);
+    }
+
+    private Button? FindItemButton(object item)
+    {
+        return Screen.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => ReferenceEquals(button.DataContext, item) && button.IsEffectivelyVisible);
+    }
+
+    private Button? ScrollIntoView(object item)
+    {
+        if (Screen.GetVisualDescendants().OfType<ItemsControl>().FirstOrDefault(list => list.Items.Contains(item)) is not { } list)
+        {
+            return null;
+        }
+
+        list.ScrollIntoView(item);
+        list.UpdateLayout();
+        return FindItemButton(item);
     }
 }

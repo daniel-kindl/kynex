@@ -3,6 +3,18 @@
              xmlns:screens="using:Kynex.App.Screens"
              x:Class="Kynex.App.Views.HistoryView"
              x:DataType="screens:HistoryViewModel">
+    <UserControl.Styles>
+        <!-- The space of the former groups: 24 between two dates, 8 between the heading and the rows and between two rows. -->
+        <Style Selector="TextBlock.heading.history">
+            <Setter Property="Margin" Value="0,24,0,0" />
+        </Style>
+        <Style Selector="TextBlock.heading.history.first">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Button.row.history, Border.surface.history">
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+    </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
             <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" AutomationProperties.HeadingLevel="1" />
@@ -19,64 +31,45 @@
                 <Button Classes="primary" Command="{Binding StartFreeCommand}" Content="{StaticResource StartFreeWorkout}" />
             </StackPanel>
 
-            <!-- One heading for each local date, then the workouts of that date, the newest first. -->
-            <ItemsControl ItemsSource="{Binding Days}">
+            <!-- One heading for each local date, then the workouts of that date, the newest first, then the sessions of other
+                 apps. One flat list, so that the panel builds only the rows on the screen (AC-039). -->
+            <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="{StaticResource Space6}" />
+                        <VirtualizingStackPanel />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="screens:HistoryDay">
-                        <StackPanel Spacing="{StaticResource Space2}">
-                            <TextBlock Classes="heading" Text="{Binding Heading}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                            <ItemsControl ItemsSource="{Binding Workouts}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="{StaticResource Space2}" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="screens:HistoryItem">
-                                        <Button Classes="row"
-                                                Command="{Binding OpenCommand}"
-                                                AutomationProperties.Name="{Binding AccessibleName}">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                                <StackPanel>
-                                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
-                                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
-                                            </Grid>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. -->
-                            <ItemsControl ItemsSource="{Binding Imported}" IsVisible="{Binding HasImported}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="{StaticResource Space2}" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="screens:ImportedHistoryItem">
-                                        <Border Classes="surface" AutomationProperties.Name="{Binding AccessibleName}">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                                <StackPanel>
-                                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
-                                                    <TextBlock Classes="secondary" Text="{Binding Kind}" TextWrapping="Wrap" />
-                                                    <TextBlock Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="screens:HistoryHeading" x:DataType="screens:HistoryHeading">
+                        <TextBlock Classes="heading history" Classes.first="{Binding IsFirst}" Text="{Binding Text}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
+                        <Button Classes="row history"
+                                Command="{Binding OpenCommand}"
+                                AutomationProperties.Name="{Binding AccessibleName}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                <StackPanel>
+                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                    <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. -->
+                    <DataTemplate DataType="screens:ImportedHistoryItem" x:DataType="screens:ImportedHistoryItem">
+                        <Border Classes="surface history" AutomationProperties.Name="{Binding AccessibleName}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                <StackPanel>
+                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="secondary" Text="{Binding Kind}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>
