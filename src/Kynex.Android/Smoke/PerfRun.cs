@@ -77,8 +77,7 @@ internal static class PerfRun
 
     private static async Task SeedAsync()
     {
-        WorkoutSession last = PerfWorkload.Session(PerfWorkload.SessionCount - 1);
-        if (await AppHost.Store.FindAsync(last.Id, CancellationToken.None).ConfigureAwait(false) is not null)
+        if (await AppHost.Store.FindAsync(PerfWorkload.SessionId(PerfWorkload.SessionCount - 1), CancellationToken.None).ConfigureAwait(false) is not null)
         {
             SmokeReport.Perf(Line("SEEDED", PerfWorkload.SessionCount));
             return;
@@ -89,7 +88,7 @@ internal static class PerfRun
             throw new InvalidOperationException("The store is not empty. Clear the data of the smoke build first.");
         }
 
-        await PerfWorkload.SeedAsync(AppHost.Store, PerfWorkload.SessionCount, CancellationToken.None).ConfigureAwait(false);
+        await PerfWorkload.SeedAsync(AppHost.Store, PerfWorkload.SessionCount, DateOnly.FromDateTime(DateTime.UtcNow), CancellationToken.None).ConfigureAwait(false);
         SmokeReport.Perf(Line("SEEDED", PerfWorkload.SessionCount));
     }
 
@@ -104,7 +103,7 @@ internal static class PerfRun
 
     private static async Task NavigationAsync(WorkoutApp app)
     {
-        Guid detail = PerfWorkload.Session(PerfWorkload.SessionCount - 1).Id;
+        Guid detail = PerfWorkload.SessionId(PerfWorkload.SessionCount - 1);
         IReadOnlyList<NavigationTrial> trials = await app.MeasureNavigationAsync(detail, NAVIGATION_ROUNDS, CancellationToken.None).ConfigureAwait(true);
         for (int trial = 0; trial < trials.Count; trial++)
         {

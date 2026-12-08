@@ -11,7 +11,9 @@ namespace Kynex.Infrastructure.Benchmarks;
 
 /// <summary>
 /// The PERF-001 data set (AC-039): 1,000 completed strength workouts with 20 working sets and 250 heart rate samples
-/// each. Each value comes from the number of the workout, so two runs write the same data. The data is synthetic.
+/// each. Each value comes from the number of the workout and the seed date, so two runs on the same date write the same
+/// data. The newest workout is on the day before the seed date, one workout each day, so each period of Progress has
+/// workouts. The data is synthetic.
 /// </summary>
 public static class PerfWorkload
 {
@@ -21,7 +23,7 @@ public static class PerfWorkload
     private const short ACTIVITY_KIND = 2;
     private const short SET_KIND = 3;
 
-    private static readonly DateTimeOffset s_origin = new(2024, 1, 1, 17, 0, 0, TimeSpan.Zero);
+    private static readonly TimeOnly s_startTime = new(17, 0);
     private static readonly TimeSpan s_length = TimeSpan.FromHours(1);
     private static readonly TimeSpan s_sampleStep = TimeSpan.FromSeconds(14);
     private static readonly HeartRateSensor s_sensor = new("02:00:00:00:00:01", "PERF-001 sensor");
@@ -36,14 +38,23 @@ public static class PerfWorkload
     /// <summary>Gets the number of heart rate samples in each workout.</summary>
     public static int SamplesPerSession => 250;
 
-    /// <summary>Builds one completed workout of the data set.</summary>
+    /// <summary>Gets the identifier of one workout of the data set. It does not depend on the seed date.</summary>
     /// <param name="number">The number of the workout, from 0.</param>
-    /// <returns>The workout.</returns>
-    public static WorkoutSession Session(int number)
+    /// <returns>The identifier.</returns>
+    public static Guid SessionId(int number)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(number);
-        DateTimeOffset start = Start(number);
-        WorkoutSession session = WorkoutSession.CreateDraft(Fixed(number, SESSION_KIND, 0));
+        return Fixed(number, SESSION_KIND, 0);
+    }
+
+    /// <summary>Builds one completed workout of the data set.</summary>
+    /// <param name="number">The number of the workout, from 0.</param>
+    /// <param name="seedDate">The UTC date of the seed. The newest workout starts on the day before it.</param>
+    /// <returns>The workout.</returns>
+    public static WorkoutSession Session(int number, DateOnly seedDate)
+    {
+        DateTimeOffset start = Start(number, seedDate);
+        WorkoutSession session = WorkoutSession.CreateDraft(SessionId(number));
         Require(session.Start(start));
         int setsPerActivity = SetsPerSession / ACTIVITIES;
         for (int activity = 0; activity < ACTIVITIES; activity++)
@@ -64,11 +75,11 @@ public static class PerfWorkload
 
     /// <summary>Builds the heart rate ledger of one workout: a connect event, the samples and a stop event.</summary>
     /// <param name="number">The number of the workout, from 0.</param>
+    /// <param name="seedDate">The UTC date of the seed.</param>
     /// <returns>The ledger entries, in the order of receipt.</returns>
-    public static IReadOnlyList<HeartRateEntry> Samples(int number)
+    public static IReadOnlyList<HeartRateEntry> Samples(int number, DateOnly seedDate)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(number);
-        DateTimeOffset start = Start(number);
+        DateTimeOffset start = Start(number, seedDate);
         List<HeartRateEntry> entries =
         [
             with(SamplesPerSession + 2),
@@ -89,9 +100,10 @@ public static class PerfWorkload
     /// <summary>Writes the first workouts of the data set, with their heart rate ledgers, into a store.</summary>
     /// <param name="store">The store. It should be empty.</param>
     /// <param name="sessionCount">The number of workouts to write, at most <see cref="SessionCount"/>.</param>
+    /// <param name="seedDate">The UTC date of the seed.</param>
     /// <param name="cancellationToken">Stops the seed between two batches.</param>
     /// <returns>A task that completes after the last durable commit.</returns>
-    public static async Task SeedAsync(SqliteWorkoutStore store, int sessionCount, CancellationToken cancellationToken)
+    public static async Task SeedAsync(SqliteWorkoutStore store, int sessionCount, DateOnly seedDate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentOutOfRangeException.ThrowIfNegative(sessionCount);
@@ -104,9 +116,9 @@ public static class PerfWorkload
             {
                 for (int number = from; number < last; number++)
                 {
-                    WorkoutSession session = Session(number);
+                    WorkoutSession session = Session(number, seedDate);
                     unit.Save(session);
-                    foreach (HeartRateEntry entry in Samples(number))
+                    foreach (HeartRateEntry entry in Samples(number, seedDate))
                     {
                         unit.AppendHeartRate(session.Id, entry);
                     }
@@ -117,9 +129,10 @@ public static class PerfWorkload
         }
     }
 
-    private static DateTimeOffset Start(int number)
+    private static DateTimeOffset Start(int number, DateOnly seedDate)
     {
-        return s_origin.AddDays(number);
+        ArgumentOutOfRangeException.ThrowIfNegative(number);
+        return new DateTimeOffset(seedDate.AddDays(number - SessionCount), s_startTime, TimeSpan.Zero);
     }
 
     private static SetMeasurement Lift(int number, int index)
