@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.Core.Training;
 using Xunit;
 
 namespace Kynex.App.Tests.Screens;
@@ -86,6 +88,58 @@ public sealed class ProgressReadTests : IDisposable
         Assert.True(progress.Periods[1].IsSelected);
         Assert.False(progress.Periods[2].IsSelected);
         Assert.StartsWith("2 ", progress.SummaryText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhenAnOlderRecordsReadEndsAfterANewerOneTheRecordsOfTheNewerExerciseStay()
+    {
+        await RecordLiftAsync(TestWorkspace.Squat, 100m).ConfigureAwait(true);
+        await RecordLiftAsync(TestWorkspace.Bench, 80m).ConfigureAwait(true);
+        ProgressViewModel progress = await ShowProgressAsync();
+        Assert.Equal(["Back squat", "Bench press"], progress.Exercises.Select(static exercise => exercise.Label), StringComparer.Ordinal);
+        TaskCompletionSource release = new();
+        _workspace.Sessions.HeldReads.Add("list-progress-exercise", release.Task);
+
+        Task squat = progress.Exercises[0].SelectCommand.ExecuteAsync();
+        await progress.Exercises[1].SelectCommand.ExecuteAsync();
+        release.SetResult();
+        await squat.ConfigureAwait(true);
+
+        Assert.True(progress.Exercises[1].IsSelected);
+        DetailLine record = Assert.Single(progress.Records);
+        Assert.StartsWith("80 kg × 5", record.Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASuccessfulRecordsReadAfterAFailedOneTakesAwayTheReadStatus()
+    {
+        await RecordLiftAsync(TestWorkspace.Squat, 100m).ConfigureAwait(true);
+        await RecordLiftAsync(TestWorkspace.Bench, 80m).ConfigureAwait(true);
+        _ = _workspace.Sessions.FailedReads.Add("list-progress-exercise");
+        ProgressViewModel progress = await ShowProgressAsync();
+        Assert.True(progress.HasStatus);
+
+        _ = _workspace.Sessions.FailedReads.Remove("list-progress-exercise");
+        await progress.Exercises[0].SelectCommand.ExecuteAsync();
+
+        Assert.False(progress.HasStatus);
+        Assert.NotEmpty(progress.Records);
+    }
+
+    private async Task RecordLiftAsync(Guid exerciseId, decimal kilograms)
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, exerciseId, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+        Assert.True(Weight.TryFromKilograms(kilograms, out Weight? weight));
+        Assert.True(Repetitions.TryFromCount(5, out Repetitions? reps));
+        Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, isWarmup: false, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+        await _workspace.WhenSettledAsync().ConfigureAwait(true);
+        _workspace.Clock.Advance(TimeSpan.FromHours(1));
     }
 
     private async Task<ProgressViewModel> ShowProgressAsync()

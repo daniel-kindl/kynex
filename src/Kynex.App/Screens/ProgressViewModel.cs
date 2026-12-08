@@ -175,7 +175,6 @@ internal sealed class ProgressViewModel : Screen
         return Task.CompletedTask;
     }
 
-
     private Task SelectExerciseAsync(ExerciseKey exercise)
     {
         _exercise = exercise;
@@ -250,6 +249,7 @@ internal sealed class ProgressViewModel : Screen
             return;
         }
 
+        Status = null;
         _withExercise = sessions;
         Records.Clear();
         if (selected is not null)
