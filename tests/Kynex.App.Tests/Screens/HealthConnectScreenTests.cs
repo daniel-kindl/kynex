@@ -264,12 +264,12 @@ public sealed class HealthConnectScreenTests : IDisposable
         // 22:30 at -05:00 is 03:30 UTC on 5 December, but the session shows on its local date, 4 December.
         Assert.Equal(
             [new DateOnly(2026, 12, 5).ToString("D", CultureInfo.GetCultureInfo("en-US")), new DateOnly(2026, 12, 4).ToString("D", CultureInfo.GetCultureInfo("en-US"))],
-            history.Days.Select(static day => day.Heading),
+            history.Days().Select(static day => day.Heading),
             StringComparer.Ordinal);
-        HistoryDay today = history.Days[0];
+        HistoryDayRows today = history.Days()[0];
         _ = Assert.Single(today.Workouts);
         Assert.Equal(["[HistoryImportedFrom Runner]", "[HistoryImportedFromUnknown]"], today.Imported.Select(static item => item.Source).Order(StringComparer.Ordinal), StringComparer.Ordinal);
-        ImportedHistoryItem walk = Assert.Single(history.Days[1].Imported);
+        ImportedHistoryItem walk = Assert.Single(history.Days()[1].Imported);
         Assert.Equal("[HealthTypeWalking]", walk.Kind);
         Assert.Contains("22:30", walk.Times, StringComparison.Ordinal);
         Assert.Contains("Runner", walk.AccessibleName, StringComparison.Ordinal);
@@ -282,7 +282,7 @@ public sealed class HealthConnectScreenTests : IDisposable
 
         HistoryViewModel history = await HistoryAsync();
 
-        Assert.Empty(Assert.Single(history.Days).Imported);
+        Assert.Empty(Assert.Single(history.Days()).Imported);
     }
 
     private static HealthSyncStatus Status(HealthExportState state)

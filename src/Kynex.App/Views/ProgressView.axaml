@@ -5,9 +5,107 @@
              x:Class="Kynex.App.Views.ProgressView"
              x:DataType="screens:ProgressViewModel">
     <UserControl.Resources>
+        <!--
+            A choice is a radio button with the look of the Fluent radio button. RadioGlyph draws the round mark as one
+            control in place of three ellipses, because Progress can show many choices at once. The brushes are static:
+            the app has one theme, and a dynamic lookup for each choice costs time.
+        -->
+        <ControlTheme x:Key="ChoiceTheme" TargetType="RadioButton">
+            <Setter Property="Background" Value="{StaticResource RadioButtonBackground}" />
+            <Setter Property="Foreground" Value="{StaticResource RadioButtonForeground}" />
+            <Setter Property="BorderBrush" Value="{StaticResource RadioButtonBorderBrush}" />
+            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            <Setter Property="Padding" Value="{StaticResource RadioButtonPadding}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="RadioButton">
+                    <Border Name="RootBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                        <Grid ColumnDefinitions="20,*">
+                            <views:RadioGlyph Name="Glyph"
+                                              Height="32"
+                                              VerticalAlignment="Top"
+                                              IsChecked="{TemplateBinding IsChecked}"
+                                              Fill="{StaticResource RadioButtonOuterEllipseFill}"
+                                              Stroke="{StaticResource RadioButtonOuterEllipseStroke}"
+                                              CheckedFill="{StaticResource RadioButtonOuterEllipseCheckedFill}"
+                                              CheckedStroke="{StaticResource RadioButtonOuterEllipseCheckedStroke}"
+                                              DotFill="{StaticResource RadioButtonCheckGlyphFill}"
+                                              StrokeThickness="{StaticResource RadioButtonBorderThemeThickness}" />
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Grid.Column="1"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              RecognizesAccessKey="True" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+
+            <Style Selector="^:pointerover">
+                <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Foreground" Value="{StaticResource RadioButtonForegroundPointerOver}" />
+                </Style>
+                <Style Selector="^ /template/ Border#RootBorder">
+                    <Setter Property="Background" Value="{StaticResource RadioButtonBackgroundPointerOver}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource RadioButtonBorderBrushPointerOver}" />
+                </Style>
+                <Style Selector="^ /template/ views|RadioGlyph#Glyph">
+                    <Setter Property="Fill" Value="{StaticResource RadioButtonOuterEllipseFillPointerOver}" />
+                    <Setter Property="Stroke" Value="{StaticResource RadioButtonOuterEllipseStrokePointerOver}" />
+                    <Setter Property="CheckedFill" Value="{StaticResource RadioButtonOuterEllipseCheckedFillPointerOver}" />
+                    <Setter Property="CheckedStroke" Value="{StaticResource RadioButtonOuterEllipseCheckedStrokePointerOver}" />
+                    <Setter Property="DotFill" Value="{StaticResource RadioButtonCheckGlyphFillPointerOver}" />
+                </Style>
+            </Style>
+
+            <Style Selector="^:pressed">
+                <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Foreground" Value="{StaticResource RadioButtonForegroundPressed}" />
+                </Style>
+                <Style Selector="^ /template/ Border#RootBorder">
+                    <Setter Property="Background" Value="{StaticResource RadioButtonBackgroundPressed}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource RadioButtonBorderBrushPressed}" />
+                </Style>
+                <Style Selector="^ /template/ views|RadioGlyph#Glyph">
+                    <Setter Property="Fill" Value="{StaticResource RadioButtonOuterEllipseFillPressed}" />
+                    <Setter Property="Stroke" Value="{StaticResource RadioButtonOuterEllipseStrokePressed}" />
+                    <Setter Property="CheckedFill" Value="{StaticResource RadioButtonOuterEllipseCheckedFillPressed}" />
+                    <Setter Property="CheckedStroke" Value="{StaticResource RadioButtonOuterEllipseCheckedStrokePressed}" />
+                    <Setter Property="DotFill" Value="{StaticResource RadioButtonCheckGlyphFillPressed}" />
+                </Style>
+            </Style>
+
+            <Style Selector="^:disabled">
+                <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Foreground" Value="{StaticResource RadioButtonForegroundDisabled}" />
+                </Style>
+                <Style Selector="^ /template/ Border#RootBorder">
+                    <Setter Property="Background" Value="{StaticResource RadioButtonBackgroundDisabled}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource RadioButtonBorderBrushDisabled}" />
+                </Style>
+                <Style Selector="^ /template/ views|RadioGlyph#Glyph">
+                    <Setter Property="Fill" Value="{StaticResource RadioButtonOuterEllipseFillDisabled}" />
+                    <Setter Property="Stroke" Value="{StaticResource RadioButtonOuterEllipseStrokeDisabled}" />
+                    <Setter Property="CheckedFill" Value="{StaticResource RadioButtonOuterEllipseCheckedFillDisabled}" />
+                    <Setter Property="CheckedStroke" Value="{StaticResource RadioButtonOuterEllipseCheckedStrokeDisabled}" />
+                    <Setter Property="DotFill" Value="{StaticResource RadioButtonCheckGlyphFillDisabled}" />
+                </Style>
+            </Style>
+        </ControlTheme>
         <!-- One radio button for each choice of each group: the period, the exercise, the muscle group, the cardio type and value. -->
         <DataTemplate x:Key="ChoiceTemplate" x:DataType="screens:ProgressChoice">
-            <RadioButton GroupName="{Binding Group}" Margin="0,0,16,0" MinWidth="{StaticResource TargetSize}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}">
+            <RadioButton Theme="{StaticResource ChoiceTheme}" GroupName="{Binding Group}" Margin="0,0,16,0" MinWidth="{StaticResource TargetSize}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}">
                 <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
             </RadioButton>
         </DataTemplate>

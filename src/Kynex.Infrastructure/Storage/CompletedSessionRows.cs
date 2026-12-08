@@ -27,26 +27,6 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
         return ReadIds(command);
     }
 
-    /// <summary>
-    /// Reads the identifiers of the completed sessions with an activity of an exercise, the newest start first. An exercise
-    /// with an identifier matches by the identifier, else by the name among the activities with no identifier, as
-    /// <see cref="Core.Progress.ExerciseKey"/> does.
-    /// </summary>
-    /// <param name="exercise">The exercise.</param>
-    /// <returns>The identifiers.</returns>
-    public IReadOnlyList<Guid> ListIdsWith(ExerciseSnapshot exercise)
-    {
-        using SqliteCommand command = createCommand();
-        command.CommandText =
-            "SELECT s.id FROM workout_session AS s WHERE s.state = 'completed' AND EXISTS ("
-            + "SELECT 1 FROM session_activity AS a WHERE a.session_id = s.id "
-            + "AND (a.exercise_id = $id OR ($id IS NULL AND a.exercise_id IS NULL AND a.exercise_name = $name))) "
-            + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) DESC, s.id;";
-        _ = command.Parameters.AddWithValue("$id", exercise.ExerciseId is { } id ? StoredValue.ToText(id) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$name", exercise.Name);
-        return ReadIds(command);
-    }
-
     /// <summary>Reads the summary of each completed session, in the order of the full list: the newest start first, then by identifier.</summary>
     /// <returns>The summaries.</returns>
     public IReadOnlyList<WorkoutSummary> ListCompleted()

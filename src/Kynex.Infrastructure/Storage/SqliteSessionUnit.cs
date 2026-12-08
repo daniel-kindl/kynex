@@ -77,9 +77,9 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return [.. Completed.ListIdsSince(since).Select(id => Find(id)!)];
     }
 
-    public IReadOnlyList<WorkoutSession> ListCompletedWith(ExerciseSnapshot exercise)
+    public IReadOnlyList<ExerciseSet> ListCompletedSetsOf(ExerciseSnapshot exercise)
     {
-        return [.. Completed.ListIdsWith(exercise).Select(id => Find(id)!)];
+        return Sets.ListCompletedOf(exercise);
     }
 
     public WorkoutSession? FindNewestCompleted()
@@ -299,7 +299,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
             SaveActivity(sessionId, ordinal, activity, activity.Exercise);
             for (int setOrdinal = 0; setOrdinal < activity.Sets.Count; setOrdinal++)
             {
-                SaveSet(StoredValue.ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
+                Sets.Save(StoredValue.ToText(activity.Id), setOrdinal, activity.Sets[setOrdinal]);
             }
 
             for (int targetOrdinal = 0; targetOrdinal < activity.Targets.Count; targetOrdinal++)
@@ -362,6 +362,8 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 
     private HeartRateRows HeartRates => field ??= new(CreateCommand);
 
+    private SetRows Sets => field ??= new(CreateCommand);
+
     private List<ActivePeriod> ReadActivePeriods(string sessionId)
     {
         using SqliteCommand command = CreateCommand();
@@ -382,7 +384,7 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
 
     private List<SessionActivity> ReadActivities(string sessionId)
     {
-        Dictionary<string, List<WorkingSet>> sets = ReadSets(sessionId);
+        Dictionary<string, List<WorkingSet>> sets = Sets.Read(sessionId);
         Dictionary<string, List<SetMeasurement>> targets = ReadSessionTargets(sessionId);
         using SqliteCommand command = CreateCommand();
         command.CommandText =
@@ -403,42 +405,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         }
 
         return [.. activities.Values];
-    }
-
-    private Dictionary<string, List<WorkingSet>> ReadSets(string sessionId)
-    {
-        using SqliteCommand command = CreateCommand();
-        command.CommandText =
-            "SELECT s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc, s.warmup "
-            + "FROM working_set AS s JOIN session_activity AS a ON a.id = s.activity_id "
-            + "WHERE a.session_id = $id ORDER BY a.ordinal, s.ordinal;";
-        _ = command.Parameters.AddWithValue("$id", sessionId);
-        using SqliteDataReader reader = command.ExecuteReader();
-        Dictionary<string, List<WorkingSet>> sets = [with(StringComparer.Ordinal)];
-        while (reader.Read())
-        {
-            string activityId = reader.GetString(0);
-            if (!sets.TryGetValue(activityId, out List<WorkingSet>? activitySets))
-            {
-                activitySets = [];
-                sets.Add(activityId, activitySets);
-            }
-
-            activitySets.Add(new WorkingSet(
-                Guid.Parse(reader.GetString(1)),
-                StoredMeasurement.ReadMeasurement(reader),
-                StoredValue.ToInstant(reader.GetString(6)))
-            {
-                IsWarmup = reader.GetInt64(7) switch
-                {
-                    0 => false,
-                    1 => true,
-                    _ => throw new InvalidDataException("The store has a set with a warm-up value that is not 0 or 1."),
-                },
-            });
-        }
-
-        return sets;
     }
 
     private void MarkFavorite(string exerciseId)
@@ -546,29 +512,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         _ = command.Parameters.AddWithValue("$exercise", exercise.ExerciseId is { } exerciseId ? StoredValue.ToText(exerciseId) : DBNull.Value);
         _ = command.Parameters.AddWithValue("$key", exercise.BuiltInKey is { } key ? key : DBNull.Value);
         _ = command.Parameters.AddWithValue("$rest", StoredRest.ToColumn(activity.RoutineRest));
-        StoredValue.RequireOneRow(command);
-    }
-
-    private void SaveSet(string activityId, int ordinal, WorkingSet set)
-    {
-        using SqliteCommand command = CreateCommand();
-        command.CommandText =
-            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc, warmup) "
-            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed, $warmup) "
-            + "ON CONFLICT (id) DO UPDATE SET "
-            + "ordinal = excluded.ordinal, "
-            + "weight_kilograms = excluded.weight_kilograms, "
-            + "repetitions = excluded.repetitions, "
-            + "duration_seconds = excluded.duration_seconds, "
-            + "completed_utc = excluded.completed_utc, "
-            + "warmup = excluded.warmup "
-            + "WHERE working_set.activity_id = excluded.activity_id;";
-        _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(set.Id));
-        _ = command.Parameters.AddWithValue("$activity", activityId);
-        _ = command.Parameters.AddWithValue("$ordinal", ordinal);
-        StoredMeasurement.AddMeasurement(command, set.Measurement);
-        _ = command.Parameters.AddWithValue("$completed", StoredValue.ToText(set.CompletedAt));
-        _ = command.Parameters.AddWithValue("$warmup", set.IsWarmup ? 1 : 0);
         StoredValue.RequireOneRow(command);
     }
 }

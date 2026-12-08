@@ -3,10 +3,14 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -57,7 +61,7 @@ public sealed class ProgressViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("ChartDistanceKilometres"));
-            Assert.Contains(UiTree.All<TextBlock>(window), static block => block.IsEffectivelyVisible && string.Equals(block.Text, UiTree.Text("ChartNoValue"), StringComparison.Ordinal));
+            Assert.Contains(UiTree.All<ChartBarView>(window), static bar => bar.IsEffectivelyVisible && bar.IsMissing && string.Equals(bar.ValueText, UiTree.Text("ChartNoValue"), StringComparison.Ordinal));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Progress-cardio-table-" + size);
@@ -100,6 +104,61 @@ public sealed class ProgressViewTests : IDisposable
             Assert.True(Assert.IsType<ProgressViewModel>(navigator.Current).StrengthChart.ShowsTable);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+        });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task EachBarIsOneNamedControlThatFitsItsTexts(double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            ProgressChart chart = Assert.IsType<ProgressViewModel>(navigator.Current).StrengthChart;
+
+            ChartBarView[] bars = [.. UiTree.All<ChartBarView>(window).Where(bar => chart.Bars.Any(shown => string.Equals(shown.Name, AutomationProperties.GetName(bar), StringComparison.Ordinal)))];
+
+            Assert.Equal(chart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.Height, bar.IsMissing)), bars.Select(static bar => (bar.Label ?? string.Empty, bar.ValueText ?? string.Empty, bar.BarHeight, bar.IsMissing)));
+            Assert.All(bars, bar =>
+            {
+                // A screen reader reads each bar as one text element with its date and value.
+                AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(bar);
+                Assert.True(peer.IsContentElement());
+                Assert.True(peer.IsControlElement());
+                Assert.Equal(AutomationControlType.Text, peer.GetAutomationControlType());
+                Assert.Equal(AutomationProperties.GetName(bar), peer.GetName());
+                Assert.Empty(bar.GetVisualChildren());
+                Assert.True(bar.Bounds.Width >= ChartBarView.MinimumWidth);
+                Assert.True(bar.Bounds.Width >= bar.ValueWidth && bar.Bounds.Width >= bar.LabelWidth);
+                Assert.True(bar.Bounds.Height > ProgressChart.PlotHeight + (2 * bar.TextHeight));
+            });
+        });
+    }
+
+    [Fact]
+    public Task EachChoiceDrawsItsMarkWithOneControl()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            RadioButton[] choices = [.. UiTree.All<RadioButton>(window).Where(static choice => choice.IsEffectivelyVisible)];
+
+            Assert.NotEmpty(choices);
+            Assert.Contains(choices, static choice => choice.IsChecked == true);
+            Assert.All(choices, static choice =>
+            {
+                Assert.Empty(choice.GetVisualDescendants().OfType<Ellipse>());
+                RadioGlyph glyph = Assert.Single(choice.GetVisualDescendants().OfType<RadioGlyph>());
+                Assert.Equal(choice.IsChecked, glyph.IsChecked);
+            });
         });
     }
 }

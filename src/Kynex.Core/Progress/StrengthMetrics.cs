@@ -79,13 +79,28 @@ public static class StrengthMetrics
     public static IReadOnlyList<StrengthRecord> Records(IEnumerable<WorkoutSession> sessions, ExerciseKey exercise)
     {
         ArgumentNullException.ThrowIfNull(exercise);
-        Dictionary<(RecordKind Kind, int? Repetitions), (SetEntry Entry, decimal Score)> best = [];
-        foreach (SetEntry entry in WorkingSets(sessions).Where(entry => ExerciseKey.Of(entry.Exercise) == exercise))
+        return Records(WorkingSets(sessions)
+            .Where(entry => ExerciseKey.Of(entry.Exercise) == exercise)
+            .Select(static entry => new ExerciseSet(entry.Session.Id, entry.ActivityIndex, entry.SetIndex, entry.Set)));
+    }
+
+    /// <summary>
+    /// Gets the personal records of an exercise from its sets in the completed workouts, as
+    /// <see cref="Records(IEnumerable{WorkoutSession}, ExerciseKey)"/> gives them from the workouts. A warm-up set adds
+    /// nothing.
+    /// </summary>
+    /// <param name="sets">The sets of the exercise in the completed workouts, in any order.</param>
+    /// <returns>The records, by kind and then by rep count.</returns>
+    public static IReadOnlyList<StrengthRecord> Records(IEnumerable<ExerciseSet> sets)
+    {
+        ArgumentNullException.ThrowIfNull(sets);
+        Dictionary<(RecordKind Kind, int? Repetitions), (ExerciseSet Entry, decimal Score)> best = [];
+        foreach (ExerciseSet entry in sets.Where(static entry => !entry.Set.IsWarmup))
         {
             (RecordKind kind, int? repetitions, decimal score) = Score(entry.Set.Measurement);
-            if (!best.TryGetValue((kind, repetitions), out (SetEntry Entry, decimal Score) current)
+            if (!best.TryGetValue((kind, repetitions), out (ExerciseSet Entry, decimal Score) current)
                 || score > current.Score
-                || (score == current.Score && SetEntry.Compare(entry, current.Entry) < 0))
+                || (score == current.Score && Compare(entry, current.Entry) < 0))
             {
                 best[(kind, repetitions)] = (entry, score);
             }
@@ -98,7 +113,7 @@ public static class StrengthMetrics
                 pair.Key.Kind,
                 pair.Key.Repetitions,
                 pair.Value.Entry.Set.Measurement,
-                pair.Value.Entry.Session.Id,
+                pair.Value.Entry.SessionId,
                 pair.Value.Entry.Set.Id,
                 pair.Value.Entry.Set.CompletedAt))];
     }
@@ -176,6 +191,26 @@ public static class StrengthMetrics
         };
     }
 
+    /// <summary>Orders two sets for a tie: the completion time, then the workout identifier, then the place.</summary>
+    /// <param name="left">The first set.</param>
+    /// <param name="right">The second set.</param>
+    /// <returns>Less than 0 when the first set comes first.</returns>
+    private static int Compare(ExerciseSet left, ExerciseSet right)
+    {
+        int order = left.Set.CompletedAt.CompareTo(right.Set.CompletedAt);
+        if (order == 0)
+        {
+            order = left.SessionId.CompareTo(right.SessionId);
+        }
+
+        if (order == 0)
+        {
+            order = left.ActivityPlace.CompareTo(right.ActivityPlace);
+        }
+
+        return order == 0 ? left.SetPlace.CompareTo(right.SetPlace) : order;
+    }
+
     /// <summary>Gets each working set of the completed workouts with its workout, its exercise and its position.</summary>
     /// <param name="sessions">The workouts.</param>
     /// <returns>The working sets in workout, activity and set order.</returns>
@@ -215,26 +250,5 @@ public static class StrengthMetrics
     /// <param name="ActivityIndex">The position of the activity in the workout.</param>
     /// <param name="SetIndex">The position of the set in the activity.</param>
     /// <param name="Set">The set.</param>
-    private sealed record SetEntry(WorkoutSession Session, ExerciseSnapshot Exercise, int ActivityIndex, int SetIndex, WorkingSet Set)
-    {
-        /// <summary>Orders two sets for a tie: the completion time, then the workout identifier, then the position.</summary>
-        /// <param name="left">The first set.</param>
-        /// <param name="right">The second set.</param>
-        /// <returns>Less than 0 when the first set comes first.</returns>
-        public static int Compare(SetEntry left, SetEntry right)
-        {
-            int order = left.Set.CompletedAt.CompareTo(right.Set.CompletedAt);
-            if (order == 0)
-            {
-                order = left.Session.Id.CompareTo(right.Session.Id);
-            }
-
-            if (order == 0)
-            {
-                order = left.ActivityIndex.CompareTo(right.ActivityIndex);
-            }
-
-            return order == 0 ? left.SetIndex.CompareTo(right.SetIndex) : order;
-        }
-    }
+    private sealed record SetEntry(WorkoutSession Session, ExerciseSnapshot Exercise, int ActivityIndex, int SetIndex, WorkingSet Set);
 }

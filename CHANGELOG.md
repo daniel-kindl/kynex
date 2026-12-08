@@ -81,3 +81,5 @@
 - Open Progress faster. Progress reads only the workouts of its period, and the workouts of the selected exercise for its records. On the Pixel 9a with 1,000 workouts it still takes about 270 ms, more than the 150 ms limit of PERF-001.
 - The PERF-001 data set ends on the day before the seed date, and `scripts/perf-001-headless.sh` times each navigation step on the workstation.
 - Record the device checks of a zone change in History, and of the backup file, the restore and the Android system restore on the Pixel 9a. AC-024, AC-034, AC-035 and AC-041 now pass.
+- Open Progress faster: each chart bar and the mark of each choice is one control, and the records of an exercise come from one query of its sets. The screen looks the same. On the Pixel 9a, the median from History to Progress went from 270 ms to 213 ms. It is still above the PERF-001 limit of 150 ms (issue #86).
+- Clear the records of the old exercise when the user chooses another exercise on Progress.

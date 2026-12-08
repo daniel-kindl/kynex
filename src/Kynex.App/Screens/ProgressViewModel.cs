@@ -22,7 +22,6 @@ internal sealed class ProgressViewModel : Screen
     private static readonly int?[] s_periodDays = [28, 84, null];
 
     private IReadOnlyList<WorkoutProgress> _workouts = [];
-    private IReadOnlyList<WorkoutSession> _withExercise = [];
     private int _periodReads;
     private int _exerciseReads;
     private DisplayUnits _units = DisplayUnits.Default;
@@ -177,6 +176,12 @@ internal sealed class ProgressViewModel : Screen
 
     private Task SelectExerciseAsync(ExerciseKey exercise)
     {
+        // The records of the old exercise do not stay on the screen while the read of the new records runs.
+        if (exercise != _exercise)
+        {
+            Records.Clear();
+        }
+
         _exercise = exercise;
         Refresh();
         return ReadRecordsAsync();
@@ -220,17 +225,17 @@ internal sealed class ProgressViewModel : Screen
         await ReadRecordsAsync().ConfigureAwait(true);
     }
 
-    /// <summary>Reads the workouts of the selected exercise and shows its records from all of them (AC-008).</summary>
+    /// <summary>Reads the records of the selected exercise from all its workouts and shows them (AC-008).</summary>
     private async Task ReadRecordsAsync()
     {
         int read = ++_exerciseReads;
         ExerciseSnapshot? selected = SelectedExercise();
-        IReadOnlyList<WorkoutSession> sessions = [];
+        IReadOnlyList<StrengthRecord> records = [];
         if (selected is not null)
         {
             try
             {
-                sessions = await Context.Services.Sessions.Progress.ListWithExerciseAsync(selected, ScreenContext.NoCancel).ConfigureAwait(true);
+                records = await Context.Services.Sessions.Progress.ListRecordsAsync(selected, ScreenContext.NoCancel).ConfigureAwait(true);
             }
             catch (WorkoutStoreException)
             {
@@ -250,14 +255,10 @@ internal sealed class ProgressViewModel : Screen
         }
 
         Status = null;
-        _withExercise = sessions;
         Records.Clear();
-        if (selected is not null)
+        foreach (DetailLine line in StrengthProgress.Records(Context, records, _units.Weight))
         {
-            foreach (DetailLine line in StrengthProgress.Records(Context, _withExercise, selected, _units.Weight))
-            {
-                Records.Add(line);
-            }
+            Records.Add(line);
         }
     }
 

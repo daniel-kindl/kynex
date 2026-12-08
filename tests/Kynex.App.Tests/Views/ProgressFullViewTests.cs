@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -48,7 +48,7 @@ public sealed class ProgressFullViewTests : IDisposable
             ScrollViewer scroll = UiTree.All<ScrollViewer>(window).First(static viewer => viewer.Content is StackPanel panel && panel.Children.Count > 0 && panel.Children[0] is TextBlock title && string.Equals(title.Text, UiTree.Text("ProgressTitle"), StringComparison.Ordinal));
             double content = ((Control)scroll.Content!).DesiredSize.Height;
             Assert.True(content <= scroll.Viewport.Height, string.Create(CultureInfo.InvariantCulture, $"The content is {content:F0} high, more than the window."));
-            Assert.Contains(UiTree.All<Rectangle>(window), static outline => outline.IsEffectivelyVisible && outline.StrokeDashArray is { Count: > 0 });
+            Assert.Contains(UiTree.All<ChartBarView>(window), static bar => bar.IsEffectivelyVisible && bar.IsMissing);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("ChartDistanceKilometres"));
             Assert.True(UiTree.Find<TextBlock>(window, progress.CardioChart.MissingText).IsEffectivelyVisible);
             Assert.True(UiTree.Find<TextBlock>(window, progress.MuscleChart.Title).IsEffectivelyVisible);

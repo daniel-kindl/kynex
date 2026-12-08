@@ -18,7 +18,7 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
 | PERF-001 on an Android 16 ARM64 device (AC-039) | NOT RUN. No Android 16 device was available. On the SM-A146P the script stopped with NOT RUN and changed nothing. |
-| PERF-001 on the Pixel 9a, Android 17 (AC-039) | FAIL. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
+| PERF-001 on the Pixel 9a, Android 17 (AC-039) | FAIL. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. After the Progress view change (`5378db9`), it still FAILS: p95 238 ms, with Progress at a median of 213 ms. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
 | Release audit of the source: permissions, network clients, web hosts, log calls (AC-036) | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
 | Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
@@ -73,7 +73,7 @@ A battery baseline needs a 60-minute recording with the screen off. Record the b
 
 ### Run on the Pixel 9a
 
-The first run on a device was on the Pixel 9a, on Android 17, on 2026-12-07. Set save passed. Navigation failed, because History and Progress are too slow with the PERF-001 data set. The cold start had 25 valid trials, at 640 ms to 728 ms. In the last 5 trials the phone showed its lock screen, so the app did not draw. Since that run, the script stops when the lock screen shows. A navigation run on 2026-12-08 came after the History and Progress fix. Each History step was near or under the limit, but Progress still took 162 ms to 540 ms. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md).
+The first run on a device was on the Pixel 9a, on Android 17, on 2026-12-07. Set save passed. Navigation failed, because History and Progress are too slow with the PERF-001 data set. The cold start had 25 valid trials, at 640 ms to 728 ms. In the last 5 trials the phone showed its lock screen, so the app did not draw. Since that run, the script stops when the lock screen shows. A navigation run on 2026-12-08 came after the History and Progress fix. Each History step was near or under the limit, but Progress still took 162 ms to 540 ms. After the Progress view change for issue #86, Progress took 117 ms to 268 ms in two runs. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md).
 
 ### Run on the SM-A146P
 
@@ -128,7 +128,7 @@ The log tests of each feature check that no event holds a health value. They are
 
 These checks need an Android 16 ARM64 device, a sensor or the owner:
 
-1. PERF-001 with `scripts/perf-001.sh --reconnect` on an Android 16 ARM64 device, with a standard heart rate sensor (AC-039). A fix for the speed of Progress comes first. On the Pixel 9a, navigation still fails because of Progress.
+1. PERF-001 with `scripts/perf-001.sh --reconnect` on an Android 16 ARM64 device, with a standard heart rate sensor (AC-039). A fix for the speed of Progress comes first. On the Pixel 9a, navigation still fails because of Progress. Issue #86 stays open for it.
 2. A 60-minute battery baseline with the screen off.
 3. The logcat, crash report and storage audit of a release build on Android 16 (AC-036).
 4. The screen matrix on Android 16 (AC-059, AC-062, AC-066): each screen and state at the narrowest and a wider width. Also TalkBack, font scale 2.0, keyboard focus and reduced motion.

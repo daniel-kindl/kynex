@@ -82,7 +82,7 @@ public sealed class HealthConnectViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             HistoryViewModel history = Assert.IsType<HistoryViewModel>(navigator.Current);
-            ImportedHistoryItem imported = Assert.Single(history.Days.SelectMany(static day => day.Imported));
+            ImportedHistoryItem imported = Assert.Single(history.Days().SelectMany(static day => day.Imported));
             _ = UiTree.Find<TextBlock>(window, "From Runner");
             _ = Assert.Single(UiTree.All<Border>(window), border => string.Equals(UiTree.NameOf(border), imported.AccessibleName, StringComparison.Ordinal));
             Assert.DoesNotContain(UiTree.All<Button>(window), static button => button.DataContext is ImportedHistoryItem);

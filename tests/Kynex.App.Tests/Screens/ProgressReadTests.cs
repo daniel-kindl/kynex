@@ -111,6 +111,42 @@ public sealed class ProgressReadTests : IDisposable
     }
 
     [Fact]
+    public async Task WhileTheRecordsOfANewExerciseLoadTheRecordsOfTheOldExerciseDoNotShow()
+    {
+        await RecordLiftAsync(TestWorkspace.Squat, 100m).ConfigureAwait(true);
+        await RecordLiftAsync(TestWorkspace.Bench, 80m).ConfigureAwait(true);
+        ProgressViewModel progress = await ShowProgressAsync();
+        Assert.True(progress.Exercises[1].IsSelected);
+        Assert.StartsWith("80 kg × 5", Assert.Single(progress.Records).Value, StringComparison.Ordinal);
+        TaskCompletionSource release = new();
+        _workspace.Sessions.HeldReads.Add("list-progress-exercise", release.Task);
+
+        Task squat = progress.Exercises[0].SelectCommand.ExecuteAsync();
+
+        Assert.True(progress.Exercises[0].IsSelected);
+        Assert.Empty(progress.Records);
+        release.SetResult();
+        await squat.ConfigureAwait(true);
+        Assert.StartsWith("100 kg × 5", Assert.Single(progress.Records).Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChoosingTheSameExerciseAgainKeepsItsRecordsDuringTheRead()
+    {
+        await RecordLiftAsync(TestWorkspace.Bench, 80m).ConfigureAwait(true);
+        ProgressViewModel progress = await ShowProgressAsync();
+        TaskCompletionSource release = new();
+        _workspace.Sessions.HeldReads.Add("list-progress-exercise", release.Task);
+
+        Task bench = progress.Exercises[0].SelectCommand.ExecuteAsync();
+
+        Assert.StartsWith("80 kg × 5", Assert.Single(progress.Records).Value, StringComparison.Ordinal);
+        release.SetResult();
+        await bench.ConfigureAwait(true);
+        Assert.StartsWith("80 kg × 5", Assert.Single(progress.Records).Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ASuccessfulRecordsReadAfterAFailedOneTakesAwayTheReadStatus()
     {
         await RecordLiftAsync(TestWorkspace.Squat, 100m).ConfigureAwait(true);
