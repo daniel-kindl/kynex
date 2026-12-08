@@ -55,6 +55,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
 
+    public SqliteWorkoutStore Store { get; private set; } = null!;
+
     public AppServices Services { get; private set; }
 
     public TestBackup BackupKit { get; }
@@ -99,6 +101,7 @@ internal sealed class TestWorkspace : IDisposable
     private AppServices Open()
     {
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(StorePath, NullLogger<SqliteWorkoutStore>.Instance);
+        Store = store;
         HeartRateStore = new HeartRateStore(store);
         Sessions = new FailingSessionRepository(store);
         _capture = new HeartRateCapture(HeartRateSource, HeartRateStore, Clock, new RecordingCaptureListener());
