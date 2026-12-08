@@ -6,7 +6,7 @@ This record gives the evidence for issue #19, "Restore full local history". It c
 - Branch: `feat/19-backup-restore`.
 - Run by: the agent on the owner's workstation.
 - Data: the tests use synthetic workouts, synthetic heart rate, synthetic passwords and a fake Health Connect only.
-- Device: no device ran this work. The device checks are NOT RUN and go to the device pass. See [Device checks to run](#device-checks-to-run).
+- Device: the device checks ran on the Pixel 9a on 2026-12-08. See [Device checks](#device-checks).
 
 ## Summary
 
@@ -23,13 +23,13 @@ This record gives the evidence for issue #19, "Restore full local history". It c
 | AC-034: the restore commits completely or keeps the state from before, also after an interruption at each stage (`IT`) | PASS in the tests. |
 | AC-034: a damaged, wrong-password or oversize file changes no data (`IT`) | PASS in the tests. |
 | AC-034: heart rate, routines and exercises round-trip completely (`IT`) | PASS in the tests. |
-| AC-034: a restore into a fresh install on a phone (`DT`) | NOT RUN. Covered by the device pass. |
+| AC-034: a restore into a fresh install on a phone (`DT`) | PASS on the Pixel 9a, Android 17. See [Device checks](#device-checks). |
 | AC-035: the system backup rules copy only the workout store, and the screen states the quota and the fallback (`IT`, `UI`) | PASS in the tests. |
-| AC-035: a system restore on a phone (`DT`) | NOT RUN. Covered by the device pass. |
+| AC-035: a system restore on a phone (`DT`) | PASS on the Pixel 9a, Android 17, with the local backup transport. See [Device checks](#device-checks). |
 | AC-041: no automatic pruning, a wrong password reads nothing, the right password round-trips, and a file without a password is an explicit choice (`IT`, `UI`) | PASS in the tests. |
-| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. NOT RUN on a phone. |
+| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. NOT RUN on a phone: Health Connect was off in the smoke app. |
 | Observability: only outcomes, categories and counts in the log (`IT`) | PASS in the tests. |
-| The PBKDF2 time on the Pixel 9a | NOT RUN. Covered by the device pass. |
+| The PBKDF2 time on the Pixel 9a | At most 1.1 s for the whole save of a small file with a password. The PBKDF2 step alone was not timed. |
 | Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
@@ -180,25 +180,56 @@ The owner was not in the session. The agent made these choices. Each one is easy
 - The restore failure event has the category but not the stage. The plan named the stage too. The category tells the user what to do, and the stage adds nothing for the user.
 - The backup screen opens from a button on Home.
 
-## Device checks to run
+## Device checks
 
-These checks are NOT RUN. They need the device pass on API 36 or newer. Use synthetic data only.
+- Date: 2026-12-08, 18:35 to 18:49 in Europe/Prague.
+- Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`. The spec asks for API 36 or newer.
+- App: a Release build of commit `68f93b3` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store. APK SHA-256 `b0c51dfe2498ce0874b67ba6d0fe3ebf50dd0fdc928ebc864339ef13d78f1bd2`.
+- Run by: the agent, with `adb` taps, screenshots, logcat (tag `Kynex`) and the store through `run-as` and `sqlite3`.
+- Data: synthetic only. The store had 3 workouts, the routine "Synthetic leg day" and the weight unit pounds. The workouts were a strength workout with a warm-up set, a walking workout with 1.2 km, and a workout recorded in another zone. Step 8 also used the PERF-001 data set: 1,000 workouts and 252,000 heart rate entries.
+- The backup files went to the Downloads folder of the phone with the names `synthetic-kynex-smoke-locked`, `-open` and `-large`. The agent deleted them after the run, and removed the smoke app.
+- Health Connect was off in the smoke app. So the Health Connect parts of steps 3, 6 and 7 are NOT RUN.
 
-1. Save a backup file with a password through the document picker. Measure the time of the PBKDF2 step (open question Q1 of the plan).
-2. Save a backup file without a password. Check that the screen needs the choice and shows the warning.
-3. Uninstall and install Kynex, then restore the file with the password. Check the counts in the preview, the history, the routines and the settings. Check that Health Connect has each Kynex workout once.
-4. Restore with a wrong password. Check that the screen keeps the password step and that no data changes.
-5. Make a conflict, restore with merge, and check that Restore stays off until each choice.
-6. Restore with replace. Check the question and that Health Connect deletes only the Kynex records of the deleted workouts.
-7. Run a system backup and restore of the app, for example with `bmgr`. Check the history and event 86 in the log. Check that Health Connect has each Kynex workout once. A backup transport with no end-to-end encryption can copy nothing, because of `disableIfNoEncryptionCapabilities`.
-8. Stop the process during a restore. Check that the next launch has the state from before or the complete restore. Check event 85 in the log.
+Each step compares the store with a copy from before. "The same" means that each row of each data table is the same. The data tables hold the workouts, periods, activities, sets, cardio values, heart rate entries and zone views. They also hold the routines with their activities and targets, and the display setting.
+
+| Step | Result |
+| --- | --- |
+| 1. Save a backup file with a password through the document picker. The screen says "Kynex saved the backup file with a password. Workouts in the file: 3." The log has event `BackupExported` with `encrypted=True workouts=3 routines=1`. The file starts with `KYNEXENC` and has no readable content. | PASS. The time from the picker to the log event was 1.1 s, with PBKDF2. |
+| 2. Select Save without a password. The warning shows, and the password boxes go. The file is a ZIP with readable `workouts.ndjson`. With no password and no choice, Save shows "Type a password, or select Save without a password." | PASS |
+| 3. Uninstall the app and install it again. History is empty. Restore the file with the password. The preview gives "Workouts: 3. Routines: 1. Custom exercises: 0." and 5 items added: the workouts, the routine and the settings. The log has `BackupRestored mode=Merge written=5 deleted=0`. Each data table is the same as before the uninstall. History shows the same dates and times, and a new set shows "Weight (lb)". Only the installation row and the restore marker are new. | PASS. Health Connect NOT RUN. |
+| 4. Restore with a wrong password on the fresh install. The screen keeps the password step and says "The password is not correct." The log has `BackupCheckFailed failure=WrongPassword`. The store still has no workout. | PASS |
+| 5. Add a note to the walking workout (revision 2), then restore the file with merge. The preview gives 4 items the same and 1 different. Restore stays off until a choice for the workout. With "Use the version in the backup", the log has `written=1`, the note is gone, and the workout has revision 3. | PASS |
+| 6. Record a workout that the file does not have, then select Replace. The preview names the workout as removed. Restore asks "Replace the data on this phone?" and names the deletes and Health Connect. The log has `mode=Replace written=0 deleted=1`, and the store has the 3 workouts of the file. | PASS. Health Connect NOT RUN. |
+| 7. System backup and restore with the local transport of Android (see below). `bmgr backupnow` copied only `files/kynex.db` and `files/kynex.db-wal`. After an uninstall and an install, Android restored the store before the first launch. At the launch the log has event 86 `BackupInstallationChanged`. Each data table is the same as before the backup, and the store has the new installation identifier. History shows the 3 workouts. | PASS. Health Connect NOT RUN. |
+| 8a. Restore the 1,000-workout file and force-stop the app after 1.5 s. The work folder had the staging store and the rollback copy, and no pending marker. The live store still had the 3 workouts. The next launch deleted the work files. No event 85, because no restore was pending. | PASS: the state from before. |
+| 8b. Restore the 1,000-workout file and force-stop the app when the pending marker shows. The next launch logged event 85 `BackupRecovered recovery=Completed`. The store has 1,003 workouts and 252,003 heart rate entries, `PRAGMA integrity_check` gives `ok`, and the work files are gone. | PASS: the complete restore. |
+
+The system backup used the local transport of Android, with the owner's OK, so that no data left the phone. The agent recorded the settings before and after: the transport `com.google.android.gms/.backup.BackupTransportService` and no `backup_local_transport_parameters`. For the run it set `backup_local_transport_parameters` to `is_encrypted=true,fake_encryption_flag=true` and selected `com.android.localtransport/.LocalTransport`. After the run it wiped the local backup of the smoke app, selected the Google transport again and deleted the parameters.
+
+Two observations from step 7:
+
+- `bmgr backupnow` gave "Backup is not allowed" while the app was in the stopped state after `am force-stop` or `pm clear`. After a normal launch, the backup ran. This is how Android treats a stopped app.
+- With `is_encrypted=false,fake_encryption_flag=false`, the transport rejected the package. This run does not show if the app rule `disableIfNoEncryptionCapabilities` or the transport caused that.
+
+![A wrong password keeps the password step](backup-restore/device-wrong-password.png)
+
+![The preview of the restore into a fresh install](backup-restore/device-preview.png)
+
+![A conflict needs a choice before Restore](backup-restore/device-conflict-choice.png)
+
+![The question before Replace](backup-restore/device-replace-question.png)
+
+![The warning of a file without a password](backup-restore/device-no-password-warning.png)
+
+![History after the system restore](backup-restore/device-history-after-system-restore.png)
 
 ## Known risks
 
-- No device ran the picker, the system backup or the restore. The fakes follow the documented APIs.
-- The PBKDF2 time with 600,000 iterations on the Pixel 9a is not measured. The iteration count is in the header, so a later release can change it.
+- The device checks used the local backup transport, not the Google cloud backup. The cloud path, its 25 MB limit and the device transfer were not run on a phone.
+- No phone ran the Health Connect part of a restore.
+- The whole save of a small file with a password took at most 1.1 s on the Pixel 9a. The PBKDF2 step alone with 600,000 iterations was not timed. The iteration count is in the header, so a later release can change it.
 - On a fresh install, Health Connect can hold a newer version of a Kynex workout than the backup file. The restore cannot see the versions in Health Connect before the first sync. A write with a lower version then has no effect in Health Connect until the next correction.
 - The Health Connect revisions are part of the preview. A sync between the preview and the restore gives "changed", and the screen shows the new preview.
-- Android copies `kynex.db` and `kynex.db-wal` as two files. Android runs the system backup with the app in a restricted mode, and by default not while a foreground service runs. So Kynex does not write during the copy. The device pass must confirm that a restored store opens.
+- Android copies `kynex.db` and `kynex.db-wal` as two files. Android runs the system backup with the app in a restricted mode, and by default not while a foreground service runs. So Kynex does not write during the copy. On the Pixel 9a, the restored store opened and was the same as before.
 - The cloud backup stops above 25 MB, and Kynex cannot see that. The screen tells the user to save backup files.
 - The host classes have no unit test, because the host is outside the solution. The source text tests guard their structure only.

@@ -80,3 +80,4 @@
 - Open History fast with a long history. History reads a summary of each workout in one read and builds only the rows on the screen. Back from a workout brings its row into view.
 - Open Progress faster. Progress reads only the workouts of its period, and the workouts of the selected exercise for its records. On the Pixel 9a with 1,000 workouts it still takes about 270 ms, more than the 150 ms limit of PERF-001.
 - The PERF-001 data set ends on the day before the seed date, and `scripts/perf-001-headless.sh` times each navigation step on the workstation.
+- Record the device checks of a zone change in History, and of the backup file, the restore and the Android system restore on the Pixel 9a. AC-024, AC-034, AC-035 and AC-041 now pass.
