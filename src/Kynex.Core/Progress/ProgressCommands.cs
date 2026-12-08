@@ -61,17 +61,17 @@ public sealed class ProgressCommands
     }
 
     /// <summary>
-    /// Reads each completed workout with an activity of an exercise, the newest start first, with no heart rate. The
-    /// personal records of the exercise come from all its workouts (AC-008).
+    /// Reads the personal records of an exercise from all its completed workouts (AC-008). It reads only the sets of the
+    /// exercise, not each workout.
     /// </summary>
     /// <param name="exercise">The exercise.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The workouts.</returns>
+    /// <returns>The records, as <see cref="StrengthMetrics.Records(IEnumerable{WorkoutSession}, ExerciseKey)"/> gives them.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
-    public Task<IReadOnlyList<WorkoutSession>> ListWithExerciseAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<StrengthRecord>> ListRecordsAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(exercise);
-        return _repository.ReadAsync(LIST_EXERCISE, unit => unit.ListCompletedWith(exercise), cancellationToken);
+        return _repository.ReadAsync(LIST_EXERCISE, unit => StrengthMetrics.Records(unit.ListCompletedSetsOf(exercise)), cancellationToken);
     }
 
     /// <summary>Reads one workout with its heart rate and its zone views.</summary>

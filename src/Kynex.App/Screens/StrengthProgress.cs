@@ -79,13 +79,12 @@ internal static class StrengthProgress
 
     /// <summary>Gets the personal records of an exercise as lines.</summary>
     /// <param name="context">The screen context.</param>
-    /// <param name="sessions">All completed workouts, not only the workouts of the period: a record has no period.</param>
-    /// <param name="exercise">The exercise.</param>
+    /// <param name="records">The records from all completed workouts, not only the workouts of the period: a record has no period.</param>
     /// <param name="unit">The display unit.</param>
     /// <returns>One line for each record, with the date of the record.</returns>
-    public static IEnumerable<DetailLine> Records(ScreenContext context, IReadOnlyList<WorkoutSession> sessions, ExerciseSnapshot exercise, WeightUnit unit)
+    public static IEnumerable<DetailLine> Records(ScreenContext context, IReadOnlyList<StrengthRecord> records, WeightUnit unit)
     {
-        return StrengthMetrics.Records(sessions, ExerciseKey.Of(exercise)).Select(record => new DetailLine(
+        return records.Select(record => new DetailLine(
             RecordLabel(context, record),
             context.Formatter.Format(
                 TextKey.RECORD_VALUE,
