@@ -146,6 +146,8 @@ The owner allowed a short zone change of the Pixel 9a on 2026-12-08. The agent t
 | In Pacific/Auckland, correct the start of the strength workout to 18:00. The store has `2026-12-08T17:00:00Z` and revision 2. So the typed time uses the offset of the workout, not the zone of the phone. | PASS |
 | Set Europe/Prague again. History shows the corrected workout at 18:00 to 18:31 on Tuesday, and the Auckland workout at 06:33 to 06:34 on Wednesday, in its own offset. | PASS |
 
+The app process ran through both zone changes with no restart. The Android receiver clears the cached zone of .NET. It worked on the device, because each screen that the agent opened after a change used the new zone.
+
 ![History in Pacific/Auckland: the workouts of 8 December keep their date and times, and a new workout is on 9 December](workout-history/device-zone-auckland-history.png)
 
 ![The detail in Pacific/Auckland keeps 08/12/2026, 18:30 to 18:31](workout-history/device-zone-auckland-detail.png)
