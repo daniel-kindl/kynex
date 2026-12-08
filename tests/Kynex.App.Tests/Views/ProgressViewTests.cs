@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -134,6 +135,29 @@ public sealed class ProgressViewTests : IDisposable
                 Assert.True(bar.Bounds.Width >= ChartBarView.MinimumWidth);
                 Assert.True(bar.Bounds.Width >= bar.ValueWidth && bar.Bounds.Width >= bar.LabelWidth);
                 Assert.True(bar.Bounds.Height > ProgressChart.PlotHeight + (2 * bar.TextHeight));
+            });
+        });
+    }
+
+    [Fact]
+    public Task EachChoiceDrawsItsMarkWithOneControl()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.RecordAsync(_workspace).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            RadioButton[] choices = [.. UiTree.All<RadioButton>(window).Where(static choice => choice.IsEffectivelyVisible)];
+
+            Assert.NotEmpty(choices);
+            Assert.Contains(choices, static choice => choice.IsChecked == true);
+            Assert.All(choices, static choice =>
+            {
+                Assert.Empty(choice.GetVisualDescendants().OfType<Ellipse>());
+                RadioGlyph glyph = Assert.Single(choice.GetVisualDescendants().OfType<RadioGlyph>());
+                Assert.Equal(choice.IsChecked, glyph.IsChecked);
             });
         });
     }
