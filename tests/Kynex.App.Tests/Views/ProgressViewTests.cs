@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
@@ -123,6 +124,12 @@ public sealed class ProgressViewTests : IDisposable
             Assert.Equal(chart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.Height, bar.IsMissing)), bars.Select(static bar => (bar.Label ?? string.Empty, bar.ValueText ?? string.Empty, bar.BarHeight, bar.IsMissing)));
             Assert.All(bars, bar =>
             {
+                // A screen reader reads each bar as one text element with its date and value.
+                AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(bar);
+                Assert.True(peer.IsContentElement());
+                Assert.True(peer.IsControlElement());
+                Assert.Equal(AutomationControlType.Text, peer.GetAutomationControlType());
+                Assert.Equal(AutomationProperties.GetName(bar), peer.GetName());
                 Assert.Empty(bar.GetVisualChildren());
                 Assert.True(bar.Bounds.Width >= ChartBarView.MinimumWidth);
                 Assert.True(bar.Bounds.Width >= bar.ValueWidth && bar.Bounds.Width >= bar.LabelWidth);

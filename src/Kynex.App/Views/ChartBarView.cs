@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
@@ -98,6 +99,12 @@ public sealed partial class ChartBarView : Control
     public double TextHeight => Math.Max(Line(_value), Line(_label));
 
     /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer()
+    {
+        return new BarPeer(this);
+    }
+
+    /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
         _value?.Dispose();
@@ -191,5 +198,30 @@ public sealed partial class ChartBarView : Control
             brush,
             textAlignment: TextAlignment.Center,
             fontFeatures: s_tabular);
+    }
+
+    /// <summary>
+    /// Shows a bar to a screen reader as one text element. Its name comes from the markup: the date and the value.
+    /// </summary>
+    /// <param name="owner">The bar.</param>
+    private sealed class BarPeer(ChartBarView owner) : ControlAutomationPeer(owner)
+    {
+        /// <inheritdoc/>
+        protected override AutomationControlType GetAutomationControlTypeCore()
+        {
+            return AutomationControlType.Text;
+        }
+
+        /// <inheritdoc/>
+        protected override bool IsContentElementCore()
+        {
+            return true;
+        }
+
+        /// <inheritdoc/>
+        protected override bool IsControlElementCore()
+        {
+            return true;
+        }
     }
 }
