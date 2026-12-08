@@ -36,12 +36,12 @@ public sealed class HistoryScreenTests : IDisposable
 
         HistoryViewModel history = await ShowHistoryAsync();
 
-        Assert.Equal([Heading(2026, 12, 6), Heading(2026, 12, 5)], history.Days.Select(static day => day.Heading), StringComparer.Ordinal);
-        Assert.Equal([next], history.Days[0].Workouts.Select(static item => item.SessionId));
-        Assert.Equal([second, first], history.Days[1].Workouts.Select(static item => item.SessionId));
+        Assert.Equal([Heading(2026, 12, 6), Heading(2026, 12, 5)], history.Days().Select(static day => day.Heading), StringComparer.Ordinal);
+        Assert.Equal([next], history.Days()[0].Workouts.Select(static item => item.SessionId));
+        Assert.Equal([second, first], history.Days()[1].Workouts.Select(static item => item.SessionId));
         Assert.Equal([next, second, first], history.Workouts().Select(static item => item.SessionId));
-        Assert.Same(history.Days[1].Workouts[0], history.Workouts()[1]);
-        Assert.Equal("20:02 to 20:06", history.Days[1].Workouts[0].Times);
+        Assert.Same(history.Days()[1].Workouts[0], history.Workouts()[1]);
+        Assert.Equal("20:02 to 20:06", history.Days()[1].Workouts[0].Times);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class HistoryScreenTests : IDisposable
         Assert.Equal(
             [new HistoryHeading(Heading(2026, 12, 6), IsFirst: true), next, new HistoryHeading(Heading(2026, 12, 5), IsFirst: false), second, first],
             history.Rows.Select(static row => row is HistoryItem item ? item.SessionId : row));
-        Assert.Same(history.Days[1].Workouts[0], history.Rows[3]);
+        Assert.Same(history.Days()[1].Workouts[0], history.Rows[3]);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class HistoryScreenTests : IDisposable
 
         HistoryViewModel history = await ShowHistoryAsync();
 
-        HistoryDay day = Assert.Single(history.Days);
+        HistoryDayRows day = Assert.Single(history.Days());
         Assert.Equal(Heading(2026, 12, 5), day.Heading);
         HistoryItem item = Assert.Single(day.Workouts);
         Assert.Equal(late, item.SessionId);
@@ -87,7 +87,7 @@ public sealed class HistoryScreenTests : IDisposable
 
         HistoryViewModel history = await ShowHistoryAsync();
 
-        HistoryDay day = Assert.Single(history.Days);
+        HistoryDayRows day = Assert.Single(history.Days());
         Assert.Equal(Heading(2026, 12, 6), day.Heading);
         Assert.Equal("00:30 to 01:10", Assert.Single(day.Workouts).Times);
     }
@@ -98,7 +98,7 @@ public sealed class HistoryScreenTests : IDisposable
         HistoryViewModel history = await ShowHistoryAsync();
 
         Assert.True(history.IsEmpty);
-        Assert.Empty(history.Days);
+        Assert.Empty(history.Days());
         Assert.Empty(history.Rows);
     }
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
@@ -27,9 +26,6 @@ internal sealed class HistoryViewModel : Screen
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
 
-    /// <summary>Gets the local dates with their finished workouts, the newest date first.</summary>
-    public ObservableCollection<HistoryDay> Days { get; } = [];
-
     /// <summary>
     /// Gets the rows of the list in the order that they show: for each date its <see cref="HistoryHeading"/>, its
     /// <see cref="HistoryItem"/> rows and its <see cref="ImportedHistoryItem"/> rows. The list builds only the rows on the
@@ -52,7 +48,7 @@ internal sealed class HistoryViewModel : Screen
     public Guid? LastOpened { get; private set; }
 
     /// <inheritdoc/>
-    public override object? FocusTarget => LastOpened is { } sessionId ? Days.SelectMany(static day => day.Workouts).FirstOrDefault(item => item.SessionId == sessionId) : null;
+    public override object? FocusTarget => LastOpened is { } sessionId ? Rows.OfType<HistoryItem>().FirstOrDefault(item => item.SessionId == sessionId) : null;
 
     /// <summary>Gets the command that starts a free workout, the next action of the empty state.</summary>
     public AsyncCommand StartFreeCommand { get; }
@@ -66,19 +62,16 @@ internal sealed class HistoryViewModel : Screen
             IReadOnlyDictionary<DateOnly, IReadOnlyList<ImportedHistoryItem>> imported = await ImportedHistory.ReadAsync(Context).ConfigureAwait(true);
             Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
                 .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
-            Days.Clear();
             List<object> rows = [];
             foreach (DateOnly date in workouts.Keys.Union(imported.Keys).OrderDescending())
             {
-                HistoryDay day = new(Context.Formatter.LongDate(date), workouts.GetValueOrDefault(date, []), imported.GetValueOrDefault(date, []));
-                Days.Add(day);
-                rows.Add(new HistoryHeading(day.Heading, rows.Count == 0));
-                rows.AddRange(day.Workouts);
-                rows.AddRange(day.Imported);
+                rows.Add(new HistoryHeading(Context.Formatter.LongDate(date), rows.Count == 0));
+                rows.AddRange(workouts.GetValueOrDefault(date, []));
+                rows.AddRange(imported.GetValueOrDefault(date, []));
             }
 
             Rows = rows;
-            IsEmpty = Days.Count == 0;
+            IsEmpty = rows.Count == 0;
         }
         catch (WorkoutStoreException)
         {
