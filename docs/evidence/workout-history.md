@@ -4,7 +4,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 
 - Date: 2026-12-06.
 - Branch: `feat/14-history-corrections`.
-- Run by: the agent on the owner's workstation. Nobody was at a device. The [device checks](#device-checks) ran on 2026-12-06.
+- Run by: the agent on the owner's workstation. Nobody was at a device. The [device checks](#device-checks) ran on 2026-12-06, and the [zone change on a device](#zone-change-on-a-device) ran on 2026-12-08.
 - Data: synthetic workouts and synthetic heart rate values in the tests only. This record keeps no health data.
 
 ## Summary

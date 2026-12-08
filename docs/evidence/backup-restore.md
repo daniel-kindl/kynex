@@ -27,7 +27,7 @@ This record gives the evidence for issue #19, "Restore full local history". It c
 | AC-035: the system backup rules copy only the workout store, and the screen states the quota and the fallback (`IT`, `UI`) | PASS in the tests. |
 | AC-035: a system restore on a phone (`DT`) | PASS on the Pixel 9a, Android 17, with the local backup transport. See [Device checks](#device-checks). |
 | AC-041: no automatic pruning, a wrong password reads nothing, the right password round-trips, and a file without a password is an explicit choice (`IT`, `UI`) | PASS in the tests. |
-| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. NOT RUN on a phone: Health Connect was off in the smoke app. |
+| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. NOT RUN on a phone: Health Connect was available, but the smoke app had no Health Connect permission. |
 | Observability: only outcomes, categories and counts in the log (`IT`) | PASS in the tests. |
 | The PBKDF2 time on the Pixel 9a | At most 1.1 s for the whole save of a small file with a password. The PBKDF2 step alone was not timed. |
 | Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
@@ -188,7 +188,8 @@ The owner was not in the session. The agent made these choices. Each one is easy
 - Run by: the agent, with `adb` taps, screenshots, logcat (tag `Kynex`) and the store through `run-as` and `sqlite3`.
 - Data: synthetic only. The store had 3 workouts, the routine "Synthetic leg day" and the weight unit pounds. The workouts were a strength workout with a warm-up set, a walking workout with 1.2 km, and a workout recorded in another zone. Step 8 also used the PERF-001 data set: 1,000 workouts and 252,000 heart rate entries.
 - The backup files went to the Downloads folder of the phone with the names `synthetic-kynex-smoke-locked`, `-open` and `-large`. The agent deleted them after the run, and removed the smoke app.
-- Health Connect was off in the smoke app. So the Health Connect parts of steps 3, 6 and 7 are NOT RUN.
+- Health Connect was available on the phone, but the smoke app had no Health Connect permission (`HealthAccessChanged available=True granted=None`), and Home said "Health Connect is off". So the Health Connect parts of steps 3, 6 and 7 are NOT RUN.
+- The steps ran in the order 1 to 6, 8a, 8b, 7. Before step 7, the agent cleared the app data and restored the small file with the password again (`written=5`). So step 7 started from the 3 workouts.
 
 Each step compares the store with a copy from before. "The same" means that each row of each data table is the same. The data tables hold the workouts, periods, activities, sets, cardio values, heart rate entries and zone views. They also hold the routines with their activities and targets, and the display setting.
 
