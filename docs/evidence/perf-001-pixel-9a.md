@@ -69,7 +69,7 @@ The branch `perf/history-progress-speed` changed History and Progress for issue 
 - Date: 2026-12-08.
 - App: a Release build of commit `5fae9db` with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `5fa26f0a66cbc57972c24d418e547dc5e6c8422c174147a9eab71e738eeebfdb`. Clean install.
 - Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`. Airplane mode off, Bluetooth on, battery saver off. On USB power at 77%, thermal status 0. The phone stayed unlocked.
-- Data: the synthetic PERF-001 data set. Since this branch, the newest workout is on the day before the seed date, one workout each day. So the default four-week period of Progress has 28 workouts. Before, all workouts were in 2024 to 2026, and the period was empty.
+- Data: the synthetic PERF-001 data set, seeded on the clean install with the seed date 2026-12-08, the UTC date of the run. Since this branch, the newest workout is on the day before the seed date, one workout each day. So the default four-week period of Progress has 28 workouts. Before, all workouts were in 2024 to 2026, and the period was empty.
 - Raw files: [device record](perf-001-pixel-9a/navigation-5fae9db/device.txt), [samples](perf-001-pixel-9a/navigation-5fae9db/samples.tsv) and [summary](perf-001-pixel-9a/navigation-5fae9db/summary.tsv).
 
 | Transition | Trials | Failures | Median | p95 | Before |
