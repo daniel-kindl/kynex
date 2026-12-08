@@ -4,7 +4,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 
 - Date: 2026-12-06.
 - Branch: `feat/14-history-corrections`.
-- Run by: the agent on the owner's workstation. Nobody was at a device. The [device checks](#device-checks) ran on 2026-12-06.
+- Run by: the agent on the owner's workstation. Nobody was at a device. The [device checks](#device-checks) ran on 2026-12-06, and the [zone change on a device](#zone-change-on-a-device) ran on 2026-12-08.
 - Data: synthetic workouts and synthetic heart rate values in the tests only. This record keeps no health data.
 
 ## Summary
@@ -20,7 +20,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | Android host build with `-warnaserror`, and its format check | PASS |
 | Device checks of History, the correction, the delete and a restart (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
 | Device: the heart rate ledger stays the same after a time correction | PASS. See [Raw observations](#raw-observations). |
-| A zone change on a device | NOT RUN |
+| A zone change on a device (Pixel 9a, Android 17) | PASS on 2026-12-08. See [Zone change on a device](#zone-change-on-a-device). |
 | Device checks on Android 16 | NOT RUN |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
@@ -126,6 +126,34 @@ The images below come from a second run at 12:29 to 12:34, with two synthetic wo
 
 In the second run, the agent opened this question on the 12:29 workout and selected Cancel. Then the store had no tombstone, and History still showed the workout.
 
+## Zone change on a device
+
+The owner allowed a short zone change of the Pixel 9a on 2026-12-08. The agent turned off the automatic zone, set the zone, and then set Europe/Prague and the automatic zone again.
+
+- Date: 2026-12-08, 18:29 to 18:35 in Europe/Prague (UTC+1).
+- Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`.
+- App: a Release build of commit `68f93b3` (`main`) with the app ID `dev.danielkindl.kynex.smoke` and `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store. APK SHA-256 `b0c51dfe2498ce0874b67ba6d0fe3ebf50dd0fdc928ebc864339ef13d78f1bd2`. Clean install.
+- Run by: the agent, with `adb` taps, screenshots and the store through `run-as`.
+- Zone commands: `settings put global auto_time_zone 0` and `service call alarm 3 s16 <zone>`. Before and after the run the phone had the zone Europe/Prague and `auto_time_zone` 1.
+- Data: synthetic workouts only.
+
+| Step | Result |
+| --- | --- |
+| In Europe/Prague, record a strength workout (18:30 to 18:31) and a walking workout (18:31 to 18:32). History shows "Tuesday, 8 December 2026" with both. The store has the offset +60 minutes for each. | PASS |
+| Set the zone to Pacific/Auckland (UTC+13). The phone shows 06:33 on 9 December. History still shows both workouts under "Tuesday, 8 December 2026", at 18:30 to 18:31 and 18:31 to 18:32. | PASS |
+| The detail of the strength workout shows 08/12/2026, 18:30 to 18:31. The correction screen shows the same date and times. | PASS |
+| Record a new workout in Pacific/Auckland. It shows 09/12/2026, 06:33 to 06:34, and History shows it under "Wednesday, 9 December 2026". The store has the offset +780 minutes. So the app reads the new zone. | PASS |
+| In Pacific/Auckland, correct the start of the strength workout to 18:00. The store has `2026-12-08T17:00:00Z` and revision 2. So the typed time uses the offset of the workout, not the zone of the phone. | PASS |
+| Set Europe/Prague again. History shows the corrected workout at 18:00 to 18:31 on Tuesday, and the Auckland workout at 06:33 to 06:34 on Wednesday, in its own offset. | PASS |
+
+The app process ran through both zone changes with no restart. The Android receiver clears the cached zone of .NET. It worked on the device, because each screen that the agent opened after a change used the new zone.
+
+![History in Pacific/Auckland: the workouts of 8 December keep their date and times, and a new workout is on 9 December](workout-history/device-zone-auckland-history.png)
+
+![The detail in Pacific/Auckland keeps 08/12/2026, 18:30 to 18:31](workout-history/device-zone-auckland-detail.png)
+
+![History after the phone is in Europe/Prague again](workout-history/device-zone-prague-after.png)
+
 ## Raw observations
 
 Second run, 2026-12-06. The agent recorded a mixed workout from a routine with the WHOOP 5.0 broadcast as the sensor, 12:31 to 12:32. Then the agent read the ledger of the workout with `run-as` and `sqlite3`. The hash is a SHA-256 of all ledger columns of all rows, in sequence order.
@@ -142,7 +170,6 @@ The active period moved to 11:00 to 11:05 UTC. Each ledger row stayed the same, 
 | Item | Reason |
 | --- | --- |
 | Device checks on Android 16 (API 36) | No Android 16 device is available. |
-| A zone change on a device | The Pixel 9a is the owner's personal phone, and a zone change can affect its other apps. The rules of the lead for this run did not allow a reboot or a zone change of the owner's personal phone. The tests change the zone of the test clock, and `TestZones.Bratislava` has the daylight saving rules of Europe/Bratislava. The Android receiver that clears the cached zone has no device check. |
 | TalkBack speech | A person must listen to the questions and the status announcements. |
 | Mutation tests | The run did not take place for this change. |
 
