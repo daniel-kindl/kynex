@@ -110,8 +110,15 @@
             </RadioButton>
         </DataTemplate>
     </UserControl.Resources>
+    <!--
+        The sections of the screen are items of a list that builds only the sections on the screen (AC-039). The margins
+        give the space of the former stack panels: 24 before a section of the screen and 12 before a part of the strength
+        section. A hidden section takes no space.
+    -->
     <ScrollViewer>
         <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
+            <!-- The title and the status stay out of the list, so they are always built. A read that fails while a lower
+                 section shows still has its status to show and announce (AC-060). -->
             <TextBlock Classes="title" Text="{StaticResource ProgressTitle}" AutomationProperties.HeadingLevel="1" />
 
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
@@ -121,101 +128,143 @@
                 </Grid>
             </Border>
 
-            <StackPanel Spacing="{StaticResource Space2}">
-                <TextBlock Classes="heading" Text="{StaticResource PeriodTitle}" AutomationProperties.HeadingLevel="2" />
-                <ItemsControl ItemsSource="{Binding Periods}" ItemTemplate="{StaticResource ChoiceTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-            </StackPanel>
+            <ItemsControl Name="Sections">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="screens:ProgressTopSection">
+                        <StackPanel Spacing="{StaticResource Space6}">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <TextBlock Classes="heading" Text="{StaticResource PeriodTitle}" AutomationProperties.HeadingLevel="2" />
+                                <ItemsControl ItemsSource="{Binding Screen.Periods}" ItemTemplate="{StaticResource ChoiceTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                            </StackPanel>
 
-            <TextBlock Classes="secondary" Text="{StaticResource ProgressEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
+                            <TextBlock Classes="secondary" Text="{StaticResource ProgressEmpty}" IsVisible="{Binding Screen.IsEmpty}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
 
-            <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding !IsEmpty}">
-                <Border Classes="surface">
-                    <StackPanel Spacing="{StaticResource Space1}">
-                        <TextBlock Text="{Binding SummaryText}" TextWrapping="Wrap" />
-                        <TextBlock Classes="secondary" Text="{StaticResource WarmUpNote}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
+                    <DataTemplate DataType="screens:ProgressSummarySection">
+                        <Border Classes="surface" Margin="0,24,0,0" IsVisible="{Binding !Screen.IsEmpty}">
+                            <StackPanel Spacing="{StaticResource Space1}">
+                                <TextBlock Text="{Binding Screen.SummaryText}" TextWrapping="Wrap" />
+                                <TextBlock Classes="secondary" Text="{StaticResource WarmUpNote}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
 
-                <!-- Strength: the trend of one exercise, its records, the volume by muscle group and the trend of one muscle group. -->
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource StrengthTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{StaticResource NoStrength}" IsVisible="{Binding !HasStrength}" TextWrapping="Wrap" />
-                    <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasStrength}">
-                        <TextBlock Classes="label" Text="{StaticResource ExerciseTitle}" />
-                        <ItemsControl ItemsSource="{Binding Exercises}" ItemTemplate="{StaticResource ChoiceTemplate}" />
-                        <!-- The five exercises of the newest workouts and the selected exercise show first, so the screen opens fast (AC-039). -->
-                        <Button HorizontalAlignment="Left" Command="{Binding MoreExercisesCommand}" IsVisible="{Binding HasMoreExercises}" Content="{StaticResource MoreExercises}" />
+                    <!-- Strength: the trend of one exercise, its records, the volume by muscle group and the trend of one muscle group. -->
+                    <DataTemplate DataType="screens:ProgressStrengthSection">
+                        <StackPanel Margin="0,24,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <TextBlock Classes="heading" Text="{StaticResource StrengthTitle}" AutomationProperties.HeadingLevel="2" />
+                            <TextBlock Classes="secondary" Text="{StaticResource NoStrength}" IsVisible="{Binding !Screen.HasStrength}" TextWrapping="Wrap" />
+                            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasStrength}">
+                                <TextBlock Classes="label" Text="{StaticResource ExerciseTitle}" />
+                                <ItemsControl ItemsSource="{Binding Screen.Exercises}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                                <!-- The five exercises of the newest workouts and the selected exercise show first, so the screen opens fast (AC-039). -->
+                                <Button HorizontalAlignment="Left" Command="{Binding Screen.MoreExercisesCommand}" IsVisible="{Binding Screen.HasMoreExercises}" Content="{StaticResource MoreExercises}" />
 
-                        <views:ProgressChartView DataContext="{Binding StrengthChart}" />
-                        <TextBlock Classes="heading" Text="{StaticResource RecordsTitle}" AutomationProperties.HeadingLevel="3" />
-                        <ItemsControl ItemsSource="{Binding Records}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="screens:DetailLine">
-                                    <StackPanel Margin="0,4">
-                                        <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="tabular" Text="{Binding Value}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Classes="heading" Text="{StaticResource MusclesTitle}" AutomationProperties.HeadingLevel="3" />
-                        <ItemsControl ItemsSource="{Binding Muscles}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="screens:DetailLine">
-                                    <StackPanel Margin="0,4">
-                                        <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="tabular" Text="{Binding Value}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Classes="label" Text="{StaticResource MuscleGroupTitle}" />
-                        <ItemsControl ItemsSource="{Binding MuscleGroups}" ItemTemplate="{StaticResource ChoiceTemplate}" />
-                        <views:ProgressChartView DataContext="{Binding MuscleChart}" />
-                    </StackPanel>
-                </StackPanel>
+                                <views:ProgressChartView DataContext="{Binding Screen.StrengthChart}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
 
-                <!-- Cardio: one value for each workout of a type, and the newest workout against the one before. -->
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource CardioTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{StaticResource NoCardio}" IsVisible="{Binding !HasCardio}" TextWrapping="Wrap" />
-                    <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasCardio}">
-                        <TextBlock Classes="label" Text="{StaticResource CardioTypeTitle}" />
-                        <ItemsControl ItemsSource="{Binding CardioTypes}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    <DataTemplate DataType="screens:ProgressRecordsSection">
+                        <Panel IsVisible="{Binding !Screen.IsEmpty}">
+                            <StackPanel Margin="0,12,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasStrength}">
+                                <TextBlock Classes="heading" Text="{StaticResource RecordsTitle}" AutomationProperties.HeadingLevel="3" />
+                                <ItemsControl ItemsSource="{Binding Screen.Records}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="screens:DetailLine">
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="tabular" Text="{Binding Value}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
 
-                        <TextBlock Classes="label" Text="{StaticResource SeriesTitle}" />
-                        <ItemsControl ItemsSource="{Binding CardioSeries}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    <DataTemplate DataType="screens:ProgressMusclesSection">
+                        <Panel IsVisible="{Binding !Screen.IsEmpty}">
+                            <StackPanel Margin="0,12,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasStrength}">
+                                <TextBlock Classes="heading" Text="{StaticResource MusclesTitle}" AutomationProperties.HeadingLevel="3" />
+                                <ItemsControl ItemsSource="{Binding Screen.Muscles}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="screens:DetailLine">
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="tabular" Text="{Binding Value}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
 
-                        <views:ProgressChartView DataContext="{Binding CardioChart}" />
-                        <TextBlock Text="{Binding ComparisonText}" IsVisible="{Binding HasComparison}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </StackPanel>
+                    <DataTemplate DataType="screens:ProgressMuscleTrendSection">
+                        <Panel IsVisible="{Binding !Screen.IsEmpty}">
+                            <StackPanel Margin="0,12,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasStrength}">
+                                <TextBlock Classes="label" Text="{StaticResource MuscleGroupTitle}" />
+                                <ItemsControl ItemsSource="{Binding Screen.MuscleGroups}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                                <views:ProgressChartView DataContext="{Binding Screen.MuscleChart}" />
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
 
-                <!-- The time in each heart rate zone of the period. -->
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource ZoneTotalsTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{Binding ZoneCoverageText}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding ZoneTotals}" IsVisible="{Binding HasZoneTotals}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="screens:DetailLine">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" TextWrapping="Wrap" />
-                </StackPanel>
-            </StackPanel>
+                    <!-- Cardio: one value for each workout of a type, and the newest workout against the one before. -->
+                    <DataTemplate DataType="screens:ProgressCardioSection">
+                        <StackPanel Margin="0,24,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <TextBlock Classes="heading" Text="{StaticResource CardioTitle}" AutomationProperties.HeadingLevel="2" />
+                            <TextBlock Classes="secondary" Text="{StaticResource NoCardio}" IsVisible="{Binding !Screen.HasCardio}" TextWrapping="Wrap" />
+                            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasCardio}">
+                                <TextBlock Classes="label" Text="{StaticResource CardioTypeTitle}" />
+                                <ItemsControl ItemsSource="{Binding Screen.CardioTypes}" ItemTemplate="{StaticResource ChoiceTemplate}" />
 
-            <Button HorizontalAlignment="Stretch" Command="{Binding EditZonesCommand}" Content="{StaticResource EditZones}" />
+                                <TextBlock Classes="label" Text="{StaticResource SeriesTitle}" />
+                                <ItemsControl ItemsSource="{Binding Screen.CardioSeries}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+
+                                <views:ProgressChartView DataContext="{Binding Screen.CardioChart}" />
+                                <TextBlock Text="{Binding Screen.ComparisonText}" IsVisible="{Binding Screen.HasComparison}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+
+                    <!-- The time in each heart rate zone of the period. -->
+                    <DataTemplate DataType="screens:ProgressZonesSection">
+                        <StackPanel Margin="0,24,0,0" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <TextBlock Classes="heading" Text="{StaticResource ZoneTotalsTitle}" AutomationProperties.HeadingLevel="2" />
+                            <TextBlock Classes="secondary" Text="{Binding Screen.ZoneCoverageText}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Screen.ZoneTotals}" IsVisible="{Binding Screen.HasZoneTotals}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="screens:DetailLine">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                                            <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+
+                    <DataTemplate DataType="screens:ProgressEditZonesSection">
+                        <Button Margin="0,24,0,0" HorizontalAlignment="Stretch" Command="{Binding Screen.EditZonesCommand}" Content="{StaticResource EditZones}" />
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
+            </ItemsControl>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
