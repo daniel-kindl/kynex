@@ -54,18 +54,7 @@ public sealed class LongHistoryFocusTests : IDisposable
         {
             (Window window, HistoryViewModel history) = await ShowAsync().ConfigureAwait(true);
             List<Guid> expected = [.. history.Workouts().Select(static item => item.SessionId)];
-            for (int step = 0; step < expected.Count; step++)
-            {
-                if (step == 0)
-                {
-                    Assert.True(RowButtons(window).First().Focus(NavigationMethod.Tab));
-                }
-                else
-                {
-                    Press(window, RawInputModifiers.None);
-                }
-            }
-
+            FocusLastRow(window, history);
             Assert.Equal(expected[^1], FocusedRow(window));
             List<Guid> reached = [FocusedRow(window)];
             for (int step = 1; step < expected.Count; step++)
@@ -77,6 +66,40 @@ public sealed class LongHistoryFocusTests : IDisposable
             reached.Reverse();
             Assert.Equal(expected, reached);
         });
+    }
+
+    [Fact]
+    public Task TabLeavesTheListAtBothEndsAndComesBack()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, HistoryViewModel history) = await ShowAsync().ConfigureAwait(true);
+            List<Guid> expected = [.. history.Workouts().Select(static item => item.SessionId)];
+
+            // Shift+Tab from the first row leaves the list, and Tab comes back to the first row.
+            Assert.True(RowButtons(window).First().Focus(NavigationMethod.Tab));
+            Press(window, RawInputModifiers.Shift);
+            Assert.Equal(Guid.Empty, FocusedRow(window));
+            Press(window, RawInputModifiers.None);
+            Assert.Equal(expected[0], FocusedRow(window));
+
+            // Tab from the last row leaves the list, and Shift+Tab comes back to the last row.
+            FocusLastRow(window, history);
+            Press(window, RawInputModifiers.None);
+            Assert.Equal(Guid.Empty, FocusedRow(window));
+            Press(window, RawInputModifiers.Shift);
+            Assert.Equal(expected[^1], FocusedRow(window));
+        });
+    }
+
+    private static void FocusLastRow(Window window, HistoryViewModel history)
+    {
+        ItemsControl list = UiTree.All<ItemsControl>(window).First(static control => string.Equals(control.Name, "RowList", StringComparison.Ordinal));
+        HistoryItem last = history.Workouts()[^1];
+        list.ScrollIntoView(history.Rows.Count - 1 - history.Rows.Reverse().TakeWhile(static row => row is not HistoryItem).Count());
+        UiTree.Settle();
+        Button button = RowButtons(window).Single(button => ((HistoryItem)button.DataContext!).SessionId == last.SessionId);
+        Assert.True(button.Focus(NavigationMethod.Tab));
     }
 
     private async Task<(Window Window, HistoryViewModel History)> ShowAsync()
