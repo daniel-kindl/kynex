@@ -57,6 +57,36 @@ public sealed class ProgressExerciseChoiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SixExercisesShowFiveAndTheMoreChoiceShowsTheSixth()
+    {
+        await ProgressWorkouts.LiftsAsync(_workspace, "back-squat", "front-squat", "goblet-squat", "bench-press", "deadlift", "overhead-press");
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.Equal(5, progress.Exercises.Count);
+        Assert.DoesNotContain(progress.Exercises, static exercise => string.Equals(exercise.Label, "Back squat", StringComparison.Ordinal));
+        Assert.True(progress.HasMoreExercises);
+
+        progress.MoreExercisesCommand.Execute(parameter: null);
+
+        Assert.Equal(6, progress.Exercises.Count);
+        Assert.False(progress.HasMoreExercises);
+    }
+
+    [Fact]
+    public async Task AnExerciseOfManyNewWorkoutsCountsOnceAmongTheFiveNewest()
+    {
+        await ProgressWorkouts.LiftsAsync(_workspace, "back-squat", "front-squat", "goblet-squat", "bench-press", "deadlift", "overhead-press", "overhead-press", "overhead-press");
+
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.Equal(
+            ["Bench press", "Deadlift", "Front squat", "Goblet squat", "Overhead press"],
+            progress.Exercises.Select(static exercise => exercise.Label),
+            StringComparer.Ordinal);
+        Assert.True(progress.HasMoreExercises);
+    }
+
+    [Fact]
     public async Task AnOlderSelectedExerciseStaysWithTheFiveNewestAfterAPeriodChange()
     {
         await ProgressWorkouts.LiftsAsync(_workspace, s_sevenLifts);
