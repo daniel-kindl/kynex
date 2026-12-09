@@ -223,6 +223,49 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     }
 
     [Fact]
+    public Task AWideShortWindowShowsTheSetsNextToTheInputs()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(914, UiTree.WIDE).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+
+            TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
+            TextBlock sets = SetsHeading(window);
+            ScrollViewer scroll = Assert.IsType<ScrollViewer>(sets.FindAncestorOfType<ScrollViewer>());
+            Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), scroll);
+            Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), scroll);
+
+            _ = Assert.NotNull(setsOrigin);
+            _ = Assert.NotNull(weightOrigin);
+            Assert.True(setsOrigin.Value.X > weightOrigin.Value.X + weight.Bounds.Width, "The sets are not to the right of the inputs.");
+            Assert.True(setsOrigin.Value.Y + sets.Bounds.Height <= scroll.Viewport.Height, "The sets are below the visible area.");
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+        });
+    }
+
+    [Fact]
+    public Task ANarrowWindowShowsTheSetsBelowTheInputs()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+
+            TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
+            TextBlock sets = SetsHeading(window);
+            Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), window);
+            Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), window);
+
+            _ = Assert.NotNull(setsOrigin);
+            _ = Assert.NotNull(weightOrigin);
+            Assert.True(setsOrigin.Value.Y > weightOrigin.Value.Y + weight.Bounds.Height, "The sets are not below the inputs.");
+        });
+    }
+
+    [Fact]
     public Task ALongStatusWrapsInsideTheWindow()
     {
         return Ui.RunAsync(async () =>
@@ -236,6 +279,11 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = Assert.NotNull(origin);
             Assert.True(origin.Value.X + status.Bounds.Width <= window.Bounds.Width, "The status goes past the right edge.");
         });
+    }
+
+    private static TextBlock SetsHeading(Window window)
+    {
+        return UiTree.All<TextBlock>(window).Single(static block => block.IsEffectivelyVisible && string.Equals(block.Text, UiTree.Text("SetsTitle"), System.StringComparison.Ordinal));
     }
 
     private static Button CompleteSet(Window window)

@@ -89,3 +89,4 @@
 - Record the warm-up toggle check on the SM-A146P with Android 15, and a partial TalkBack check of Progress.
 - The Android host loads Inter, the typeface of the headless UI tests. Before, a device showed the system typeface, and the captures did not show the text layout of a device.
 - Add PRODUCT.md and DESIGN.md, the product facts and the design system for design agents, with the Impeccable configuration in `.impeccable`.
+- The active workout uses two panes in a window at least 600 dp wide, such as a phone in landscape. The sets, the heart rate and the rest show next to the inputs, without a scroll. A narrow window does not change.
