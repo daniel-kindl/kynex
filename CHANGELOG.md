@@ -94,3 +94,4 @@
 - Test the 16 dp space between the inputs and the sets of the active workout in a narrow window, and no space in an empty workout.
 - Progress shows the five exercises of the newest workouts and the selected exercise, with a More exercises button for the others. With many exercises, Progress opens faster.
 - Progress reads a stored heart rate summary of each workout in place of its heart rate samples, so it opens faster. A workout gets its summary at the first read after this update. A correction, a zone recalculation, a delete and a restore never show an old summary.
+- Fix an intermittent test cleanup failure: the tests wait for the recording sync that a finish queues before they delete the test store.
