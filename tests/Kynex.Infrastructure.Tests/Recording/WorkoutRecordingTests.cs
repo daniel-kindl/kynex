@@ -40,6 +40,8 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        // A session change queues a sync that reads the store after the command returns. It must end before the folder goes.
+        await _recording.WhenIdleAsync(CancellationToken.None).ConfigureAwait(false);
         _recording.Dispose();
         await _capture.DisposeAsync().ConfigureAwait(false);
         _database.Dispose();
@@ -201,6 +203,9 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
             [HeartRateEntryKind.Sample, HeartRateEntryKind.Interrupted, HeartRateEntryKind.Stopped],
             ledger.Skip(ledger.Length - 3).Select(static entry => entry.Kind));
         Assert.Equal(T0.AddMinutes(5).AddSeconds(1), ledger[^1].Receipt.Utc);
+
+        // The finish queues a sync that reads the store. It ends before the recording and the folder go.
+        await recording.WhenIdleAsync(Cancel);
     }
 
     [Fact]
