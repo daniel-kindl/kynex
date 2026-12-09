@@ -69,7 +69,7 @@ Kynex needs Android 16 (API 36) or later (D-020, C-007). This phone has API 35, 
 | Android back | PASS | Back closed the keyboard first, then the picker. Back from the detail focused the same History row. Back on Home left the app. |
 | Numeric keyboard and Complete set | PASS after a fix | Complete set stays above the keyboard. |
 | 320 dp width (`wm density 540`) | PASS | Restored to 450 after the check. |
-| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. This check used one column. The two panes from 640 dp are NOT RUN on a device. |
+| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. This check used one column. See [the two panes on the SM-A146P](#two-panes-and-inter-on-the-sm-a146p) for the later layout. |
 | Largest font setting (`font_scale` 2.0) | PASS after a fix | Restored to 1.0 after the check. |
 | Accessible names and roles in the Android tree | PASS after a fix | Read with `uiautomator dump`. |
 | Rest timer with the screen locked | PASS | After 157 s locked, the rest showed 0:00 and "Rest is over". |
@@ -91,6 +91,35 @@ The harness ran with the intent extra `smoke` and `pm grant` permissions.
 
 The BLE checks do not test this change. The [Android host compatibility evidence](android-host-compatibility.md) has the last BLE result.
 
+## Two panes and Inter on the SM-A146P
+
+These checks ran the two-pane landscape layout and the Inter typeface on a device.
+
+- Date: 2026-12-09, 09:28 to 09:31 in Europe/Prague.
+- Device: Samsung SM-A146P, Android 15 (API 35), no screen lock. The owner gave the OK to use this phone and to change its settings.
+- App: a Release build of commit `3b9a70b` with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `0362c0fbe014fab9ca9f0fb9dbaab2017c85031e6d36308e968ee24ddfbc728d`. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build ran with `-warnaserror` and gave 0 warnings.
+- Run by: the agent, with `adb` taps through the accessibility tree and screenshots. The screenshots are at one third of the device size.
+- Data: synthetic only. One Back squat set of 60 kg × 5.
+- After the run, the agent set the font scale to 1.0 and auto-rotate on again, and uninstalled the app.
+- The result is on Android 15 with the minimum API lowered to 35, not on API 36 or newer.
+
+| Check | Result |
+| --- | --- |
+| The app text uses Inter | PASS. The letter shapes match the headless captures, not Roboto. |
+| Turn to landscape with an open workout | PASS. The layout changed to two panes on the open screen. The set stayed. Set 1 and the heart rate show next to the inputs, and Complete set stays at the bottom. |
+| Landscape with `font_scale` 2.0 | PASS. No text is cut off. The content scrolls. |
+| Portrait with `font_scale` 2.0 | PASS. One column, as before. No text is cut off. |
+| Navigation labels with `font_scale` 2.0 | PASS. Each label shrinks only as much as it must to fit, so Workouts and Progress are smaller than Home and History. The owner let the agent decide, and the agent kept this behavior: one shared size would make each label as small as Workouts. |
+| System bars | PASS. The content stays below the status bar and clear of the navigation bar in both orientations. |
+
+![Home with the Inter typeface](workout-ui/device-inter-home.png)
+
+![The two panes in landscape](workout-ui/device-two-panes-landscape.png)
+
+![The two panes in landscape with the largest text](workout-ui/device-two-panes-landscape-text200.png)
+
+![One column in portrait with the largest text](workout-ui/device-one-column-text200.png)
+
 ## Findings that the device check found
 
 Each finding has a test now, and the fix is in commit `53048ce`.
@@ -110,7 +139,6 @@ An `adb shell input text` command typed one letter twice in the search box. Key 
 | --- | --- |
 | Device sleep counted by the clock (AC-009 `DT`) | The phone did not suspend while the USB cable was connected. `clock.boottime` reported `slept_ms=0` before and after the locked test, so CLOCK_BOOTTIME and CLOCK_MONOTONIC were equal. The locked test proves the rest timer against the wall clock, but not the sleep time. Run the test again with the cable out, then run the harness and check that `slept_ms` is above 0 and the detail says `distinguishes=True`. Since the review of #49, `clock.boottime` reads the timestamp of `AppHost.Clock`, not of a new `BootTimeProvider`. This device run was before that change. |
 | Pixel 9a reference device and API 36 or later | The Pixel 9a was not connected. |
-| The two panes in landscape on a device | The layout came after the device checks. The headless tests cover it. |
 | TalkBack speech | The agent read the Android accessibility tree, not the TalkBack speech. A person must listen to the reading order and the status announcements. |
 | External keyboard focus order on the device | Not run. The headless tests check the focus after each navigation, and `FocusOrderTests` sends Tab key presses through the active workout and checks the visual order. |
 | Mutation tests | `stryker-config.json` uses the solution, so the next run also changes `Kynex.App`. The run did not take place for this change. |
