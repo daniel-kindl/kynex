@@ -38,6 +38,7 @@ This record gives the evidence for issue #11, "Add accessible workout flow". It 
 | No color is outside the token file. No literal text is outside the string file. | AC-055 | `TokenAuditTests`, `StringAuditTests` |
 | A question or the picker takes the focus, and hides the workout from a screen reader. | AC-060, AC-063 | `DiscardAsksANamedQuestionThatMeetsTheTargetRules`, `ThePickerMeetsTheTargetRules` |
 | Back from the detail puts the focus on the History row that opened it. Done puts it on the first Home action. | AC-058, AC-060 | `BackFromTheDetailFocusesTheHistoryRowThatOpenedIt`, `TheSummaryFocusesDoneAndMeetsTheTargetRules` |
+| From 640 dp wide, the active workout has two panes: the inputs, and next to them the sets, the heart rate and the rest. Cardio shows its values next to the time. A narrow window keeps one column, and the layout changes when the window turns. | AC-057, AC-060 | `AWideShortWindowShowsTheSetsNextToTheInputs`, `TheCardioBlockInAWideWindowShowsTheValuesNextToTheTime`, `AnEmptyWorkoutInAWideWindowUsesTheFullWidth`, `TheTwoPanesKeepTheTargetRulesAtTheSmallestWideWindowWithTheLargestText`, `TheLayoutChangesWhenTheWindowTurns`, `ANarrowWindowShowsTheSetsBelowTheInputs` |
 
 The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`. The agent looked at each capture.
 
@@ -68,7 +69,7 @@ Kynex needs Android 16 (API 36) or later (D-020, C-007). This phone has API 35, 
 | Android back | PASS | Back closed the keyboard first, then the picker. Back from the detail focused the same History row. Back on Home left the app. |
 | Numeric keyboard and Complete set | PASS after a fix | Complete set stays above the keyboard. |
 | 320 dp width (`wm density 540`) | PASS | Restored to 450 after the check. |
-| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. |
+| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. This check used one column. See [the two panes on the SM-A146P](#two-panes-and-inter-on-the-sm-a146p) for the later layout. |
 | Largest font setting (`font_scale` 2.0) | PASS after a fix | Restored to 1.0 after the check. |
 | Accessible names and roles in the Android tree | PASS after a fix | Read with `uiautomator dump`. |
 | Rest timer with the screen locked | PASS | After 157 s locked, the rest showed 0:00 and "Rest is over". |
@@ -89,6 +90,35 @@ The harness ran with the intent extra `smoke` and `pm grant` permissions.
 | `service.stop` | PASS |
 
 The BLE checks do not test this change. The [Android host compatibility evidence](android-host-compatibility.md) has the last BLE result.
+
+## Two panes and Inter on the SM-A146P
+
+These checks ran the two-pane landscape layout and the Inter typeface on a device.
+
+- Date: 2026-12-09, 09:28 to 09:31 in Europe/Prague.
+- Device: Samsung SM-A146P, Android 15 (API 35), no screen lock. The owner gave the OK to use this phone and to change its settings.
+- App: a Release build of commit `3b9a70b` with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `0362c0fbe014fab9ca9f0fb9dbaab2017c85031e6d36308e968ee24ddfbc728d`. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build ran with `-warnaserror` and gave 0 warnings.
+- Run by: the agent, with `adb` taps through the accessibility tree and screenshots. The screenshots are at one third of the device size.
+- Data: synthetic only. One Back squat set of 60 kg × 5.
+- After the run, the agent set the font scale to 1.0 and auto-rotate on again, and uninstalled the app.
+- The result is on Android 15 with the minimum API lowered to 35, not on API 36 or newer.
+
+| Check | Result |
+| --- | --- |
+| The app text uses Inter | PASS. The letter shapes match the headless captures, not Roboto. |
+| Turn to landscape with an open workout | PASS. The layout changed to two panes on the open screen. The set stayed. Set 1 and the heart rate show next to the inputs, and Complete set stays at the bottom. |
+| Landscape with `font_scale` 2.0 | PASS. No text is cut off. The content scrolls. |
+| Portrait with `font_scale` 2.0 | PASS. One column, as before. No text is cut off. |
+| Navigation labels with `font_scale` 2.0 | PASS. Each label shrinks only as much as it must to fit, so Workouts and Progress are smaller than Home and History. The owner let the agent decide, and the agent kept this behavior: one shared size would make each label as small as Workouts. |
+| System bars | PASS. The content stays below the status bar and clear of the navigation bar in both orientations. |
+
+![Home with the Inter typeface](workout-ui/device-inter-home.png)
+
+![The two panes in landscape](workout-ui/device-two-panes-landscape.png)
+
+![The two panes in landscape with the largest text](workout-ui/device-two-panes-landscape-text200.png)
+
+![One column in portrait with the largest text](workout-ui/device-one-column-text200.png)
 
 ## Findings that the device check found
 

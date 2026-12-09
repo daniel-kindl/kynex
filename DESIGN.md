@@ -178,7 +178,7 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 ### Hierarchy
 
-- **Title** (semibold 600, 28 dp): the name of a screen, such as History, Progress or Backup.
+- **Title** (semibold 600, 28 dp): the name of a screen, such as History. Also the name of the selected item, such as the current exercise.
 - **Heading** (semibold 600, 20 dp): a section in a screen and the current exercise name.
 - **Body** (regular 400, 16 dp): rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600.
 - **Label** (medium 500, 14 dp, Muted Steel): a field label and a caption. A navigation label has the label size with regular 400.
@@ -196,7 +196,7 @@ The layout is one column on a phone. The screen padding is 16 dp. The spacing sc
 
 Top-level screens have a bottom navigation bar with four items: Home, Workouts, Progress and History. The active workout screen hides the navigation bar and keeps its primary action at the bottom of the screen.
 
-The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Landscape uses the same single column with the same bottom navigation bar.
+The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left. The sets, the heart rate, the rest and the activities are on the right.
 
 ## Elevation & Depth
 
@@ -215,7 +215,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 ### Buttons
 
 - **Shape:** gently rounded corners (12 dp radius).
-- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save. A primary button is always full width.
+- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save.
 - **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
 - **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
 - **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.
