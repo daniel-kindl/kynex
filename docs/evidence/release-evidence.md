@@ -13,7 +13,7 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 
 | Check | Result |
 | --- | --- |
-| Evidence ledger for all 66 criteria, and its repository check | PASS. 36 PASS, 28 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 38 PASS, 26 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
@@ -121,7 +121,7 @@ The log tests of each feature check that no event holds a health value. They are
 | Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. NOT RUN on a device. |
 | Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout and the Inter typeface PASS on the SM-A146P, Android 15, with the minimum API lowered to 35. See [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p). |
 | Device render of each screen on Android 16, at the narrowest width and a wider width (AC-066) | NOT RUN. |
-| TalkBack speech on a device | NOT RUN. |
+| TalkBack speech on a device | NOT RUN. The owner decided on 2026-12-09 not to run TalkBack device checks. |
 | Reduced motion on a device | NOT RUN. |
 
 ## NOT RUN
@@ -131,6 +131,6 @@ These checks need an Android 16 ARM64 device, a sensor or the owner:
 1. PERF-001 with `scripts/perf-001.sh --reconnect` on an Android 16 ARM64 device, with a standard heart rate sensor (AC-039). A fix for the speed of Progress comes first. On the Pixel 9a, navigation still fails because of Progress. Issue #86 stays open for it.
 2. A 60-minute battery baseline with the screen off.
 3. The logcat, crash report and storage audit of a release build on Android 16 (AC-036).
-4. The screen matrix on Android 16 (AC-059, AC-062, AC-066): each screen and state at the narrowest and a wider width. Also TalkBack, font scale 2.0, keyboard focus and reduced motion.
+4. The screen matrix on Android 16 (AC-059, AC-062, AC-066): each screen and state at the narrowest and a wider width. Also font scale 2.0, keyboard focus and reduced motion. TalkBack is NOT RUN by the owner decision of 2026-12-09.
 5. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
 6. The owner decision whether the Pixel 9a on Android 17 stands for the Android 16 reference device.
