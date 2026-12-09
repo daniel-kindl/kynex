@@ -25,8 +25,8 @@
 //   a dry run, and it never pushes. It creates the release with --verify-tag,
 //   from the tag that the sign job pushed, and makes a stable release, not a
 //   draft or a pre-release.
-// - No workflow turns off SSH host key checking (StrictHostKeyChecking no,
-//   off or accept-new).
+// - No workflow weakens SSH host key checking: each StrictHostKeyChecking
+//   option has the value yes (not no, off, false, ask or accept-new).
 // - No "run" block of release.yml expands an expression. Inputs go through env.
 // - verify.yml can be called by release.yml (workflow_call).
 // Usage: node scripts/check-release-workflow.mjs [root]
@@ -60,7 +60,9 @@ const PUSH = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*push\b/;
 // A forced or destructive push or tag: a force flag, a "+" refspec, an empty source refspec, a mirror, a prune or a delete.
 const FORCED = /(--force\b|--force-with-lease|--mirror\b|--delete\b|--prune\b|\s-[a-zA-Z]*[fd][a-zA-Z]*\b|\s["']?[+:][A-Za-z0-9_/.${}-])/;
 const TAG = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*tag\b/;
-const WEAK_HOST_KEY = /StrictHostKeyChecking\s*[= ]\s*["']?(no|off|accept-new)\b/i;
+// Each StrictHostKeyChecking option must have the value yes.
+const HOST_KEY_OPTION = /StrictHostKeyChecking/gi;
+const STRICT_HOST_KEY = /^StrictHostKeyChecking\s*[= ]\s*["']?yes\b/i;
 const RELEASE_CREATE = /\bgh\s+release\s+create\b/;
 const STEP_START = /^\s{6}-\s/;
 
@@ -124,7 +126,11 @@ function childNames(entries, parentIndent) {
 function stepCondition(entries, index) {
   const at = entries.findIndex((e) => e.index === index);
   let start = at;
-  while (start >= 0 && !STEP_START.test(entries[start].line)) start--;
+  while (start >= 0 && !STEP_START.test(entries[start].line)) {
+    // A job-level key (indent 4) ends the steps, so the line is in no step.
+    if (entries[start].indent <= 4) return null;
+    start--;
+  }
   if (start < 0) return null;
   for (let i = start; i < entries.length && (i === start || !STEP_START.test(entries[i].line)); i++) {
     const { line, indent } = entries[i];
@@ -164,7 +170,7 @@ export function checkWorkflows(files) {
       if (/\b(pull_request_target|workflow_run)\b/.test(line)) {
         error(file, index, "a workflow must not use pull_request_target or workflow_run");
       }
-      if (WEAK_HOST_KEY.test(line)) {
+      if ([...line.matchAll(HOST_KEY_OPTION)].some((m) => !STRICT_HOST_KEY.test(line.slice(m.index)))) {
         error(file, index, "a workflow must not turn off host key checking (StrictHostKeyChecking)");
       }
       const job = jobOf(workflow, index);

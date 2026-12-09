@@ -30,7 +30,7 @@ The one-button workflow first pushed the release commit and the tag from the `re
 | Check | Result |
 | --- | --- |
 | `node scripts/check-release-workflow.mjs` | PASS, 3 workflows |
-| `node --test scripts/check-release-workflow.test.mjs`: 79 tests. The new tests cover the push only in the guarded step of `sign`, the deploy key only in that step, the allowed secrets of `sign`, weak host key checking, a push in `release`, and `--verify-tag`. Each new test failed before its rule existed. | PASS |
+| `node --test scripts/check-release-workflow.test.mjs`: 83 tests. The new tests cover the push only in the guarded step of `sign`, the deploy key only in that step, the allowed secrets of `sign`, weak host key checking, a push in `release`, `--verify-tag` and a draft on a continuation line. Each new rule test failed before its rule existed. The test of the deploy key in `release` passed at once, because the old secret rule covers it. | PASS |
 | The pinned host key gives the published fingerprint `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (`ssh-keygen -lf`) | PASS |
 | The push with the deploy key and the ruleset bypass on GitHub | NOT RUN. Only a release run can do it. |
 

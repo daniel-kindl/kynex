@@ -286,7 +286,7 @@ test("a draft or a pre-release in the release job fails", () => {
   }
 });
 
-for (const weak of ["StrictHostKeyChecking=no", "StrictHostKeyChecking=accept-new", "StrictHostKeyChecking no", "stricthostkeychecking=OFF"]) {
+for (const weak of ["StrictHostKeyChecking=no", "StrictHostKeyChecking=accept-new", "StrictHostKeyChecking no", "stricthostkeychecking=OFF", "StrictHostKeyChecking=false", "StrictHostKeyChecking=ask", "StrictHostKeyChecking"]) {
   test(`weak host key checking (${weak}) fails`, () => {
     const errors = check("release.yml", "run: dotnet workload install android --version 11.0.100.1", `run: ssh -o ${weak} git@github.com`);
     assert.match(errors.join("\n"), /must not turn off host key checking/);
@@ -349,4 +349,11 @@ test("the deploy key in another step of the sign job fails", () => {
 test("the deploy key in the release job fails", () => {
   const errors = check("release.yml", "          GH_TOKEN: ${{ github.token }}\n        run: |\n          assets=", "          KEY: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}\n        run: |\n          assets=");
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("the deploy key in a job-level key after the steps of the sign job fails", () => {
+  // The guarded push step is the last step before this key.
+  const summary = "      - name: Write the summary\n";
+  const errors = check("release.yml", summary, `    outputs:\n      key: \${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}\n${summary}`);
+  assert.match(errors.join("\n"), /only in a step that does not run in a dry run/);
 });

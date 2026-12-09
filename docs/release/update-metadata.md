@@ -163,7 +163,7 @@ Each release signs a new ledger with this content:
 - `issuedAt` is the time of the run.
 - A dry run does not read the live ledger, because the dry-run key cannot verify it. Its ledger has sequence 1.
 
-The `release` job writes the same envelope bytes to `release/kynex-revocations.json` in the release commit. So the live ledger and the ledger asset of the newest release are the same.
+The push step of the `sign` job writes the same envelope bytes to `release/kynex-revocations.json` in the release commit. So the live ledger and the ledger asset of the newest release are the same.
 
 > [!WARNING]
 > A ledger is stale 30 days after its `issuedAt`, and each device then reports the revocation state as stale. Each release signs a new ledger. When no release comes for 30 days, the ledger must be signed again. A scheduled workflow that signs a fresh ledger with the same content is a follow-up. Until it exists, make a patch release, or sign a ledger by hand (see below), at least every 30 days.

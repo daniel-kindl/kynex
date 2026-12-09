@@ -10,7 +10,7 @@ Only the owner starts a release and approves the signing. On 2026-12-09 the owne
 - The `sign` job uses a protected environment, so it waits for the owner's approval before it signs. It reads the APK signing secrets, `KYNEX_METADATA_KEY` and the deploy key `KYNEX_RELEASE_DEPLOY_KEY`, and no other secret.
 - The `sign` job needs the Verify checks, the `prepare` job and the APK build. If one of them fails, nothing is signed.
 - The `sign` job writes the metadata key and the deploy key to temporary files with mode 0600. A `trap` removes each file at the end of its step.
-- Only the `sign` job can push, and only in the push step, which does not run in a dry run. Only that step reads the deploy key. It pushes over SSH to `git@github.com`. It checks the host key against the pinned ed25519 key of `github.com`. No workflow turns off host key checking. No job force-pushes or forces a tag.
+- Only the `sign` job can push, and only in the push step, which does not run in a dry run. Only that step reads the deploy key. It pushes over SSH to `git@github.com`. It checks the host key against the pinned ed25519 key of `github.com`. Each `StrictHostKeyChecking` option in a workflow must be `yes`. No job force-pushes or forces a tag.
 - The `sign` job keeps the read-only token. The push uses the deploy key, not the `GITHUB_TOKEN`.
 - Only the `release` job can write. It needs the `sign` job, never runs in a dry run and never pushes. It creates the release with `--verify-tag` from the tag that `sign` pushed. It publishes a stable release, not a draft and not a pre-release.
 - Each job runs only on `main`, and no job condition uses a status function such as `always()`. The default permissions are `contents: read`.
@@ -79,7 +79,7 @@ On 2026-12-09 the owner put the metadata key into the secret `KYNEX_METADATA_KEY
 
 A dry run of version 0.0.1 of the earlier two-step workflow passed on 2026-12-07. The [build run](https://github.com/daniel-kindl/kynex/actions/runs/47928569007) signed the APK with the test key after the owner's approval and made the draft. The agent then signed the manifest and a ledger with the test metadata key and uploaded them. The [check run](https://github.com/daniel-kindl/kynex/actions/runs/47930469437) gave "passed: the draft release is complete". The agent deleted the draft, and no tag was made. An [earlier run](https://github.com/daniel-kindl/kynex/actions/runs/47908812067) failed, because the tool did not read the signer lines of apksigner 37. Pull request #83 fixed it.
 
-On 2026-12-09 the owner's admin added the deploy key and the ruleset bypasses (see [allow the release push](#allow-the-release-push)).
+The owner's admin added the deploy key and the ruleset bypasses (see [allow the release push](#allow-the-release-push)).
 
 This owner step is still open: the encrypted offline backup of both production keys.
 
