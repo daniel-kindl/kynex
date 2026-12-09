@@ -31,6 +31,7 @@ internal static class StoreSchema
         new StoreMigration(18, ReadStep("0018-routine-cardio.sql")),
         new StoreMigration(19, ReadStep("0019-health-connect-sync.sql")),
         new StoreMigration(20, ReadStep("0020-backup-restore.sql")),
+        new StoreMigration(21, ReadStep("0021-heart-rate-summary.sql")),
     ];
 
     private static string ReadStep(string fileName)

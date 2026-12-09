@@ -146,6 +146,7 @@ internal sealed class StagingRestore(string livePath, RestoreFiles files, Func<R
         {
             SqliteSessionUnit unit = new(staging, transaction);
             RestoreRows rows = Rows(staging, transaction);
+            rows.ClearHeartRateSummaries();
             Dictionary<RecordKey, RestoreStep> steps = plan.Steps.ToDictionary(static step => step.Key);
             using FileStream file = new(archive, FileMode.Open, FileAccess.Read, FileShare.Read);
             using BackupReader reader = BackupReader.Open(file, limits);
