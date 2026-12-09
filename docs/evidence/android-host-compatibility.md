@@ -81,6 +81,7 @@ The host uses these direct packages. All versions are stable and pinned in `pack
 | Package | Version | License |
 | --- | --- | --- |
 | Avalonia.Android | 12.2.1 | MIT |
+| Avalonia.Fonts.Inter | 12.2.1 | MIT for the package. The Inter typeface in it uses the SIL Open Font License 1.1. |
 | Avalonia.Themes.Fluent | 12.2.1 | MIT |
 
 Important transitive packages:
