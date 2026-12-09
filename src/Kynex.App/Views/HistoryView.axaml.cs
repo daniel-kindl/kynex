@@ -3,7 +3,7 @@ using Avalonia.Controls;
 
 namespace Kynex.App.Views;
 
-/// <summary>The view of a screen. It has no code apart from its markup.</summary>
+/// <summary>The view of the workout history. It connects the keyboard navigation of its list.</summary>
 [SuppressMessage(
     "Maintainability",
     "CA1501:Avoid excessive inheritance",
@@ -14,5 +14,6 @@ public sealed partial class HistoryView : UserControl
     public HistoryView()
     {
         InitializeComponent();
+        VirtualTabNavigation.Attach(RowList);
     }
 }
