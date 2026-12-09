@@ -8,9 +8,12 @@ name: Release
 # - build (no secret): the universal APK with the new version.
 # - sign: waits for the owner's approval in the protected environment, signs
 #   the APK, the manifest and a fresh revocation ledger, and checks the assets.
-# - release (not in a dry run): pushes one chore(release) commit and the tag to
-#   main, and publishes the release with the four assets. It never force-pushes.
-# A dry run stops after sign and keeps the assets as an artifact.
+#   Not in a dry run, it then pushes one chore(release) commit and the tag to
+#   main with the deploy key, over SSH with a pinned host key. It never
+#   force-pushes. The push is in this job, so one approval is enough.
+# - release (not in a dry run): publishes the release from the pushed tag with
+#   the four assets. It reads no secret and never pushes.
+# A dry run stops after sign, pushes nothing and keeps the assets as an artifact.
 on:
   workflow_dispatch:
     inputs:
@@ -174,9 +177,12 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
       SEQUENCE: ${{ needs.prepare.outputs.sequence }}
+      BASE_SHA: ${{ needs.prepare.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -262,6 +268,38 @@ jobs:
           path: ${{ runner.temp }}/assets/
           if-no-files-found: error
           retention-days: 7
+      - name: Push the release commit and the tag
+        # The assets are uploaded first, so a failure after the push can still publish them by hand.
+        if: ${{ !inputs.dry_run }}
+        env:
+          DEPLOY_KEY: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}
+          # The published ed25519 host key of github.com. Never turn off host key checking.
+          GITHUB_HOST_KEY: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+        run: |
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/deploy-key.XXXXXX")
+          known=$(mktemp "$RUNNER_TEMP/known-hosts.XXXXXX")
+          trap 'rm -f "$key" "$known"' EXIT
+          chmod 600 "$key" "$known"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          printf '%s\n' "$GITHUB_HOST_KEY" > "$known"
+          export GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$known'"
+          remote="git@github.com:${GITHUB_REPOSITORY}.git"
+          git fetch "$remote" main
+          current=$(git rev-parse FETCH_HEAD)
+          if [[ "$current" != "$BASE_SHA" ]]; then
+            echo "::error::main moved during the release. The run started at $BASE_SHA, and main is now $current. The workflow does not force-push."
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/meta/Kynex.Android.csproj" src/Kynex.Android/Kynex.Android.csproj
+          cp "$RUNNER_TEMP/meta/CHANGELOG.md" CHANGELOG.md
+          cp "$RUNNER_TEMP/assets/kynex-revocations.json" release/kynex-revocations.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md release/kynex-revocations.json
+          git commit -m "chore(release): $VERSION"
+          git tag "v$VERSION"
+          git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"
       - name: Write the summary
         run: |
           apk="$RUNNER_TEMP/assets/kynex-$VERSION.apk"
@@ -285,13 +323,7 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
-      BASE_SHA: ${{ needs.prepare.outputs.sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-          fetch-depth: 0
-          persist-credentials: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-meta
@@ -300,24 +332,8 @@ jobs:
         with:
           name: release-assets
           path: ${{ runner.temp }}/assets
-      - name: Push the release commit and the tag
-        run: |
-          git fetch origin main
-          current=$(git rev-parse origin/main)
-          if [[ "$current" != "$BASE_SHA" ]]; then
-            echo "::error::main moved during the release. The run started at $BASE_SHA, and main is now $current. The workflow does not force-push."
-            exit 1
-          fi
-          cp "$RUNNER_TEMP/meta/Kynex.Android.csproj" src/Kynex.Android/Kynex.Android.csproj
-          cp "$RUNNER_TEMP/meta/CHANGELOG.md" CHANGELOG.md
-          cp "$RUNNER_TEMP/assets/kynex-revocations.json" release/kynex-revocations.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md release/kynex-revocations.json
-          git commit -m "chore(release): $VERSION"
-          git tag "v$VERSION"
-          git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"
       - name: Publish the release
+        # The sign job pushed the tag. --verify-tag refuses to make a tag here.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

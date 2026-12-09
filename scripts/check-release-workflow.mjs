@@ -6,6 +6,9 @@
 //   secrets['NAME']. The sign job names each secret as secrets.NAME. The only
 //   metadata signing key that it can read is KYNEX_METADATA_KEY, because the
 //   owner decided on 2026-12-09 that CI signs the metadata after the approval.
+//   The sign job reads only the release secrets: the four APK signing
+//   secrets, KYNEX_METADATA_KEY and the deploy key KYNEX_RELEASE_DEPLOY_KEY.
+//   It reads the deploy key only in a step that does not run in a dry run.
 // - The sign job uses only the release environment, or the dry-run choice
 //   between release-dryrun and release. An empty environment has no approval.
 // - release.yml starts only by hand (workflow_dispatch). Each job condition
@@ -15,9 +18,15 @@
 //   permissions are "contents: read". GitHub ignores the case of context
 //   names, so the secret rules ignore it too.
 // - The sign job needs the reusable Verify workflow, the prepare job and the
-//   build. Only the "release" job can write and push. It needs the sign job,
-//   it never runs in a dry run, it never force-pushes, and it publishes a
-//   stable release, not a draft or a pre-release.
+//   build. Only the sign job can push, with the deploy key, and only in a step
+//   whose condition excludes a dry run. No job of release.yml force-pushes or
+//   forces a tag.
+// - Only the "release" job can write. It needs the sign job, it never runs in
+//   a dry run, and it never pushes. It creates the release with --verify-tag,
+//   from the tag that the sign job pushed, and makes a stable release, not a
+//   draft or a pre-release.
+// - No workflow turns off SSH host key checking (StrictHostKeyChecking no,
+//   off or accept-new).
 // - No "run" block of release.yml expands an expression. Inputs go through env.
 // - verify.yml can be called by release.yml (workflow_call).
 // Usage: node scripts/check-release-workflow.mjs [root]
@@ -33,6 +42,15 @@ const VERIFY = "verify.yml";
 const SIGN = "sign";
 const PUBLISH = "release";
 const METADATA_SECRET = "KYNEX_METADATA_KEY";
+const DEPLOY_SECRET = "KYNEX_RELEASE_DEPLOY_KEY";
+const SIGN_SECRETS = new Set([
+  "KYNEX_APK_KEYSTORE_BASE64",
+  "KYNEX_APK_KEYSTORE_PASSWORD",
+  "KYNEX_APK_KEY_ALIAS",
+  "KYNEX_APK_KEY_PASSWORD",
+  METADATA_SECRET,
+  DEPLOY_SECRET,
+]);
 const MAIN_GUARD = "github.ref == 'refs/heads/main'";
 const GUARDED = /^github\.ref == 'refs\/heads\/main'( && [^|]+)?$/;
 const ENVIRONMENTS = new Set(["release", "${{ inputs.dry_run && 'release-dryrun' || 'release' }}"]);
@@ -42,6 +60,9 @@ const PUSH = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*push\b/;
 // A forced or destructive push or tag: a force flag, a "+" refspec, an empty source refspec, a mirror, a prune or a delete.
 const FORCED = /(--force\b|--force-with-lease|--mirror\b|--delete\b|--prune\b|\s-[a-zA-Z]*[fd][a-zA-Z]*\b|\s["']?[+:][A-Za-z0-9_/.${}-])/;
 const TAG = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*tag\b/;
+const WEAK_HOST_KEY = /StrictHostKeyChecking\s*[= ]\s*["']?(no|off|accept-new)\b/i;
+const RELEASE_CREATE = /\bgh\s+release\s+create\b/;
+const STEP_START = /^\s{6}-\s/;
 
 const indentOf = (line) => line.length - line.trimStart().length;
 // The command that starts on a line, with each continuation line (a backslash at the end) joined to it.
@@ -99,6 +120,29 @@ function childNames(entries, parentIndent) {
     .filter(Boolean);
 }
 
+// Return the condition of the step that holds a line of a job, or null.
+function stepCondition(entries, index) {
+  const at = entries.findIndex((e) => e.index === index);
+  let start = at;
+  while (start >= 0 && !STEP_START.test(entries[start].line)) start--;
+  if (start < 0) return null;
+  for (let i = start; i < entries.length && (i === start || !STEP_START.test(entries[i].line)); i++) {
+    const { line, indent } = entries[i];
+    const match = /^\s*(?:-\s+)?if:\s*(.*)$/.exec(line);
+    if (match && (i === start || indent === 8)) return match[1].trim();
+  }
+  return null;
+}
+
+// True when a step condition excludes a dry run: one "&&" term is !inputs.dry_run,
+// it has no "||", and it has no status function that runs it after a failed step.
+function excludesDryRun(condition) {
+  if (condition === null) return false;
+  const text = condition.replace(/^\$\{\{\s*(.*?)\s*\}\}$/, "$1").trim();
+  if (text.includes("||") || /\b(always|cancelled|failure|success)\s*\(/i.test(text)) return false;
+  return text.split("&&").some((term) => term.trim() === "!inputs.dry_run");
+}
+
 function jobOf(workflow, index) {
   for (const [name, entries] of workflow.jobs) {
     if (entries.some((e) => e.index === index)) return name;
@@ -120,8 +164,12 @@ export function checkWorkflows(files) {
       if (/\b(pull_request_target|workflow_run)\b/.test(line)) {
         error(file, index, "a workflow must not use pull_request_target or workflow_run");
       }
+      if (WEAK_HOST_KEY.test(line)) {
+        error(file, index, "a workflow must not turn off host key checking (StrictHostKeyChecking)");
+      }
       const job = jobOf(workflow, index);
       const inSign = isRelease && job === SIGN;
+      const guarded = inSign && excludesDryRun(stepCondition(workflow.jobs.get(SIGN), index));
       if (/\bsecrets\b/i.test(line)) {
         if (!inSign) {
           error(file, index, `only the sign job of ${RELEASE} can read a secret`);
@@ -130,8 +178,13 @@ export function checkWorkflows(files) {
           const uses = [...line.matchAll(/\bsecrets\b/gi)];
           if (named.length !== uses.length) error(file, index, "the sign job must name each secret as secrets.NAME");
           for (const match of named) {
-            if (/METADATA|ED25519/i.test(match[1]) && match[1].toUpperCase() !== METADATA_SECRET) {
+            const name = match[1].toUpperCase();
+            if (/METADATA|ED25519/i.test(name) && name !== METADATA_SECRET) {
               error(file, index, `the sign job can read only the metadata key ${METADATA_SECRET}`);
+            } else if (!SIGN_SECRETS.has(name)) {
+              error(file, index, `the sign job can read only the release secrets: ${[...SIGN_SECRETS].join(", ")}`);
+            } else if (name === DEPLOY_SECRET && !guarded) {
+              error(file, index, `the sign job can read ${DEPLOY_SECRET} only in a step that does not run in a dry run`);
             }
           }
         }
@@ -143,14 +196,24 @@ export function checkWorkflows(files) {
       if (isRelease && /:\s*write\b/.test(line) && !inPublish) {
         error(file, index, `only the ${PUBLISH} job can have write permissions`);
       }
-      if (PUSH.test(line) && !inPublish) {
-        error(file, index, `only the ${PUBLISH} job of ${RELEASE} can push`);
+      if (PUSH.test(line)) {
+        if (!inSign) {
+          error(file, index, `only the ${SIGN} job of ${RELEASE} can push`);
+        } else if (!guarded) {
+          error(file, index, `the ${SIGN} job can push only in a step that does not run in a dry run (if: \${{ !inputs.dry_run }})`);
+        }
       }
-      if (inPublish && (/--force\b/.test(line) || ((PUSH.test(line) || TAG.test(line)) && FORCED.test(command(workflow.lines, index))))) {
-        error(file, index, `the ${PUBLISH} job must never force-push`);
+      if (isRelease && (/--force\b/.test(line) || ((PUSH.test(line) || TAG.test(line)) && FORCED.test(command(workflow.lines, index))))) {
+        error(file, index, `a job of ${RELEASE} must never force-push or force a tag`);
       }
-      if (inPublish && /\bgh\s+release\s+create\b/.test(line) && /--draft\b|--prerelease\b/.test(line)) {
-        error(file, index, `the ${PUBLISH} job must publish a stable release, not a draft or a pre-release`);
+      if (inPublish && RELEASE_CREATE.test(line)) {
+        const create = command(workflow.lines, index);
+        if (/--draft\b|--prerelease\b/.test(create)) {
+          error(file, index, `the ${PUBLISH} job must publish a stable release, not a draft or a pre-release`);
+        }
+        if (!/--verify-tag\b/.test(create)) {
+          error(file, index, `the ${PUBLISH} job must create the release with --verify-tag`);
+        }
       }
     });
     if (isRelease) checkRelease(file, workflow, error);
@@ -210,6 +273,9 @@ function checkRelease(file, workflow, error) {
     }
     if (!/\bsign\b/.test(jobValue(publish, "needs") ?? "")) {
       error(file, publish[0].index, `the ${PUBLISH} job must need the sign job`);
+    }
+    if (!publish.some((e) => isContent(e.line) && RELEASE_CREATE.test(e.line))) {
+      error(file, publish[0].index, `the ${PUBLISH} job must create the release with --verify-tag`);
     }
   }
 

@@ -23,10 +23,12 @@ function check(file, from, to) {
 
 const SIGN_NEEDS = "    needs: [verify, prepare, build]\n    if: github.ref == 'refs/heads/main'\n";
 const RELEASE_IF = "    if: github.ref == 'refs/heads/main' && !inputs.dry_run\n";
-const PUSH = 'git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
+const PUSH = 'git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
 const METADATA_KEY = "METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY }}";
 const KEY_ALIAS = "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}";
 const READ_LAST = "      - name: Read the last stable release\n        env:\n";
+const PUSH_IF = "        if: ${{ !inputs.dry_run }}\n        env:\n          DEPLOY_KEY:";
+const DEPLOY_KEY = "DEPLOY_KEY: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}";
 
 test("the real workflows pass", () => {
   assert.deepEqual(checkWorkflows(real), []);
@@ -239,16 +241,16 @@ test("a release job that does not need sign fails", () => {
 });
 
 for (const force of ["--force", "-f", "--force-with-lease", "+HEAD:refs/heads/main"]) {
-  test(`a forced push in the release job (${force}) fails`, () => {
+  test(`a forced push in the sign job (${force}) fails`, () => {
     const to = force.startsWith("+")
-      ? 'git push --atomic origin "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'
-      : `git push ${force} --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"`;
+      ? 'git push --atomic "$remote" "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'
+      : `git push ${force} --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"`;
     const errors = check("release.yml", PUSH, to);
     assert.match(errors.join("\n"), /must never force-push/);
   });
 }
 
-const PUSH_LINE = '          git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
+const PUSH_LINE = '          git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
 for (const [name, to] of [
   ["a + refspec with no colon", '          git push --atomic origin HEAD:refs/heads/main "+refs/tags/v$VERSION"'],
   ["a + refspec on a continuation line", '          git push --atomic origin \\\n            "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'],
@@ -259,22 +261,22 @@ for (const [name, to] of [
   ["--prune", "          git push --prune origin"],
   ["git -C", '          git -C . push -f origin "HEAD:refs/heads/main"'],
 ]) {
-  test(`a forced push in the release job (${name}) fails`, () => {
+  test(`a forced push in the sign job (${name}) fails`, () => {
     const errors = check("release.yml", PUSH_LINE, to);
     assert.match(errors.join("\n"), /must never force-push/);
   });
 }
 
 for (const tag of ['git tag -f "v$VERSION"', 'git tag --force "v$VERSION"', 'git tag -fa "v$VERSION"', 'git -C . tag -f "v$VERSION"']) {
-  test(`a forced tag in the release job (${tag}) fails`, () => {
+  test(`a forced tag in the sign job (${tag}) fails`, () => {
     const errors = check("release.yml", '          git tag "v$VERSION"', `          ${tag}`);
     assert.match(errors.join("\n"), /must never force-push/);
   });
 }
 
 test("a push in another job fails", () => {
-  const errors = check("release.yml", "          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md", "          git push origin HEAD:main\n          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md");
-  assert.match(errors.join("\n"), /only the release job of release.yml can push/);
+  const errors = check("release.yml", "          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md \"$RUNNER_TEMP/meta/\"", "          git push origin HEAD:main\n          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md \"$RUNNER_TEMP/meta/\"");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can push/);
 });
 
 test("a draft or a pre-release in the release job fails", () => {
@@ -282,4 +284,69 @@ test("a draft or a pre-release in the release job fails", () => {
     const errors = check("release.yml", 'gh release create "v$VERSION"', `gh release create "v$VERSION" ${flag}`);
     assert.match(errors.join("\n"), /must publish a stable release/);
   }
+});
+
+for (const weak of ["StrictHostKeyChecking=no", "StrictHostKeyChecking=accept-new", "StrictHostKeyChecking no", "stricthostkeychecking=OFF"]) {
+  test(`weak host key checking (${weak}) fails`, () => {
+    const errors = check("release.yml", "run: dotnet workload install android --version 11.0.100.1", `run: ssh -o ${weak} git@github.com`);
+    assert.match(errors.join("\n"), /must not turn off host key checking/);
+  });
+}
+
+test("weak host key checking in another workflow fails", () => {
+  const errors = check("verify.yml", "run: dotnet restore Kynex.slnx --locked-mode", "run: GIT_SSH_COMMAND='ssh -o StrictHostKeyChecking=no' git fetch");
+  assert.match(errors.join("\n"), /must not turn off host key checking/);
+});
+
+test("another secret in the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets.KYNEX_OTHER_TOKEN }}");
+  assert.match(errors.join("\n"), /the sign job can read only the release secrets/);
+});
+
+test("a release without --verify-tag fails", () => {
+  const errors = check("release.yml", 'gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag', 'gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY"');
+  assert.match(errors.join("\n"), /must create the release with --verify-tag/);
+});
+
+test("a release job with no gh release create fails", () => {
+  const errors = check("release.yml", 'gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag', 'gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY"');
+  assert.match(errors.join("\n"), /must create the release with --verify-tag/);
+});
+
+test("a draft on a continuation line of the release job fails", () => {
+  const errors = check("release.yml", '--title "Kynex $VERSION"', '--draft --title "Kynex $VERSION"');
+  assert.match(errors.join("\n"), /must publish a stable release/);
+});
+
+test("a push in the release job fails", () => {
+  const errors = check("release.yml", '          assets="$RUNNER_TEMP/assets"\n', '          assets="$RUNNER_TEMP/assets"\n          git push origin HEAD:refs/heads/main\n');
+  assert.match(errors.join("\n"), /only the sign job of release.yml can push/);
+});
+
+test("the deploy key in the push step of the sign job passes", () => {
+  assert.ok(real.get("release.yml").includes(DEPLOY_KEY));
+  assert.deepEqual(checkWorkflows(real), []);
+});
+
+for (const [name, to] of [
+  ["no condition", "        env:\n          DEPLOY_KEY:"],
+  ["the dry run only", "        if: ${{ inputs.dry_run }}\n        env:\n          DEPLOY_KEY:"],
+  ["another condition", "        if: ${{ inputs.bump != 'none' }}\n        env:\n          DEPLOY_KEY:"],
+  ["an or", "        if: ${{ !inputs.dry_run || true }}\n        env:\n          DEPLOY_KEY:"],
+  ["a status function", "        if: ${{ always() && !inputs.dry_run }}\n        env:\n          DEPLOY_KEY:"],
+]) {
+  test(`a push step with ${name} fails`, () => {
+    const errors = check("release.yml", PUSH_IF, to);
+    assert.match(errors.join("\n"), /only in a step that does not run in a dry run/);
+  });
+}
+
+test("the deploy key in another step of the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}");
+  assert.match(errors.join("\n"), /only in a step that does not run in a dry run/);
+});
+
+test("the deploy key in the release job fails", () => {
+  const errors = check("release.yml", "          GH_TOKEN: ${{ github.token }}\n        run: |\n          assets=", "          KEY: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}\n        run: |\n          assets=");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
