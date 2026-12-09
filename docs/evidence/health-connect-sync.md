@@ -223,7 +223,7 @@ This run covers checks 8 and 9 of [Device checks to run](#device-checks-to-run),
 
 ![History after the other app deleted the session](health-connect-sync/device-other-app-after-delete.png)
 
-Two observations:
+Three observations:
 
 - Both apps have the name Kynex, so History says "From Kynex" for the other app. The store tells the apps apart by the package name.
 - In step 9, History was already open when Kynex came to the front. The import removed the record, but History kept the old row until the agent opened it again. A list that is on screen gets the change only at its next open.
