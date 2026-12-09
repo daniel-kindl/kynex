@@ -49,6 +49,8 @@ This section and the next record the two-step flow of 2026-12-07: a plan job, a 
 
 ## Local dry run
 
+This section records the two-step flow of 2026-12-07. The next section records the one-button flow.
+
 `scripts/release-dry-run.sh` ran on a Release build of the Android host, version 0.2.0 and version code 2, with build tools 36.0.0, OpenSSL 4.0.3 and GnuPG. The hashes are replaced with `<sha256>` here.
 
 ```text
@@ -81,6 +83,79 @@ a wrong passphrase does not decrypt: yes
 ```
 
 The re-signed APK has one signer, so `apksigner` replaced the debug signature of the build. The owner commands of [update metadata](../release/update-metadata.md) made a manifest that the tool accepted. The manifest source is already in the canonical form, so `jq -cSj .` does not change it.
+
+## Local dry run of the one-button flow (2026-12-09)
+
+`scripts/release-dry-run.sh` now runs the commands of the `prepare` and `sign` jobs of the one-button `release.yml`. It keeps the order and the arguments of a dry run. It runs `prepare` and `next`, signs the APK and writes the manifest source. It writes the ledger from `release/revocations.json`. It signs the manifest and the ledger with `openssl pkeyutl -sign -rawin`. Then it writes the ledger envelope, and runs `check` on the four assets with the notes from `prepare`. It does not run the `build` job, the push step or the `release` job. It uses throwaway keys and no network, and it writes only into its work folder.
+
+- APK: a fresh Release build of the Android host at `6f59f7a` with `--no-incremental`, `dev.danielkindl.kynex-Signed.apk`. `aapt2 dump badging` gives the package `dev.danielkindl.kynex`, versionCode 200, versionName 0.2.0 and minSdk 36. On this commit, `prepare --bump auto` gives the same version and version code.
+- Tools: OpenSSL 4.0.3 of the host, GnuPG 2.4.9, Android build tools 36.0.0, and the .NET SDK in `global.json`. The container has no openssl, so `OPENSSL_COMMAND` runs the binary of the host.
+- Result: PASS. The run ended with exit code 0. The script stops with an error when a negative check does not refuse with exit code 1.
+
+The output has no hash. The work folder is replaced here.
+
+```text
+Work folder: <work folder>
+== 1. Throwaway keys (they stand in for the secrets and the dry-run pins)
+openssl: OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+== 2. prepare: the version, the changelog and the notes
+version=0.2.0
+version_code=200
+previous_tag=
+notes: 100 lines, changelog has ## 0.2.0: 1
+== 3. prepare: check the version against the last release (a dry run has none)
+sequence=1
+== 4. sign: sign the APK
+== 5. sign: read the APK facts
+signers: 1, debug signer gone: 0
+APK certificate is the pinned test certificate: yes
+package: name='dev.danielkindl.kynex' versionCode='200' versionName='0.2.0' platformBuildV
+minSdkVersion:'36'
+native-code: 'arm64-v8a' 'x86_64'
+== 6. sign: write the manifest source and the ledger
+passed: manifest source written
+manifest source is already canonical: yes
+sequence=1
+== 7. sign: sign the manifest and the ledger
+signatures: 64 bytes each
+== 8. sign: write the ledger envelope and check the release
+passed: the signed ledger verifies
+passed: the release is complete
+kynex-0.2.0.apk
+kynex-manifest.json
+kynex-manifest.json.sig
+kynex-revocations.json
+== 9. The next release: sequence 2 from the signed manifest and ledger
+sequence=2
+sequence=2
+passed: the signed ledger verifies
+== 10. Negative checks
+problem: ExtraAsset
+refused: extra asset
+problem: NoReleaseNotes
+refused: no notes
+problem: ApkMismatch
+refused: changed APK
+problem: ManifestInvalid
+refused: other pinned certificate
+problem: ManifestInvalid
+refused: production pins, not the test key
+problem: VersionNotHigher
+refused: same version again
+problem: VersionCodeNotHigher
+refused: same version code again
+problem: LedgerInvalid
+refused: ledger signature does not verify
+problem: LedgerInvalid
+refused: ledger --previous with a bad signature
+== 11. Encrypted offline backup of the signing key, and the restore check
+backup is not the plain keystore: yes
+restored fingerprint equals the APK certificate: yes
+a wrong passphrase does not decrypt: yes
+== Dry run passed
+```
+
+The release notes are the 100 lines of the Unreleased section. The second release gets sequence 2 for the manifest (`next --previous-manifest`) and for the ledger (`ledger --previous`). The tool refuses an envelope whose ledger signature does not verify, and a previous ledger with a bad signature. With the production pins, the tool refuses the test manifest with `ManifestInvalid`, because `UpdateTrust.Production` is pinned since #82.
 
 ## NOT RUN
 
