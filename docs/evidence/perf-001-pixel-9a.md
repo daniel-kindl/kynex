@@ -156,7 +156,7 @@ A build of `c187217` with temporary timing marks split the 20 `history-progress`
 
 - The heart rate is the largest read. On the workstation, 90% of its time is the read and decode of the samples, and 10% is the calculation.
 - The layout is the largest part on the phone. A run with text in place of the choices, no records and no heart rate gave a p95 of 129 ms. So the limit needs both a cheaper heart rate read and less layout.
-- The owner decided on 2026-12-08 to ship these gains and keep issue #86 open. Each next step needs a decision. The options are a stored heart rate summary for each workout (a schema step), fewer exercise choice controls, or data kept in memory between visits.
+- The owner decided on 2026-12-08 to ship these gains and keep issue #86 open. The [decision of 2026-12-09](#owner-decision-of-2026-12-09) closed it. Each next step needs a decision. The options are a stored heart rate summary for each workout (a schema step), fewer exercise choice controls, or data kept in memory between visits.
 
 
 ## Navigation after Progress builds only the sections on the screen
