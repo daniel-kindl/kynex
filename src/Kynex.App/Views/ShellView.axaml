@@ -49,9 +49,9 @@
             <views:BackupView />
         </DataTemplate>
     </UserControl.DataTemplates>
-    <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The decorator makes
-         the screen shorter while the keyboard shows, so the bottom action stays above it (AC-056). -->
-    <InputPaneAwareDecorator Behavior="Resize">
+    <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The space makes the
+         screen shorter while the keyboard shows, so the bottom action stays above it (AC-056). -->
+    <views:KeyboardSpace>
     <DockPanel>
         <TabStrip DockPanel.Dock="Bottom"
                   Classes="navigation"
@@ -102,5 +102,5 @@
         </TabStrip>
         <ContentControl x:Name="Screen" Content="{Binding Current}" />
     </DockPanel>
-    </InputPaneAwareDecorator>
+    </views:KeyboardSpace>
 </UserControl>
