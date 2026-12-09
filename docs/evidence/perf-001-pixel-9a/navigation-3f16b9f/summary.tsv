@@ -1,0 +1,11 @@
+operation	trials	failures	median_ms	p95_ms	limit_ms	required	result
+cold-start	0	0	-	-	3000	30	NOT RUN
+setsave	0	0	-	-	200	100	NOT RUN
+navigation	120	0	71.04	153.4	150	100	FAIL
+reconnect	0	0	-	-	5000	30	NOT RUN
+home-history	20	0	100.19	133.69	150	20	INFO
+history-detail	20	0	52.72	77.38	150	20	INFO
+detail-history	20	0	103.16	130.18	150	20	INFO
+history-progress	20	0	140.6	214.38	150	20	INFO
+progress-workouts	20	0	26.17	55.58	150	20	INFO
+workouts-home	20	0	36.68	66.73	150	20	INFO

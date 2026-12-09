@@ -51,6 +51,22 @@ public sealed class LongProgressFocusTests : IDisposable
     }
 
     [Fact]
+    public Task ShiftTabReachesEachControlInTheSameOrderAsAPageThatIsBuiltWhole()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await PerfWorkload.SeedAsync(_workspace.Store, 60, DateOnly.FromDateTime(TestWorkspace.T0.UtcDateTime), TestWorkspace.Cancel).ConfigureAwait(true);
+
+            List<Stop> whole = await WalkAsync(height: 4000, back: true).ConfigureAwait(true);
+            List<Stop> onScreen = await WalkAsync(height: 640, back: true).ConfigureAwait(true);
+
+            Assert.True(whole.Select(static stop => stop.Name).SequenceEqual(onScreen.Select(static stop => stop.Name), StringComparer.Ordinal), "WHOLE " + string.Join(" / ", whole.Select(static stop => stop.Name + (stop.InContent ? string.Empty : "(out)"))) + " ONSCREEN " + string.Join(" / ", onScreen.Select(static stop => stop.Name + (stop.InContent ? string.Empty : "(out)"))));
+            Assert.Contains(onScreen, static stop => IsEditZones(stop.Control));
+            Assert.True(onScreen.Count >= 15, $"Shift+Tab reached only {onScreen.Count} controls.");
+        });
+    }
+
+    [Fact]
     public Task ShiftTabFromTheBottomBarEndsAtEditZones()
     {
         return Ui.RunAsync(async () =>
@@ -78,13 +94,14 @@ public sealed class LongProgressFocusTests : IDisposable
 
     /// <summary>Shows Progress with the All period and walks the whole cycle of Tab from the first period choice.</summary>
     /// <param name="height">The height of the window.</param>
+    /// <param name="back">True for Shift+Tab.</param>
     /// <returns>The controls in the order of Tab.</returns>
-    private async Task<List<Stop>> WalkAsync(double height)
+    private async Task<List<Stop>> WalkAsync(double height, bool back = false)
     {
         (Window window, ScrollViewer content) = await ShowAllPeriodAsync(height).ConfigureAwait(true);
         RadioButton first = UiTree.All<RadioButton>(window).First(static button => button.DataContext is ProgressChoice choice && string.Equals(choice.Group, "Periods", StringComparison.Ordinal));
         Assert.True(first.Focus(NavigationMethod.Tab));
-        List<Stop> order = [new Stop(first, InContent: true, first.TranslatePoint(default, content)!.Value.Y + content.Offset.Y, UiTree.NameOf(first)), .. TabOrder(window, content, UiTree.NameOf(first))];
+        List<Stop> order = [new Stop(first, InContent: true, first.TranslatePoint(default, content)!.Value.Y + content.Offset.Y, UiTree.NameOf(first)), .. TabOrder(window, content, UiTree.NameOf(first), back)];
         window.Close();
         return order;
     }
@@ -110,13 +127,14 @@ public sealed class LongProgressFocusTests : IDisposable
     /// <param name="window">The window.</param>
     /// <param name="content">The scroll viewer of the screen.</param>
     /// <param name="stopAt">The name of the control where the cycle ends, or null for the first control of the walk.</param>
+    /// <param name="back">True for Shift+Tab.</param>
     /// <returns>The controls in the order of Tab.</returns>
-    private static List<Stop> TabOrder(Window window, ScrollViewer content, string? stopAt = null)
+    private static List<Stop> TabOrder(Window window, ScrollViewer content, string? stopAt = null, bool back = false)
     {
         List<Stop> order = [];
         for (int step = 0; step < 120; step++)
         {
-            Press(window, RawInputModifiers.None);
+            Press(window, back ? RawInputModifiers.Shift : RawInputModifiers.None);
             UiTree.Settle();
             if (window.FocusManager?.GetFocusedElement() is not Control control
                 || (order.Count > 0 && ReferenceEquals(order[0].Control, control))

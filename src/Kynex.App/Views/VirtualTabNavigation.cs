@@ -36,13 +36,15 @@ internal static class VirtualTabNavigation
 
         bool back = e.KeyModifiers == KeyModifiers.Shift;
         int index = IndexOf(list, focused);
-        if (index < 0)
+        if (index < 0 || list.ContainerFromIndex(index) is not { } container)
         {
             return;
         }
 
-        IInputElement? next = TopLevel.GetTopLevel(list)?.FocusManager?.FindNextElement(back ? NavigationDirection.Previous : NavigationDirection.Next, new FindNextElementOptions());
-        if (next is InputElement inside && IndexOf(list, inside) == index)
+        // Inside an item, Tab works as usual. Only the first control of an item for Shift+Tab, or its last control for
+        // Tab, moves to another item or out of the list.
+        List<InputElement> stops = [.. container.GetVisualDescendants().OfType<InputElement>().Where(IsTabStop)];
+        if (stops.Count > 0 && !ReferenceEquals(back ? stops[0] : stops[^1], focused))
         {
             return;
         }
