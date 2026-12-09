@@ -143,7 +143,7 @@ The TalkBack result does not show a defect, and it does not rule one out. The ke
 | Item | Reason |
 | --- | --- |
 | Device checks on Android 16 | No Android 16 device is available. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The Pixel 9a checks ran on Android 17. See [Device checks](#device-checks). |
-| TalkBack speech of the charts | A person must listen to the chart summaries. On the SM-A146P, the agent could not move the focus past the period buttons. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
+| TalkBack speech of the charts | The owner decided on 2026-12-09 not to run it. On the SM-A146P, the agent could not move the focus past the period buttons. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Mutation tests | The Stryker run did not take place for this change. |
 
 ## Known limits
