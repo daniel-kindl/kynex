@@ -23,6 +23,17 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 
 The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, and an environment that can be empty. A job condition with `||` or a status function such as `always()` also fails. The protected environment, its required reviewer and its branch rule are the real gate.
 
+## Update of 2026-12-09: the release push
+
+The one-button workflow first pushed the release commit and the tag from the `release` job with the `GITHUB_TOKEN`. That push cannot pass the rulesets of `main`. GitHub does not allow GitHub Actions as a bypass actor in a personal repository. So the push step of the `sign` job now pushes with the write deploy key `KYNEX_RELEASE_DEPLOY_KEY`. It uses SSH with the pinned ed25519 host key of `github.com`. The step does not run in a dry run. The `release` job only creates the release with `--verify-tag`. See [allow the release push](../release/release-workflow.md#allow-the-release-push).
+
+| Check | Result |
+| --- | --- |
+| `node scripts/check-release-workflow.mjs` | PASS, 3 workflows |
+| `node --test scripts/check-release-workflow.test.mjs`: 83 tests. The new tests cover the push only in the guarded step of `sign`, the deploy key only in that step, the allowed secrets of `sign`, weak host key checking, a push in `release`, `--verify-tag` and a draft on a continuation line. Each new rule test failed before its rule existed. The test of the deploy key in `release` passed at once, because the old secret rule covers it. | PASS |
+| The pinned host key gives the published fingerprint `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (`ssh-keygen -lf`) | PASS |
+| The push with the deploy key and the ruleset bypass on GitHub | NOT RUN. Only a release run can do it. |
+
 ## Automated checks
 
 | Check | Result |
