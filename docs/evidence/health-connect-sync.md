@@ -203,7 +203,7 @@ These are the results of the device checks that differ from the expected behavio
 
 ## Sessions of another app on a device
 
-This run covers checks 8 and 9 of [Device checks to run](#device-checks-to-run), which did not run on the Pixel 9a.
+This run covers checks 8 and 9 of [Device checks to run](#device-checks-to-run), which did not run on the Pixel 9a. It ran on Android 15 with the minimum API lowered to 35, not on API 36 or newer. The owner decides whether this result is enough for a release.
 
 - Date: 2026-12-09, 06:52 to 06:55 in Europe/Prague.
 - Device: Samsung SM-A146P, Android 15 (API 35), build `AP3A.240905.015.A2.A146PXXULEZJ3`. The owner gave the OK to use this phone.
@@ -216,7 +216,7 @@ This run covers checks 8 and 9 of [Device checks to run](#device-checks-to-run),
 
 | Step | What the agent did | Result |
 | --- | --- | --- |
-| 8 | In the other app, record a short running workout. It writes the session to Health Connect. Then open Kynex and History. | PASS. `health_import` gets the new record `4293387a-d9ad-38a3-9cbb-1ba72b89ad22` with the package of the other app, 06:52 to 06:53. History shows "Treadmill running" with "From Kynex" and no action. Its name is "12/9/2026, 06:52 to 06:53. Treadmill running. Duration 0:47. From Kynex. Kynex cannot change this session." |
+| 8 | In the other app, record a short running workout. It writes the session to Health Connect. Then open Kynex and History. | PASS. `health_import` gets the new record `4293387a-d9ad-38a3-9cbb-1ba72b89ad22` with the package of the other app, 06:52 to 06:53. History shows "Treadmill running" with "From Kynex" and no action. The accessibility tree gives the row the name "12/9/2026, 06:52 to 06:53. Treadmill running. Duration 0:47. From Kynex. Kynex cannot change this session." |
 | 9 | In the other app, delete that workout. It deletes its session in Health Connect. Then open Kynex and History. | PASS. `health_import` no longer has the record, and History no longer shows the session. The first walk of the other app stays. |
 
 ![History with the new session of the other app](health-connect-sync/device-other-app-new-session.png)
@@ -227,6 +227,7 @@ Two observations:
 
 - Both apps have the name Kynex, so History says "From Kynex" for the other app. The store tells the apps apart by the package name.
 - In step 9, History was already open when Kynex came to the front. The import removed the record, but History kept the old row until the agent opened it again. A list that is on screen gets the change only at its next open.
+- History lists the Kynex workouts of a date first, then the sessions of other apps. So the 06:52 session shows after the 06:40 workout.
 
 ## Known limits
 
