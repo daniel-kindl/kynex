@@ -196,7 +196,7 @@ The layout is one column on a phone. The screen padding is 16 dp. The spacing sc
 
 Top-level screens have a bottom navigation bar with four items: Home, Workouts, Progress and History. The active workout screen hides the navigation bar and keeps its primary action at the bottom of the screen.
 
-The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Landscape uses the same single column with the same bottom navigation bar.
+The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left. The sets, the heart rate, the rest and the activities are on the right.
 
 ## Elevation & Depth
 
