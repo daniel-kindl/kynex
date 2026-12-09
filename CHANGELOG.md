@@ -85,3 +85,4 @@
 - Clear the records of the old exercise when the user chooses another exercise on Progress.
 - Record the Health Connect part of a restore on the SM-A146P with Android 15: a restore and a system restore write no duplicate Kynex record and change no record of another app.
 - Record a new session and a delete by another app in Health Connect on the SM-A146P with Android 15. History shows the new session as read-only and removes it after the delete.
+- Record the reminder checks on the SM-A146P with Android 15: no alert for a done occurrence, and the alarm is set again after a restart, a time zone change and a clock change.
