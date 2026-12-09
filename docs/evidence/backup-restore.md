@@ -231,7 +231,7 @@ This run checks the Health Connect part of steps 3, 6 and 7 of the [device check
 - Date: 2026-12-09, 06:27 to 06:52 in Europe/Prague.
 - Device: Samsung SM-A146P, Android 15 (API 35), build `AP3A.240905.015.A2.A146PXXULEZJ3`, no screen lock. The owner gave the OK to use this phone and to change its settings.
 - Apps: two Release builds of commit `0fdf583` (`main`) with `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store.
-  - Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build ran with `-warnaserror` and gave 0 warnings, so the analyzers found no call that needs API 36.
+  - Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build gave 0 warnings, so the analyzers found no call that needs API 36.
   - `dev.danielkindl.kynex.smoke` is the app under test. APK SHA-256 `c1a4177afaf8eb3b8859c0a5c40b744b047545423e1b9d7f30c9e9a2a732091d`.
   - `dev.danielkindl.kynexother.smoke` is the other app. Kynex knows its own records by its package name, so the records of this build are records of another app. APK SHA-256 `acf318fc8950ee95de56fff3866e1eeacd9ed04ff79c6111255a191a04a0fe5f`.
 - Health Connect: the framework Health Connect of Android 15. At its first import, the other app found no exercise session of another app.
@@ -243,7 +243,7 @@ How the run sees Health Connect: each app imports the sessions of the other app 
 | Step | Result |
 | --- | --- |
 | 1. The other app records a walk. Kynex records 3 workouts. | PASS. Health Connect has 4 sessions: 3 of Kynex and 1 of the other app. Kynex shows the walk of the other app in History. |
-| 2. Save a backup file with a password. Uninstall Kynex. | PASS. The log has `BackupExported encrypted=True workouts=3`. After the uninstall, the import of the other app still has the 3 Kynex records with their first last change, 05:34 to 05:40 UTC. So Health Connect kept them. |
+| 2. Save a backup file with a password. Uninstall Kynex. | PASS. The log has `BackupExported encrypted=True workouts=3`. After the uninstall, the import of the other app still has the 3 Kynex records with their first last change, 05:34 to 05:40 UTC. So Health Connect kept them. The agent read this from the terminal output and saved it later. |
 | 3. Install Kynex again, connect Health Connect and restore the file with merge. | PASS. The log has `BackupRestored mode=Merge written=3 deleted=0`. The sync wrote each workout again: the same 3 record IDs got a new last change, 05:44:26 UTC, and no new record ID came. The record of the other app was not deleted. |
 | 4. Record a fourth workout, then restore the file with Replace. | PASS. Before the restore, Health Connect had 4 Kynex records. The log has `mode=Replace written=0 deleted=1`. The record of the fourth workout went from Health Connect. The other 3 Kynex records kept their last change. The record of the other app was not deleted. |
 | 5. System backup with the local transport, uninstall and install. Open Kynex and connect Health Connect. | PASS. Android restored the store before the first launch. The log has event 86 `BackupInstallationChanged`, and the sync state was reset. The sync wrote the same 3 record IDs again, with no new record ID. The deleted fourth workout did not come back. The record of the other app was not deleted. |
