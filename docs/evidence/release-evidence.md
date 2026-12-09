@@ -119,7 +119,7 @@ The log tests of each feature check that no event holds a health value. They are
 | Contrast of the color tokens | PASS. `TokenContrastTests`. |
 | Status with text and an icon, never color only (AC-059) | PASS in the headless tests. On a device, the Home status passed on the Pixel 9a. The update states are NOT RUN. |
 | Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. NOT RUN on a device. |
-| Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). |
+| Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout came later. It is NOT RUN on a device. |
 | Device render of each screen on Android 16, at the narrowest width and a wider width (AC-066) | NOT RUN. |
 | TalkBack speech on a device | NOT RUN. |
 | Reduced motion on a device | NOT RUN. |

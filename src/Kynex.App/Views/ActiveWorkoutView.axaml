@@ -20,8 +20,9 @@
         <Style Selector="Grid#Panes.empty">
             <Setter Property="RowSpacing" Value="0" />
         </Style>
-        <!-- A window at least 600 dp wide, such as a phone in landscape: the side pane is next to the main pane. -->
-        <ContainerQuery Name="workout" Query="min-width:600">
+        <!-- A window at least 640 dp wide, such as a phone in landscape: the side pane is next to the main pane. Each pane is
+             then at least 292 dp wide, wider than the content of the narrowest phone window. -->
+        <ContainerQuery Name="workout" Query="min-width:640">
             <Style Selector="Grid#Panes">
                 <Setter Property="RowSpacing" Value="0" />
                 <Setter Property="ColumnSpacing" Value="{StaticResource Space6}" />
@@ -91,7 +92,7 @@
                 </StackPanel>
 
                 <!-- Two panes. In a narrow window the side pane follows the main pane, in the same reading order as one list.
-                     In a window at least 600 dp wide, the side pane is next to the main pane, so the sets, the heart rate and
+                     In a window at least 640 dp wide, the side pane is next to the main pane, so the sets, the heart rate and
                      the rest show without a scroll in landscape. -->
                 <Grid x:Name="Panes" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Classes.empty="{Binding IsEmpty}">
                     <StackPanel x:Name="MainPane" Spacing="{StaticResource Space6}">

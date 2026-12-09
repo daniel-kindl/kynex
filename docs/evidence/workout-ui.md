@@ -38,6 +38,7 @@ This record gives the evidence for issue #11, "Add accessible workout flow". It 
 | No color is outside the token file. No literal text is outside the string file. | AC-055 | `TokenAuditTests`, `StringAuditTests` |
 | A question or the picker takes the focus, and hides the workout from a screen reader. | AC-060, AC-063 | `DiscardAsksANamedQuestionThatMeetsTheTargetRules`, `ThePickerMeetsTheTargetRules` |
 | Back from the detail puts the focus on the History row that opened it. Done puts it on the first Home action. | AC-058, AC-060 | `BackFromTheDetailFocusesTheHistoryRowThatOpenedIt`, `TheSummaryFocusesDoneAndMeetsTheTargetRules` |
+| From 640 dp wide, the active workout has two panes: the inputs, and next to them the sets, the heart rate and the rest. Cardio shows its values next to the time. A narrow window keeps one column, and the layout changes when the window turns. | AC-057, AC-060 | `AWideShortWindowShowsTheSetsNextToTheInputs`, `TheCardioBlockInAWideWindowShowsTheValuesNextToTheTime`, `AnEmptyWorkoutInAWideWindowUsesTheFullWidth`, `TheTwoPanesKeepTheTargetRulesAtTheSmallestWideWindowWithTheLargestText`, `TheLayoutChangesWhenTheWindowTurns`, `ANarrowWindowShowsTheSetsBelowTheInputs` |
 
 The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`. The agent looked at each capture.
 
@@ -68,7 +69,7 @@ Kynex needs Android 16 (API 36) or later (D-020, C-007). This phone has API 35, 
 | Android back | PASS | Back closed the keyboard first, then the picker. Back from the detail focused the same History row. Back on Home left the app. |
 | Numeric keyboard and Complete set | PASS after a fix | Complete set stays above the keyboard. |
 | 320 dp width (`wm density 540`) | PASS | Restored to 450 after the check. |
-| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. |
+| Landscape | PASS | Complete set stays at the bottom. The content scrolls. Rotation restored after the check. This check used one column. The two panes from 640 dp are NOT RUN on a device. |
 | Largest font setting (`font_scale` 2.0) | PASS after a fix | Restored to 1.0 after the check. |
 | Accessible names and roles in the Android tree | PASS after a fix | Read with `uiautomator dump`. |
 | Rest timer with the screen locked | PASS | After 157 s locked, the rest showed 0:00 and "Rest is over". |
@@ -109,6 +110,7 @@ An `adb shell input text` command typed one letter twice in the search box. Key 
 | --- | --- |
 | Device sleep counted by the clock (AC-009 `DT`) | The phone did not suspend while the USB cable was connected. `clock.boottime` reported `slept_ms=0` before and after the locked test, so CLOCK_BOOTTIME and CLOCK_MONOTONIC were equal. The locked test proves the rest timer against the wall clock, but not the sleep time. Run the test again with the cable out, then run the harness and check that `slept_ms` is above 0 and the detail says `distinguishes=True`. Since the review of #49, `clock.boottime` reads the timestamp of `AppHost.Clock`, not of a new `BootTimeProvider`. This device run was before that change. |
 | Pixel 9a reference device and API 36 or later | The Pixel 9a was not connected. |
+| The two panes in landscape on a device | The layout came after the device checks. The headless tests cover it. |
 | TalkBack speech | The agent read the Android accessibility tree, not the TalkBack speech. A person must listen to the reading order and the status announcements. |
 | External keyboard focus order on the device | Not run. The headless tests check the focus after each navigation, and `FocusOrderTests` sends Tab key presses through the active workout and checks the visual order. |
 | Mutation tests | `stryker-config.json` uses the solution, so the next run also changes `Kynex.App`. The run did not take place for this change. |

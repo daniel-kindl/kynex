@@ -248,6 +248,84 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     }
 
     [Fact]
+    public Task TheTwoPanesKeepTheTargetRulesAtTheSmallestWideWindowWithTheLargestText()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(640, 360, 2).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+
+            AssertSetsBesideInputs(window, beside: true);
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Active-640x360-200");
+        });
+    }
+
+    [Fact]
+    public Task TheLayoutChangesWhenTheWindowTurns()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            AssertSetsBesideInputs(window, beside: false);
+
+            window.Width = 914;
+            window.Height = UiTree.WIDE;
+            UiTree.Settle();
+            AssertSetsBesideInputs(window, beside: true);
+
+            window.Width = UiTree.NARROW;
+            window.Height = 640;
+            UiTree.Settle();
+            AssertSetsBesideInputs(window, beside: false);
+        });
+    }
+
+    [Fact]
+    public Task AnEmptyWorkoutInAWideWindowUsesTheFullWidth()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, 914, UiTree.WIDE).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Button finish = UiTree.Find<Button>(window, UiTree.Text("Finish"));
+            Assert.True(finish.Bounds.Width > window.Bounds.Width / 2, "Finish uses only one pane.");
+            Assert.Empty(TargetAudit.Run(window));
+            UiTree.Capture(window, "Active-empty-914x411");
+        });
+    }
+
+    [Fact]
+    public Task TheCardioBlockInAWideWindowShowsTheValuesNextToTheTime()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, 914, UiTree.WIDE).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await active.AddCardioAsync(Core.Training.CardioType.IndoorCycling).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            TextBlock elapsed = UiTree.All<TextBlock>(window).First(static block => block.IsEffectivelyVisible && string.Equals(block.Text, UiTree.Text("CardioElapsedLabel"), System.StringComparison.Ordinal));
+            Button save = UiTree.Find<Button>(window, UiTree.Text("SaveCardio"));
+            Point? elapsedOrigin = elapsed.TranslatePoint(new Point(0, 0), window);
+            Point? saveOrigin = save.TranslatePoint(new Point(0, 0), window);
+            _ = Assert.NotNull(elapsedOrigin);
+            _ = Assert.NotNull(saveOrigin);
+            Assert.True(saveOrigin.Value.X > elapsedOrigin.Value.X + elapsed.Bounds.Width, "The cardio values are not next to the time.");
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Cardio-914x411");
+        });
+    }
+
+    [Fact]
     public Task ANarrowWindowShowsTheSetsBelowTheInputs()
     {
         return Ui.RunAsync(async () =>
@@ -291,9 +369,20 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         return UiTree.Find<Button>(window, UiTree.Text("CompleteSet"));
     }
 
-    private async Task<(Window Window, ActiveWorkoutViewModel Active)> ShowWorkoutAsync(double width, double height)
+    private static void AssertSetsBesideInputs(Window window, bool beside)
     {
-        (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height).ConfigureAwait(true);
+        TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
+        TextBlock sets = SetsHeading(window);
+        Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), window);
+        Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), window);
+        _ = Assert.NotNull(setsOrigin);
+        _ = Assert.NotNull(weightOrigin);
+        Assert.Equal(beside, setsOrigin.Value.X > weightOrigin.Value.X + weight.Bounds.Width);
+    }
+
+    private async Task<(Window Window, ActiveWorkoutViewModel Active)> ShowWorkoutAsync(double width, double height, double textScale = 1)
+    {
+        (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
         await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
         await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
