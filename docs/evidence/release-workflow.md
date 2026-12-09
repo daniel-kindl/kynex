@@ -1,11 +1,11 @@
 # Release workflow evidence
 
-This record gives the evidence for issue #23, "Gate stable APK publishing". It covers AC-051 and AC-052 of the Kynex v0.6 specification in issue #5. The decisions are in the [plan of issue #23](https://github.com/daniel-kindl/kynex/issues/23#issuecomment-7475715518). The owner decided that the agent changes no repository setting, so the run on GitHub with the protected environment waits for the owner setup. On 2026-12-09 the owner allowed the agent to set the keys, secrets, environments and rulesets of the one-button release.
+This record gives the evidence for issue #23, "Gate stable APK publishing". It covers AC-051 and AC-052 of the Kynex v0.6 specification in issue #5. The decisions are in the [plan of issue #23](https://github.com/daniel-kindl/kynex/issues/23#issuecomment-7475715518). On 2026-12-07 the owner decided that the agent changes no repository setting. On 2026-12-09 the owner allowed the agent to set the keys, secrets, environments and rulesets of the one-button release.
 
 - Date: 2026-12-07.
 - Branch: `ci/23-gate-release`.
 - Run by: the agent on the owner's workstation.
-- Keys: throwaway only. The tests make an Ed25519 key at run time. The dry run makes a throwaway keystore and a throwaway metadata key, and deletes them. No production key exists in the repository, in a test, in a log or in this record.
+- Keys: throwaway only. The tests make an Ed25519 key at run time. The dry run makes a throwaway keystore and a throwaway metadata key, and deletes them. No production private key exists in the repository, in a test, in a log or in this record. The repository has only the public pins.
 
 ## Summary
 
@@ -18,7 +18,7 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | Version monotonicity | PASS by the tool tests (`prepare` refuses a version code that is not higher, `next` compares with the last release), and by the dry run of 2026-12-07. |
 | Separate signing identities: CI never has the metadata key (C-013) | Superseded. On 2026-12-09 the owner decided that CI signs the metadata in the protected `release` environment, so the release is one button. This changes C-013 and UPD-001 step 9 of the approved specification. Issue #5 records the decision. See [the release workflow](../release/release-workflow.md). The APK key and the metadata key stay separate keys. The repository check now allows only the secret `KYNEX_METADATA_KEY`, and only in the `sign` job. |
 | The pinned APK certificate (AC-052) | PASS by the tool tests and the dry run of 2026-12-07. `UpdateTrust.Production` pins the production certificate since #82. |
-| No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories. The keystore, the metadata key and the deploy key are written to 0600 files in the runner temp folder, and a trap removes them. The artifacts hold only the prepared files and the four assets. A log of a signing run on GitHub is NOT RUN. |
+| No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories. The keystore, the metadata key and the deploy key are written to 0600 files in the runner temp folder, and a trap removes them. The artifacts are `release-meta` (the prepared files), `unsigned-apk` (the debug-signed build, no secret) and `release-assets` (the four assets). A log of a signing run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
 
 The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, and an environment that can be empty. A job condition with `||` or a status function such as `always()` also fails. The protected environment, its required reviewer and its branch rule are the real gate.
@@ -35,6 +35,8 @@ The one-button workflow first pushed the release commit and the tag from the `re
 | The push with the deploy key and the ruleset bypass on GitHub | NOT RUN. Only a release run can do it. |
 
 ## Automated checks
+
+This section and the next record the two-step flow of 2026-12-07: a plan job, a draft release, owner steps offline and a check job. The one-button flow replaced it on 2026-12-09.
 
 | Check | Result |
 | --- | --- |
@@ -84,6 +86,7 @@ The re-signed APK has one signer, so `apksigner` replaced the debug signature of
 These steps need the owner. The environments, the secrets, the pins, the deploy key and the rulesets exist since 2026-12-09.
 
 1. Approve dry run [48394655630](https://github.com/daniel-kindl/kynex/actions/runs/48394655630) in `release-dryrun`. It must sign, check the four assets and upload them, and it must not push, tag or publish.
-2. Start the first release (`dry_run` off) and approve `sign` in `release`. It is the first run of the push with the deploy key and of `gh release create`.
-3. Make the encrypted offline backup of the production keys, and do its restore check once each year.
-4. A run with a failing required check, to see that `sign` does not start.
+2. Reject one sign wait in `release-dryrun`: nothing is signed.
+3. Start the first release (`dry_run` off) and approve `sign` in `release`. It is the first run of the push with the deploy key and of `gh release create`.
+4. Make the encrypted offline backup of the production keys, and do its restore check once each year.
+5. A run with a failing required check, to see that `sign` does not start.
