@@ -19,8 +19,9 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | Headless UI tests: targets, names, edit box labels, headings, focus order, 200% text | PASS |
 | Android host restore, build with `-warnaserror` and format check | PASS, 0 warnings |
 | Device checks on the Pixel 9a, Android 17: Progress with data, 200% text, zones not configured and configured | PASS. See [Device checks](#device-checks). |
+| Device checks on the SM-A146P, Android 15: the warm-up toggle | PASS. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
-| TalkBack speech | NOT RUN |
+| TalkBack speech | NOT RUN for the charts. TalkBack spoke the period radio buttons on the SM-A146P. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Mutation tests | NOT RUN. Manual mutations of the 5 s limit, the zone snapshot at the start, the warm-up column and the warm-up toggle each made tests fail. |
 
 ## What the change does
@@ -102,6 +103,31 @@ The tests write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/cap
 
 Finding that is not a criterion: the chart summary says "1 workouts" for one workout, for example "Measured average heart rate per workout (bpm): 1 workouts." The plural does not agree with the number.
 
+## Device checks on the SM-A146P
+
+These checks ran the warm-up toggle on a device, and tried TalkBack on Progress.
+
+- Date: 2026-12-09, 06:20 to 07:10 in Europe/Prague.
+- Device: Samsung SM-A146P, Android 15 (API 35), no screen lock. The owner gave the OK to use this phone and to change its settings.
+- App: a Release build of commit `0fdf583` (`main`) with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `c1a4177afaf8eb3b8859c0a5c40b744b047545423e1b9d7f30c9e9a2a732091d`. Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build ran with `-warnaserror` and gave 0 warnings.
+- Run by: the agent, with `adb` taps through the accessibility tree, screenshots and the store through `run-as`.
+- Data: synthetic only. The other workouts on the phone were short cardio workouts with no lifted volume.
+- The result is on Android 15 with the minimum API lowered to 35, not on API 36 or newer. The owner decides whether it is enough for a release.
+
+| Check | Result |
+| --- | --- |
+| Back squat: turn on "Warm-up set", log 20 kg × 10, then log 60 kg × 5 | PASS. After the first set, the toggle is off again. The set list shows "Set 1, warm-up". The store has the 20 kg set with the warm-up mark and the 60 kg set without it. |
+| The workout detail and the summary | PASS. Both show "Set 1, warm-up" for the 20 kg set. |
+| Progress, 4 weeks | PASS. "Workouts: 4. Volume: 300 kg × reps." Only the 60 kg set adds volume. The Back squat chart has one bar of 300. The only record is "Heaviest for 5 reps 60 kg × 5". |
+| Save as routine "Synthetic legs" | PASS. The routine has one Back squat target, 60 kg × 5. The warm-up set is not a target. |
+| TalkBack on Progress | NOT RUN for the charts. The agent moved the focus with the keyboard shortcut of the next item, because TalkBack ignores taps and swipes that `adb` sends. TalkBack said "not checked, 12 weeks, Radio button" and "not checked, All, Radio button", with the hint "Double-tap to toggle". After "All", the focus did not move on. So the agent did not hear the chart summary, the bars or the table button. |
+
+![The toggle is off after the warm-up set](workout-progress/device-warm-up-toggle-off.png)
+
+![Progress counts only the working set](workout-progress/device-warm-up-progress.png)
+
+The TalkBack result does not show a defect. The keyboard focus can stop where a swipe does not. A person must swipe through Progress with TalkBack to check the chart speech. After the run, the agent turned TalkBack off and reset its settings.
+
 ## Decisions made in place of the owner
 
 | Decision | Reason |
@@ -116,8 +142,7 @@ Finding that is not a criterion: the chart summary says "1 workouts" for one wor
 | Item | Reason |
 | --- | --- |
 | Device checks on Android 16 | No Android 16 device is available. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The Pixel 9a checks ran on Android 17. See [Device checks](#device-checks). |
-| The warm-up toggle on a device | The device pass did not use the toggle. The headless tests cover it. |
-| TalkBack speech | No device. A person must listen to the chart summaries and the radio buttons. |
+| TalkBack speech of the charts | A person must listen to the chart summaries. On the SM-A146P, the agent could not move the focus past the period buttons. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Mutation tests | The Stryker run did not take place for this change. |
 
 ## Known limits
