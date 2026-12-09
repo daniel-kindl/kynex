@@ -137,6 +137,8 @@ The log tests of each feature check that no event holds a health value. They are
 | Progress with no finished workout | PASS. "No finished workouts in this period. Finish a workout to see your progress." The next action is in the text. The page has no button that starts a workout. | PASS. The period choices wrap to two lines, and nothing is clipped. |
 | History with no finished workout | PASS. "No finished workouts yet. Your workouts show here after you finish them." with the button Start free workout. | PASS. |
 
+In the same run, Home opened scrolled past its title at each cold launch (issue #121). The fix was checked on the same phone with a smoke build of `1249567` (`fix/121-home-scroll`, minSdk 35 for this run only, APK SHA-256 `04cc5a8c55d61e481c116fb7032842ae48c58d6b6bb85cc3822f35c48821eb30`). In 3 of 3 cold launches, the title "Kynex" was at the top (`[45,109][1035,205]`) and Start free workout was below it. The app was uninstalled after the run.
+
 At font scale 2.0 the label History of the navigation bar ends close to the right edge, but it is not clipped. This run does not cover loading placeholders or failure states on a device, and Android 15 does not stand for Android 16.
 
 ## NOT RUN

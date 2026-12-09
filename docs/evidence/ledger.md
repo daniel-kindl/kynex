@@ -116,3 +116,4 @@ Each build is the commit that the evidence page records for its device run. The 
 | `3b9a70b` | `feat/landscape-active-workout` | no | 2026-12-09 | SM-A146P, Android 15 | [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p) |
 | `d43443c` | `fix/110-keyboard-space` | no | 2026-12-09 | Pixel 9a, Android 17 | [workout UI](workout-ui.md#the-keyboard-space-after-the-back-button) |
 | `a32e3c1` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [release evidence](release-evidence.md#empty-states-on-the-sm-a146p) |
+| `1249567` | `fix/121-home-scroll` | no | 2026-12-09 | SM-A146P, Android 15 | [release evidence](release-evidence.md#empty-states-on-the-sm-a146p) |
