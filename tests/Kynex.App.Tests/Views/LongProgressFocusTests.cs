@@ -92,6 +92,24 @@ public sealed class LongProgressFocusTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task TheStatusAndTheTitleStayBuiltWhileTheEndOfThePageShows()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await PerfWorkload.SeedAsync(_workspace.Store, 60, DateOnly.FromDateTime(TestWorkspace.T0.UtcDateTime), TestWorkspace.Cancel).ConfigureAwait(true);
+            (Window window, ScrollViewer content) = await ShowAllPeriodAsync(height: 640).ConfigureAwait(true);
+
+            content.ScrollToEnd();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            List<TextBlock> texts = [.. content.GetVisualDescendants().OfType<TextBlock>()];
+            Assert.Contains(texts, static block => AutomationProperties.GetLiveSetting(block) == AutomationLiveSetting.Assertive);
+            Assert.Contains(texts, static block => string.Equals(block.Text, UiTree.Text("ProgressTitle"), StringComparison.Ordinal) && AutomationProperties.GetHeadingLevel(block) == 1);
+            window.Close();
+        });
+    }
+
     /// <summary>Shows Progress with the All period and walks the whole cycle of Tab from the first period choice.</summary>
     /// <param name="height">The height of the window.</param>
     /// <param name="back">True for Shift+Tab.</param>

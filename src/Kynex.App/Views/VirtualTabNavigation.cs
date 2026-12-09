@@ -85,8 +85,7 @@ internal static class VirtualTabNavigation
             IEnumerable<InputElement> stops = container.GetVisualDescendants().OfType<InputElement>().Where(IsTabStop);
             if ((step > 0 ? stops.FirstOrDefault() : stops.LastOrDefault()) is { } target)
             {
-                return ReferenceEquals(TopLevel.GetTopLevel(list)?.FocusManager?.GetFocusedElement(), target)
-                    || target.Focus(NavigationMethod.Tab, step > 0 ? KeyModifiers.None : KeyModifiers.Shift);
+                return target.Focus(NavigationMethod.Tab, step > 0 ? KeyModifiers.None : KeyModifiers.Shift);
             }
         }
 
