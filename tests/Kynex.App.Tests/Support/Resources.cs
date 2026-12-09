@@ -15,4 +15,12 @@ internal static class Resources
             $"The theme has no resource {key}.");
         return Assert.IsType<Color>(value);
     }
+
+    public static double Size(string key)
+    {
+        Assert.True(
+            Application.Current!.TryGetResource(key, ThemeVariant.Dark, out object? value),
+            $"The theme has no resource {key}.");
+        return Assert.IsType<double>(value);
+    }
 }

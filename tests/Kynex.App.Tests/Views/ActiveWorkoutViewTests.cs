@@ -344,6 +344,34 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     }
 
     [Fact]
+    public Task ANarrowWindowKeepsTheSpaceBetweenTheInputsAndTheSets()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+
+            StackPanel main = Pane(window, "MainPane");
+            StackPanel side = Pane(window, "SidePane");
+
+            Assert.Equal(Resources.Size("Space4"), side.Bounds.Y - main.Bounds.Bottom, 3);
+        });
+    }
+
+    [Fact]
+    public Task AnEmptyNarrowWorkoutAddsNoSpaceAboveTheSidePane()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal(0, Pane(window, "SidePane").Bounds.Y, 3);
+        });
+    }
+
+    [Fact]
     public Task ALongStatusWrapsInsideTheWindow()
     {
         return Ui.RunAsync(async () =>
@@ -357,6 +385,11 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = Assert.NotNull(origin);
             Assert.True(origin.Value.X + status.Bounds.Width <= window.Bounds.Width, "The status goes past the right edge.");
         });
+    }
+
+    private static StackPanel Pane(Window window, string name)
+    {
+        return UiTree.All<StackPanel>(window).Single(panel => string.Equals(panel.Name, name, System.StringComparison.Ordinal));
     }
 
     private static TextBlock SetsHeading(Window window)

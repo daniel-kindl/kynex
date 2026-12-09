@@ -91,3 +91,4 @@
 - Add PRODUCT.md and DESIGN.md, the product facts and the design system for design agents, with the Impeccable configuration in `.impeccable`.
 - The active workout uses two panes in a window at least 640 dp wide, such as a phone in landscape. The sets, the heart rate and the rest show next to the inputs, without a scroll. A narrow window does not change.
 - Record the two-pane landscape layout and the Inter typeface on the SM-A146P with Android 15.
+- Test the 16 dp space between the inputs and the sets of the active workout in a narrow window, and no space in an empty workout.
