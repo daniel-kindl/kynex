@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -58,10 +59,41 @@ internal sealed partial class ShellView : UserControl
     private void FocusScreen()
     {
         object? item = (DataContext as ShellViewModel)?.Navigator.Current.FocusTarget;
-        Control? target = (item is null ? null : FindItemButton(item) ?? ScrollIntoView(item))
-            ?? Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, INITIAL_FOCUS, StringComparison.Ordinal) && control.IsEffectivelyVisible)
+        if ((item is null ? null : FindItemButton(item) ?? ScrollIntoView(item)) is { } row)
+        {
+            _ = row.Focus(NavigationMethod.Unspecified);
+            return;
+        }
+
+        Control? target = Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, INITIAL_FOCUS, StringComparison.Ordinal) && control.IsEffectivelyVisible)
             ?? Screen.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(static element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) as Control;
-        _ = target?.Focus(NavigationMethod.Unspecified);
+        if (target is not null)
+        {
+            FocusAtTop(target);
+        }
+    }
+
+    /// <summary>
+    /// Puts focus on the first control of a new screen and keeps the page at its top. A <see cref="ScrollViewer"/> brings
+    /// a focused control into view against its viewport at that moment. On Android the first viewport can be shorter than
+    /// the final one, and the offset stays when the viewport grows, so the page opened scrolled past its title (issue #121).
+    /// </summary>
+    /// <param name="target">The control that takes focus.</param>
+    private static void FocusAtTop(Control target)
+    {
+        // A value at animation priority wins over local and style values, and its disposal brings back the earlier value.
+        IDisposable?[] holds = [.. target.GetVisualAncestors().OfType<ScrollViewer>().Select(static page => page.SetValue(ScrollViewer.BringIntoViewOnFocusChangeProperty, value: false, BindingPriority.Animation))];
+        try
+        {
+            _ = target.Focus(NavigationMethod.Unspecified);
+        }
+        finally
+        {
+            foreach (IDisposable? hold in holds)
+            {
+                hold?.Dispose();
+            }
+        }
     }
 
     private Button? FindItemButton(object item)
