@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Run the release path locally with throwaway keys, as release.yml and the owner
-# steps do it: sign the APK, plan the version, write the manifest source, sign
-# the metadata offline, check the draft, refuse bad drafts, and make and restore
-# an encrypted backup of the signing key. It uses no production key and no
-# network. It deletes the throwaway keys at the end.
+# Run the signing path of release.yml locally with throwaway keys: sign the APK,
+# check the version, write the manifest source, sign the metadata with openssl,
+# check the release assets (the "draft" folder), refuse bad assets, and make and
+# restore an encrypted backup of the signing key. It uses no production key and
+# no network. It deletes the throwaway keys at the end. It does not run the
+# prepare, ledger or envelope commands of the release tool; the release tool
+# tests cover them.
 # Usage: scripts/release-dry-run.sh <release APK of version 0.2.0, code 2> [work folder]
 # Needs: the Android build tools (ANDROID_HOME), keytool, jq, gpg, openssl 3 or
 # later, and a Release build of tools/Kynex.ReleaseTool. Set OPENSSL_COMMAND to
