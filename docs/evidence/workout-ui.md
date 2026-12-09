@@ -20,6 +20,9 @@ This record gives the evidence for issue #11, "Add accessible workout flow". It 
 | Device sleep counted by the clock | NOT RUN |
 | Pixel 9a reference device | NOT RUN |
 | TalkBack speech | NOT RUN |
+| Back gesture of gesture navigation after the keyboard (#110) | The Pixel 9a uses three-button navigation, and the check did not change the settings of the phone. The gesture closes the keyboard with the same predictive back animation as the back button. |
+| Tap outside the field to close the keyboard (#110) | Does not apply. On the Pixel 9a a tap outside the Weight box left the keyboard open (`mInputShown=true`). |
+| Keyboard space on the SM-A146P (#110) | The check ran on the Pixel 9a only. |
 | Mutation tests | NOT RUN |
 
 ## Headless UI tests
@@ -138,7 +141,7 @@ Issue #110. On 2026-12-09 the Pixel 9a (Android 17, three-button navigation) kep
 
 - Cause: the back button closes the keyboard with the predictive back animation. Avalonia 12.2.1 then reports the closed keyboard with an animation duration of -1 ms. `InputPaneAwareDecorator` made a transition with that duration, and the space stayed. A build with temporary log lines showed the event: state closed, a covered height of 0 and a duration of -1 ms. The check key of the keyboard gives a duration of 285 ms.
 - Fix: `KeyboardSpace` replaces the decorator. It animates only a change with a duration above zero, so with -1 ms the space goes at once. A closed keyboard takes no space.
-- Device check on a smoke build of commit `d43443c`: the keyboard opened from the Weight box 9 times. Three closes used a key event `KEYCODE_BACK`. Three used the check key of the keyboard, and three used the back button of the navigation bar. The logcat shows the predictive back animation for the back button (`CONTROL_WINDOW_INSETS_ANIMATION`, then `onUserFinished hidden`). After each close, the lower edge of Complete set was at y = 2298 of 2424 px. That is just above the navigation bar. Before the fix, the back button left it at about y = 1565. With the keyboard open, Complete set stays above the keyboard.
+- Device check on a smoke build of commit `d43443c`: the keyboard opened from the Weight box 9 times. Three closes used a key event `KEYCODE_BACK`. Three used the check key of the keyboard, and three used the back button of the navigation bar. The logcat shows the predictive back animation for the back button (`CONTROL_WINDOW_INSETS_ANIMATION`, then `onUserFinished hidden`). After each close, the accessibility tree gave Complete set the bounds y = 2174 to 2299 of 2424 px. That is just above the navigation bar. With the keyboard open, the bounds were y = 1440 to 1565. Before the fix, the back button left it at the same place as with the keyboard open. With the keyboard open, Complete set stays above the keyboard.
 
 An `adb shell input text` command typed one letter twice in the search box. Key events typed the same text correctly. This record does not claim that the app has a typing defect.
 
