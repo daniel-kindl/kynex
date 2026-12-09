@@ -156,7 +156,7 @@ A build of `c187217` with temporary timing marks split the 20 `history-progress`
 
 - The heart rate is the largest read. On the workstation, 90% of its time is the read and decode of the samples, and 10% is the calculation.
 - The layout is the largest part on the phone. A run with text in place of the choices, no records and no heart rate gave a p95 of 129 ms. So the limit needs both a cheaper heart rate read and less layout.
-- The owner decided on 2026-12-08 to ship these gains and keep issue #86 open. Each next step needs a decision. The options are a stored heart rate summary for each workout (a schema step), fewer exercise choice controls, or data kept in memory between visits.
+- The owner decided on 2026-12-08 to ship these gains and keep issue #86 open. The [decision of 2026-12-09](#owner-decision-of-2026-12-09) closed it. Each next step needs a decision. The options are a stored heart rate summary for each workout (a schema step), fewer exercise choice controls, or data kept in memory between visits.
 
 
 ## Navigation after Progress builds only the sections on the screen
@@ -199,3 +199,7 @@ On 2026-12-09 the owner checked Progress with TalkBack on the Pixel 9a, on a smo
 ### Visual captures
 
 The headless captures of Progress at the top of the screen are the same as on `main`, pixel for pixel. Only the scroll bar thumb is different: a column 2 px wide at the right edge. The list estimates the height of the sections that it did not build, so the thumb has a different length. The 3 captures of the whole page are the same, pixel for pixel.
+
+## Owner decision of 2026-12-09
+
+The owner decided that navigation is fast enough for now and closed issue #86. The navigation p95 passes on build `a505d33`. The first open of Progress after a launch can still take more than 150 ms, and its cause is not isolated. The issue can be reopened later. AC-039 stays NOT RUN, because the Android 16 run is open.
