@@ -18,7 +18,7 @@ This ledger traces each acceptance criterion of the Kynex v0.6 specification in 
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the criterion needs no device check, for example a unit test (`UT`) or an integration test (`IT`) criterion.
 
-A release needs PASS for each criterion. This ledger has 33 PASS, 31 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
+A release needs PASS for each criterion. This ledger has 34 PASS, 30 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
 
 ## Criteria
 
@@ -46,7 +46,7 @@ A release needs PASS for each criterion. This ledger has 33 PASS, 31 PORTABLE PA
 | AC-020 | R-020 | `HeartRateInterruptionTests`, `RecoveryScreenTests`, `RecoveryViewTests`, `WorkoutRecordingTests` | [background recording](background-recording.md) | PASS Pixel 9a, Android 17 (build `37f499b`, `94e8efe`, `89d0be2`) | PASS |
 | AC-021 | R-021 | `HeartRateMetricsTests`, `HeartRateZonesViewTests`, `ProgressScreenTests`, `WorkoutHeartRateTests`, `ZoneRecalculationStoreTests`, `ZoneSettingsTests`, `ZoneSnapshotStoreTests` | [workout progress](workout-progress.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
 | AC-022 | R-022 | `ReminderDecisionTests`, `ScheduleCommandsTests`, `ScheduleScreenTests`, `ScheduleViewTests`, `WeeklyScheduleTests` | [weekday reminders](weekday-reminders.md) | NONE (`IT`, `UI`) | PASS |
-| AC-023 | R-023 | `ReminderCoordinatorTests`, `ReminderDecisionTests`, `ReminderManifestTests`, `ReminderPlannerTests`, `ScheduleChangeArmingTests`, `ScheduleCommandsTests`, `ScheduleScreenTests`, `WeeklyScheduleTests`, `WorkoutAppReminderTests` | [weekday reminders](weekday-reminders.md) | PARTIAL: five device checks PASS, a done occurrence, a reboot and a clock change NOT RUN (build `89d0be2`) | PORTABLE PASS |
+| AC-023 | R-023 | `ReminderCoordinatorTests`, `ReminderDecisionTests`, `ReminderManifestTests`, `ReminderPlannerTests`, `ScheduleChangeArmingTests`, `ScheduleCommandsTests`, `ScheduleScreenTests`, `WeeklyScheduleTests`, `WorkoutAppReminderTests` | [weekday reminders](weekday-reminders.md) | PASS: five device checks on the Pixel 9a, Android 17 (build `89d0be2`). A done occurrence, a reboot, a time zone change and a clock change on the SM-A146P, Android 15 (build `0fdf583`) | PASS |
 | AC-024 | R-024 | `HistoryScreenTests`, `HistoryViewTests`, `WorkoutCalendarTests`, `WorkoutCorrectionZoneTests`, `WorkoutSummaryStoreTests`, `WorkoutSummaryTests`, `WorkoutTimeStoreTests`, `WorkoutZoneTests` | [workout history](workout-history.md) | PASS Pixel 9a, Android 17 (build `89d0be2`, `68f93b3`) | PASS |
 | AC-025 | R-025 | `ProgressScreenTests`, `ProgressViewTests`, `StrengthMetricsTests`, `WorkoutProgressStoreTests` | [workout progress](workout-progress.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
 | AC-026 | R-026 | `HeartRateMetricsTests`, `HeartRateZonesScreenTests` | [workout progress](workout-progress.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
@@ -110,3 +110,4 @@ Each build is the commit that the evidence page records for its device run. The 
 | `68f93b3` | `main` | yes | 2026-12-08 | Pixel 9a, Android 17 | [workout history](workout-history.md#zone-change-on-a-device), [backup and restore](backup-restore.md#device-checks) |
 | `c187217` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
 | `5378db9` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
+| `0fdf583` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [weekday reminders](weekday-reminders.md#device-checks-on-the-sm-a146p). The build lowered the minimum API to 35. |
