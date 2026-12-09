@@ -33,6 +33,7 @@ The one-button workflow first pushed the release commit and the tag from the `re
 | `node --test scripts/check-release-workflow.test.mjs`: 83 tests. The new tests cover the push only in the guarded step of `sign`, the deploy key only in that step, the allowed secrets of `sign`, weak host key checking, a push in `release`, `--verify-tag` and a draft on a continuation line. Each new rule test failed before its rule existed. The test of the deploy key in `release` passed at once, because the old secret rule covers it. | PASS |
 | The pinned host key gives the published fingerprint `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (`ssh-keygen -lf`) | PASS |
 | The push with the deploy key and the ruleset bypass on GitHub | NOT RUN. Only a release run can do it. |
+| `actionlint` 1.7.12 on the three workflows of `main` at `492b824`, checksum verified, on 2026-12-09 | PASS. Its shellcheck step is NOT RUN, because shellcheck is not installed. |
 
 ## Automated checks
 
