@@ -5,7 +5,7 @@ This record gives the evidence for issue #22, "Guard installation and upgrades".
 - Date: 2026-12-07.
 - Branch: `feat/22-guard-installation`.
 - Run by: the agent on the owner's workstation.
-- Data: synthetic only. The tests make their stores, their signing key and their APK bytes at run time. No production key exists in the repository, in a test or in this record.
+- Data: synthetic only. The tests make their stores, their signing key and their APK bytes at run time. No production private key exists in the repository, in a test or in this record.
 
 ## Summary
 
@@ -16,7 +16,7 @@ This record gives the evidence for issue #22, "Guard installation and upgrades".
 | Format check with `--severity info` | PASS |
 | Android host build with `-warnaserror`, and its format check | PASS. The merged manifest has `REQUEST_INSTALL_PACKAGES` and the receiver `dev.danielkindl.kynex.InstallStatusReceiver` with `exported="false"`. |
 | Update screen and recovery view captures | PASS. See [Captures](#captures). |
-| Install with the production key | NOT RUN. The owner has not pinned a production key, so the check returns `NotConfigured` and the update screen never offers Install update. |
+| Install with the production key | NOT RUN. The production keys are pinned since #82, but no stable release is published yet. A direct update needs an installed release signed with the production key and a newer published release, so it needs two releases. |
 | Device checks on Android 16: UPD-F06 to UPD-F10 with test-signed APKs, the "install unknown apps" denial, a cancel in the Android installer, and a direct update from an installed release | NOT RUN. The Pixel 9a reference device was not connected. The connected device runs API 35 and cannot install Kynex, because the min SDK is 36. No emulator was started. No Kynex release exists yet, so no installed release can update. |
 | TalkBack on a device | NOT RUN, for the same reason. |
 | Mutation tests with Stryker.NET | NOT RUN. |

@@ -5,7 +5,7 @@ This record gives the evidence for issue #20, "Verify release metadata". It cove
 - Date: 2026-12-06.
 - Branch: `feat/20-verify-release-metadata`.
 - Run by: the agent on the owner's workstation.
-- Data: synthetic only. Each test makes its signing key at run time. No production key exists in the repository, in a test or in this record.
+- Data: synthetic only. Each test makes its signing key at run time. No production private key exists in the repository, in a test or in this record.
 
 ## Summary
 
@@ -18,8 +18,8 @@ This record gives the evidence for issue #20, "Verify release metadata". It cove
 | Ed25519 RFC 8032 test vectors 1 to 3 | PASS |
 | Read-only check of the GitHub API contract | PASS. See [GitHub contract check](#github-contract-check). |
 | Owner signing commands with `openssl` | NOT RUN. The workstation container has no `openssl`. `jq -cSj .` was checked and writes canonical JSON with no final newline. |
-| Update check with the production key | NOT RUN. The owner has not pinned a production key, so `UpdateTrust.Production` returns `NotConfigured` and sends no request. |
-| Device check | NOT RUN. No UI calls the update check yet. The Pixel 9a was not used. The other device runs API 35 and cannot install the app. |
+| Update check with the production key | NOT RUN. `UpdateTrust.Production` pins the production keys since #82, but no stable release of `daniel-kindl/kynex` is published yet. The app trusts only these pins and this repository, so a release elsewhere cannot stand in for it. |
+| Device check | NOT RUN. The App updates screen of Home starts the check, but it needs a published release. The Pixel 9a was not used. The other device runs API 35 and cannot install the app. |
 | Mutation tests with Stryker.NET | NOT RUN. A manual mutation check of the new code killed each mutant, apart from one equivalent mutant in `GitHubReleaseJson`. |
 
 ## Automated tests
