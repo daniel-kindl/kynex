@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: Kynex",
+  "extensions": {
+    "colorMeta": {
+      "action": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#6FA8FF",
+        "tonalRamp": [
+          "#5A97F5",
+          "#6FA8FF"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Night Canvas",
+        "canonical": "#0B0D11",
+        "tonalRamp": [
+          "#0B0D11",
+          "#171C22",
+          "#252D36",
+          "#2F3945",
+          "#475361",
+          "#738093",
+          "#AEB8C4",
+          "#F2F5F8"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Slate Surface",
+        "canonical": "#171C22"
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Slate",
+        "canonical": "#252D36"
+      },
+      "surface-pressed": {
+        "role": "neutral",
+        "displayName": "Pressed Slate",
+        "canonical": "#2F3945"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Row Line",
+        "canonical": "#475361"
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "canonical": "#738093"
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Chalk White",
+        "canonical": "#F2F5F8"
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Muted Steel",
+        "canonical": "#AEB8C4"
+      },
+      "text-disabled": {
+        "role": "neutral",
+        "displayName": "Disabled Steel",
+        "canonical": "#738093"
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Done Green",
+        "canonical": "#22C55E"
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Caution Amber",
+        "canonical": "#F59E0B"
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Danger Red",
+        "canonical": "#EF4444"
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "The name of a screen, such as History, Progress or Backup."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "A section in a screen and the current exercise name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "A field label and a caption. A navigation label has the label size with regular 400."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "Timers, heart rate and other live readouts, with tabular digits."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a screen, such as Complete Set, Start or Save. Always full width.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>Complete set</button>",
+      "css": ".ds-btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 16px; background: #6FA8FF; color: #0B0D11; border: 1px solid #6FA8FF; border-radius: 12px; font: 600 16px Inter, sans-serif; } .ds-btn-primary:hover, .ds-btn-primary:active { background: #5A97F5; border-color: #5A97F5; } .ds-btn-primary:focus-visible { outline: 2px solid #6FA8FF; outline-offset: 2px; } .ds-btn-primary:disabled { background: #171C22; color: #738093; border-color: #475361; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Each other action.",
+      "html": "<button class=\"ds-btn-secondary\">Warm-up set</button>",
+      "css": ".ds-btn-secondary { min-height: 48px; min-width: 48px; padding: 8px 16px; background: #252D36; color: #F2F5F8; border: 1px solid #738093; border-radius: 12px; font: 500 16px Inter, sans-serif; } .ds-btn-secondary:hover, .ds-btn-secondary:active { background: #2F3945; } .ds-btn-secondary:focus-visible { outline: 2px solid #6FA8FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Stepper Field",
+      "kind": "input",
+      "refersTo": "stepper",
+      "description": "Minus and plus buttons next to a numeric field.",
+      "html": "<div class=\"ds-stepper\"><button aria-label=\"Less weight\">&minus;</button><input value=\"100\" inputmode=\"decimal\" aria-label=\"Weight (kg)\"><button aria-label=\"More weight\">+</button></div>",
+      "css": ".ds-stepper { display: flex; gap: 8px; } .ds-stepper button { width: 56px; height: 56px; background: #252D36; color: #F2F5F8; border: 1px solid #738093; border-radius: 12px; font: 500 24px Inter, sans-serif; } .ds-stepper button:active { background: #2F3945; } .ds-stepper input { flex: 1; min-width: 0; height: 56px; background: #252D36; color: #F2F5F8; border: 1px solid #738093; border-radius: 12px; text-align: center; font: 700 20px Inter, sans-serif; font-variant-numeric: tabular-nums; } .ds-stepper input:focus-visible { outline: none; border-color: #6FA8FF; }"
+    },
+    {
+      "name": "List Row",
+      "kind": "card",
+      "refersTo": "list-row",
+      "description": "A row that opens a detail, such as a workout in History.",
+      "html": "<button class=\"ds-row\"><span class=\"ds-row-main\">21:04 to 21:10<small>Exercises: 2 &middot; Sets: 3</small></span><span class=\"ds-row-meta\">6:00</span></button>",
+      "css": ".ds-row { display: flex; justify-content: space-between; width: 100%; padding: 12px 16px; background: #171C22; color: #F2F5F8; border: 0; border-radius: 12px; text-align: left; font: 400 16px Inter, sans-serif; } .ds-row small { display: block; color: #AEB8C4; font-size: 16px; } .ds-row-meta { color: #AEB8C4; font-variant-numeric: tabular-nums; } .ds-row:active { background: #2F3945; } .ds-row:focus-visible { outline: 2px solid #6FA8FF; outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottom Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-bar",
+      "description": "Four top-level screens. Hidden during an active workout.",
+      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Home</a><a>Workouts</a><a>Progress</a><a>History</a></nav>",
+      "css": ".ds-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #171C22; } .ds-nav a { min-height: 56px; display: flex; align-items: flex-end; justify-content: center; padding: 6px 4px; color: #AEB8C4; font: 400 14px Inter, sans-serif; border-top: 2px solid transparent; } .ds-nav a[aria-current] { color: #6FA8FF; border-top-color: #6FA8FF; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirms a named destructive action. Never the ordinary Finish.",
+      "html": "<button class=\"ds-btn-danger\">Delete workout</button>",
+      "css": ".ds-btn-danger { min-height: 48px; padding: 8px 16px; background: #EF4444; color: #0B0D11; border: 1px solid #EF4444; border-radius: 12px; font: 500 16px Inter, sans-serif; } .ds-btn-danger:focus-visible { outline: 2px solid #6FA8FF; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Training Log",
+    "overview": "Kynex looks like a plain, exact record that you keep between sets. The screens are dark, calm and structured. They show what was measured and nothing more. A gap or an unknown value stays visible as text, and it is never filled with a decorative number. The system is a hybrid. Normal screens, such as History, Progress and Settings, have restrained data density with grouped rows on a dark canvas. Workout screens have large, full-width controls that you can touch with one hand. One blue accent marks the action and the selection. Status colors show status only.",
+    "keyCharacteristics": [
+      "Dark first, with three tonal surface steps on a near-black canvas.",
+      "One accent color for actions, selection and focus.",
+      "Large touch targets: 48 dp for each control, 56 dp for primary workout actions.",
+      "Tabular digits for each number that changes.",
+      "Outline icons with a 2 dp stroke on a 24 dp grid."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token Only Rule",
+        "body": "Each color value is in `Tokens.axaml`. Each other file refers to a brush by name. `TokenContrastTests` measures each pair that a style uses.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calm Finish Rule",
+        "body": "An ordinary Finish Workout is never red. Danger Red is only for an action that deletes data, after a named confirmation.",
+        "section": "colors"
+      },
+      {
+        "name": "The Not By Color Alone Rule",
+        "body": "Each status also has text and an icon. Color only supports them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Number Rule",
+        "body": "Timers, heart rate, weights, reps, chart labels and fields use tabular digits. A value does not move when it changes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Scale With The User Rule",
+        "body": "Text follows the Android font scale. A label wraps on words. It is not clipped and it is not in a container with a fixed height. The one exception is a navigation label. It is one word, so it shrinks only as much as it must to fit its item.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Step Rule",
+        "body": "Show depth with a lighter surface, never with a shadow or a glow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use a brush from `Tokens.axaml` for each color.",
+      "Do give each icon-only control an accessible name.",
+      "Do use the 4 dp spacing scale.",
+      "Do keep the primary workout action at least 56 dp high, full width and above the keyboard.",
+      "Do show an unknown or stale value as text, such as \"Unavailable\"."
+    ],
+    "donts": [
+      "Don't add a shadow, a glow, a gradient or a glass effect.",
+      "Don't use Danger Red for Finish Workout.",
+      "Don't use a status color as decoration.",
+      "Don't add a second accent color or a second typeface.",
+      "Don't use emoji as icons.",
+      "Don't animate a heart rate value so that it looks live when it is stale."
+    ]
+  }
+}
