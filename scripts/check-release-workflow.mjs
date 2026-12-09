@@ -38,9 +38,19 @@ const GUARDED = /^github\.ref == 'refs\/heads\/main'( && [^|]+)?$/;
 const ENVIRONMENTS = new Set(["release", "${{ inputs.dry_run && 'release-dryrun' || 'release' }}"]);
 const PUBLISH_GUARD = `${MAIN_GUARD} && !inputs.dry_run`;
 const PUSH = /\bgit\s+push\b/;
-const FORCED = /(--force\b|--force-with-lease|\s-f\b|\s["']?\+[A-Za-z0-9_/.$-]*:)/;
+// A forced or destructive push or tag: a force flag, a "+" refspec (with or without a colon), a mirror or a delete.
+const FORCED = /(--force\b|--force-with-lease|--mirror\b|--delete\b|\s-[a-zA-Z]*[fd]\b|\s["']?\+[A-Za-z0-9_/.${}-])/;
+const TAG = /\bgit\s+tag\b/;
 
 const indentOf = (line) => line.length - line.trimStart().length;
+// The command that starts on a line, with each continuation line (a backslash at the end) joined to it.
+const command = (lines, index) => {
+  let text = lines[index];
+  for (let next = index + 1; text.trimEnd().endsWith("\\") && next < lines.length; next++) {
+    text = `${text.trimEnd().slice(0, -1)} ${lines[next].trim()}`;
+  }
+  return text;
+};
 const isContent = (line) => line.trim() !== "" && !line.trimStart().startsWith("#");
 
 // Split a workflow into its top-level keys and its jobs. Each entry keeps the
@@ -135,7 +145,7 @@ export function checkWorkflows(files) {
       if (PUSH.test(line) && !inPublish) {
         error(file, index, `only the ${PUBLISH} job of ${RELEASE} can push`);
       }
-      if (inPublish && (/--force\b/.test(line) || (PUSH.test(line) && FORCED.test(line)))) {
+      if (inPublish && (/--force\b/.test(line) || ((PUSH.test(line) || TAG.test(line)) && FORCED.test(command(workflow.lines, index))))) {
         error(file, index, `the ${PUBLISH} job must never force-push`);
       }
       if (inPublish && /\bgh\s+release\s+create\b/.test(line) && /--draft\b|--prerelease\b/.test(line)) {

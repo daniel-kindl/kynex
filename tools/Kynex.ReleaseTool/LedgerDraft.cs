@@ -53,6 +53,7 @@ internal static class LedgerDraft
     {
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(signature);
+        ArgumentNullException.ThrowIfNull(trust);
         ArgumentNullException.ThrowIfNull(verifier);
 
         // Base64 has only ASCII letters, digits, "+", "/" and "=", so the envelope needs no escape. A JSON writer would

@@ -248,6 +248,26 @@ for (const force of ["--force", "-f", "--force-with-lease", "+HEAD:refs/heads/ma
   });
 }
 
+const PUSH_LINE = '          git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
+for (const [name, to] of [
+  ["a + refspec with no colon", '          git push --atomic origin HEAD:refs/heads/main "+refs/tags/v$VERSION"'],
+  ["a + refspec on a continuation line", '          git push --atomic origin \\\n            "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'],
+  ["--mirror", "          git push --mirror origin"],
+  ["--delete", "          git push origin --delete main"],
+]) {
+  test(`a forced push in the release job (${name}) fails`, () => {
+    const errors = check("release.yml", PUSH_LINE, to);
+    assert.match(errors.join("\n"), /must never force-push/);
+  });
+}
+
+for (const tag of ['git tag -f "v$VERSION"', 'git tag --force "v$VERSION"']) {
+  test(`a forced tag in the release job (${tag}) fails`, () => {
+    const errors = check("release.yml", '          git tag "v$VERSION"', `          ${tag}`);
+    assert.match(errors.join("\n"), /must never force-push/);
+  });
+}
+
 test("a push in another job fails", () => {
   const errors = check("release.yml", "          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md", "          git push origin HEAD:main\n          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md");
   assert.match(errors.join("\n"), /only the release job of release.yml can push/);

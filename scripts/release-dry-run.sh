@@ -6,7 +6,7 @@
 # no network. It deletes the throwaway keys at the end. It does not run the
 # prepare, ledger or envelope commands of the release tool; the release tool
 # tests cover them.
-# Usage: scripts/release-dry-run.sh <release APK of version 0.2.0, code 2> [work folder]
+# Usage: scripts/release-dry-run.sh <release APK of version 0.2.0, code 200> [work folder]
 # Needs: the Android build tools (ANDROID_HOME), keytool, jq, gpg, openssl 3 or
 # later, and a Release build of tools/Kynex.ReleaseTool. Set OPENSSL_COMMAND to
 # run another openssl binary.
@@ -24,7 +24,7 @@ openssl() { ${OPENSSL_COMMAND:-command openssl} "$@"; }
 echo "Work folder: $D"
 tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 tool() { dotnet run --project "$REPO/tools/Kynex.ReleaseTool" --configuration Release --no-build -- "$@"; }
-VERSION=0.2.0; VERSION_CODE=2
+VERSION=0.2.0; VERSION_CODE=200
 cd "$D"; umask 077
 
 echo "== 1. Throwaway APK signing key (stands in for the GitHub secret)"
@@ -81,9 +81,9 @@ cp release/manifest-source.json draft/; check || echo "exit=$? (left-over manife
 cp "draft/kynex-$VERSION.apk" apk.bak; printf 'x' >> "draft/kynex-$VERSION.apk"; check || echo "exit=$? (changed APK)"; mv apk.bak "draft/kynex-$VERSION.apk"
 tool check --folder draft --tag "v$VERSION" --notes notes.txt --badging badging.txt --signers signers.txt --public-key "$PUBLIC_KEY" --certificate "$(printf 'f%.0s' {1..64})" || echo "exit=$? (other pinned certificate)"
 tool check --folder draft --tag "v$VERSION" --notes notes.txt --badging badging.txt --signers signers.txt || echo "exit=$? (production pins, not the test key)"
-tool next --version "$VERSION" --version-code 3 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT" || echo "exit=$? (same version again)"
+tool next --version "$VERSION" --version-code 300 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT" || echo "exit=$? (same version again)"
 tool next --version 0.3.0 --version-code "$VERSION_CODE" --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT" || echo "exit=$? (same version code again)"
-tool next --version 0.3.0 --version-code 3 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT"
+tool next --version 0.3.0 --version-code 300 --previous-manifest kynex-manifest.json --previous-signature kynex-manifest.json.sig --public-key "$PUBLIC_KEY" --certificate "$CERT"
 
 echo "== 9. Encrypted offline backup of the signing key, and the restore check"
 printf 'dryrun-backup-passphrase' > passphrase.txt
