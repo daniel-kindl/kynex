@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -80,30 +81,17 @@ internal sealed partial class ShellView : UserControl
     /// <param name="target">The control that takes focus.</param>
     private static void FocusAtTop(Control target)
     {
-        ScrollViewer[] pages = [.. target.GetVisualAncestors().OfType<ScrollViewer>()];
-        bool[] wasSet = [.. pages.Select(static page => page.IsSet(ScrollViewer.BringIntoViewOnFocusChangeProperty))];
-        bool[] values = [.. pages.Select(static page => page.BringIntoViewOnFocusChange)];
+        // A value at animation priority wins over local and style values, and its disposal brings back the earlier value.
+        IDisposable?[] holds = [.. target.GetVisualAncestors().OfType<ScrollViewer>().Select(static page => page.SetValue(ScrollViewer.BringIntoViewOnFocusChangeProperty, value: false, BindingPriority.Animation))];
         try
         {
-            foreach (ScrollViewer page in pages)
-            {
-                page.BringIntoViewOnFocusChange = false;
-            }
-
             _ = target.Focus(NavigationMethod.Unspecified);
         }
         finally
         {
-            for (int index = 0; index < pages.Length; index++)
+            foreach (IDisposable? hold in holds)
             {
-                if (wasSet[index])
-                {
-                    pages[index].BringIntoViewOnFocusChange = values[index];
-                }
-                else
-                {
-                    pages[index].ClearValue(ScrollViewer.BringIntoViewOnFocusChangeProperty);
-                }
+                hold?.Dispose();
             }
         }
     }
