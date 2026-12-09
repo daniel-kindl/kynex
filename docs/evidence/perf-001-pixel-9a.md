@@ -158,3 +158,42 @@ A build of `c187217` with temporary timing marks split the 20 `history-progress`
 - The layout is the largest part on the phone. A run with text in place of the choices, no records and no heart rate gave a p95 of 129 ms. So the limit needs both a cheaper heart rate read and less layout.
 - The owner decided on 2026-12-08 to ship these gains and keep issue #86 open. Each next step needs a decision. The options are a stored heart rate summary for each workout (a schema step), fewer exercise choice controls, or data kept in memory between visits.
 
+
+## Navigation after Progress builds only the sections on the screen
+
+The branch `perf/86-progress-on-screen` changed Progress for issue #86. The page is a list of nine sections, and the list builds only the sections on the screen, as the History list does. Before, Progress built and laid out the whole page at each open, and about 80% of the page is below the fold. The runs used the same phone and the same script with `--only navigation`, so the other operations were NOT RUN.
+
+- Date: 2026-12-09.
+- App: Release builds with the app ID `dev.danielkindl.kynex.smoke`, each on a clean install. Commit `3f16b9f` (`main` before the change), APK SHA-256 `b893030e51bf4c6db35f8950585777755d2e09d48ee80e71cb929a229b53a1ce`. Commit `803ce72`, APK SHA-256 `1f1761e6f0f851c6fdc675185ce10e1fffa93e91bace238ab3d17d2eb51865b3`. Commit `a505d33`, APK SHA-256 `463c1cb933fb40614841bead945075ac8f96dde384598d23580e818c758d21a6`. Commit `a505d33` changes only the keyboard navigation of `803ce72`, and the benchmark presses no key.
+- Device: Pixel 9a, Android 17 (API 37), build `CP4A.261105.040.A1`. Airplane mode off, Bluetooth on, battery saver off. On USB power at 66% to 75%, thermal status 0. The phone stayed unlocked.
+- Data: the synthetic PERF-001 data set, seeded on each clean install with the seed date 2026-12-09.
+- Raw files: [`3f16b9f`](perf-001-pixel-9a/navigation-3f16b9f/summary.tsv), [`803ce72`](perf-001-pixel-9a/navigation-803ce72/summary.tsv) and [`a505d33`](perf-001-pixel-9a/navigation-a505d33/summary.tsv). Each folder has the device record, the samples and the summary.
+
+| Transition | `3f16b9f` median | `3f16b9f` p95 | `803ce72` median | `803ce72` p95 | `a505d33` median | `a505d33` p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `home-history` | 100.2 ms | 133.7 ms | 98.9 ms | 121.9 ms | 104.4 ms | 128.1 ms |
+| `history-detail` | 52.7 ms | 77.4 ms | 65.2 ms | 85.8 ms | 68.6 ms | 86.9 ms |
+| `detail-history` | 103.2 ms | 130.2 ms | 103.5 ms | 136.4 ms | 116.4 ms | 144.0 ms |
+| `history-progress` | 140.6 ms | 214.4 ms | 93.2 ms | 146.7 ms | 88.3 ms | 157.5 ms |
+| `progress-workouts` | 26.2 ms | 55.6 ms | 32.7 ms | 58.6 ms | 33.3 ms | 56.4 ms |
+| `workouts-home` | 36.7 ms | 66.7 ms | 34.7 ms | 71.3 ms | 34.4 ms | 64.0 ms |
+| `navigation`, all 120 trials | 71.0 ms | 153.4 ms FAIL | 71.3 ms | 126.2 ms PASS | 71.8 ms | 141.4 ms PASS |
+
+The navigation p95 now passes the 150 ms limit. Two more runs during the work also passed. A build without the keyboard navigation gave 111.6 ms. A build with a change of the records read gave 123.4 ms. The p95 changes by up to 30 ms from run to run. The transitions that the change does not touch change by as much.
+
+Issue #86 also asks for each of the 20 `history-progress` trials at or below 150 ms. That still FAILS because of the first open of Progress after the launch:
+
+- Trial 3 is the first open of Progress after the launch. It took 222 ms on `3f16b9f`. On the four builds that build only the sections on the screen, it took 175 ms, 192 ms, 248 ms and 279 ms. A build that hid the sections below the fold took 272 ms. So this cost does not come from the sections below the fold.
+- The other trials above 150 ms: on `3f16b9f`, 7 more `history-progress` trials. On `a505d33`, one more `history-progress` trial (157.5 ms) and the first open of History (`home-history` trial 0, 171.4 ms).
+- A build with temporary timing marks split the first open. Most of its extra time comes after the last layout pass, before the read of the records ends. The marks cannot tell a slow read from a busy UI thread. A change made the records read about 20 times faster on the workstation. The first open showed no gain from it, so the branch does not have that change.
+- The first open of History has the same extra time. So the cause is probably a cost of the first use of a screen after the launch, and not of Progress alone.
+
+### Keyboard navigation
+
+A list that builds only the items on the screen stops Tab at the built items. `VirtualTabNavigation` keeps Tab and Shift+Tab in the order of the sections (AC-060). At the first or the last tab stop of a section, the next section with a tab stop scrolls into view. Then that section gets the focus. `LongProgressFocusTests` walks the whole Tab cycle and the whole Shift+Tab cycle in a phone window. It compares each cycle with a window that builds the whole page, and the cycles are the same.
+
+The History list has the same gap on `main`: with 300 workouts, Tab reaches only the 4 built rows. This branch does not change History.
+
+### Visual captures
+
+The headless captures of Progress at the top of the screen are the same as on `main`, pixel for pixel. Only the scroll bar thumb is different: a column 2 px wide at the right edge. The list estimates the height of the sections that it did not build, so the thumb has a different length. The 3 captures of the whole page are the same, pixel for pixel.
