@@ -18,8 +18,7 @@ This ledger traces each acceptance criterion of the Kynex v0.6 specification in 
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the criterion needs no device check, for example a unit test (`UT`) or an integration test (`IT`) criterion.
 
-A release needs PASS for each criterion. This ledger has 35 PASS, 29 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
-A release needs PASS for each criterion. This ledger has 34 PASS, 30 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
+A release needs PASS for each criterion. This ledger has 36 PASS, 28 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
 
 ## Criteria
 
