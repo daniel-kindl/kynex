@@ -84,3 +84,4 @@
 - Open Progress faster: each chart bar and the mark of each choice is one control, and the records of an exercise come from one query of its sets. The screen looks the same. On the Pixel 9a, the median from History to Progress went from 270 ms to 213 ms. It is still above the PERF-001 limit of 150 ms (issue #86).
 - Clear the records of the old exercise when the user chooses another exercise on Progress.
 - Record the Health Connect part of a restore on the SM-A146P with Android 15: a restore and a system restore write no duplicate Kynex record and change no record of another app.
+- Record a new session and a delete by another app in Health Connect on the SM-A146P with Android 15. History shows the new session as read-only and removes it after the delete.

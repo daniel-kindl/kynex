@@ -22,7 +22,7 @@ This record gives the evidence for issue #18, "Reconcile Health Connect records"
 | AC-030: read back the exported exercise and heart rate records (`HC`) | PASS on the Pixel 9a, in the Health Connect data screens of Kynex. |
 | AC-031: a correction and a delete change only the Kynex-owned records (`HC`) | PASS with the fake Health Connect. PASS on the Pixel 9a. |
 | AC-032: imports by source identity, refresh, removal only on a confirmed delete, permission loss is not a delete (`IT`) | PASS |
-| AC-032: no change to a record of another app (`HC`) | PASS with the fake Health Connect and the source guard. PASS on the Pixel 9a for the sessions that other apps wrote earlier. A new write and a delete by another app are NOT RUN. |
+| AC-032: no change to a record of another app (`HC`) | PASS with the fake Health Connect and the source guard. PASS on the Pixel 9a for the sessions that other apps wrote earlier. A new write and a delete by another app PASS on the SM-A146P, Android 15. See [Sessions of another app on a device](#sessions-of-another-app-on-a-device). |
 | AC-033: the queue survives a restart, and a retry resolves it once (`IT`) | PASS |
 | AC-033: revoke, offline and process end on a device (`HC`) | PASS on the Pixel 9a. |
 | The status on Home, the imported sessions in History and the privacy screen (`UI`) | PASS in the headless tests. PASS on the Pixel 9a. |
@@ -30,7 +30,7 @@ This record gives the evidence for issue #18, "Reconcile Health Connect records"
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN as a Stryker run. The agent ran manual mutations of the import and of the review fixes. See [the mutation checks](#mutation-checks). |
 
-The device checks ran on the Pixel 9a with Android 17. Checks 8, 9 and 12 are NOT RUN. A deny after a closed request opened the Health Connect settings at once. Issue #72 fixes this. The fix passed its device check on the Pixel 9a. The privacy screen and the permission request stayed in the Kynex task. Issue #71 fixes this. The fix passed its device check on a Samsung SM-A146P with Android 15. Its check on the Pixel 9a is NOT RUN. See [Findings](#findings).
+The device checks ran on the Pixel 9a with Android 17. Checks 8, 9 and 12 are NOT RUN there. Checks 8 and 9 later ran on the SM-A146P with Android 15. A deny after a closed request opened the Health Connect settings at once. Issue #72 fixes this. The fix passed its device check on the Pixel 9a. The privacy screen and the permission request stayed in the Kynex task. Issue #71 fixes this. The fix passed its device check on a Samsung SM-A146P with Android 15. Its check on the Pixel 9a is NOT RUN. See [Findings](#findings).
 
 ## Design
 
@@ -140,8 +140,8 @@ The numbers are the steps of [Device checks to run](#device-checks-to-run). The 
 | 5 | In Health Connect, turn off write Activity for Kynex. Android ends the Kynex process. Open Kynex and finish a Deadlift workout. | PASS. Home says "Kynex needs your permission to write workouts to Health Connect." and "Workout changes that wait: 1." The workout saves. The queue row has 0 attempts. |
 | 6 | Select Allow access, then Allow all and Allow. | PASS. The queue is empty. Health Connect lists the new session 14:29 to 14:30 once. |
 | 7 | Turn off write Activity again. Change the end of that workout to 14:31, so a change waits. Turn on airplane mode at 14:31:50, `am force-stop` Kynex, turn on write Activity in Health Connect, open Kynex. Turn off airplane mode at 14:32:44. | PASS. The queue is empty, and `exported_revision` is 2. Health Connect shows 14:29 to 14:31 once, and 5 sessions in all. |
-| 8 | Write an exercise session with another app. | NOT RUN. The agent does not write records with another app on the personal phone of the owner. History already showed sessions of other apps, with "From" and the name of the app. |
-| 9 | Delete a session in another app. | NOT RUN. It changes a record of another app. |
+| 8 | Write an exercise session with another app. | NOT RUN. The agent does not write records with another app on the personal phone of the owner. History already showed sessions of other apps, with "From" and the name of the app. PASS later on the SM-A146P. See [Sessions of another app on a device](#sessions-of-another-app-on-a-device). |
+| 9 | Delete a session in another app. | NOT RUN. It changes a record of another app. PASS later on the SM-A146P. See [Sessions of another app on a device](#sessions-of-another-app-on-a-device). |
 | 10 | Select Connect. On the request, select the privacy policy link. Select Back on the privacy screen. Select Allow access. | PASS. The privacy screen "Kynex and Health Connect" shows. Back shows Kynex Home. Allow access shows the request again. See [Findings](#findings). |
 | 13 | Turn off each Kynex permission in Health Connect. Select Allow access on Home, then press Back on the request. | PASS. Kynex Home shows again. The Health Connect settings do not open. Home says that Kynex cannot read the sessions of other apps now. |
 | 11 | Select Allow access, then Don't allow. Then select Allow access again. | The Health Connect home settings open at once after Don't allow. FAIL, see [Findings](#findings). Allow access then opens the same settings. The app does not stop. "See more health apps" opens App permissions, which lists Kynex under "Not allowed access". Kynex opens its access screen. |
@@ -200,6 +200,34 @@ These are the results of the device checks that differ from the expected behavio
    - No rationale: when no missing permission had a rationale before or after the request, the user closed the request, or Android showed none. Kynex cannot tell which, so it opens nothing and the line says where to allow the access.
    - Android flags on the Pixel 9a: a closed request sets no flag. A deny sets `USER_SET`, which gives the rationale. A second deny adds `USER_FIXED`, which removes the rationale. A request before any deny therefore also has no rationale, and Android still shows it.
    - Device check of the fix on the Pixel 9a with Android 17, smoke build of `092ad7e`, clean data. Each step: tap Connect, then the answer. A closed request: no other screen, the line says where to allow the access, and the request shows again at the next tap. The first deny: no other screen. A closed request: the request shows again. The second deny: no other screen for 6 s, and Home shows "Health Connect is off" with Connect. The next tap after `am force-stop`: Kynex opens the Health Connect settings with no request. With `USER_FIXED` set by `pm set-permission-flags` and no record: Android shows no request, Kynex opens nothing, and the line says where to allow the access. PASS.
+
+## Sessions of another app on a device
+
+This run covers checks 8 and 9 of [Device checks to run](#device-checks-to-run), which did not run on the Pixel 9a. It ran on Android 15 with the minimum API lowered to 35, not on API 36 or newer. The owner decides whether this result is enough for a release.
+
+- Date: 2026-12-09, 06:52 to 06:55 in Europe/Prague.
+- Device: Samsung SM-A146P, Android 15 (API 35), build `AP3A.240905.015.A2.A146PXXULEZJ3`. The owner gave the OK to use this phone.
+- Apps: two Release builds of commit `0fdf583` (`main`) with `AndroidIncludeDebugSymbols=true`. Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build.
+  - `dev.danielkindl.kynex.smoke` is the app under test. APK SHA-256 `c1a4177afaf8eb3b8859c0a5c40b744b047545423e1b9d7f30c9e9a2a732091d`.
+  - `dev.danielkindl.kynexother.smoke` is the other app. APK SHA-256 `acf318fc8950ee95de56fff3866e1eeacd9ed04ff79c6111255a191a04a0fe5f`. Kynex knows its own records by its package name, so the records of this build are records of another app.
+- Both apps had all their Health Connect permissions. The other app already had one walk in Health Connect, which Kynex showed in History.
+- Data: synthetic only.
+- Run by: the agent, with `adb` taps through the accessibility tree and the store of Kynex through `run-as`.
+
+| Step | What the agent did | Result |
+| --- | --- | --- |
+| 8 | In the other app, record a short running workout. It writes the session to Health Connect. Then open Kynex and History. | PASS. `health_import` gets the new record `4293387a-d9ad-38a3-9cbb-1ba72b89ad22` with the package of the other app, 06:52 to 06:53. History shows "Treadmill running" with "From Kynex" and no action. The accessibility tree gives the row the name "12/9/2026, 06:52 to 06:53. Treadmill running. Duration 0:47. From Kynex. Kynex cannot change this session." |
+| 9 | In the other app, delete that workout. It deletes its session in Health Connect. Then open Kynex and History. | PASS. `health_import` no longer has the record, and History no longer shows the session. The first walk of the other app stays. |
+
+![History with the new session of the other app](health-connect-sync/device-other-app-new-session.png)
+
+![History after the other app deleted the session](health-connect-sync/device-other-app-after-delete.png)
+
+Three observations:
+
+- Both apps have the name Kynex, so History says "From Kynex" for the other app. The store tells the apps apart by the package name.
+- In step 9, History was already open when Kynex came to the front. The import removed the record, but History kept the old row until the agent opened it again. A list that is on screen gets the change only at its next open.
+- History lists the Kynex workouts of a date first, then the sessions of other apps. So the 06:52 session shows after the 06:40 workout.
 
 ## Known limits
 

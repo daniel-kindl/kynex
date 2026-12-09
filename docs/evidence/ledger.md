@@ -18,7 +18,7 @@ This ledger traces each acceptance criterion of the Kynex v0.6 specification in 
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the criterion needs no device check, for example a unit test (`UT`) or an integration test (`IT`) criterion.
 
-A release needs PASS for each criterion. This ledger has 33 PASS, 31 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
+A release needs PASS for each criterion. This ledger has 34 PASS, 30 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
 
 ## Criteria
 
@@ -55,7 +55,7 @@ A release needs PASS for each criterion. This ledger has 33 PASS, 31 PORTABLE PA
 | AC-029 | R-029 | `MigrationSnapshotTests`, `StoreConnectionTests`, `StoredSetTests`, `StoreMigrationTests`, `WorkoutSessionPersistenceTests` | none | NONE (`IT`) | PASS |
 | AC-030 | R-030 | `HealthExportTests`, `HealthRecordMappingTests`, `HealthSyncRetryTests`, `HealthSyncStoreTests` | [Health Connect sync](health-connect-sync.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
 | AC-031 | R-031 | `HealthExportTests`, `HealthRecordMappingTests`, `HealthSyncCommandTests` | [Health Connect sync](health-connect-sync.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
-| AC-032 | R-032 | `HealthConnectManifestTests`, `HealthImportStoreTests`, `HealthImportTests` | [Health Connect sync](health-connect-sync.md) | PARTIAL: sessions of other apps PASS, a new write and a delete by another app NOT RUN (build `8c69cee`) | PORTABLE PASS |
+| AC-032 | R-032 | `HealthConnectManifestTests`, `HealthImportStoreTests`, `HealthImportTests` | [Health Connect sync](health-connect-sync.md) | PASS: sessions of other apps on the Pixel 9a, Android 17 (build `8c69cee`). A new write and a delete by another app on the SM-A146P, Android 15 (build `0fdf583`) | PASS |
 | AC-033 | R-033 | `HealthConnectScreenTests`, `HealthConnectViewTests`, `HealthSyncRetryTests`, `HealthSyncStoreTests` | [Health Connect sync](health-connect-sync.md) | PASS Pixel 9a, Android 17 (build `8c69cee`) | PASS |
 | AC-034 | R-034 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupViewTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreFailureScreenTests`, `RestoreLibraryPlanTests`, `RestoreMergeTests`, `RestorePlannerTests`, `RestoreReplaceTests`, `RestoreScreenTests`, `RestoreStagingTests` | [backup and restore](backup-restore.md) | PASS Pixel 9a, Android 17 (build `68f93b3`). Health Connect after a restore PASS SM-A146P, Android 15 (build `0fdf583`) | PASS |
 | AC-035 | R-035 | `BackupRulesTests`, `BackupViewTests`, `StoreInstallationTests` | [backup and restore](backup-restore.md) | PASS Pixel 9a, Android 17, local backup transport (build `68f93b3`). Health Connect after a system restore PASS SM-A146P, Android 15 (build `0fdf583`) | PASS |
@@ -110,4 +110,4 @@ Each build is the commit that the evidence page records for its device run. The 
 | `68f93b3` | `main` | yes | 2026-12-08 | Pixel 9a, Android 17 | [workout history](workout-history.md#zone-change-on-a-device), [backup and restore](backup-restore.md#device-checks) |
 | `c187217` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
 | `5378db9` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
-| `0fdf583` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [backup and restore](backup-restore.md#health-connect-after-a-restore-on-a-device). The build lowered the minimum API to 35. |
+| `0fdf583` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [backup and restore](backup-restore.md#health-connect-after-a-restore-on-a-device), [Health Connect sync](health-connect-sync.md#sessions-of-another-app-on-a-device). The build lowered the minimum API to 35. |
