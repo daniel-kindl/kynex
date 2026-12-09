@@ -87,7 +87,7 @@
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "The name of a screen, such as History, Progress or Backup, and the name of the selected item, such as the current exercise."
+        "purpose": "The name of a screen, such as History. Also the name of the selected item, such as the current exercise."
       },
       "heading": {
         "displayName": "Heading",

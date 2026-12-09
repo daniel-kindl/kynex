@@ -178,7 +178,7 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 ### Hierarchy
 
-- **Title** (semibold 600, 28 dp): the name of a screen, such as History, Progress or Backup, and the name of the selected item, such as the current exercise.
+- **Title** (semibold 600, 28 dp): the name of a screen, such as History. Also the name of the selected item, such as the current exercise.
 - **Heading** (semibold 600, 20 dp): a section in a screen and the current exercise name.
 - **Body** (regular 400, 16 dp): rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600.
 - **Label** (medium 500, 14 dp, Muted Steel): a field label and a caption. A navigation label has the label size with regular 400.
