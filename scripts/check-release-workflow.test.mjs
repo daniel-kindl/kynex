@@ -21,6 +21,13 @@ function check(file, from, to) {
   return checkWorkflows(files);
 }
 
+const SIGN_NEEDS = "    needs: [verify, prepare, build]\n    if: github.ref == 'refs/heads/main'\n";
+const RELEASE_IF = "    if: github.ref == 'refs/heads/main' && !inputs.dry_run\n";
+const PUSH = 'git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
+const METADATA_KEY = "METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY }}";
+const KEY_ALIAS = "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}";
+const READ_LAST = "      - name: Read the last stable release\n        env:\n";
+
 test("the real workflows pass", () => {
   assert.deepEqual(checkWorkflows(real), []);
 });
@@ -41,6 +48,11 @@ test("pull_request_target in any workflow fails", () => {
   assert.match(errors.join("\n"), /pull_request_target/);
 });
 
+test("workflow_run in any workflow fails", () => {
+  const errors = check("mutation.yml", "on:\n", "on:\n  workflow_run:\n    workflows: [Verify]\n");
+  assert.match(errors.join("\n"), /workflow_run/);
+});
+
 test("a secret in a pull request workflow fails", () => {
   const errors = check("verify.yml", "run: dotnet restore Kynex.slnx --locked-mode", "run: echo ${{ secrets.KYNEX_APK_KEYSTORE_PASSWORD }}");
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
@@ -55,9 +67,29 @@ test("a secret in the build job fails", () => {
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
-test("a metadata key in the sign job fails", () => {
-  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ secrets.KYNEX_METADATA_KEY }}");
-  assert.match(errors.join("\n"), /never have the metadata signing key/);
+test("a secret in the release job fails", () => {
+  const errors = check("release.yml", "          GH_TOKEN: ${{ github.token }}\n        run: |\n          assets=", "          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n        run: |\n          assets=");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("the metadata key in the sign job passes", () => {
+  assert.ok(real.get("release.yml").includes(METADATA_KEY));
+  assert.deepEqual(checkWorkflows(real), []);
+});
+
+test("another metadata key name in the sign job fails", () => {
+  const errors = check("release.yml", METADATA_KEY, "METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY_OLD }}");
+  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
+});
+
+test("an Ed25519 key name in the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets.KYNEX_ED25519_KEY }}");
+  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
+});
+
+test("the metadata key in another job fails", () => {
+  const errors = check("release.yml", READ_LAST, `${READ_LAST}          KEY: \${{ secrets.KYNEX_METADATA_KEY }}\n`);
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
 test("a sign job with no environment fails", () => {
@@ -70,23 +102,49 @@ test("an environment in another job fails", () => {
   assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
 });
 
-test("a sign job that does not need the verify checks fails", () => {
-  const errors = check("release.yml", "needs: [verify, plan, build]", "needs: [plan, build]");
-  assert.match(errors.join("\n"), /must need the verify job/);
+test("an environment in the release job fails", () => {
+  const errors = check("release.yml", "    name: Publish the release\n", "    name: Publish the release\n    environment: release\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
 });
 
+for (const required of ["verify", "prepare", "build"]) {
+  test(`a sign job that does not need the ${required} job fails`, () => {
+    const needs = ["verify", "prepare", "build"].filter((name) => name !== required).join(", ");
+    const errors = check("release.yml", "needs: [verify, prepare, build]", `needs: [${needs}]`);
+    assert.match(errors.join("\n"), new RegExp(`the sign job must need the ${required} job`));
+  });
+}
+
 test("a job that can run on another branch fails", () => {
-  const errors = check(
-    "release.yml",
-    "    name: Build the APK\n    needs: [plan]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build'",
-    "    name: Build the APK\n    needs: [plan]\n    if: inputs.mode == 'build'",
-  );
+  const errors = check("release.yml", "    needs: [prepare]\n    if: github.ref == 'refs/heads/main'\n", "    needs: [prepare]\n    if: inputs.bump == 'auto'\n");
   assert.match(errors.join("\n"), /the job build must run only on main/);
 });
 
-test("write permissions outside the sign and check jobs fail", () => {
-  const errors = check("release.yml", "    name: Plan the release\n", "    name: Plan the release\n    permissions:\n      contents: write\n");
-  assert.match(errors.join("\n"), /only the sign and check jobs can have write permissions/);
+test("a job with no condition fails", () => {
+  const errors = check("release.yml", "    name: Prepare the release\n    if: github.ref == 'refs/heads/main'\n", "    name: Prepare the release\n");
+  assert.match(errors.join("\n"), /the job prepare must run only on main/);
+});
+
+test("a main guard that another condition can skip fails", () => {
+  const errors = check("release.yml", "    needs: [prepare]\n    if: github.ref == 'refs/heads/main'\n", "    needs: [prepare]\n    if: github.ref == 'refs/heads/main' || true\n");
+  assert.match(errors.join("\n"), /the job build must run only on main/);
+});
+
+for (const status of ["always()", "!cancelled()", "failure()"]) {
+  test(`a sign job that runs after a failed check (${status}) fails`, () => {
+    const errors = check("release.yml", SIGN_NEEDS, `    needs: [verify, prepare, build]\n    if: github.ref == 'refs/heads/main' && ${status}\n`);
+    assert.match(errors.join("\n"), /status function/);
+  });
+}
+
+test("write permissions outside the release job fail", () => {
+  const errors = check("release.yml", "    name: Sign the release\n", "    name: Sign the release\n    permissions:\n      contents: write\n");
+  assert.match(errors.join("\n"), /only the release job can have write permissions/);
+});
+
+test("write permissions in the prepare job fail", () => {
+  const errors = check("release.yml", "    name: Prepare the release\n", "    name: Prepare the release\n    permissions:\n      contents: write\n");
+  assert.match(errors.join("\n"), /only the release job can have write permissions/);
 });
 
 test("wider default permissions fail", () => {
@@ -95,7 +153,12 @@ test("wider default permissions fail", () => {
 });
 
 test("an expression in a run step fails", () => {
-  const errors = check("release.yml", 'args=(next --version "$VERSION"', 'args=(next --version "${{ inputs.version }}"');
+  const errors = check("release.yml", '--bump "$BUMP"', '--bump "${{ inputs.bump }}"');
+  assert.match(errors.join("\n"), /must not expand an expression/);
+});
+
+test("an expression in a one-line run step fails", () => {
+  const errors = check("release.yml", "run: dotnet workload install android --version 11.0.100.1", "run: echo ${{ inputs.bump }}");
   assert.match(errors.join("\n"), /must not expand an expression/);
 });
 
@@ -115,32 +178,33 @@ test("secrets: inherit on the verify call fails", () => {
 });
 
 test("all secrets as JSON in another job fails", () => {
-  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          ALL: ${{ toJSON(secrets) }}\n");
+  const errors = check("release.yml", READ_LAST, `${READ_LAST}          ALL: \${{ toJSON(secrets) }}\n`);
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
 test("all secrets as JSON in the sign job fails", () => {
-  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ toJSON(secrets) }}");
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ toJSON(secrets) }}");
   assert.match(errors.join("\n"), /name each secret/);
 });
 
 test("a secret by index in another job fails", () => {
-  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          KEY: ${{ secrets['KYNEX_APK_KEY_ALIAS'] }}\n");
+  const errors = check("release.yml", READ_LAST, `${READ_LAST}          KEY: \${{ secrets['KYNEX_APK_KEY_ALIAS'] }}\n`);
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
 test("a metadata key by index in the sign job fails", () => {
-  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ secrets['KYNEX_METADATA_KEY'] }}");
-  assert.match(errors.join("\n"), /name each secret|never have the metadata signing key/);
+  const errors = check("release.yml", METADATA_KEY, "METADATA_KEY: ${{ secrets['KYNEX_METADATA_KEY'] }}");
+  assert.match(errors.join("\n"), /name each secret/);
 });
 
-test("a main guard that another condition can skip fails", () => {
-  const errors = check(
-    "release.yml",
-    "    name: Build the APK\n    needs: [plan]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build'",
-    "    name: Build the APK\n    needs: [plan]\n    if: github.ref == 'refs/heads/main' || true",
-  );
-  assert.match(errors.join("\n"), /the job build must run only on main/);
+test("a secret in another case in another job fails", () => {
+  const errors = check("release.yml", READ_LAST, `${READ_LAST}          ALL: \${{ toJSON(SECRETS) }}\n`);
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+});
+
+test("another metadata key name in another case in the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ Secrets.KYNEX_METADATA_SIGNER }}");
+  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
 });
 
 test("an environment that can be empty fails", () => {
@@ -152,24 +216,70 @@ test("an environment that can be empty fails", () => {
   assert.match(errors.join("\n"), /protected environment/);
 });
 
+test("a release job that runs in a dry run fails", () => {
+  const errors = check("release.yml", RELEASE_IF, "    if: github.ref == 'refs/heads/main'\n");
+  assert.match(errors.join("\n"), /the release job must not run in a dry run/);
+});
 
-for (const status of ["always()", "!cancelled()", "failure()"]) {
-  test(`a sign job that runs after a failed check (${status}) fails`, () => {
-    const errors = check(
-      "release.yml",
-      "    needs: [verify, plan, build]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build'",
-      `    needs: [verify, plan, build]\n    if: github.ref == 'refs/heads/main' && inputs.mode == 'build' && ${status}`,
-    );
-    assert.match(errors.join("\n"), /status function/);
+test("a release job that runs in a dry run by another condition fails", () => {
+  const errors = check("release.yml", RELEASE_IF, "    if: github.ref == 'refs/heads/main' && inputs.bump != 'none'\n");
+  assert.match(errors.join("\n"), /the release job must not run in a dry run/);
+});
+
+test("a missing release job fails", () => {
+  const text = real.get("release.yml");
+  const files = new Map(real);
+  files.set("release.yml", text.slice(0, text.indexOf("  release:\n")));
+  assert.match(checkWorkflows(files).join("\n"), /the release workflow must have a release job/);
+});
+
+test("a release job that does not need sign fails", () => {
+  const errors = check("release.yml", "    needs: [prepare, sign]\n", "    needs: [prepare]\n");
+  assert.match(errors.join("\n"), /the release job must need the sign job/);
+});
+
+for (const force of ["--force", "-f", "--force-with-lease", "+HEAD:refs/heads/main"]) {
+  test(`a forced push in the release job (${force}) fails`, () => {
+    const to = force.startsWith("+")
+      ? 'git push --atomic origin "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'
+      : `git push ${force} --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"`;
+    const errors = check("release.yml", PUSH, to);
+    assert.match(errors.join("\n"), /must never force-push/);
   });
 }
 
-test("a secret in another case in another job fails", () => {
-  const errors = check("release.yml", "      - name: Read the last stable release\n        env:\n", "      - name: Read the last stable release\n        env:\n          ALL: ${{ toJSON(SECRETS) }}\n");
-  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+const PUSH_LINE = '          git push --atomic origin "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
+for (const [name, to] of [
+  ["a + refspec with no colon", '          git push --atomic origin HEAD:refs/heads/main "+refs/tags/v$VERSION"'],
+  ["a + refspec on a continuation line", '          git push --atomic origin \\\n            "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'],
+  ["--mirror", "          git push --mirror origin"],
+  ["--delete", "          git push origin --delete main"],
+  ["-fu", '          git push -fu --atomic origin "HEAD:refs/heads/main"'],
+  ["an empty source refspec", "          git push origin :refs/tags/v1"],
+  ["--prune", "          git push --prune origin"],
+  ["git -C", '          git -C . push -f origin "HEAD:refs/heads/main"'],
+]) {
+  test(`a forced push in the release job (${name}) fails`, () => {
+    const errors = check("release.yml", PUSH_LINE, to);
+    assert.match(errors.join("\n"), /must never force-push/);
+  });
+}
+
+for (const tag of ['git tag -f "v$VERSION"', 'git tag --force "v$VERSION"', 'git tag -fa "v$VERSION"', 'git -C . tag -f "v$VERSION"']) {
+  test(`a forced tag in the release job (${tag}) fails`, () => {
+    const errors = check("release.yml", '          git tag "v$VERSION"', `          ${tag}`);
+    assert.match(errors.join("\n"), /must never force-push/);
+  });
+}
+
+test("a push in another job fails", () => {
+  const errors = check("release.yml", "          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md", "          git push origin HEAD:main\n          cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md");
+  assert.match(errors.join("\n"), /only the release job of release.yml can push/);
 });
 
-test("a metadata key in another case in the sign job fails", () => {
-  const errors = check("release.yml", "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}", "KEY_ALIAS: ${{ Secrets.KYNEX_METADATA_KEY }}");
-  assert.match(errors.join("\n"), /never have the metadata signing key/);
+test("a draft or a pre-release in the release job fails", () => {
+  for (const flag of ["--draft", "--prerelease"]) {
+    const errors = check("release.yml", 'gh release create "v$VERSION"', `gh release create "v$VERSION" ${flag}`);
+    assert.match(errors.join("\n"), /must publish a stable release/);
+  }
 });

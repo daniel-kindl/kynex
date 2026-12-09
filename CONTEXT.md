@@ -209,9 +209,9 @@ _Avoid_: build, drop
 **Revocation ledger**: The signed list of revoked versions and APK hashes. The live ledger is a file on `main`. Each stable release also has a copy.
 _Avoid_: blocklist
 
-**Release environment**: The protected GitHub environment that holds the APK signing secrets. Only the sign job of the release workflow uses it, and it waits for the owner's approval.
+**Release environment**: The protected GitHub environment that holds the APK signing secrets and the metadata key. Only the sign job of the release workflow uses it, and it waits for the owner's approval.
 
-**Draft release**: A release that the release workflow creates. Only people with write access to the repository can see it. It becomes a stable release only after the release check passes and the owner publishes it.
+**Draft release**: A release that is not published yet. Only people with write access to the repository can see it. Kynex ignores it. The release workflow does not create one. It publishes a stable release after the release check passes.
 
 **Trusted sequence**: The highest manifest or ledger sequence that Kynex accepted. Kynex refuses a lower one as a replay.
 

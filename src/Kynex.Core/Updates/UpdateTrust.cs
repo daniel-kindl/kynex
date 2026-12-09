@@ -48,8 +48,8 @@ public sealed class UpdateTrust
 
     /// <summary>
     /// Gets the production trust anchor: the owner's Ed25519 metadata key and the SHA-256 of the owner's APK signing
-    /// certificate, both created on 2026-12-07. The owner keeps both private keys. A new key needs a new app release, because
-    /// an installed app trusts only the pins it was built with. The release operator steps in
+    /// certificate, both created on 2026-12-07. The private keys are secrets of the protected release environment. A new key
+    /// needs a new app release, because an installed app trusts only the pins it was built with. The release operator steps in
     /// "docs/release/update-metadata.md" say how to pin them here.
     /// </summary>
     public static UpdateTrust Production { get; } = new(

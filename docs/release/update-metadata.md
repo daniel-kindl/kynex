@@ -5,6 +5,8 @@ This document is for the release operator. Kynex finds an update in the public G
 > [!IMPORTANT]
 > Since 2026-12-07, `UpdateTrust.Production` pins the production metadata key and the APK certificate. An installed app trusts only the pins that it was built with. So a new key needs a new app release, and the users must install that release before the new key signs anything.
 
+On 2026-12-09 the owner decided to move the metadata key into CI. The key is the secret `KYNEX_METADATA_KEY` of the protected environments `release` and `release-dryrun`. The `sign` job of the [release workflow](release-workflow.md) signs the manifest and the revocation ledger after the owner approves the environment. Keep an encrypted offline backup of the key, because the secret cannot be read back.
+
 ## What Kynex checks
 
 1. Kynex lists the releases with an unauthenticated GET request. It ignores drafts, pre-releases and releases with a tag that is not `v` plus a stable version.
@@ -111,21 +113,20 @@ A ledger is fresh only when all of these are true:
 
 Kynex applies the revocations of a stale ledger too, but reports the state as stale. A missing, replayed or conflicting ledger makes Kynex offer no release. Offline, Kynex shows the last verified candidate only when a stored ledger still verifies.
 
-> [!WARNING]
-> Sign a new live ledger at least every 30 days, also with no change. Raise the sequence each time. Without it, each device reports the revocation state as stale.
+Each release signs a new live ledger. See [revocation source](#revocation-source) for the 30-day limit.
 
 ## Owner steps
 
 ### Create the metadata key
 
-Do these steps on an offline computer. Never commit the private key, and never put it in CI.
+Do these steps on an offline computer. Never commit the private key, and never put it in an issue, a log or a chat.
 
 ```bash
 openssl genpkey -algorithm ed25519 -out kynex-metadata.key
 openssl pkey -in kynex-metadata.key -pubout -outform DER | tail -c 32 | base64
 ```
 
-The second command gives the base64 of the 32-byte public key.
+The second command gives the base64 of the 32-byte public key. The key file is PEM in PKCS#8 form. Put its full text in the secret `KYNEX_METADATA_KEY` of the environment `release`. Then make an encrypted offline backup, as for the [APK signing key](release-workflow.md#make-the-encrypted-offline-backup): `gpg --symmetric --cipher-algo AES256 --output kynex-metadata.key.gpg kynex-metadata.key`. Put the copies on two offline media, then delete the plain key file.
 
 ### Pin the key and the certificate
 
@@ -133,46 +134,62 @@ The second command gives the base64 of the 32-byte public key.
 2. In `src/Kynex.Core/Updates/UpdateTrust.cs`, put the public key bytes and the certificate SHA-256 in `UpdateTrust.Production`.
 3. Merge the change through a reviewed pull request. A new key needs a new app release, because each installed app trusts only its pinned key.
 
-### Sign a manifest
+### How the sign job signs
 
-```bash
-jq -cSj . manifest-source.json > kynex-manifest.json
-openssl pkeyutl -sign -inkey kynex-metadata.key -rawin -in kynex-manifest.json -out kynex-manifest.json.sig
-test "$(wc -c < kynex-manifest.json.sig)" -eq 64
+The [release workflow](release-workflow.md) does these steps for each release. The release tool writes the canonical JSON, and openssl only makes the signatures.
+
+1. `Kynex.ReleaseTool manifest` writes the manifest source. `jq -cSj .` writes it as `kynex-manifest.json`.
+2. `Kynex.ReleaseTool ledger` reads `release/revocations.json` and the live ledger `release/kynex-revocations.json`. It verifies the live ledger with the pins. Then it writes the new canonical ledger bytes with the next sequence and `issuedAt` now.
+3. The job writes the key from the secret to a temporary file with mode 0600, and a `trap` removes it. `openssl pkeyutl -sign -rawin` signs the manifest and the ledger bytes.
+4. `Kynex.ReleaseTool envelope` writes the envelope `kynex-revocations.json` with no final newline. It refuses a signature that does not verify with the pins.
+5. `Kynex.ReleaseTool check` checks the four assets with the release notes.
+
+### Revocation source
+
+`release/revocations.json` is the reviewed, unsigned source of the ledger. Only a reviewed pull request changes it.
+
+```json
+{
+  "apkSha256": [],
+  "versions": []
+}
 ```
 
-### Sign a ledger
+It has exactly these two keys. `versions` has each revoked stable version, and `apkSha256` the SHA-256 of each revoked APK, in 64 lowercase hex characters. A list has no duplicate. The release tool refuses another form.
 
-```bash
-jq -cSj . ledger-source.json > ledger.json
-openssl pkeyutl -sign -inkey kynex-metadata.key -rawin -in ledger.json -out ledger.sig
-jq -cSjn --arg l "$(base64 -w0 ledger.json)" --arg s "$(base64 -w0 ledger.sig)" '{ledger:$l,signature:$s}' > kynex-revocations.json
-```
+Each release signs a new ledger with this content:
 
-Set `issuedAt` to the output of `date +%s`, and set `sequence` to the last sequence plus 1.
+- `sequence` is the sequence of the live ledger plus 1. When `release/kynex-revocations.json` does not exist, it is 1. The tool trusts the live sequence only when its signature verifies with the pins. Otherwise the release stops.
+- `issuedAt` is the time of the run.
+- A dry run does not read the live ledger, because the dry-run key cannot verify it. Its ledger has sequence 1.
 
-### Publish a release
+The `release` job writes the same envelope bytes to `release/kynex-revocations.json` in the release commit. So the live ledger and the ledger asset of the newest release are the same.
 
-The [release workflow](release-workflow.md) builds and signs the APK and creates a draft release. Then:
-
-1. Sign the manifest source of the draft.
-2. Upload `kynex-manifest.json`, `kynex-manifest.json.sig` and the current `kynex-revocations.json` to the draft, and delete `manifest-source.json`. Then the draft has only the assets of a release: the APK and these three files.
-3. Run the check of the release workflow, then publish the draft.
-4. Do not change the assets after the release. Kynex compares the APK name, size and GitHub digest with the manifest.
-
-### Publish the live ledger
-
-1. Sign the new ledger.
-2. Open a pull request that changes `release/kynex-revocations.json` on `main`. The file must have the exact envelope bytes, with no final newline.
-3. Merge it after review. Kynex reads it with the GitHub contents API at the next check.
-
-Do not delete the live file. Without it, Kynex reads the ledger asset of the newest release. That ledger has a lower sequence than the trusted one, so Kynex refuses it and offers no release.
+> [!WARNING]
+> A ledger is stale 30 days after its `issuedAt`, and each device then reports the revocation state as stale. Each release signs a new ledger. When no release comes for 30 days, the ledger must be signed again. A scheduled workflow that signs a fresh ledger with the same content is a follow-up. Until it exists, make a patch release, or sign a ledger by hand (see below), at least every 30 days.
 
 ### Revoke a release
 
-1. Add the version to `versions`. To revoke only one APK of a version, add its SHA-256 to `apkSha256`. Add the version too, unless other APKs of that version stay safe. The installed-release warning uses the APK hash only when the app knows the hash of its own APK.
-2. Raise the sequence, set `issuedAt`, sign the ledger and publish it as the live ledger.
-3. Publish a newer safe release if the users need one. Kynex warns about a revoked installed release, but never removes it.
+1. Add the version to `versions` in `release/revocations.json`. To revoke only one APK of a version, add its SHA-256 to `apkSha256`. Add the version too, unless other APKs of that version stay safe. The installed-release warning uses the APK hash only when the app knows the hash of its own APK.
+2. Merge the change through a reviewed pull request.
+3. Make a release. Its ledger has the revocation. If no new version is ready, sign a ledger by hand (see below).
+4. Kynex warns about a revoked installed release, but never removes it.
+
+### Sign a ledger by hand
+
+Use this only when no release can sign the ledger, for example for a revocation with no new version. Use the offline copy of the key.
+
+```bash
+dotnet run --project tools/Kynex.ReleaseTool --configuration Release -- ledger \
+  --revocations release/revocations.json --previous release/kynex-revocations.json --out ledger.json
+openssl pkeyutl -sign -inkey kynex-metadata.key -rawin -in ledger.json -out ledger.sig
+dotnet run --project tools/Kynex.ReleaseTool --configuration Release -- envelope \
+  --ledger ledger.json --signature ledger.sig --out release/kynex-revocations.json
+```
+
+Open a pull request with the new `release/kynex-revocations.json`, and merge it after review. Kynex reads it with the GitHub contents API at the next check.
+
+Do not delete the live file. Without it, Kynex reads the ledger asset of the newest release. That ledger can have a lower sequence than the trusted one, so Kynex refuses it and offers no release.
 
 ## Update state
 

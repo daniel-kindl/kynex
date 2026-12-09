@@ -8,8 +8,8 @@ using Kynex.Core.Updates;
 namespace Kynex.ReleaseTool;
 
 /// <summary>
-/// Writes the manifest source of a signed APK in the canonical form. The owner checks it and signs it offline, because CI
-/// never has the metadata key (C-013).
+/// Writes the manifest source of a signed APK in the canonical form. The sign job of the release workflow signs it with the
+/// metadata key after the owner approves the protected environment.
 /// </summary>
 internal static class ReleaseManifest
 {

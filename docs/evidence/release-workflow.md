@@ -16,7 +16,7 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | Each failed required check blocks publication (AC-051) | PASS by the repository check: the `sign` job needs the reusable Verify workflow, the plan and the build. A run on GitHub is NOT RUN. |
 | Exactly one universal APK with the manifest, the signature, the ledger and notes (AC-051) | PASS by the tool tests and the dry run. |
 | Version monotonicity | PASS by the tool tests and the dry run. |
-| Separate signing identities: CI never has the metadata key (C-013) | PASS by the repository check and the dry run. |
+| Separate signing identities: CI never has the metadata key (C-013) | Superseded. On 2026-12-09 the owner decided that CI signs the metadata in the protected `release` environment, so the release is one button. This changes C-013 and UPD-001 step 9 of the approved specification. Issue #5 records the decision. See [the release workflow](../release/release-workflow.md). The APK key and the metadata key stay separate keys. The repository check now allows only the secret `KYNEX_METADATA_KEY`, and only in the `sign` job. |
 | The pinned APK certificate (AC-052) | PASS by the tool tests and the dry run. |
 | No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
