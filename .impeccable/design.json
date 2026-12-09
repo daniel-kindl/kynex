@@ -87,7 +87,7 @@
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "The name of a top-level screen."
+        "purpose": "The name of a screen, such as History, Progress or Backup."
       },
       "heading": {
         "displayName": "Heading",
@@ -95,11 +95,11 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Rows, descriptions and button labels."
+        "purpose": "Rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Field labels, captions and navigation labels."
+        "purpose": "A field label and a caption. A navigation label has the label size with regular 400."
       },
       "metric": {
         "displayName": "Metric",
@@ -115,7 +115,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The main action of a screen, such as Complete Set, Start or Save.",
+      "description": "The main action of a screen, such as Complete Set, Start or Save. Always full width.",
       "html": "<button class=\"ds-btn-primary\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>Complete set</button>",
       "css": ".ds-btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; padding: 8px 16px; background: #6FA8FF; color: #0B0D11; border: 1px solid #6FA8FF; border-radius: 12px; font: 600 16px Inter, sans-serif; } .ds-btn-primary:hover, .ds-btn-primary:active { background: #5A97F5; border-color: #5A97F5; } .ds-btn-primary:focus-visible { outline: 2px solid #6FA8FF; outline-offset: 2px; } .ds-btn-primary:disabled { background: #171C22; color: #738093; border-color: #475361; }"
     },

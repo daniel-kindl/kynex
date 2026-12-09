@@ -215,7 +215,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 ### Buttons
 
 - **Shape:** gently rounded corners (12 dp radius).
-- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save. Full width is for a workout action.
+- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save. A primary button is always full width.
 - **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
 - **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
 - **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.
