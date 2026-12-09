@@ -26,7 +26,7 @@ This record gives the evidence for issue #13, "Recover recording sessions". It c
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |
 
-Without the transmitter log, this record cannot prove that each sent notification arrived. It proves what the recorder received and stored, and that no gap of more than 5 s appeared in the stored samples. AC-018 stays open until a run with a reference sender on Android 16.
+Without the transmitter log, this record cannot prove that each sent notification arrived. It proves what the recorder received and stored, and that no gap of more than 5 s appeared in the stored samples. On 2026-12-09 the owner accepted the transmitter side and Android 16 as NOT RUN and closed issue #13.
 
 ## Automated tests
 
