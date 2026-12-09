@@ -84,8 +84,10 @@ public sealed class FocusOrderTests : IDisposable
     {
         return Ui.RunAsync(async () =>
         {
+            // A window taller than the page builds each section, so that each control stays in place during the walk.
+            // LongProgressFocusTests checks that a phone window, which builds only the sections on the screen, gives the same order.
             _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, height: 4000).ConfigureAwait(true);
             await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             ScrollViewer content = UiTree.All<TextBlock>(window)

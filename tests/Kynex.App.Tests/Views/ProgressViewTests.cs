@@ -45,14 +45,14 @@ public sealed class ProgressViewTests : IDisposable
             string size = string.Create(CultureInfo.InvariantCulture, $"{width:F0}x{height:F0}-{textScale * 100:F0}");
 
             _ = Assert.Single(UiTree.All<TextBlock>(window), static block => string.Equals(block.Text, UiTree.Text("ProgressTitle"), StringComparison.Ordinal) && AutomationProperties.GetHeadingLevel(block) == 1);
-            Assert.Equal(2, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, UiTree.Text("StrengthTitle"))));
-            Assert.Equal(2, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, UiTree.Text("CardioTitle"))));
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("ChartVolumeKilograms"));
-            _ = UiTree.Find<RadioButton>(window, "Back squat");
-            _ = UiTree.Find<RadioButton>(window, UiTree.Text("PeriodTwelveWeeks"));
-            Assert.Contains(UiTree.All<Control>(window), static control => (AutomationProperties.GetName(control) ?? string.Empty).StartsWith(UiTree.Text("ChartVolumeKilograms") + ": 2 workouts.", StringComparison.Ordinal));
-            Assert.Empty(TargetAudit.Run(window));
-            Assert.Empty(TargetAudit.ClippedText(window));
+            Assert.Equal(2, AutomationProperties.GetHeadingLevel(ProgressPage.Find<TextBlock>(window, UiTree.Text("StrengthTitle"))));
+            Assert.Equal(2, AutomationProperties.GetHeadingLevel(ProgressPage.Find<TextBlock>(window, UiTree.Text("CardioTitle"))));
+            _ = ProgressPage.Find<TextBlock>(window, UiTree.Text("ChartVolumeKilograms"));
+            _ = ProgressPage.Find<RadioButton>(window, "Back squat");
+            _ = ProgressPage.Find<RadioButton>(window, UiTree.Text("PeriodTwelveWeeks"));
+            Assert.True(ProgressPage.Any<Control>(window, static control => (AutomationProperties.GetName(control) ?? string.Empty).StartsWith(UiTree.Text("ChartVolumeKilograms") + ": 2 workouts.", StringComparison.Ordinal)));
+            Assert.Empty(ProgressPage.Audit(window, TargetAudit.Run));
+            Assert.Empty(ProgressPage.Audit(window, TargetAudit.ClippedText));
             UiTree.Capture(window, "Progress-" + size);
 
             ProgressViewModel progress = Assert.IsType<ProgressViewModel>(navigator.Current);
@@ -60,10 +60,10 @@ public sealed class ProgressViewTests : IDisposable
             progress.StrengthChart.ShowsTable = true;
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("ChartDistanceKilometres"));
-            Assert.Contains(UiTree.All<ChartBarView>(window), static bar => bar.IsEffectivelyVisible && bar.IsMissing && string.Equals(bar.ValueText, UiTree.Text("ChartNoValue"), StringComparison.Ordinal));
-            Assert.Empty(TargetAudit.Run(window));
-            Assert.Empty(TargetAudit.ClippedText(window));
+            _ = ProgressPage.Find<TextBlock>(window, UiTree.Text("ChartDistanceKilometres"));
+            Assert.True(ProgressPage.Any<ChartBarView>(window, static bar => bar.IsEffectivelyVisible && bar.IsMissing && string.Equals(bar.ValueText, UiTree.Text("ChartNoValue"), StringComparison.Ordinal)));
+            Assert.Empty(ProgressPage.Audit(window, TargetAudit.Run));
+            Assert.Empty(ProgressPage.Audit(window, TargetAudit.ClippedText));
             UiTree.Capture(window, "Progress-cardio-table-" + size);
         });
     }

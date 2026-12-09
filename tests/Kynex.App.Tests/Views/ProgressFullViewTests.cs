@@ -45,7 +45,7 @@ public sealed class ProgressFullViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
             string size = string.Create(CultureInfo.InvariantCulture, $"{width:F0}-{textScale * 100:F0}");
 
-            ScrollViewer scroll = UiTree.All<ScrollViewer>(window).First(static viewer => viewer.Content is StackPanel panel && panel.Children.Count > 0 && panel.Children[0] is TextBlock title && string.Equals(title.Text, UiTree.Text("ProgressTitle"), StringComparison.Ordinal));
+            ScrollViewer scroll = UiTree.All<ScrollViewer>(window).First(static viewer => viewer.Content is ItemsControl list && string.Equals(list.Name, "Sections", StringComparison.Ordinal));
             double content = ((Control)scroll.Content!).DesiredSize.Height;
             Assert.True(content <= scroll.Viewport.Height, string.Create(CultureInfo.InvariantCulture, $"The content is {content:F0} high, more than the window."));
             Assert.Contains(UiTree.All<ChartBarView>(window), static bar => bar.IsEffectivelyVisible && bar.IsMissing);

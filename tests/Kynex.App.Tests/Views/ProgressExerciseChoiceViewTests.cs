@@ -49,8 +49,10 @@ public sealed class ProgressExerciseChoiceViewTests : IDisposable
 
             await UiTree.ClickAsync(more).ConfigureAwait(true);
 
+            // The list can build the strength section again after More, so look for the button again.
             Assert.Equal(7, ExerciseChoices(window).Length);
-            Assert.False(more.IsEffectivelyVisible);
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("MoreExercises")));
+            Assert.True(window.FocusManager?.GetFocusedElement() is RadioButton { DataContext: ProgressChoice choice } && string.Equals(choice.Label, "Back squat", StringComparison.Ordinal), "The focus is not on the first exercise that More shows.");
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
         });

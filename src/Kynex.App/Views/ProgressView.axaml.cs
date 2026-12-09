@@ -11,8 +11,8 @@ using Kynex.App.Screens;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// The view of the Progress tab. The code moves the focus only: to the choice that the screen names, for example the
-/// first exercise that More shows (AC-060).
+/// The view of the Progress tab. The code gives the list its sections and moves the focus to the choice that the screen
+/// names, for example the first exercise that More shows (AC-060).
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -26,6 +26,7 @@ public sealed partial class ProgressView : UserControl
     public ProgressView()
     {
         InitializeComponent();
+        VirtualTabNavigation.Attach(Sections);
     }
 
     /// <inheritdoc/>
@@ -34,6 +35,7 @@ public sealed partial class ProgressView : UserControl
         _screen?.PropertyChanged -= OnScreenChanged;
         _screen = DataContext as ProgressViewModel;
         _screen?.PropertyChanged += OnScreenChanged;
+        Sections.ItemsSource = _screen is null ? null : ProgressSections.Of(_screen);
         base.OnDataContextChanged(e);
     }
 
