@@ -194,6 +194,8 @@ A list that builds only the items on the screen stops Tab at the built items. `V
 
 The History list has the same gap on `main`: with 300 workouts, Tab reaches only the 4 built rows. This branch does not change History.
 
+On 2026-12-09 the owner checked Progress with TalkBack on the Pixel 9a, on a smoke build of `66f2e7e` with the PERF-001 data set. A swipe through the page reached each section in order, down to Edit heart rate zones, and TalkBack scrolled the page. After the All period and More exercises, the focus moved to the first exercise that was not shown (issue #106). Without TalkBack, a fling up and down showed no jump. The owner reported: "it works".
+
 ### Visual captures
 
 The headless captures of Progress at the top of the screen are the same as on `main`, pixel for pixel. Only the scroll bar thumb is different: a column 2 px wide at the right edge. The list estimates the height of the sections that it did not build, so the thumb has a different length. The 3 captures of the whole page are the same, pixel for pixel.
