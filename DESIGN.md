@@ -1,0 +1,271 @@
+---
+name: Kynex
+description: A local-first, dark-first Android workout logger.
+# Colors. Each value comes from src/Kynex.App/Theme/Tokens.axaml.
+colors:
+  canvas: "#0B0D11"
+  surface: "#171C22"
+  surface-raised: "#252D36"
+  surface-pressed: "#2F3945"
+  border: "#475361"
+  control-border: "#738093"
+  # Text roles.
+  text-primary: "#F2F5F8"
+  text-secondary: "#AEB8C4"
+  text-disabled: "#738093"
+  # Action and status roles.
+  action: "#6FA8FF"
+  action-pressed: "#5A97F5"
+  on-action: "#0B0D11"
+  focus: "#6FA8FF"
+  success: "#22C55E"
+  warning: "#F59E0B"
+  danger: "#EF4444"
+  on-danger: "#0B0D11"
+# Type roles. One px is one dp, and sizes follow the OS font scale.
+typography:
+  title:
+    fontFamily: "Inter, sans-serif"
+    fontSize: 28px
+    fontWeight: 600
+  heading:
+    fontFamily: "Inter, sans-serif"
+    fontSize: 20px
+    fontWeight: 600
+  # Body and label.
+  body:
+    fontFamily: "Inter, sans-serif"
+    fontSize: 16px
+    fontWeight: 400
+  label:
+    fontFamily: "Inter, sans-serif"
+    fontSize: 14px
+    fontWeight: 500
+  # Metric readouts.
+  metric:
+    fontFamily: "Inter, sans-serif"
+    fontSize: 36px
+    fontWeight: 700
+    fontFeature: "tnum"
+# Shape and spacing.
+rounded:
+  control: 12px
+spacing:
+  space-1: 4px
+  space-2: 8px
+  space-3: 12px
+  space-4: 16px
+  space-6: 24px
+  space-8: 32px
+  space-12: 48px
+# Components, part 1.
+components:
+  button-primary:
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
+    rounded: "{rounded.control}"
+    height: 56px
+  button-primary-pressed:
+    backgroundColor: "{colors.action-pressed}"
+    textColor: "{colors.on-action}"
+  # Components, part 2.
+  button-secondary:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.control}"
+    padding: 8px 16px
+    height: 48px
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.on-danger}"
+    rounded: "{rounded.control}"
+  # Components, part 3.
+  button-quiet:
+    textColor: "{colors.text-secondary}"
+    height: 48px
+  stepper:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.control}"
+    size: 56px
+  # Components, part 4.
+  text-field:
+    backgroundColor: "{colors.surface-raised}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.control}"
+    height: 48px
+  list-row:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-primary}"
+    rounded: "{rounded.control}"
+    padding: 12px 16px
+  # Components, part 5.
+  navigation-bar:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text-secondary}"
+    height: 56px
+  dialog:
+    backgroundColor: "{colors.surface-raised}"
+    rounded: "{rounded.control}"
+    padding: 24px
+---
+
+# Design System: Kynex
+
+This file records the design system that the code ships. The source is `src/Kynex.App/Theme`. When this file and the code differ, the code is correct, and this file must be updated.
+
+## Overview
+
+**Creative North Star: "The Training Log"**
+
+Kynex looks like a plain, exact record that you keep between sets. The screens are dark, calm and structured. They show what was measured and nothing more. A gap or an unknown value stays visible as text, and it is never filled with a decorative number.
+
+The system is a hybrid. Normal screens, such as History, Progress and Settings, have restrained data density with grouped rows on a dark canvas. Workout screens have large, full-width controls that you can touch with one hand. One blue accent marks the action and the selection. Status colors show status only.
+
+The owner rejected gamification pressure, glass effects, neon gradients, decorative 3D and an excess of cards.
+
+**Key Characteristics:**
+
+- Dark first, with three tonal surface steps on a near-black canvas.
+- One accent color for actions, selection and focus.
+- Large touch targets: 48 dp for each control, 56 dp for primary workout actions.
+- Tabular digits for each number that changes.
+- Outline icons with a 2 dp stroke on a 24 dp grid.
+
+## Colors
+
+The palette is a cool near-black neutral scale with one soft blue accent and three status colors.
+
+### Primary
+
+- **Signal Blue** (action): the primary button, the selected navigation item, the checked toggle, the selected activity border and the text cursor.
+- **Pressed Blue** (action-pressed): the pressed and checked-pressed state of the primary controls.
+- **Focus Blue** (focus): the keyboard focus ring. It has the same value as Signal Blue.
+
+### Neutral
+
+- **Night Canvas** (canvas): the background of each screen. It is also the text color on Signal Blue and on Danger Red.
+- **Slate Surface** (surface): list rows, grouped sections, the navigation bar and the disabled primary button.
+- **Raised Slate** (surface-raised): buttons, text fields, steppers and dialogs.
+- **Pressed Slate** (surface-pressed): the pressed state of the raised controls.
+- **Row Line** (border): a line between rows. It fails 3:1 on the canvas, so it never marks a control alone.
+- **Control Edge** (control-border): the outline of buttons and fields. It passes 3:1 on the canvas.
+- **Chalk White** (text-primary): headings, body text and metrics.
+- **Muted Steel** (text-secondary): labels, secondary text and unselected navigation items.
+- **Disabled Steel** (text-disabled): disabled text and disabled icons.
+
+### Status
+
+- **Done Green** (success): the done icon of a recorded set or a saved change.
+- **Caution Amber** (warning): the alert icon of a warning, such as a heart rate gap or a missing permission.
+- **Danger Red** (danger): errors and confirmed destructive actions only.
+
+### Named Rules
+
+**The One Accent Rule.** Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration.
+
+**The Token Only Rule.** Each color value is in `Tokens.axaml`. Each other file refers to a brush by name. `TokenContrastTests` measures each pair that a style uses.
+
+**The Calm Finish Rule.** An ordinary Finish Workout is never red. Danger Red is only for an action that deletes data, after a named confirmation.
+
+**The Not By Color Alone Rule.** Each status also has text and an icon. Color only supports them.
+
+## Typography
+
+**Body Font:** Inter, from the Avalonia.Fonts.Inter package. The Android host and the headless test app both load it, so the captures show the text layout of a device.
+
+**Character:** One neutral sans serif face. The weight, the size and tabular digits make the hierarchy, not a second face.
+
+### Hierarchy
+
+- **Title** (semibold 600, 28 dp): the name of a top-level screen, such as History or Progress.
+- **Heading** (semibold 600, 20 dp): a section in a screen and the current exercise name.
+- **Body** (regular 400, 16 dp): rows, descriptions and button labels.
+- **Label** (medium 500, 14 dp, Muted Steel): a field label, a caption and a navigation label.
+- **Metric** (bold 700, 36 dp, tabular digits): a timer, the heart rate and other live readouts.
+
+### Named Rules
+
+**The Tabular Number Rule.** Timers, heart rate, weights, reps, chart labels and fields use tabular digits. A value does not move when it changes.
+
+**The Scale With The User Rule.** Text follows the Android font scale. A label wraps on words. It is not clipped and it is not in a container with a fixed height.
+
+## Layout
+
+The layout is one column on a phone. The screen padding is 16 dp. The spacing scale is 4, 8, 12, 16, 24, 32 and 48 dp. Sections have more space between them than the rows in a section.
+
+Top-level screens have a bottom navigation bar with four items: Home, Workouts, Progress and History. The active workout screen hides the navigation bar and keeps its primary action at the bottom of the screen.
+
+The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Landscape uses the same single column with the same bottom navigation bar.
+
+## Elevation & Depth
+
+The system is flat. There are no shadows. Depth comes from tonal steps: the canvas, then a surface, then a raised surface. A pressed control moves one step lighter. A dialog uses the raised surface over the screen.
+
+### Named Rules
+
+**The Tonal Step Rule.** Show depth with a lighter surface, never with a shadow or a glow.
+
+## Shapes
+
+All controls and surfaces have corners with a 12 dp radius. Buttons and fields have a 1 dp outline in Control Edge. List rows and grouped sections have no outline. The current activity in a workout has a 2 dp border in Signal Blue. Icons use round caps and round joins.
+
+## Components
+
+### Buttons
+
+- **Shape:** gently rounded corners (12 dp radius).
+- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main workout action on a screen, such as Complete Set or Start.
+- **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
+- **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
+- **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.
+- **Danger:** Danger Red with Night Canvas text. Use it only to confirm a destructive action.
+- **Icon:** no background, with a 24 dp icon and 12 dp padding, so the target is 48 dp. Each icon button has an accessible name.
+
+### Steppers
+
+A minus button and a plus button next to a numeric field, each 56 by 56 dp on Raised Slate. The field uses the heading size, bold, with tabular digits.
+
+### Inputs / Fields
+
+- **Style:** Raised Slate with a 1 dp Control Edge outline, a 12 dp radius and at least 48 dp high.
+- **Focus:** the outline changes to Focus Blue.
+- **Placeholder:** Muted Steel.
+
+### Cards / Containers
+
+- **Corner Style:** 12 dp radius.
+- **Background:** Slate Surface on the canvas.
+- **Shadow Strategy:** none. See Elevation & Depth.
+- **Internal Padding:** 12 dp vertical and 16 dp horizontal.
+
+### Navigation
+
+A bottom bar on Slate Surface with four items of equal width, each at least 56 dp high. Each item has an outline icon above a label. The selected item has Signal Blue for its icon and its label, and a line at its top edge.
+
+### Selection controls
+
+Radio buttons and check boxes are the Fluent controls with Kynex colors. A checked control is Signal Blue with a Night Canvas glyph. Each one is at least 48 dp high.
+
+### Dialogs
+
+A question over the screen on Raised Slate, with a 12 dp radius and 24 dp padding. A destructive question names what it deletes.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** use a brush from `Tokens.axaml` for each color.
+- **Do** give each icon-only control an accessible name.
+- **Do** use the 4 dp spacing scale.
+- **Do** keep the primary workout action at least 56 dp high, full width and above the keyboard.
+- **Do** show an unknown or stale value as text, such as "Unavailable".
+
+### Don't:
+
+- **Don't** add a shadow, a glow, a gradient or a glass effect.
+- **Don't** use Danger Red for Finish Workout.
+- **Don't** use a status color as decoration.
+- **Don't** add a second accent color or a second typeface.
+- **Don't** use emoji as icons.
+- **Don't** animate a heart rate value so that it looks live when it is stale.
