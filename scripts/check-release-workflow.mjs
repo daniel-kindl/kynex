@@ -37,10 +37,11 @@ const MAIN_GUARD = "github.ref == 'refs/heads/main'";
 const GUARDED = /^github\.ref == 'refs\/heads\/main'( && [^|]+)?$/;
 const ENVIRONMENTS = new Set(["release", "${{ inputs.dry_run && 'release-dryrun' || 'release' }}"]);
 const PUBLISH_GUARD = `${MAIN_GUARD} && !inputs.dry_run`;
-const PUSH = /\bgit\s+push\b/;
-// A forced or destructive push or tag: a force flag, a "+" refspec (with or without a colon), a mirror or a delete.
-const FORCED = /(--force\b|--force-with-lease|--mirror\b|--delete\b|\s-[a-zA-Z]*[fd]\b|\s["']?\+[A-Za-z0-9_/.${}-])/;
-const TAG = /\bgit\s+tag\b/;
+// "git", its global options (such as -C <path>), then the verb.
+const PUSH = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*push\b/;
+// A forced or destructive push or tag: a force flag, a "+" refspec, an empty source refspec, a mirror, a prune or a delete.
+const FORCED = /(--force\b|--force-with-lease|--mirror\b|--delete\b|--prune\b|\s-[a-zA-Z]*[fd][a-zA-Z]*\b|\s["']?[+:][A-Za-z0-9_/.${}-])/;
+const TAG = /\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*tag\b/;
 
 const indentOf = (line) => line.length - line.trimStart().length;
 // The command that starts on a line, with each continuation line (a backslash at the end) joined to it.

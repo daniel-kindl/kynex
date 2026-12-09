@@ -254,6 +254,10 @@ for (const [name, to] of [
   ["a + refspec on a continuation line", '          git push --atomic origin \\\n            "+HEAD:refs/heads/main" "refs/tags/v$VERSION"'],
   ["--mirror", "          git push --mirror origin"],
   ["--delete", "          git push origin --delete main"],
+  ["-fu", '          git push -fu --atomic origin "HEAD:refs/heads/main"'],
+  ["an empty source refspec", "          git push origin :refs/tags/v1"],
+  ["--prune", "          git push --prune origin"],
+  ["git -C", '          git -C . push -f origin "HEAD:refs/heads/main"'],
 ]) {
   test(`a forced push in the release job (${name}) fails`, () => {
     const errors = check("release.yml", PUSH_LINE, to);
@@ -261,7 +265,7 @@ for (const [name, to] of [
   });
 }
 
-for (const tag of ['git tag -f "v$VERSION"', 'git tag --force "v$VERSION"']) {
+for (const tag of ['git tag -f "v$VERSION"', 'git tag --force "v$VERSION"', 'git tag -fa "v$VERSION"', 'git -C . tag -f "v$VERSION"']) {
   test(`a forced tag in the release job (${tag}) fails`, () => {
     const errors = check("release.yml", '          git tag "v$VERSION"', `          ${tag}`);
     assert.match(errors.join("\n"), /must never force-push/);
