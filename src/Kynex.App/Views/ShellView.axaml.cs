@@ -58,10 +58,54 @@ internal sealed partial class ShellView : UserControl
     private void FocusScreen()
     {
         object? item = (DataContext as ShellViewModel)?.Navigator.Current.FocusTarget;
-        Control? target = (item is null ? null : FindItemButton(item) ?? ScrollIntoView(item))
-            ?? Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, INITIAL_FOCUS, StringComparison.Ordinal) && control.IsEffectivelyVisible)
+        if ((item is null ? null : FindItemButton(item) ?? ScrollIntoView(item)) is { } row)
+        {
+            _ = row.Focus(NavigationMethod.Unspecified);
+            return;
+        }
+
+        Control? target = Screen.GetVisualDescendants().OfType<Control>().FirstOrDefault(static control => string.Equals(control.Name, INITIAL_FOCUS, StringComparison.Ordinal) && control.IsEffectivelyVisible)
             ?? Screen.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(static element => element.Focusable && element.IsEffectivelyVisible && element.IsEffectivelyEnabled) as Control;
-        _ = target?.Focus(NavigationMethod.Unspecified);
+        if (target is not null)
+        {
+            FocusAtTop(target);
+        }
+    }
+
+    /// <summary>
+    /// Puts focus on the first control of a new screen and keeps the page at its top. A <see cref="ScrollViewer"/> brings
+    /// a focused control into view against its viewport at that moment. On Android the first viewport can be shorter than
+    /// the final one, and the offset stays when the viewport grows, so the page opened scrolled past its title (issue #121).
+    /// </summary>
+    /// <param name="target">The control that takes focus.</param>
+    private static void FocusAtTop(Control target)
+    {
+        ScrollViewer[] pages = [.. target.GetVisualAncestors().OfType<ScrollViewer>()];
+        bool[] wasSet = [.. pages.Select(static page => page.IsSet(ScrollViewer.BringIntoViewOnFocusChangeProperty))];
+        bool[] values = [.. pages.Select(static page => page.BringIntoViewOnFocusChange)];
+        try
+        {
+            foreach (ScrollViewer page in pages)
+            {
+                page.BringIntoViewOnFocusChange = false;
+            }
+
+            _ = target.Focus(NavigationMethod.Unspecified);
+        }
+        finally
+        {
+            for (int index = 0; index < pages.Length; index++)
+            {
+                if (wasSet[index])
+                {
+                    pages[index].BringIntoViewOnFocusChange = values[index];
+                }
+                else
+                {
+                    pages[index].ClearValue(ScrollViewer.BringIntoViewOnFocusChangeProperty);
+                }
+            }
+        }
     }
 
     private Button? FindItemButton(object item)
