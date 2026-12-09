@@ -1,6 +1,6 @@
 # Release workflow evidence
 
-This record gives the evidence for issue #23, "Gate stable APK publishing". It covers AC-051 and AC-052 of the Kynex v0.6 specification in issue #5. The decisions are in the [plan of issue #23](https://github.com/daniel-kindl/kynex/issues/23#issuecomment-7475715518). The owner decided that the agent changes no repository setting, so the run on GitHub with the protected environment waits for the owner setup.
+This record gives the evidence for issue #23, "Gate stable APK publishing". It covers AC-051 and AC-052 of the Kynex v0.6 specification in issue #5. The decisions are in the [plan of issue #23](https://github.com/daniel-kindl/kynex/issues/23#issuecomment-7475715518). The owner decided that the agent changes no repository setting, so the run on GitHub with the protected environment waits for the owner setup. On 2026-12-09 the owner allowed the agent to set the keys, secrets, environments and rulesets of the one-button release.
 
 - Date: 2026-12-07.
 - Branch: `ci/23-gate-release`.
@@ -12,13 +12,13 @@ This record gives the evidence for issue #23, "Gate stable APK publishing". It c
 | Criterion | Result |
 | --- | --- |
 | Pull request and ordinary builds cannot read a production key or publish (AC-051) | PASS by the repository check. Only the `sign` job of `release.yml` reads a secret. `verify.yml` and `mutation.yml` have none. No workflow uses `pull_request_target` or `workflow_run`. |
-| The protected environment waits for the owner before signing and publishing (AC-051) | PASS by the repository check: the `sign` job uses an environment. The wait itself is NOT RUN, because the environments do not exist yet. |
-| Each failed required check blocks publication (AC-051) | PASS by the repository check: the `sign` job needs the reusable Verify workflow, the plan and the build. A run on GitHub is NOT RUN. |
-| Exactly one universal APK with the manifest, the signature, the ledger and notes (AC-051) | PASS by the tool tests and the dry run. |
-| Version monotonicity | PASS by the tool tests and the dry run. |
+| The protected environment waits for the owner before signing and publishing (AC-051) | PASS by the repository check: the `sign` job uses an environment, and only `sign` reads a secret. On 2026-12-09 the settings were read with the GitHub API: `release` and `release-dryrun` each have the owner as the required reviewer, allow only `main`, and administrators cannot bypass them. The `sign` job of dry run [48394655630](https://github.com/daniel-kindl/kynex/actions/runs/48394655630) waited for the owner in `release-dryrun`. A wait in `release` is NOT RUN until the first release. |
+| Each failed required check blocks publication (AC-051) | PASS by the repository check: the `sign` job needs the reusable Verify workflow, `prepare` and `build`, and `release` needs `sign`. In dry run 48394655630, `sign` waited only after Verify, the Android host job, `prepare` and `build` passed. A run with a failing check is NOT RUN. |
+| Exactly one universal APK with the manifest, the signature, the ledger and notes (AC-051) | PASS by the tool tests, and by the dry run of the two-step flow on 2026-12-07. The one-button flow (`sign` runs the release tool `check` on the four assets) is NOT RUN on GitHub until dry run 48394655630 finishes. |
+| Version monotonicity | PASS by the tool tests (`prepare` refuses a version code that is not higher, `next` compares with the last release), and by the dry run of 2026-12-07. |
 | Separate signing identities: CI never has the metadata key (C-013) | Superseded. On 2026-12-09 the owner decided that CI signs the metadata in the protected `release` environment, so the release is one button. This changes C-013 and UPD-001 step 9 of the approved specification. Issue #5 records the decision. See [the release workflow](../release/release-workflow.md). The APK key and the metadata key stay separate keys. The repository check now allows only the secret `KYNEX_METADATA_KEY`, and only in the `sign` job. |
-| The pinned APK certificate (AC-052) | PASS by the tool tests and the dry run. |
-| No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories, the keystore is written to the runner temp folder and removed, and the artifact is the APK only. A run on GitHub is NOT RUN. |
+| The pinned APK certificate (AC-052) | PASS by the tool tests and the dry run of 2026-12-07. `UpdateTrust.Production` pins the production certificate since #82. |
+| No secret in a log or an artifact (AC-052) | PASS by review: the tool prints only categories. The keystore, the metadata key and the deploy key are written to 0600 files in the runner temp folder, and a trap removes them. The artifacts hold only the prepared files and the four assets. A log of a signing run on GitHub is NOT RUN. |
 | Encrypted offline key recovery (AC-052) | PASS in the dry run with a throwaway key. The owner's yearly check of the real backup is NOT RUN. |
 
 The repository check reads the workflow text. It does not run the workflow. It refuses the known ways to weaken the rules. Examples are `secrets: inherit`, `toJSON(secrets)` and `secrets['NAME']`, and an environment that can be empty. A job condition with `||` or a status function such as `always()` also fails. The protected environment, its required reviewer and its branch rule are the real gate.
@@ -81,11 +81,9 @@ The re-signed APK has one signer, so `apksigner` replaced the debug signature of
 
 ## NOT RUN
 
-These steps need the owner:
+These steps need the owner. The environments, the secrets, the pins, the deploy key and the rulesets exist since 2026-12-09.
 
-1. Create the `release-dryrun` environment, its test secrets and the two dry-run variables, as [release workflow](../release/release-workflow.md#create-the-environments) says.
-2. Run the workflow with mode `build`, `dry_run` on and version `0.0.1`. The `sign` job must wait for approval.
-3. Reject one run: nothing is signed. Approve the next run: the job summary shows the test certificate.
-4. In the run graph of a dry run, check that the `sign` job starts only after the Verify jobs pass. Each job runs only on `main`, so a failing Verify run is not easy to make on purpose. GitHub skips a job when a job that it needs fails.
-5. Run mode `check` on the draft before and after the metadata upload. Then delete the draft.
-6. Pin the production key and certificate, create the `release` environment, and do the restore check of the real backup.
+1. Approve dry run [48394655630](https://github.com/daniel-kindl/kynex/actions/runs/48394655630) in `release-dryrun`. It must sign, check the four assets and upload them, and it must not push, tag or publish.
+2. Start the first release (`dry_run` off) and approve `sign` in `release`. It is the first run of the push with the deploy key and of `gh release create`.
+3. Make the encrypted offline backup of the production keys, and do its restore check once each year.
+4. A run with a failing required check, to see that `sign` does not start.
