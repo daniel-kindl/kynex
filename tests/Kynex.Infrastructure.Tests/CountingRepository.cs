@@ -13,10 +13,15 @@ internal sealed class CountingRepository(IWorkoutSessionRepository inner) : IWor
 
     public int Reads { get; private set; }
 
+    /// <summary>Gets or sets a value indicating whether each write transaction fails, as a full disk makes it fail.</summary>
+    public bool FailsUpdates { get; set; }
+
     public Task<TResult> UpdateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
     {
         Updates++;
-        return inner.UpdateAsync(operation, work, cancellationToken);
+        return FailsUpdates
+            ? Task.FromException<TResult>(new WorkoutStoreException("A test made the write fail."))
+            : inner.UpdateAsync(operation, work, cancellationToken);
     }
 
     public Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)

@@ -11,6 +11,14 @@ namespace Kynex.Infrastructure.Backup;
 /// <param name="createCommand">Creates a command in the transaction of the restore.</param>
 internal sealed class RestoreRows(Func<SqliteCommand> createCommand)
 {
+    /// <summary>Removes each stored heart rate summary. A summary is derived data, and a read makes it again (#101).</summary>
+    public void ClearHeartRateSummaries()
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText = "DELETE FROM heart_rate_summary;";
+        _ = command.ExecuteNonQuery();
+    }
+
     /// <summary>Reads the highest revision that the Health Connect sync knows for each workout.</summary>
     /// <returns>The revisions by workout.</returns>
     public Dictionary<Guid, long> ListKnownRevisions()

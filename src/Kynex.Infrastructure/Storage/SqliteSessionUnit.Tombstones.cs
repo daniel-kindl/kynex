@@ -18,6 +18,7 @@ internal sealed partial class SqliteSessionUnit
         command.CommandText =
             "INSERT INTO workout_tombstone (session_id, revision, deleted_utc) VALUES ($id, $revision, $deleted);"
             + "DELETE FROM heart_rate_entry WHERE session_id = $id;"
+            + "DELETE FROM heart_rate_summary WHERE session_id = $id;"
             + "DELETE FROM session_zone_view WHERE session_id = $id;"
             + "DELETE FROM session_rest WHERE session_id = $id;"
             + "DELETE FROM session_target WHERE activity_id IN (SELECT id FROM session_activity WHERE session_id = $id);"

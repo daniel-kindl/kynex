@@ -137,6 +137,8 @@ Navigation still FAILS the 150 ms limit. No trial failed, but Progress is still 
 | Each chart bar is one control that draws its value, bar, base line and date. It is one text element for a screen reader, with the date and the value as its name. | 153 ms |
 | Each choice is a radio button with a theme that draws its round mark as one control, with static brushes | 134 ms |
 | The records of the selected exercise come from one query of its sets, in place of a full read of each of its workouts | 131 ms |
+| Later, on 2026-12-09: Progress shows the five newest exercise choices and a More button (#102). `main` before it was 126 ms to 128 ms | 109 ms |
+| Progress reads a stored heart rate summary of each completed workout in place of its samples (#101). The store read went from about 32 ms to 7 ms | 84 ms to 87 ms |
 
 The workstation is Linux x64, with the headless UI and 5 rounds for each run. The ranges of a run are about 20 ms wide.
 
