@@ -5,7 +5,7 @@ This record gives the evidence for issue #22, "Guard installation and upgrades".
 - Date: 2026-12-07.
 - Branch: `feat/22-guard-installation`.
 - Run by: the agent on the owner's workstation.
-- Data: synthetic only. The tests make their stores, their signing key and their APK bytes at run time. No production key exists in the repository, in a test or in this record.
+- Data: synthetic only. The tests make their stores, their signing key and their APK bytes at run time. No production private key exists in the repository, in a test or in this record.
 
 ## Summary
 

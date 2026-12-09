@@ -5,7 +5,7 @@ This record gives the evidence for issue #21, "Download APKs on request". It cov
 - Date: 2026-12-06.
 - Branch: `feat/21-download-apks`.
 - Run by: the agent on the owner's workstation.
-- Data: synthetic only. Each test makes its signing key and its APK bytes at run time. No production key exists in the repository, in a test or in this record.
+- Data: synthetic only. Each test makes its signing key and its APK bytes at run time. No production private key exists in the repository, in a test or in this record.
 
 ## Summary
 

@@ -5,7 +5,7 @@ This record gives the evidence for issue #20, "Verify release metadata". It cove
 - Date: 2026-12-06.
 - Branch: `feat/20-verify-release-metadata`.
 - Run by: the agent on the owner's workstation.
-- Data: synthetic only. Each test makes its signing key at run time. No production key exists in the repository, in a test or in this record.
+- Data: synthetic only. Each test makes its signing key at run time. No production private key exists in the repository, in a test or in this record.
 
 ## Summary
 
