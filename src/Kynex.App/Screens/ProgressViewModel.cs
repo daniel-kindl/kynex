@@ -31,6 +31,7 @@ internal sealed class ProgressViewModel : Screen
     private CardioType? _cardioType;
     private CardioSeries _series;
     private bool _showsEachExercise;
+    private IReadOnlyList<ProgressChoice> _addedExercises = [];
     private readonly MuscleProgress _muscles;
 
     /// <summary>Initializes a new instance of the <see cref="ProgressViewModel"/> class.</summary>
@@ -94,6 +95,16 @@ internal sealed class ProgressViewModel : Screen
     /// More choice, Progress shows the five exercises of the newest workouts and the selected exercise (AC-039).
     /// </summary>
     public bool HasMoreExercises
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>
+    /// Gets the choice that the view moves the keyboard focus to: after More, the first exercise that was not shown. The
+    /// view moves the focus once for each change of the value.
+    /// </summary>
+    public ProgressChoice? FocusChoice
     {
         get;
         private set => SetProperty(ref field, value);
@@ -320,12 +331,7 @@ internal sealed class ProgressViewModel : Screen
 
         List<ExerciseSnapshot> shown = _showsEachExercise ? exercises : ShownExercises(sessions, exercises);
         HasMoreExercises = shown.Count < exercises.Count;
-        Exercises.Clear();
-        foreach (ExerciseSnapshot exercise in shown)
-        {
-            ExerciseKey key = ExerciseKey.Of(exercise);
-            Exercises.Add(new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectExerciseAsync(key)) { IsSelected = key == _exercise });
-        }
+        _addedExercises = ProgressChoice.Update(Exercises, [.. shown.Select(ExerciseChoice)]);
 
         HasStrength = exercises.Count > 0;
         if (exercises.Find(exercise => ExerciseKey.Of(exercise) == _exercise) is not { } selected)
@@ -356,6 +362,15 @@ internal sealed class ProgressViewModel : Screen
     {
         _showsEachExercise = true;
         Refresh();
+
+        // The More button hides, so the focus goes to the first exercise that was not shown (AC-060).
+        FocusChoice = _addedExercises.Count > 0 ? _addedExercises[0] : null;
+    }
+
+    private ProgressChoice ExerciseChoice(ExerciseSnapshot exercise)
+    {
+        ExerciseKey key = ExerciseKey.Of(exercise);
+        return new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectExerciseAsync(key)) { Key = key, IsSelected = key == _exercise };
     }
 
     private static IEnumerable<ExerciseKey> TrainedExercises(List<WorkoutSession> sessions)
@@ -381,11 +396,7 @@ internal sealed class ProgressViewModel : Screen
             _cardioType = types.Count > 0 ? types[0] : null;
         }
 
-        CardioTypes.Clear();
-        foreach (CardioType type in types.Order())
-        {
-            CardioTypes.Add(new ProgressChoice(nameof(CardioTypes), CardioNames.Of(Context.Formatter, type), () => SelectAsync(() => _cardioType = type)) { IsSelected = type == _cardioType });
-        }
+        _ = ProgressChoice.Update(CardioTypes, [.. types.Order().Select(type => new ProgressChoice(nameof(CardioTypes), CardioNames.Of(Context.Formatter, type), () => SelectAsync(() => _cardioType = type)) { Key = type, IsSelected = type == _cardioType })]);
 
         for (int index = 0; index < CardioSeries.Count; index++)
         {
