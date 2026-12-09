@@ -138,7 +138,7 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 ### Primary
 
-- **Signal Blue** (action): the primary button, the selected navigation item, the checked toggle, the selected activity border and the text cursor.
+- **Signal Blue** (action): the primary button, the selected navigation item, the checked toggle, the selected activity border and the text selection highlight.
 - **Pressed Blue** (action-pressed): the pressed and checked-pressed state of the primary controls.
 - **Focus Blue** (focus): the keyboard focus ring. It has the same value as Signal Blue.
 
@@ -178,17 +178,17 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 ### Hierarchy
 
-- **Title** (semibold 600, 28 dp): the name of a top-level screen, such as History or Progress.
+- **Title** (semibold 600, 28 dp): the name of a screen, such as History, Progress or Backup.
 - **Heading** (semibold 600, 20 dp): a section in a screen and the current exercise name.
-- **Body** (regular 400, 16 dp): rows, descriptions and button labels.
-- **Label** (medium 500, 14 dp, Muted Steel): a field label, a caption and a navigation label.
+- **Body** (regular 400, 16 dp): rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600.
+- **Label** (medium 500, 14 dp, Muted Steel): a field label and a caption. A navigation label has the label size with regular 400.
 - **Metric** (bold 700, 36 dp, tabular digits): a timer, the heart rate and other live readouts.
 
 ### Named Rules
 
 **The Tabular Number Rule.** Timers, heart rate, weights, reps, chart labels and fields use tabular digits. A value does not move when it changes.
 
-**The Scale With The User Rule.** Text follows the Android font scale. A label wraps on words. It is not clipped and it is not in a container with a fixed height.
+**The Scale With The User Rule.** Text follows the Android font scale. A label wraps on words. It is not clipped and it is not in a container with a fixed height. The one exception is a navigation label. It is one word, so it shrinks only as much as it must to fit its item.
 
 ## Layout
 
@@ -215,7 +215,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 ### Buttons
 
 - **Shape:** gently rounded corners (12 dp radius).
-- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main workout action on a screen, such as Complete Set or Start.
+- **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save. Full width is for a workout action.
 - **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
 - **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
 - **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.

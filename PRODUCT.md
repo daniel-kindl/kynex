@@ -40,9 +40,9 @@ Success means no lost acknowledged sets, no fabricated heart rate in gaps, and e
 
 - Native Android app. The UI uses Avalonia with AXAML and compiled bindings. A portable .NET core holds the domain logic.
 - The minimum OS is Android 16 (API 36). The project targets ARM64 phones first. The reference device is a Pixel 9a.
-- The app is phone first. Tablets and other platforms are out of scope for v1.
+- The app is phone first (D-002). iOS and desktop deliveries are out of scope.
 - English UI only. Each string is a resource, ready for translation (D-026).
-- The out of scope items include GPS, social features, an AI coach, automatic calories and gamification (specification section 4).
+- The out of scope items include GPS, social content, an AI coach and automatic calories (specification section 4).
 - The terms in [CONTEXT.md](CONTEXT.md) are the product terms. Use them in the UI copy and in the code.
 - Open fact: CONTEXT.md refers to a v0.6 specification, but the repository holds only v0.5.
 - The owner chose Inter as the typeface on 2026-12-09. The specification still marks the token hex values and the logo geometry as proposed defaults.
