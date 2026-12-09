@@ -34,17 +34,22 @@ SOURCE_APK=$(realpath "$1")
 D=$(realpath -m "${2:-$(mktemp -d)}")
 BUMP=${BUMP:-auto}
 mkdir -p "$D/meta" "$D/unsigned" "$D/assets" "$D/metadata" "$D/second" "$D/negative"
-trap 'rm -rf "$D/test.keystore" "$D/restored.keystore" "$D/kynex-release.keystore" "$D/metadata.key" "$D/other.key" "$D/passphrase.txt" "$D/gnupg"' EXIT
+trap 'rm -rf "$D/test.keystore" "$D/restored.keystore" "$D/kynex-release.keystore" "$D/metadata.key" "$D/other.key" "$D/passphrase.txt" "$D/gnupg" "$D/test.keystore.gpg" "$D"/metadata-key.*' EXIT
 # OPENSSL_COMMAND is split into words on purpose, so it can hold a loader and its options.
 openssl() { ${OPENSSL_COMMAND:-command openssl} "$@"; }
 tool() { dotnet run --project "$REPO/tools/Kynex.ReleaseTool" --configuration Release --no-build -- "$@"; }
-# Runs a command that must refuse (exit code 1). Any other exit code stops the dry run.
+# Runs a command that must refuse (exit code 1) with the named problem. Anything else stops the dry run.
 refuse() {
-  local label=$1 status=0
-  shift
-  "$@" || status=$?
+  local label=$1 expected=$2 status=0 output
+  shift 2
+  output=$("$@") || status=$?
+  printf '%s\n' "$output"
   if [[ $status -ne 1 ]]; then
     echo "FAIL: expected a refusal (exit 1) for: $label, got exit $status" >&2
+    exit 1
+  fi
+  if ! grep -qx "problem: $expected" <<< "$output"; then
+    echo "FAIL: expected the problem $expected for: $label" >&2
     exit 1
   fi
   echo "refused: $label"
@@ -134,36 +139,39 @@ ls assets
 
 echo "== 9. The next release: sequence 2 from the signed manifest and ledger"
 tool next --version 0.3.0 --version-code 300 --previous-manifest assets/kynex-manifest.json \
-  --previous-signature assets/kynex-manifest.json.sig "${pins[@]}"
+  --previous-signature assets/kynex-manifest.json.sig "${pins[@]}" | tee second/next.txt
+grep -qx 'sequence=2' second/next.txt || { echo "FAIL: the next manifest sequence is not 2" >&2; exit 1; }
 tool ledger --revocations "$REPO/release/revocations.json" --previous assets/kynex-revocations.json \
   --out second/ledger.json "${pins[@]}"
+[[ "$(jq .sequence second/ledger.json)" == 2 ]] || { echo "FAIL: the next ledger sequence is not 2" >&2; exit 1; }
+echo "next ledger sequence: 2"
 openssl pkeyutl -sign -inkey metadata.key -rawin -in second/ledger.json -out second/ledger.sig
 tool envelope --ledger second/ledger.json --signature second/ledger.sig --out second/kynex-revocations.json "${pins[@]}"
 
 echo "== 10. Negative checks"
 check() { tool check --folder negative --tag "v$VERSION" --notes "${1:-meta/release-notes.md}" --badging badging.txt --signers signers.txt "${pins[@]}"; }
 reset() { rm -rf negative; cp -r assets negative; }
-reset; cp metadata/manifest-source.json negative/; refuse "extra asset" check
-reset; : > empty.txt; refuse "no notes" check empty.txt
-reset; printf 'x' >> "negative/kynex-$VERSION.apk"; refuse "changed APK" check
+reset; cp metadata/manifest-source.json negative/; refuse "extra asset" ExtraAsset check
+reset; : > empty.txt; refuse "no notes" NoReleaseNotes check empty.txt
+reset; printf 'x' >> "negative/kynex-$VERSION.apk"; refuse "changed APK" ApkMismatch check
 reset
-refuse "other pinned certificate" tool check --folder negative --tag "v$VERSION" --notes meta/release-notes.md \
+refuse "other pinned certificate" ManifestInvalid tool check --folder negative --tag "v$VERSION" --notes meta/release-notes.md \
   --badging badging.txt --signers signers.txt --public-key "$PUBLIC_KEY" --certificate "$(printf 'f%.0s' {1..64})"
-refuse "production pins, not the test key" tool check --folder negative --tag "v$VERSION" --notes meta/release-notes.md \
+refuse "production pins, not the test key" ManifestInvalid tool check --folder negative --tag "v$VERSION" --notes meta/release-notes.md \
   --badging badging.txt --signers signers.txt
-refuse "same version again" tool next --version "$VERSION" --version-code 300 --previous-manifest assets/kynex-manifest.json \
+refuse "same version again" VersionNotHigher tool next --version "$VERSION" --version-code 300 --previous-manifest assets/kynex-manifest.json \
   --previous-signature assets/kynex-manifest.json.sig "${pins[@]}"
-refuse "same version code again" tool next --version 0.3.0 --version-code "$VERSION_CODE" --previous-manifest assets/kynex-manifest.json \
+refuse "same version code again" VersionCodeNotHigher tool next --version 0.3.0 --version-code "$VERSION_CODE" --previous-manifest assets/kynex-manifest.json \
   --previous-signature assets/kynex-manifest.json.sig "${pins[@]}"
 # A ledger signed with another key does not verify with the pinned metadata key.
 openssl genpkey -algorithm ed25519 -out other.key
 openssl pkeyutl -sign -inkey other.key -rawin -in metadata/ledger.json -out negative/ledger-other.sig
-refuse "ledger signature does not verify" tool envelope --ledger metadata/ledger.json --signature negative/ledger-other.sig \
+refuse "ledger signature does not verify" LedgerInvalid tool envelope --ledger metadata/ledger.json --signature negative/ledger-other.sig \
   --out negative/refused-envelope.json "${pins[@]}"
 test ! -e negative/refused-envelope.json
 # The tool writes no such envelope, so write it by hand in the same form.
 printf '{"ledger":"%s","signature":"%s"}' "$(base64 -w0 metadata/ledger.json)" "$(base64 -w0 negative/ledger-other.sig)" > negative/bad-previous.json
-refuse "ledger --previous with a bad signature" tool ledger --revocations "$REPO/release/revocations.json" \
+refuse "ledger --previous with a bad signature" LedgerInvalid tool ledger --revocations "$REPO/release/revocations.json" \
   --previous negative/bad-previous.json --out negative/refused-ledger.json "${pins[@]}"
 test ! -e negative/refused-ledger.json
 

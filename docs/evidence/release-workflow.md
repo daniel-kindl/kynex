@@ -157,6 +157,8 @@ a wrong passphrase does not decrypt: yes
 
 The release notes are the 100 lines of the Unreleased section. The second release gets sequence 2 for the manifest (`next --previous-manifest`) and for the ledger (`ledger --previous`). The tool refuses an envelope whose ledger signature does not verify, and a previous ledger with a bad signature. With the production pins, the tool refuses the test manifest with `ManifestInvalid`, because `UpdateTrust.Production` is pinned since #82.
 
+After the review, the script checks that each refusal names the expected problem, checks that the next manifest and ledger have sequence 2, and removes the temporary metadata key file and the encrypted backup on exit, also after a failure. The re-run on the same APK passed with the same refusals, and no private key or backup was left in the work folder.
+
 ## NOT RUN
 
 These steps need the owner. The environments, the secrets, the pins, the deploy key and the rulesets exist since 2026-12-09.
