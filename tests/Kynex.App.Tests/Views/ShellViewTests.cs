@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -95,9 +96,9 @@ public sealed class ShellViewTests : System.IDisposable
         {
             (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
 
-            InputPaneAwareDecorator decorator = Assert.Single(UiTree.All<InputPaneAwareDecorator>(window));
-            Assert.Equal(InputPaneAwareBehavior.Resize, decorator.Behavior);
-            Assert.True(UiTree.Has<TabStrip>(decorator, UiTree.Text("NavigationLabel")));
+            KeyboardSpace space = Assert.Single(UiTree.All<KeyboardSpace>(window));
+            Assert.Empty(UiTree.All<InputPaneAwareDecorator>(window));
+            Assert.True(UiTree.Has<TabStrip>(space, UiTree.Text("NavigationLabel")));
         });
     }
 

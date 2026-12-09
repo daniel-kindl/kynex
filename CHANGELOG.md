@@ -96,4 +96,5 @@
 - Progress reads a stored heart rate summary of each workout in place of its heart rate samples, so it opens faster. A workout gets its summary at the first read after this update. A correction, a zone recalculation, a delete and a restore never show an old summary.
 - Fix an intermittent test cleanup failure: the tests wait for the recording sync that a finish queues before they delete the test store.
 - Keep the keyboard focus on Progress. A choice of an exercise, a period, a muscle group or a cardio type keeps the focus on that choice. After More exercises, the focus moves to the first exercise that was not shown.
+- Give back the space of the keyboard when the back button closes the keyboard. Before, the page and Complete set stayed short.
 - Progress builds only the sections on the screen, so it opens faster. Tab and Shift+Tab still reach each section in order.
