@@ -6,7 +6,7 @@ This record gives the evidence for issue #19, "Restore full local history". It c
 - Branch: `feat/19-backup-restore`.
 - Run by: the agent on the owner's workstation.
 - Data: the tests use synthetic workouts, synthetic heart rate, synthetic passwords and a fake Health Connect only.
-- Device: the device checks ran on the Pixel 9a on 2026-12-08. See [Device checks](#device-checks).
+- Device: the device checks ran on the Pixel 9a on 2026-12-08. See [Device checks](#device-checks). The Health Connect part ran on the SM-A146P on 2026-12-09. See [Health Connect after a restore on a device](#health-connect-after-a-restore-on-a-device).
 
 ## Summary
 
@@ -27,7 +27,7 @@ This record gives the evidence for issue #19, "Restore full local history". It c
 | AC-035: the system backup rules copy only the workout store, and the screen states the quota and the fallback (`IT`, `UI`) | PASS in the tests. |
 | AC-035: a system restore on a phone (`DT`) | PASS on the Pixel 9a, Android 17, with the local backup transport. See [Device checks](#device-checks). |
 | AC-041: no automatic pruning, a wrong password reads nothing, the right password round-trips, and a file without a password is an explicit choice (`IT`, `UI`) | PASS in the tests. |
-| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. NOT RUN on a phone: Health Connect was available, but the smoke app had no Health Connect permission. |
+| Ownership-safe sync after a restore and after a system restore: no duplicate Kynex record and no delete of a record of another app (`IT`) | PASS with the fake Health Connect. PASS on the SM-A146P, Android 15, with a second app as the other app. See [Health Connect after a restore on a device](#health-connect-after-a-restore-on-a-device). The Pixel 9a run had no Health Connect permission. |
 | Observability: only outcomes, categories and counts in the log (`IT`) | PASS in the tests. |
 | The PBKDF2 time on the Pixel 9a | At most 1.1 s for the whole save of a small file with a password. The PBKDF2 step alone was not timed. |
 | Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
@@ -188,7 +188,7 @@ The owner was not in the session. The agent made these choices. Each one is easy
 - Run by: the agent, with `adb` taps, screenshots, logcat (tag `Kynex`) and the store through `run-as` and `sqlite3`.
 - Data: synthetic only. The store had 3 workouts, the routine "Synthetic leg day" and the weight unit pounds. The workouts were a strength workout with a warm-up set, a walking workout with 1.2 km, and a workout recorded in another zone. Step 8 also used the PERF-001 data set: 1,000 workouts and 252,000 heart rate entries.
 - The backup files went to the Downloads folder of the phone with the names `synthetic-kynex-smoke-locked`, `-open` and `-large`. The agent deleted them after the run, and removed the smoke app.
-- Health Connect was available on the phone, but the smoke app had no Health Connect permission (`HealthAccessChanged available=True granted=None`), and Home said "Health Connect is off". So the Health Connect parts of steps 3, 6 and 7 are NOT RUN.
+- Health Connect was available on the phone, but the smoke app had no Health Connect permission (`HealthAccessChanged available=True granted=None`), and Home said "Health Connect is off". So the Health Connect parts of steps 3, 6 and 7 are NOT RUN on the Pixel 9a. A later run on the SM-A146P covered them. See [Health Connect after a restore on a device](#health-connect-after-a-restore-on-a-device).
 - The steps ran in the order 1 to 6, 8a, 8b, 7. Before step 7, the agent cleared the app data and restored the small file with the password again (`written=5`). So step 7 started from the 3 workouts.
 
 Each step compares the store with a copy from before. "The same" means that each row of each data table is the same. The data tables hold the workouts, periods, activities, sets, cardio values, heart rate entries and zone views. They also hold the routines with their activities and targets, and the display setting.
@@ -224,10 +224,42 @@ Two observations from step 7:
 
 ![History after the system restore](backup-restore/device-history-after-system-restore.png)
 
+## Health Connect after a restore on a device
+
+This run checks the Health Connect part of steps 3, 6 and 7 of the [device checks](#device-checks). It shows that a restore writes no duplicate Kynex record and deletes no record of another app.
+
+- Date: 2026-12-09, 06:27 to 06:52 in Europe/Prague.
+- Device: Samsung SM-A146P, Android 15 (API 35), build `AP3A.240905.015.A2.A146PXXULEZJ3`, no screen lock. The owner gave the OK to use this phone and to change its settings.
+- Apps: two Release builds of commit `0fdf583` (`main`) with `AndroidIncludeDebugSymbols=true`, so that `run-as` can read the store.
+  - Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. The build gave 0 warnings, so the analyzers found no call that needs API 36.
+  - `dev.danielkindl.kynex.smoke` is the app under test. APK SHA-256 `c1a4177afaf8eb3b8859c0a5c40b744b047545423e1b9d7f30c9e9a2a732091d`.
+  - `dev.danielkindl.kynexother.smoke` is the other app. Kynex knows its own records by its package name, so the records of this build are records of another app. APK SHA-256 `acf318fc8950ee95de56fff3866e1eeacd9ed04ff79c6111255a191a04a0fe5f`.
+- Health Connect: the framework Health Connect of Android 15. At its first import, the other app found no exercise session of another app.
+- Data: synthetic only. Each workout is a short cardio activity with no heart rate sensor.
+- Run by: the agent, with `adb` taps through the accessibility tree, logcat (tag `Kynex`) and the stores through `run-as`. Each app got its permissions through Connect and the Health Connect request, as a user does.
+
+How the run sees Health Connect: each app imports the sessions of the other app with their Health Connect record IDs. So the store of the other app lists each Kynex record in Health Connect, with its record ID and its last change. A duplicate shows as a new record ID. Health Connect makes the record ID from the package and the client record ID. So a write with the same client record ID keeps its record ID. A new last change shows a write. The Health Connect settings, in Data and access, Exercise, gave the same list at the end.
+
+| Step | Result |
+| --- | --- |
+| 1. The other app records a walk. Kynex records 3 workouts. | PASS. Health Connect has 4 sessions: 3 of Kynex and 1 of the other app. Kynex shows the walk of the other app in History. |
+| 2. Save a backup file with a password. Uninstall Kynex. | PASS. The log has `BackupExported encrypted=True workouts=3`. After the uninstall, the import of the other app still has the 3 Kynex records with their first last change, 05:34 to 05:40 UTC. So Health Connect kept them. The agent read this from the terminal output and saved it later. |
+| 3. Install Kynex again, connect Health Connect and restore the file with merge. | PASS. The log has `BackupRestored mode=Merge written=3 deleted=0`. The sync wrote each workout again: the same 3 record IDs got a new last change, 05:44:26 UTC, and no new record ID came. The record of the other app was not deleted. |
+| 4. Record a fourth workout, then restore the file with Replace. | PASS. Before the restore, Health Connect had 4 Kynex records. The log has `mode=Replace written=0 deleted=1`. The record of the fourth workout went from Health Connect. The other 3 Kynex records kept their last change. The record of the other app was not deleted. |
+| 5. System backup with the local transport, uninstall and install. Open Kynex and connect Health Connect. | PASS. Android restored the store before the first launch. The log has event 86 `BackupInstallationChanged`, and the sync state was reset. The sync wrote the same 3 record IDs again, with no new record ID. The deleted fourth workout did not come back. The record of the other app was not deleted. |
+| 6. At the end, read the record of the other app in the import of Kynex. | PASS. Its last change is still 05:30:54 UTC, from before the first restore. So no restore changed it. |
+
+![Health Connect after the three restores: the 3 Kynex workouts and the walk of the other app, with no duplicate](backup-restore/device-health-connect-after-restores.png)
+
+Both apps have the name Kynex, so the Health Connect list and History name the other app as Kynex too. The stores tell the two apps apart by the package name.
+
+The system backup used the local transport, so that no data left the phone. Before the run, the backup manager was off and the Google transport was selected. For the run, the agent turned the backup manager on and selected `com.android.localtransport/.LocalTransport` with `is_encrypted=true,fake_encryption_flag=true`. It also turned on the automatic restore at install. After the run, it wiped the local backup of the smoke app and put back each setting as it was before. The backup manager is off and the Google transport is selected. The transport parameters and the automatic restore setting are not set. `bmgr backupnow` gave `Success` for a backup of 1,389,568 bytes.
+
 ## Known risks
 
 - The device checks used the local backup transport, not the Google cloud backup. The cloud path, its 25 MB limit and the device transfer were not run on a phone.
-- No phone ran the Health Connect part of a restore.
+- The Health Connect part of a restore ran only on the SM-A146P with Android 15, in a build with the minimum API lowered to 35.
+- In that run, the other app was a second Kynex build. A real app of another vendor did not run.
 - The whole save of a small file with a password took at most 1.1 s on the Pixel 9a. The PBKDF2 step alone with 600,000 iterations was not timed. The iteration count is in the header, so a later release can change it.
 - On a fresh install, Health Connect can hold a newer version of a Kynex workout than the backup file. The restore cannot see the versions in Health Connect before the first sync. A write with a lower version then has no effect in Health Connect until the next correction.
 - The Health Connect revisions are part of the preview. A sync between the preview and the restore gives "changed", and the screen shows the new preview.
