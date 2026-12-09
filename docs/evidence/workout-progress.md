@@ -56,6 +56,7 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | --- | --- |
 | Each control that takes input is at least 48 x 48 dp and has an accessible name. This covers Progress, the zone settings, the heart rate of the detail and the warm-up toggle. Each edit box names its visible label. No text is cut off. | `ProgressViewTests`, `HeartRateZonesViewTests`, `ShellViewTests.EachTopLevelScreenMeetsTheTargetRules` |
 | The headings have levels 1 to 3. | `ProgressViewTests`, `HeartRateZonesViewTests` |
+| Progress shows the five exercises of the newest workouts and the selected exercise. A More exercises button below them shows each exercise, and it meets the target and text rules at 100% and 200% text. A period change shows the five newest again. | `ProgressExerciseChoiceTests`, `ProgressExerciseChoiceViewTests` |
 | Tab moves the focus in the visual order on Progress and on the zone settings. Save is the last stop of the zone settings. | `FocusOrderTests` |
 | Each navigation label fits its item at 200% text, with four tabs. | `TextScaleTests.At200PercentEachNavigationLabelFitsItsItem` |
 | A window of the height of the whole screen shows each section: the strength chart, the muscle trend, the cardio chart with the outline of a missing value, the zone totals and the zone settings button. No text outside the bars ends past the right edge. | `ProgressFullViewTests` |

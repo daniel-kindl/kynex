@@ -245,7 +245,7 @@ A bottom bar on Slate Surface with four items of equal width, each at least 56 d
 
 ### Selection controls
 
-Radio buttons and check boxes are the Fluent controls with Kynex colors. A checked control is Signal Blue with a Night Canvas glyph. Each one is at least 48 dp high.
+Radio buttons and check boxes are the Fluent controls with Kynex colors. A checked control is Signal Blue with a Night Canvas glyph. Each one is at least 48 dp high. A long group of choices, such as the exercises on Progress, shows the five newest and the selected choice. A secondary More button below them shows each choice.
 
 ### Dialogs
 

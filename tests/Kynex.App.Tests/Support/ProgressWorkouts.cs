@@ -23,6 +23,29 @@ internal static class ProgressWorkouts
         _ = await workspace.FinishedWithReadingsAsync().ConfigureAwait(true);
     }
 
+    /// <summary>One workout for each built-in exercise, a day apart, each with one working set of 100 kg × 5.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="slugs">The built-in exercises, the oldest workout first.</param>
+    /// <returns>A task that completes when the store has each workout.</returns>
+    public static async Task LiftsAsync(TestWorkspace workspace, params string[] slugs)
+    {
+        WorkoutSessionCommands sessions = workspace.Services.Sessions;
+        Assert.True(Weight.TryFromKilograms(100m, out Weight? weight));
+        Assert.True(Repetitions.TryFromCount(5, out Repetitions? reps));
+        Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+        foreach (string slug in slugs)
+        {
+            Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(true)).Session!.Id;
+            Guid activityId = Guid.NewGuid();
+            Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, BuiltInIds.Of(slug), TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+            workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+            Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, isWarmup: false, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+            Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(true)).Outcome);
+            await workspace.WhenSettledAsync().ConfigureAwait(true);
+            workspace.Clock.Advance(TimeSpan.FromDays(1));
+        }
+    }
+
     private static async Task RunAsync(TestWorkspace workspace, int? metres)
     {
         WorkoutSessionCommands sessions = workspace.Services.Sessions;

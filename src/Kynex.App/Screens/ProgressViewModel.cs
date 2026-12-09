@@ -19,6 +19,7 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class ProgressViewModel : Screen
 {
+    private const int NEWEST_EXERCISES = 5;
     private static readonly int?[] s_periodDays = [28, 84, null];
 
     private IReadOnlyList<WorkoutProgress> _workouts = [];
@@ -29,6 +30,7 @@ internal sealed class ProgressViewModel : Screen
     private ExerciseKey? _exercise;
     private CardioType? _cardioType;
     private CardioSeries _series;
+    private bool _showsEachExercise;
     private readonly MuscleProgress _muscles;
 
     /// <summary>Initializes a new instance of the <see cref="ProgressViewModel"/> class.</summary>
@@ -54,6 +56,7 @@ internal sealed class ProgressViewModel : Screen
         CardioChart = new ProgressChart(context.Formatter);
         _muscles = new MuscleProgress(context, SelectAsync);
         EditZonesCommand = new AsyncCommand(context.Navigator.ShowZonesAsync);
+        MoreExercisesCommand = new RelayCommand(ShowEachExercise);
     }
 
     /// <inheritdoc/>
@@ -85,6 +88,19 @@ internal sealed class ProgressViewModel : Screen
 
     /// <summary>Gets the exercises with a working set in the period, by name.</summary>
     public ObservableCollection<ProgressChoice> Exercises { get; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the period has more exercises than <see cref="Exercises"/> shows. Without the
+    /// More choice, Progress shows the five exercises of the newest workouts and the selected exercise (AC-039).
+    /// </summary>
+    public bool HasMoreExercises
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the command that shows each exercise of the period.</summary>
+    public RelayCommand MoreExercisesCommand { get; }
 
     /// <summary>Gets the trend of the selected exercise.</summary>
     public ProgressChart StrengthChart { get; }
@@ -219,6 +235,7 @@ internal sealed class ProgressViewModel : Screen
         }
 
         Status = null;
+        _showsEachExercise &= period == _period;
         _period = period;
         _workouts = workouts;
         Refresh();
@@ -301,8 +318,10 @@ internal sealed class ProgressViewModel : Screen
             _exercise = NewestExercise(sessions);
         }
 
+        List<ExerciseSnapshot> shown = _showsEachExercise ? exercises : ShownExercises(sessions, exercises);
+        HasMoreExercises = shown.Count < exercises.Count;
         Exercises.Clear();
-        foreach (ExerciseSnapshot exercise in exercises)
+        foreach (ExerciseSnapshot exercise in shown)
         {
             ExerciseKey key = ExerciseKey.Of(exercise);
             Exercises.Add(new ProgressChoice(nameof(Exercises), Context.Formatter.ExerciseName(exercise), () => SelectExerciseAsync(key)) { IsSelected = key == _exercise });
@@ -318,15 +337,40 @@ internal sealed class ProgressViewModel : Screen
         StrengthProgress.ShowTrend(Context, StrengthChart, sessions, selected, _units.Weight);
     }
 
-    private static ExerciseKey? NewestExercise(List<WorkoutSession> sessions)
+    /// <summary>Gives the exercises of the five newest workouts and the selected exercise, in the order of the list.</summary>
+    /// <param name="sessions">The workouts of the period, the oldest first.</param>
+    /// <param name="exercises">Each exercise of the period, in the order of the list.</param>
+    /// <returns>The exercises to show.</returns>
+    private List<ExerciseSnapshot> ShownExercises(List<WorkoutSession> sessions, List<ExerciseSnapshot> exercises)
+    {
+        HashSet<ExerciseKey> newest = [.. TrainedExercises(sessions).Distinct().Take(NEWEST_EXERCISES)];
+        if (_exercise is { } selected)
+        {
+            _ = newest.Add(selected);
+        }
+
+        return exercises.FindAll(exercise => newest.Contains(ExerciseKey.Of(exercise)));
+    }
+
+    private void ShowEachExercise()
+    {
+        _showsEachExercise = true;
+        Refresh();
+    }
+
+    private static IEnumerable<ExerciseKey> TrainedExercises(List<WorkoutSession> sessions)
     {
         return sessions
             .AsEnumerable()
             .Reverse()
             .SelectMany(static session => session.Activities)
             .Where(static activity => activity.Exercise is not null && activity.Sets.Any(static set => !set.IsWarmup))
-            .Select(static activity => ExerciseKey.Of(activity.Exercise!))
-            .FirstOrDefault();
+            .Select(static activity => ExerciseKey.Of(activity.Exercise!));
+    }
+
+    private static ExerciseKey? NewestExercise(List<WorkoutSession> sessions)
+    {
+        return TrainedExercises(sessions).FirstOrDefault();
     }
 
     private void RefreshCardio(List<WorkoutProgress> workouts)

@@ -502,6 +502,7 @@
     <x:String x:Key="WarmUpNote">Warm-up sets add no volume and no record.</x:String>
     <x:String x:Key="NoStrength">No strength sets in this period.</x:String>
     <x:String x:Key="NoCardio">No cardio in this period.</x:String>
+    <x:String x:Key="MoreExercises">More exercises</x:String>
     <x:String x:Key="PeriodFourWeeks">4 weeks</x:String>
     <x:String x:Key="PeriodTwelveWeeks">12 weeks</x:String>
     <x:String x:Key="PeriodAll">All</x:String>
