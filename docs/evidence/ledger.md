@@ -18,7 +18,7 @@ This ledger traces each acceptance criterion of the Kynex v0.6 specification in 
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the criterion needs no device check, for example a unit test (`UT`) or an integration test (`IT`) criterion.
 
-A release needs PASS for each criterion. This ledger has 35 PASS, 29 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
+A release needs PASS for each criterion. This ledger has 36 PASS, 28 PORTABLE PASS and 2 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
 
 ## Criteria
 
@@ -31,7 +31,7 @@ A release needs PASS for each criterion. This ledger has 35 PASS, 29 PORTABLE PA
 | AC-005 | R-005 | `BuiltInExercisesTests`, `ExercisePickerTests`, `ExerciseQueryTests`, `StoredExerciseTests` | [offline workouts](offline-workouts.md) | NONE (`IT`, `UI`) | PASS |
 | AC-006 | R-006 | `RepeatAndSaveTests`, `RepeatAndSaveViewTests`, `RoutineEditorTests`, `RoutineEditorViewTests`, `RoutineListTests`, `RoutineViewTests` | [offline workouts](offline-workouts.md), [routine entry paths](routine-entry-paths.md) | PASS Pixel 9a, Android 17, in the second pass (build `8c69cee`) | PASS |
 | AC-007 | R-007 | `ActiveCardioTests`, `ActiveStrengthTests`, `HeartRateLedgerTests`, `RoutineEditorTests`, `RoutineViewTests`, `WorkoutDetailTests` | [workout UI](workout-ui.md) | PASS SM-A146P (build `53048ce`) | PASS |
-| AC-008 | R-008 | `HeartRateZonesViewTests`, `ProgressScreenTests`, `StrengthMetricsTests`, `WarmUpSetTests`, `WorkoutProgressStoreTests` | [workout progress](workout-progress.md) | PARTIAL: the warm-up toggle on a device is NOT RUN (build `8c69cee`) | PORTABLE PASS |
+| AC-008 | R-008 | `HeartRateZonesViewTests`, `ProgressScreenTests`, `StrengthMetricsTests`, `WarmUpSetTests`, `WorkoutProgressStoreTests` | [workout progress](workout-progress.md) | PASS: Progress on the Pixel 9a, Android 17 (build `8c69cee`). The warm-up toggle on the SM-A146P, Android 15 (build `0fdf583`) | PASS |
 | AC-009 | R-009 | `MonotonicClockTests`, `RestDefaultTests`, `RestTimerTests`, `StoredRestTests` | [workout UI](workout-ui.md) | PARTIAL SM-A146P: the rest with the screen locked PASS, device sleep NOT RUN (build `53048ce`) | PORTABLE PASS |
 | AC-010 | R-010 | `CardioActivityTests`, `CardioEntryTests`, `StoredCardioTests` | [offline workouts](offline-workouts.md) | PASS Pixel 9a, Android 17: cardio with the Bluetooth permission denied (build `89d0be2`, `8c69cee`) | PASS |
 | AC-011 | R-011 | `WorkoutCorrectionRowTests`, `WorkoutCorrectionScreenTests`, `WorkoutCorrectionStoreTests`, `WorkoutCorrectionTests`, `WorkoutCorrectionViewTests`, `WorkoutDetailTests` | [workout history](workout-history.md) | PASS Pixel 9a, Android 17 (build `89d0be2`) | PASS |
@@ -87,7 +87,7 @@ A release needs PASS for each criterion. This ledger has 35 PASS, 29 PORTABLE PA
 | AC-061 | R-061 | `SharedControlTests`, `TargetAudit` | [workout UI](workout-ui.md), [workout history](workout-history.md) | NOT RUN: the icon review on a device | PORTABLE PASS |
 | AC-062 | R-062 | `RoutineEditorViewTests`, `TopLevelScreenTests` | [routine entry paths](routine-entry-paths.md) | NOT RUN: no device check is recorded | PORTABLE PASS |
 | AC-063 | R-063 | `ActiveStrengthTests`, `ActiveWorkoutViewTests`, `RepeatAndSaveViewTests`, `RoutineListTests`, `RoutineViewTests` | [workout UI](workout-ui.md), [routine entry paths](routine-entry-paths.md), [workout history](workout-history.md) | NOT RUN: no device check is recorded | PORTABLE PASS |
-| AC-064 | R-064 | `ProgressFullViewTests`, `ProgressScreenTests`, `ProgressViewTests` | [workout progress](workout-progress.md) | PARTIAL: the charts PASS on the Pixel 9a, TalkBack NOT RUN (build `8c69cee`) | PORTABLE PASS |
+| AC-064 | R-064 | `ProgressFullViewTests`, `ProgressScreenTests`, `ProgressViewTests` | [workout progress](workout-progress.md) | PARTIAL: the charts PASS on the Pixel 9a (build `8c69cee`). TalkBack spoke the period buttons on the SM-A146P (build `0fdf583`). The chart speech is NOT RUN | PORTABLE PASS |
 | AC-065 | R-065 | `LauncherIconTests`, `LogoTests`, `NotificationIconTests` | [brand assets](brand-assets.md) | PARTIAL: the launcher and notification icons PASS, the themed icon, the owner review and Android 16 NOT RUN (build `89d0be2`) | PORTABLE PASS |
 | AC-066 | R-066 | none | [release evidence](release-evidence.md) | NOT RUN: the screen matrix on Android 16 | NOT RUN |
 
@@ -110,4 +110,4 @@ Each build is the commit that the evidence page records for its device run. The 
 | `68f93b3` | `main` | yes | 2026-12-08 | Pixel 9a, Android 17 | [workout history](workout-history.md#zone-change-on-a-device), [backup and restore](backup-restore.md#device-checks) |
 | `c187217` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
 | `5378db9` | `perf/86-progress-speed` | no | 2026-12-08 | Pixel 9a, Android 17 | [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md#navigation-after-the-progress-view-change) |
-| `0fdf583` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [backup and restore](backup-restore.md#health-connect-after-a-restore-on-a-device), [Health Connect sync](health-connect-sync.md#sessions-of-another-app-on-a-device), [weekday reminders](weekday-reminders.md#device-checks-on-the-sm-a146p). The build lowered the minimum API to 35. |
+| `0fdf583` | `main` | yes | 2026-12-09 | SM-A146P, Android 15 | [backup and restore](backup-restore.md#health-connect-after-a-restore-on-a-device), [Health Connect sync](health-connect-sync.md#sessions-of-another-app-on-a-device), [weekday reminders](weekday-reminders.md#device-checks-on-the-sm-a146p), [workout progress](workout-progress.md#device-checks-on-the-sm-a146p). The build lowered the minimum API to 35. |
