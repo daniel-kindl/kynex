@@ -149,6 +149,8 @@
                     <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasStrength}">
                         <TextBlock Classes="label" Text="{StaticResource ExerciseTitle}" />
                         <ItemsControl ItemsSource="{Binding Exercises}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                        <!-- The five exercises of the newest workouts and the selected exercise show first, so the screen opens fast (AC-039). -->
+                        <Button HorizontalAlignment="Left" Command="{Binding MoreExercisesCommand}" IsVisible="{Binding HasMoreExercises}" Content="{StaticResource MoreExercises}" />
 
                         <views:ProgressChartView DataContext="{Binding StrengthChart}" />
                         <TextBlock Classes="heading" Text="{StaticResource RecordsTitle}" AutomationProperties.HeadingLevel="3" />
