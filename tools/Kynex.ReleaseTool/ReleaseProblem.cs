@@ -68,4 +68,22 @@ internal enum ReleaseProblem
 
     /// <summary>The draft has no release notes.</summary>
     NoReleaseNotes = 21,
+
+    /// <summary>There is no commit since the latest release tag.</summary>
+    NothingToRelease = 22,
+
+    /// <summary>The Unreleased section of the changelog has no entry.</summary>
+    NoUnreleasedNotes = 23,
+
+    /// <summary>The tag of the new version exists.</summary>
+    TagExists = 24,
+
+    /// <summary>The Android project does not have exactly one strict version and one version code.</summary>
+    VersionSourceInvalid = 25,
+
+    /// <summary>The changelog has no Unreleased heading.</summary>
+    ChangelogInvalid = 26,
+
+    /// <summary>release/revocations.json is not a clear revocation source.</summary>
+    RevocationsInvalid = 27,
 }

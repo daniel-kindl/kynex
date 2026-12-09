@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using Kynex.Core.Updates;
 using Kynex.Infrastructure.Updates;
@@ -21,7 +22,10 @@ internal static class Program
         "Usage:",
         "  next --version <x.y.z> --version-code <n> [--previous-manifest <file> --previous-signature <file>] [pins]",
         "  manifest --apk <file> --badging <file> --signers <file> --version <x.y.z> --version-code <n> --sequence <n> --out <file> [pins]",
-        "  check --folder <draft folder> --tag <tag> --notes <file> --badging <file> --signers <file> [pins]",
+        "  check --folder <release folder> --tag <tag> --notes <file> --badging <file> --signers <file> [pins]",
+        "  prepare --csproj <file> --changelog <file> --bump <auto|patch|minor|major> --notes <file> --version-file <file>",
+        "  ledger --revocations <file> [--previous <envelope>] [--issued-at <unix seconds>] --out <file> [pins]",
+        "  envelope --ledger <file> --signature <file> --out <file> [pins]",
         "Pins of a dry run: --public-key <base64> --certificate <sha256>. With no pins, the tool uses the production pins.",
     ];
 
@@ -38,6 +42,11 @@ internal static class Program
             }
 
             Dictionary<string, string> options = Options(args[1..]);
+            if (string.Equals(args[0], "prepare", StringComparison.Ordinal))
+            {
+                return Prepare(options);
+            }
+
             UpdateTrust trust = ReleaseTrust.From(Optional(options, "--public-key"), Optional(options, "--certificate"));
             if (!trust.IsConfigured)
             {
@@ -50,6 +59,8 @@ internal static class Program
                 "next" => Next(options, trust),
                 "manifest" => Manifest(options, trust),
                 "check" => Check(options, trust),
+                "ledger" => Ledger(options, trust),
+                "envelope" => Envelope(options, trust),
                 _ => Usage("Unknown command."),
             };
         }
@@ -65,6 +76,80 @@ internal static class Program
         {
             return Usage(exception.Message);
         }
+        catch (InvalidOperationException exception)
+        {
+            return Usage(exception.Message);
+        }
+    }
+
+    private static int Prepare(Dictionary<string, string> options)
+    {
+        string csproj = Required(options, "--csproj");
+        string changelog = Required(options, "--changelog");
+        VersionBump bump = ReleasePrepare.ParseBump(Required(options, "--bump"));
+        GitHistory git = new(Environment.CurrentDirectory);
+        IReadOnlyList<string> merged = git.MergedReleaseTags();
+        AppVersion? latest = ReleasePrepare.LatestRelease(merged);
+        PrepareRequest request = new(
+            File.ReadAllText(csproj),
+            File.ReadAllText(changelog),
+            merged,
+            git.AllReleaseTags(),
+            git.CommitsSince(latest is null ? null : "v" + latest),
+            bump);
+        PreparePlan plan = ReleasePrepare.Run(request);
+        if (plan.Release is not { } release)
+        {
+            return Refused([plan.Problem]);
+        }
+
+        File.WriteAllText(csproj, release.Csproj);
+        File.WriteAllText(changelog, release.Changelog);
+        File.WriteAllText(Required(options, "--notes"), release.Notes + "\n");
+        File.WriteAllText(Required(options, "--version-file"), release.Version.ToString());
+        Console.Out.WriteLine("version=" + release.Version);
+        Console.Out.WriteLine("version_code=" + release.VersionCode.ToString(CultureInfo.InvariantCulture));
+        Console.Out.WriteLine("previous_tag=" + release.PreviousTag);
+        return PASSED;
+    }
+
+    private static int Ledger(Dictionary<string, string> options, UpdateTrust trust)
+    {
+        Revocations? revocations = Revocations.Parse(File.ReadAllBytes(Required(options, "--revocations")));
+        if (revocations is null)
+        {
+            return Refused([ReleaseProblem.RevocationsInvalid]);
+        }
+
+        string? previous = Optional(options, "--previous");
+        string? issuedAt = Optional(options, "--issued-at");
+        DateTimeOffset now = issuedAt is null ? DateTimeOffset.UtcNow : DateTimeOffset.FromUnixTimeSeconds(long.Parse(issuedAt, NumberStyles.None, CultureInfo.InvariantCulture));
+        LedgerPlan plan = LedgerDraft.Create(revocations, previous is null ? null : File.ReadAllBytes(previous), now, trust, new Ed25519MetadataVerifier());
+        if (plan.Bytes is null)
+        {
+            return Refused([plan.Problem]);
+        }
+
+        File.WriteAllBytes(Required(options, "--out"), plan.Bytes);
+        Console.Out.WriteLine("sequence=" + plan.Sequence.ToString(CultureInfo.InvariantCulture));
+        return PASSED;
+    }
+
+    private static int Envelope(Dictionary<string, string> options, UpdateTrust trust)
+    {
+        EnvelopePlan plan = LedgerDraft.Envelope(
+            File.ReadAllBytes(Required(options, "--ledger")),
+            File.ReadAllBytes(Required(options, "--signature")),
+            trust,
+            new Ed25519MetadataVerifier());
+        if (plan.Bytes is null)
+        {
+            return Refused([plan.Problem]);
+        }
+
+        File.WriteAllBytes(Required(options, "--out"), plan.Bytes);
+        Console.Out.WriteLine("passed: the signed ledger verifies");
+        return PASSED;
     }
 
     private static int Next(Dictionary<string, string> options, UpdateTrust trust)
@@ -83,7 +168,7 @@ internal static class Program
             return Refused([plan.Problem]);
         }
 
-        Console.Out.WriteLine("sequence=" + plan.Sequence.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Console.Out.WriteLine("sequence=" + plan.Sequence.ToString(CultureInfo.InvariantCulture));
         return PASSED;
     }
 
@@ -120,7 +205,7 @@ internal static class Program
             return Refused(problems);
         }
 
-        Console.Out.WriteLine("passed: the draft release is complete");
+        Console.Out.WriteLine("passed: the release is complete");
         return PASSED;
     }
 
@@ -175,6 +260,6 @@ internal static class Program
 
     private static long Number(Dictionary<string, string> options, string name)
     {
-        return long.Parse(Required(options, name), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture);
+        return long.Parse(Required(options, name), NumberStyles.None, CultureInfo.InvariantCulture);
     }
 }

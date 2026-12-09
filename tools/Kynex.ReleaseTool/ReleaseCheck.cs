@@ -7,9 +7,9 @@ using Kynex.Core.Updates;
 namespace Kynex.ReleaseTool;
 
 /// <summary>
-/// Checks a draft release before the owner publishes it (AC-051, UPD-001 step 9). The draft must have exactly one APK,
-/// the manifest, its signature and the revocation ledger, and release notes. The manifest and the ledger must verify with
-/// the pins, the APK must be the APK of the manifest, and the ledger must not revoke the release.
+/// Checks the assets of a release before the workflow publishes them (AC-051, UPD-001 step 9). The folder must have exactly
+/// one APK, the manifest, its signature and the revocation ledger, and the release must have notes. The manifest and the
+/// ledger must verify with the pins, the APK must be the APK of the manifest, and the ledger must not revoke the release.
 /// </summary>
 internal static class ReleaseCheck
 {
@@ -17,13 +17,13 @@ internal static class ReleaseCheck
 
     private static readonly string[] MetadataAssets = [ReleaseCatalog.ManifestAssetName, ReleaseCatalog.SignatureAssetName, ReleaseCatalog.LedgerAssetName];
 
-    /// <summary>Checks a downloaded draft.</summary>
-    /// <param name="draft">The draft.</param>
+    /// <summary>Checks the assets of a release.</summary>
+    /// <param name="draft">The folder with the assets, the tag and the notes.</param>
     /// <param name="badging">The facts of its APK from aapt2, or null when aapt2 gave none.</param>
     /// <param name="signers">The certificate digests of its APK from apksigner.</param>
     /// <param name="trust">The pins.</param>
     /// <param name="verifier">The signature verifier.</param>
-    /// <returns>The problems. An empty list means that the owner can publish the draft.</returns>
+    /// <returns>The problems. An empty list means that the release is complete.</returns>
     public static IReadOnlyList<ReleaseProblem> Run(ReleaseDraft draft, ApkBadging? badging, IReadOnlyList<string> signers, UpdateTrust trust, IMetadataSignatureVerifier verifier)
     {
         ArgumentNullException.ThrowIfNull(draft);
