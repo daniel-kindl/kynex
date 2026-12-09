@@ -17,7 +17,7 @@ This record gives the evidence for issue #21, "Download APKs on request". It cov
 | Android host build with `-warnaserror`, and its format check | PASS. The merged manifest has `RUN_USER_INITIATED_JOBS` and the job service with `BIND_JOB_SERVICE`. |
 | Read-only range check of the GitHub asset host | PASS. See [Range check](#range-check). |
 | Update screen and banner captures | PASS. See [Captures](#captures). |
-| Download with the production key | NOT RUN. The owner has not pinned a production key, so the check returns `NotConfigured`, sends no request, and the update screen says that updates are not set up. |
+| Download with the production key | NOT RUN. The production keys are pinned since #82, but no stable release is published yet. |
 | Device check of the job: interruption, network loss, stop in the task manager, process restart and resume on Android 16 | NOT RUN. The Pixel 9a must not be used for this task. The other device runs API 35 and cannot install the app. No emulator was started. |
 | Notification check on a device | NOT RUN, for the same reason. |
 | Mutation tests with Stryker.NET | NOT RUN. |
