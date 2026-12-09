@@ -83,4 +83,7 @@
 - Record the device checks of a zone change in History, and of the backup file, the restore and the Android system restore on the Pixel 9a. AC-024, AC-034, AC-035 and AC-041 now pass.
 - Open Progress faster: each chart bar and the mark of each choice is one control, and the records of an exercise come from one query of its sets. The screen looks the same. On the Pixel 9a, the median from History to Progress went from 270 ms to 213 ms. It is still above the PERF-001 limit of 150 ms (issue #86).
 - Clear the records of the old exercise when the user chooses another exercise on Progress.
+- Record the Health Connect part of a restore on the SM-A146P with Android 15: a restore and a system restore write no duplicate Kynex record and change no record of another app.
+- Record a new session and a delete by another app in Health Connect on the SM-A146P with Android 15. History shows the new session as read-only and removes it after the delete.
+- Record the reminder checks on the SM-A146P with Android 15: no alert for a done occurrence, and the alarm is set again after a restart, a time zone change and a clock change.
 - Record the warm-up toggle check on the SM-A146P with Android 15, and a partial TalkBack check of Progress.

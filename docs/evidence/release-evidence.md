@@ -13,7 +13,11 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 
 | Check | Result |
 | --- | --- |
+<<<<<<< HEAD
 | Evidence ledger for all 66 criteria, and its repository check | PASS. 34 PASS, 30 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
+=======
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 35 PASS, 29 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
+>>>>>>> origin/main
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
