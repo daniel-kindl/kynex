@@ -21,6 +21,7 @@ public sealed class FocusOrderTests : IDisposable
     private const int HEADER = 0;
     private const int CONTENT = 1;
     private const int BOTTOM_BAR = 2;
+    private static readonly string[] s_sevenLifts = ["back-squat", "front-squat", "goblet-squat", "bench-press", "incline-dumbbell-press", "dumbbell-bench-press", "overhead-press"];
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -106,6 +107,84 @@ public sealed class FocusOrderTests : IDisposable
                 AssertAfter(order[index - 1], order[index], content);
             }
         });
+    }
+
+    [Fact]
+    public Task MoreExercisesMovesTheFocusToTheFirstExerciseThatWasNotShown()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.LiftsAsync(_workspace, s_sevenLifts).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Button more = UiTree.Find<Button>(window, UiTree.Text("MoreExercises"));
+
+            await PressSpaceAsync(window, more).ConfigureAwait(true);
+
+            // Back squat and Front squat were not shown. Back squat is the first of them in the list.
+            Assert.Equal("Back squat", FocusedChoice(window));
+        });
+    }
+
+    [Fact]
+    public Task AChoiceOfAnExerciseKeepsTheFocusOnTheChoice()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.LiftsAsync(_workspace, s_sevenLifts).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            RadioButton bench = Choice(window, "Bench press");
+
+            await PressSpaceAsync(window, bench).ConfigureAwait(true);
+
+            Assert.Equal("Bench press", FocusedChoice(window));
+            Assert.True(Assert.IsType<ProgressChoice>(bench.DataContext).IsSelected);
+        });
+    }
+
+    [Fact]
+    public Task AChoiceOfAnExerciseThatRemovesAnotherChoiceKeepsTheFocusOnTheChoice()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            await ProgressWorkouts.LiftsAsync(_workspace, s_sevenLifts).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            ProgressViewModel progress = Assert.IsType<ProgressViewModel>(navigator.Current);
+            await PressSpaceAsync(window, UiTree.Find<Button>(window, UiTree.Text("MoreExercises"))).ConfigureAwait(true);
+            await PressSpaceAsync(window, Choice(window, "Back squat")).ConfigureAwait(true);
+
+            // A new period read shows the five newest and the selected Back squat. A choice of Bench press removes Back squat.
+            await progress.Periods[1].SelectCommand.ExecuteAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Assert.Contains(progress.Exercises, static choice => string.Equals(choice.Label, "Back squat", StringComparison.Ordinal));
+            await PressSpaceAsync(window, Choice(window, "Bench press")).ConfigureAwait(true);
+
+            Assert.DoesNotContain(progress.Exercises, static choice => string.Equals(choice.Label, "Back squat", StringComparison.Ordinal));
+            Assert.Equal("Bench press", FocusedChoice(window));
+        });
+    }
+
+    private static async Task PressSpaceAsync(Window window, Control control)
+    {
+        Assert.True(control.Focus(NavigationMethod.Tab));
+        window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, keySymbol: " ");
+        await UiTree.WaitAsync().ConfigureAwait(true);
+    }
+
+    private static RadioButton Choice(Window window, string label)
+    {
+        return UiTree.All<RadioButton>(window).Single(button => button.DataContext is ProgressChoice choice && string.Equals(choice.Label, label, StringComparison.Ordinal));
+    }
+
+    private static string? FocusedChoice(Window window)
+    {
+        return window.FocusManager?.GetFocusedElement() is RadioButton { DataContext: ProgressChoice choice, IsEffectivelyVisible: true } ? choice.Label : null;
     }
 
     private static List<Control> TabOrder(Window window)

@@ -46,11 +46,7 @@ internal sealed class MuscleProgress(ScreenContext context, Func<Action, Task> s
             _selected = groups.Count > 0 ? groups[0] : null;
         }
 
-        Groups.Clear();
-        foreach (MuscleGroup group in groups)
-        {
-            Groups.Add(new ProgressChoice(nameof(Groups), context.Formatter.Format(TextKey.Muscle(group)), () => select(() => _selected = group)) { IsSelected = group == _selected });
-        }
+        _ = ProgressChoice.Update(Groups, [.. groups.Select(group => new ProgressChoice(nameof(Groups), context.Formatter.Format(TextKey.Muscle(group)), () => select(() => _selected = group)) { Key = group, IsSelected = group == _selected })]);
 
         if (_selected is { } selected)
         {
