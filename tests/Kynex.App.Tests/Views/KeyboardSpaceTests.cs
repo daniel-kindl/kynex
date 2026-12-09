@@ -12,7 +12,7 @@ namespace Kynex.App.Tests.Views;
 /// <summary>
 /// AC-056: the screen gets shorter by the part that the keyboard covers, so the bottom action stays above the keyboard.
 /// When the keyboard closes, the screen gets its full height again, also when Android closes the keyboard with the
-/// predictive back animation (issue #110).
+/// predictive back animation, which has no fixed duration (issue #110).
 /// </summary>
 public sealed class KeyboardSpaceTests
 {
@@ -60,6 +60,24 @@ public sealed class KeyboardSpaceTests
             window.UpdateLayout();
 
             space.Refresh(InputPaneState.Closed, s_keyboard, TimeSpan.Zero, easing: null);
+            window.UpdateLayout();
+
+            Assert.Equal(0, space.Padding.Bottom);
+            Assert.Equal(800, space.Child!.Bounds.Height);
+        });
+    }
+
+    [Fact]
+    public Task AKeyboardThatClosesWithNoFixedDurationGivesBackTheFullHeight()
+    {
+        return Ui.RunAsync(() =>
+        {
+            (Window window, KeyboardSpace space) = Show();
+            space.Refresh(InputPaneState.Open, s_keyboard, TimeSpan.Zero, easing: null);
+            window.UpdateLayout();
+
+            // Avalonia gives the duration of the predictive back animation as -1 ms.
+            space.Refresh(InputPaneState.Closed, new Rect(0, 800, 400, 0), TimeSpan.FromMilliseconds(-1), easing: null);
             window.UpdateLayout();
 
             Assert.Equal(0, space.Padding.Bottom);

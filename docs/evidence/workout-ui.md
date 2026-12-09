@@ -32,7 +32,7 @@ This record gives the evidence for issue #11, "Add accessible workout flow". It 
 | Complete set is at least 56 dp high and is outside the scroll area. | AC-056 | `CompleteSetIsAtLeast56DpHighAndOutsideTheScrollArea` |
 | Complete set stays in the window when the keyboard takes 300 dp. | AC-056 | `CompleteSetStaysInTheWindowWhenTheNumericKeyboardTakesHalfTheScreen` |
 | The screen is in a `KeyboardSpace` that resizes it. | AC-056 | `TheKeyboardResizesTheScreenSoThatTheBottomActionStaysAboveIt` |
-| The space gets shorter by the part that the keyboard covers, and a closed keyboard gives back the full height. | AC-056 | `KeyboardSpaceTests` |
+| The space gets shorter by the part that the keyboard covers. A closed keyboard gives back the full height, also with a duration of -1 ms. | AC-056 | `KeyboardSpaceTests` |
 | With 200% text, no text is cut off, and the targets and Complete set stay in the window. | AC-060 | `TextScaleTests` |
 | Each font size reads a dynamic token. | AC-055, AC-060 | `EachFontSizeUsesADynamicToken` |
 | Text contrast is at least 4.5:1. State and focus contrast is at least 3:1. | AC-060 | `TokenContrastTests` |
@@ -136,8 +136,8 @@ Each finding has a test now, and the fix is in commit `53048ce`.
 
 Issue #110. On 2026-12-09 the Pixel 9a (Android 17, three-button navigation) kept the space of the keyboard after the keyboard closed. The page and Complete set ended about 840 px above the bottom of the screen.
 
-- Cause: the back button closes the keyboard with the predictive back animation. Avalonia 12.2.1 on Android 11 and later tells of a keyboard change only when the keyboard animation starts. At that start the keyboard was still open, and Avalonia raised no change when it closed. `InputPaneAwareDecorator` then kept the space.
-- Fix: `KeyboardSpace` replaces the decorator. It also reads the keyboard again when Avalonia applies new insets, and a closed keyboard takes no space.
+- Cause: the back button closes the keyboard with the predictive back animation. Avalonia 12.2.1 then reports the closed keyboard with an animation duration of -1 ms. `InputPaneAwareDecorator` made a transition with that duration, and the space stayed. A build with temporary log lines showed the event: state closed, a covered height of 0 and a duration of -1 ms. The check key of the keyboard gives a duration of 285 ms.
+- Fix: `KeyboardSpace` replaces the decorator. It animates only a change with a duration above zero, so with -1 ms the space goes at once. A closed keyboard takes no space.
 - Device check on a smoke build of the fix: the keyboard opened from the Weight box 9 times. Three closes used a key event `KEYCODE_BACK`. Three used the check key of the keyboard, and three used the back button of the navigation bar. The logcat shows the predictive back animation for the back button (`CONTROL_WINDOW_INSETS_ANIMATION`, then `onUserFinished hidden`). After each close, the lower edge of Complete set was at y = 2298 of 2424 px. That is just above the navigation bar. Before the fix, the back button left it at about y = 1565. With the keyboard open, Complete set stays above the keyboard.
 
 An `adb shell input text` command typed one letter twice in the search box. Key events typed the same text correctly. This record does not claim that the app has a typing defect.

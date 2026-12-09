@@ -12,13 +12,10 @@ namespace Kynex.App.Views;
 /// (AC-056). Android draws the app edge to edge, so soft input AdjustResize does not resize the view.
 /// </summary>
 /// <remarks>
-/// <para>
-/// It does the work of <see cref="InputPaneAwareDecorator"/> with the Resize behavior, and it also reads the keyboard
-/// again at each change of the safe area. Avalonia 12.2.1 on Android 11 and later tells of a keyboard change only when
-/// the keyboard animation starts. When Android closes the keyboard with the predictive back animation, for example
-/// with the back button while the keyboard shows, the keyboard is still open at that start. When the animation ends,
-/// Avalonia raises no state change, but it applies the new insets and raises <see cref="IInsetsManager.SafeAreaChanged"/>.
-/// </para>
+/// It does the work of <see cref="InputPaneAwareDecorator"/> with the Resize behavior, and it animates only an animation
+/// with a duration. When Android closes the keyboard with the predictive back animation, for example with the back button
+/// while the keyboard shows, Avalonia 12.2.1 gives the duration as -1 ms. The decorator of Avalonia then makes a transition
+/// with that duration, and the space of the keyboard stays. Here the space goes at once. A closed keyboard takes no space.
 /// </remarks>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Maintainability",
@@ -27,10 +24,6 @@ namespace Kynex.App.Views;
 public sealed partial class KeyboardSpace : Decorator
 {
     private IInputPane? _inputPane;
-    private IInsetsManager? _insets;
-
-    /// <summary>The height that the keyboard covers at the end of its animation.</summary>
-    private double _target;
 
     static KeyboardSpace()
     {
@@ -44,7 +37,7 @@ public sealed partial class KeyboardSpace : Decorator
     /// <summary>Reads the keyboard and sets the space that it covers.</summary>
     /// <param name="state">The state of the keyboard.</param>
     /// <param name="occluded">The part of the top level that the keyboard covers.</param>
-    /// <param name="duration">The time of the keyboard animation, or zero for no animation.</param>
+    /// <param name="duration">The time of the keyboard animation. Zero or less gives no animation.</param>
     /// <param name="easing">The easing of the keyboard animation, or null for a linear one.</param>
     internal void Refresh(InputPaneState state, Rect occluded, TimeSpan duration, IEasing? easing)
     {
@@ -58,7 +51,6 @@ public sealed partial class KeyboardSpace : Decorator
         Transitions = duration > TimeSpan.Zero
             ? [new DoubleTransition { Property = CoveredProperty, Duration = duration, Easing = easing as Easing ?? new LinearEasing() }]
             : null;
-        _target = covered;
         Covered = covered;
     }
 
@@ -73,11 +65,8 @@ public sealed partial class KeyboardSpace : Decorator
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        TopLevel? top = TopLevel.GetTopLevel(this);
-        _inputPane = top?.InputPane;
-        _insets = top?.InsetsManager;
+        _inputPane = TopLevel.GetTopLevel(this)?.InputPane;
         _inputPane?.StateChanged += OnStateChanged;
-        _insets?.SafeAreaChanged += OnSafeAreaChanged;
     }
 
     /// <inheritdoc/>
@@ -85,11 +74,8 @@ public sealed partial class KeyboardSpace : Decorator
     {
         base.OnDetachedFromVisualTree(e);
         _inputPane?.StateChanged -= OnStateChanged;
-        _insets?.SafeAreaChanged -= OnSafeAreaChanged;
         _inputPane = null;
-        _insets = null;
         Transitions = null;
-        _target = 0d;
         Covered = 0d;
     }
 
@@ -98,16 +84,6 @@ public sealed partial class KeyboardSpace : Decorator
         if (_inputPane is { } pane)
         {
             Refresh(pane.State, pane.OccludedRect, e.AnimationDuration, e.Easing);
-        }
-    }
-
-    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e)
-    {
-        // Only a closed keyboard that still has space at the end of its animation needs a new read. A closing animation
-        // already ends at no space, so the read does not cut it short.
-        if (_inputPane is { State: InputPaneState.Closed } pane && _target > 0d)
-        {
-            Refresh(pane.State, pane.OccludedRect, TimeSpan.Zero, easing: null);
         }
     }
 }
