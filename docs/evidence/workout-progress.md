@@ -118,7 +118,7 @@ These checks ran the warm-up toggle on a device, and tried TalkBack on Progress.
 | --- | --- |
 | Back squat: turn on "Warm-up set", log 20 kg × 10, then log 60 kg × 5 | PASS. After the first set, the toggle is off again. The set list shows "Set 1, warm-up". The store has the 20 kg set with the warm-up mark and the 60 kg set without it. |
 | The workout detail and the summary | PASS. Both show "Set 1, warm-up" for the 20 kg set. |
-| Progress, 4 weeks | PASS. "Workouts: 4. Volume: 300 kg × reps." Only the 60 kg set adds volume. The Back squat chart has one bar of 300. The only record is "Heaviest for 5 reps 60 kg × 5". |
+| Progress, 4 weeks | PASS. "Workouts: 4. Volume: 300 kg × reps." Only the 60 kg set adds volume. The Back squat chart has one bar of 300. The only record is "Heaviest for 5 reps 60 kg × 5". The agent read this line from the accessibility tree and did not save it. |
 | Save as routine "Synthetic legs" | PASS. The routine has one Back squat target, 60 kg × 5. The warm-up set is not a target. |
 | TalkBack on Progress | NOT RUN for the charts. The agent moved the focus with the keyboard shortcut of the next item, because TalkBack ignores taps and swipes that `adb` sends. TalkBack said "not checked, 12 weeks, Radio button" and "not checked, All, Radio button", with the hint "Double-tap to toggle". After "All", the focus did not move on. So the agent did not hear the chart summary, the bars or the table button. |
 
@@ -126,7 +126,7 @@ These checks ran the warm-up toggle on a device, and tried TalkBack on Progress.
 
 ![Progress counts only the working set](workout-progress/device-warm-up-progress.png)
 
-The TalkBack result does not show a defect. The keyboard focus can stop where a swipe does not. A person must swipe through Progress with TalkBack to check the chart speech. After the run, the agent turned TalkBack off and reset its settings.
+The TalkBack result does not show a defect, and it does not rule one out. The keyboard focus can stop where a swipe does not. A person must swipe through Progress with TalkBack to check the chart speech. After the run, the agent turned TalkBack off, turned its speech output display off and revoked the phone permission that it had given to TalkBack. A later reading shows TalkBack off and the permission not granted, as before the run.
 
 ## Decisions made in place of the owner
 
