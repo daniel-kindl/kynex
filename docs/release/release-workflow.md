@@ -79,7 +79,7 @@ On 2026-12-09 the owner put the metadata key into the secret `KYNEX_METADATA_KEY
 
 A dry run of version 0.0.1 of the earlier two-step workflow passed on 2026-12-07. The [build run](https://github.com/daniel-kindl/kynex/actions/runs/47928569007) signed the APK with the test key after the owner's approval and made the draft. The agent then signed the manifest and a ledger with the test metadata key and uploaded them. The [check run](https://github.com/daniel-kindl/kynex/actions/runs/47930469437) gave "passed: the draft release is complete". The agent deleted the draft, and no tag was made. An [earlier run](https://github.com/daniel-kindl/kynex/actions/runs/47908812067) failed, because the tool did not read the signer lines of apksigner 37. Pull request #83 fixed it.
 
-The owner's admin added the deploy key and the ruleset bypasses (see [allow the release push](#allow-the-release-push)).
+On 2026-12-09 the agent added the deploy key and the ruleset bypasses, with the owner's OK (see [allow the release push](#allow-the-release-push)).
 
 This owner step is still open: the encrypted offline backup of both production keys.
 
@@ -137,7 +137,8 @@ Do not change the assets after the release. A correction is a new version, and a
 - Before the push step of `sign`, nothing changed on GitHub. Fix the cause and start a new run.
 - If `main` moved after `prepare`, the push step stops before it pushes. Start a new run.
 - The push is atomic, so the commit and the tag are both on GitHub or both not.
-- If the `release` job, or a step after the push, fails after the push, the tag exists and a new run refuses the version. Download the artifacts `release-assets` and `release-meta` of the run. Then create the release by hand with the four assets and the notes: `gh release create vX.Y.Z --verify-tag --title "Kynex X.Y.Z" --notes-file release-notes.md` and the four files. The artifacts stay for 7 days.
+- If the `release` job fails after the push, re-run that job from the run page. It reads only the artifacts of the run, so it needs no new approval. Do not start a new run: `prepare` would compute the next version from the new tag.
+- If the re-run fails again, download the artifacts `release-assets` and `release-meta` of the run. Then create the release by hand with the four assets and the notes: `gh release create vX.Y.Z --verify-tag --title "Kynex X.Y.Z" --notes-file release-notes.md` and the four files. The artifacts stay for 7 days.
 
 ## Check the key recovery
 

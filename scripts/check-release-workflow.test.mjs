@@ -250,6 +250,21 @@ for (const force of ["--force", "-f", "--force-with-lease", "+HEAD:refs/heads/ma
   });
 }
 
+test("a host key read with ssh-keyscan fails", () => {
+  const errors = check("release.yml", `printf '%s\\n' "$GITHUB_HOST_KEY" > "$known"`, 'ssh-keyscan github.com > "$known"');
+  assert.match(errors.join("\n"), /pinned GitHub host key/);
+});
+
+test("a changed pinned host key fails", () => {
+  const errors = check("release.yml", "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl", "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJm");
+  assert.match(errors.join("\n"), /pinned GitHub host key/);
+});
+
+test("a push without --atomic fails", () => {
+  const errors = check("release.yml", PUSH, PUSH.replace("--atomic ", ""));
+  assert.match(errors.join("\n"), /must be atomic/);
+});
+
 const PUSH_LINE = '          git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
 for (const [name, to] of [
   ["a + refspec with no colon", '          git push --atomic origin HEAD:refs/heads/main "+refs/tags/v$VERSION"'],

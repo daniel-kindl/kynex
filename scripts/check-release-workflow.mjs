@@ -158,6 +158,26 @@ function jobOf(workflow, index) {
 
 // Return the problems of the workflows, as "path:line: message".
 // files maps each file name in .github/workflows to its text.
+// GitHub's published ed25519 SSH host key. The release push trusts only this key.
+const GITHUB_HOST_KEY = "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+
+// The push of the sign job trusts only the pinned host key, never a key read at run time, and the push is atomic.
+function checkPushTrust(file, workflow, error) {
+  let pinned = false;
+  workflow.lines.forEach((line, index) => {
+    if (!isContent(line)) return;
+    if (/\bssh-keyscan\b/.test(line)) error(file, index, "the release push must trust only the pinned GitHub host key");
+    if (/^\s*GITHUB_HOST_KEY:/.test(line)) {
+      if (line.trim() === `GITHUB_HOST_KEY: ${GITHUB_HOST_KEY}`) pinned = true;
+      else error(file, index, "the release push must trust only the pinned GitHub host key");
+    }
+    if (PUSH.test(line) && !/--atomic\b/.test(command(workflow.lines, index))) {
+      error(file, index, "the release push must be atomic (--atomic)");
+    }
+  });
+  if (!pinned) error(file, 0, "the release push must trust only the pinned GitHub host key");
+}
+
 export function checkWorkflows(files) {
   const errors = [];
   const error = (file, index, message) => errors.push(`${FOLDER}/${file}:${index + 1}: ${message}`);
@@ -222,7 +242,10 @@ export function checkWorkflows(files) {
         }
       }
     });
-    if (isRelease) checkRelease(file, workflow, error);
+    if (isRelease) {
+      checkRelease(file, workflow, error);
+      checkPushTrust(file, workflow, error);
+    }
     if (file === VERIFY) {
       const on = workflow.top.get("on") ?? [];
       if (!childNames(on, 0).includes("workflow_call")) {
