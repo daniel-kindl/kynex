@@ -21,7 +21,7 @@ This record gives the evidence for issue #15, "Calculate workout metrics". It co
 | Device checks on the Pixel 9a, Android 17: Progress with data, 200% text, zones not configured and configured | PASS. See [Device checks](#device-checks). |
 | Device checks on the SM-A146P, Android 15: the warm-up toggle | PASS. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Device checks on Android 16 | NOT RUN. No Android 16 device is available. |
-| TalkBack speech | NOT RUN for the charts. TalkBack spoke the period radio buttons on the SM-A146P. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
+| TalkBack speech | NOT RUN for the charts. On 2026-12-09 the owner decided not to run TalkBack device checks, and closed issue #15. TalkBack spoke the period radio buttons on the SM-A146P. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Mutation tests | NOT RUN. Manual mutations of the 5 s limit, the zone snapshot at the start, the warm-up column and the warm-up toggle each made tests fail. |
 
 ## What the change does
@@ -143,7 +143,7 @@ The TalkBack result does not show a defect, and it does not rule one out. The ke
 | Item | Reason |
 | --- | --- |
 | Device checks on Android 16 | No Android 16 device is available. The Samsung phone has Android 15 (API 35), and Kynex needs API 36, so the app does not install. The Pixel 9a checks ran on Android 17. See [Device checks](#device-checks). |
-| TalkBack speech of the charts | A person must listen to the chart summaries. On the SM-A146P, the agent could not move the focus past the period buttons. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
+| TalkBack speech of the charts | The owner decided on 2026-12-09 not to run it. On the SM-A146P, the agent could not move the focus past the period buttons. See [the SM-A146P run](#device-checks-on-the-sm-a146p). |
 | Mutation tests | The Stryker run did not take place for this change. |
 
 ## Known limits
