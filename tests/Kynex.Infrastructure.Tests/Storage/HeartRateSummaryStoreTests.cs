@@ -166,6 +166,45 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AWorkoutThatIsNotCompletedGetsNoStoredSummaryAndItsSummaryAfterTheEndIsNew()
+    {
+        Guid id = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
+        _clock.Advance(TimeSpan.FromMinutes(10));
+
+        WorkoutProgress? open = await _store.Sessions().Progress.FindAsync(id, Cancel);
+
+        Assert.Equal(TimeSpan.FromMinutes(10), open!.HeartRate.Eligible);
+        Assert.Equal(0, _database.Scalar(COUNT));
+        _clock.Advance(TimeSpan.FromMinutes(10));
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().CompleteAsync(id, Cancel)).Outcome);
+        WorkoutProgress completed = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        Assert.Equal(TimeSpan.FromMinutes(20), completed.HeartRate.Eligible);
+        Assert.Equal(1, _database.Scalar(COUNT));
+    }
+
+    [Fact]
+    public async Task ASaveForAnOldRevisionOrADeletedWorkoutKeepsNothing()
+    {
+        await SeedNewestAsync(2);
+        Guid corrected = PerfWorkload.SessionId(PerfWorkload.SessionCount - 2);
+        Guid deleted = PerfWorkload.SessionId(PerfWorkload.SessionCount - 1);
+        WorkoutProgress before = (await _store.Sessions().Progress.FindAsync(corrected, Cancel))!;
+        _database.Execute("DELETE FROM heart_rate_summary;");
+        DateTimeOffset start = before.Session.StartedAt!.Value;
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().Corrections.MoveTimesAsync(corrected, start, start.AddMinutes(10), Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().DeleteAsync(deleted, Cancel)).Outcome);
+
+        _ = await _store.Open().UpdateAsync("late save", unit =>
+        {
+            unit.SaveHeartRateSummary(corrected, before.Session.Revision, -1, before.HeartRate);
+            unit.SaveHeartRateSummary(deleted, 1, -1, before.HeartRate);
+            return true;
+        }, Cancel);
+
+        Assert.Equal(0, _database.Scalar(COUNT));
+    }
+
+    [Fact]
     public async Task AStoreFromSchemaTwentyGetsTheSummaryOfAnOldWorkoutAtTheFirstRead()
     {
         await SeedNewestAsync(1, SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(20)]));
