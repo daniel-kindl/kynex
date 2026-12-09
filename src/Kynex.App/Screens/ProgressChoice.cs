@@ -25,8 +25,11 @@ internal sealed class ProgressChoice(string group, string label, Func<Task> sele
         set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets the value that the choice selects, such as an exercise. Two choices with the same key are the same choice.</summary>
-    public object? Key { get; init; }
+    /// <summary>
+    /// Gets the value that the choice selects, such as an exercise or a period index. Two choices with the same key and
+    /// the same label are the same choice.
+    /// </summary>
+    public required object Key { get; init; }
 
     /// <summary>
     /// Gets the command that selects the choice. The choice stays enabled while its read runs, so it keeps the focus. The
@@ -35,8 +38,8 @@ internal sealed class ProgressChoice(string group, string label, Func<Task> sele
     public AsyncCommand SelectCommand { get; } = new(select, blocksWhileRunning: false);
 
     /// <summary>
-    /// Shows new choices in a list. A choice with the same key as a shown choice keeps the shown choice and takes its new
-    /// selection. So the control of a shown choice stays, and keeps the keyboard focus and the place of a screen reader
+    /// Shows new choices in a list. A choice with the same key and label as a shown choice keeps the shown choice and
+    /// takes its new selection and position. So the control of a shown choice stays, and keeps the keyboard focus and the place of a screen reader
     /// (AC-060).
     /// </summary>
     /// <param name="shown">The shown choices.</param>
@@ -46,10 +49,10 @@ internal sealed class ProgressChoice(string group, string label, Func<Task> sele
     {
         ArgumentNullException.ThrowIfNull(shown);
         ArgumentNullException.ThrowIfNull(choices);
-        HashSet<object?> keys = [.. Keys(choices)];
+        HashSet<(object Key, string Label)> identities = [.. Identities(choices)];
         for (int index = shown.Count - 1; index >= 0; index--)
         {
-            if (!keys.Contains(shown[index].Key))
+            if (!identities.Contains((shown[index].Key, shown[index].Label)))
             {
                 shown.RemoveAt(index);
             }
@@ -59,7 +62,7 @@ internal sealed class ProgressChoice(string group, string label, Func<Task> sele
         for (int index = 0; index < choices.Count; index++)
         {
             ProgressChoice choice = choices[index];
-            int at = IndexOf(shown, choice.Key, index);
+            int at = IndexOf(shown, choice, index);
             if (at < 0)
             {
                 shown.Insert(index, choice);
@@ -78,19 +81,19 @@ internal sealed class ProgressChoice(string group, string label, Func<Task> sele
         return added;
     }
 
-    private static IEnumerable<object?> Keys(IReadOnlyList<ProgressChoice> choices)
+    private static IEnumerable<(object Key, string Label)> Identities(IReadOnlyList<ProgressChoice> choices)
     {
         foreach (ProgressChoice choice in choices)
         {
-            yield return choice.Key;
+            yield return (choice.Key, choice.Label);
         }
     }
 
-    private static int IndexOf(ObservableCollection<ProgressChoice> shown, object? key, int start)
+    private static int IndexOf(ObservableCollection<ProgressChoice> shown, ProgressChoice choice, int start)
     {
         for (int index = start; index < shown.Count; index++)
         {
-            if (Equals(shown[index].Key, key))
+            if (Equals(shown[index].Key, choice.Key) && string.Equals(shown[index].Label, choice.Label, StringComparison.Ordinal))
             {
                 return index;
             }

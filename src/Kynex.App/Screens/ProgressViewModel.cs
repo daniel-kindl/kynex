@@ -43,14 +43,14 @@ internal sealed class ProgressViewModel : Screen
         for (int index = 0; index < periods.Length; index++)
         {
             int period = index;
-            Periods.Add(new ProgressChoice(nameof(Periods), context.Formatter.Format(periods[index]), () => ReadPeriodAsync(period)));
+            Periods.Add(new ProgressChoice(nameof(Periods), context.Formatter.Format(periods[index]), () => ReadPeriodAsync(period)) { Key = period });
         }
 
         string[] series = [TextKey.SERIES_TIME, TextKey.SERIES_DISTANCE, TextKey.SERIES_AVERAGE_HEART_RATE];
         for (int index = 0; index < series.Length; index++)
         {
             CardioSeries value = (CardioSeries)index;
-            CardioSeries.Add(new ProgressChoice(nameof(CardioSeries), context.Formatter.Format(series[index]), () => SelectAsync(() => _series = value)));
+            CardioSeries.Add(new ProgressChoice(nameof(CardioSeries), context.Formatter.Format(series[index]), () => SelectAsync(() => _series = value)) { Key = value });
         }
 
         StrengthChart = new ProgressChart(context.Formatter);
