@@ -118,11 +118,26 @@ The log tests of each feature check that no event holds a health value. They are
 | Headless render of each screen and state, with the touch targets, the accessible names, the focus order and 200% text | PASS. `TargetAudit`, `FocusOrderTests`, `TextScaleTests` and the view tests in the [ledger](ledger.md). |
 | Contrast of the color tokens | PASS. `TokenContrastTests`. |
 | Status with text and an icon, never color only (AC-059) | PASS in the headless tests. On a device, the Home status passed on the Pixel 9a. The update states are NOT RUN. |
-| Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. NOT RUN on a device. |
+| Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. The empty states PASS on the SM-A146P, Android 15. See [Empty states on the SM-A146P](#empty-states-on-the-sm-a146p). Loading placeholders and failures on a device are NOT RUN. |
 | Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout and the Inter typeface PASS on the SM-A146P, Android 15, with the minimum API lowered to 35. See [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p). |
 | Device render of each screen on Android 16, at the narrowest width and a wider width (AC-066) | NOT RUN. |
 | TalkBack speech on a device | NOT RUN. The owner decided on 2026-12-09 not to run TalkBack device checks. |
 | Reduced motion on a device | NOT RUN. |
+
+## Empty states on the SM-A146P
+
+- Date: 2026-12-09. Run by: the agent, through `adb`. Nobody used the phone during the run.
+- Device: Samsung SM-A146P, Android 15 (API 35), 384 dp wide. Animations were already off on the phone.
+- App: a Release build of commit `a32e3c1` (`main`) with the app ID `dev.danielkindl.kynex.smoke`, built with `--no-incremental`. APK SHA-256 `55a19e5f5eeaef34e62a53d0e238f65437ec0cbeda4bc94f2fe58973a16fbf63`. Kynex needs API 36. For this run only, the agent set `SupportedOSPlatformVersion` to 35 and restored the project file after the build. `aapt2` showed the smoke app ID and minSdk 35.
+- Data: a clean install with no data. No Health Connect permission. The agent uninstalled the app after the run and set the font scale back to 1.0.
+
+| Screen | Font scale 1.0 | Font scale 2.0 |
+| --- | --- | --- |
+| Workouts with no routine | PASS. "You have no routines yet. Start a free workout. After you finish it, you can save it as a routine." with the buttons Start free workout and New routine. | PASS. The text wraps, and nothing is clipped. |
+| Progress with no finished workout | PASS. "No finished workouts in this period. Finish a workout to see your progress." The next action is in the text. The page has no button that starts a workout. | PASS. The period choices wrap to two lines, and nothing is clipped. |
+| History with no finished workout | PASS. "No finished workouts yet. Your workouts show here after you finish them." with the button Start free workout. | PASS. |
+
+At font scale 2.0 the label History of the navigation bar ends close to the right edge, but it is not clipped. This run does not cover loading placeholders or failure states on a device, and Android 15 does not stand for Android 16.
 
 ## NOT RUN
 
