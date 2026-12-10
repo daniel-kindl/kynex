@@ -410,6 +410,7 @@
     <x:String x:Key="UpdateCurrent">Kynex is up to date.</x:String>
     <x:String x:Key="UpdateCheckFailed">Kynex could not check for updates. Check the connection, then try again.</x:String>
     <x:String x:Key="UpdateInstalledRevoked">This version of Kynex was withdrawn because of a problem. Install a newer version when one is available. Kynex does not remove this version.</x:String>
+    <x:String x:Key="UpdateInstalledRevokedOffer">This version of Kynex was withdrawn because of a problem. Download Kynex {0} to replace it.</x:String>
     <x:String x:Key="UpdateCheckLimited">GitHub limits update checks for a short time. Kynex tries again later.</x:String>
     <x:String x:Key="UpdateNotConfigured">This build of Kynex cannot check for or download updates.</x:String>
     <x:String x:Key="UpdateNoNotes">This release has no notes.</x:String>

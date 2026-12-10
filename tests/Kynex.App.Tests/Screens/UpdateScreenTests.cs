@@ -155,7 +155,7 @@ public sealed class UpdateScreenTests : IDisposable
 
         UpdateViewModel update = await ShowUpdateAsync();
 
-        Assert.Equal("[" + TextKey.UPDATE_INSTALLED_REVOKED + "]", update.StatusText);
+        Assert.Equal("Withdrawn, download " + _candidate.Manifest.Version, update.StatusText);
         Assert.True(update.IsStatusAttention);
         Assert.True(update.HasCandidate);
         Assert.True(update.CanDownload);

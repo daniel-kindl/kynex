@@ -62,6 +62,7 @@ internal sealed class UpdateViewModel : Screen
     public string StatusText => _snapshot switch
     {
         { IsChecking: true } => Text(TextKey.UPDATE_CHECKING),
+        { Status.InstalledRevoked: true, Candidate: { } offer } => Context.Formatter.Format(TextKey.UPDATE_INSTALLED_REVOKED_OFFER, offer.Manifest.Version.ToString()),
         { Status.InstalledRevoked: true } => Text(TextKey.UPDATE_INSTALLED_REVOKED),
         { Candidate: { } candidate } => Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString()),
         { Status: null } => Text(TextKey.UPDATE_NOT_CHECKED),

@@ -9,6 +9,7 @@ internal sealed class FakeText : ITextSource
     private static readonly Dictionary<string, string> s_text = new(System.StringComparer.Ordinal)
     {
         [TextKey.WEIGHT_KILOGRAMS] = "{0} kg",
+        [TextKey.UPDATE_INSTALLED_REVOKED_OFFER] = "Withdrawn, download {0}",
         [TextKey.WEIGHT_POUNDS] = "{0} lb",
         [TextKey.DISTANCE_KILOMETRES] = "{0} km",
         [TextKey.DISTANCE_MILES] = "{0} mi",
