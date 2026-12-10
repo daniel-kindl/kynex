@@ -65,9 +65,10 @@ internal sealed class UpdateViewModel : Screen
         { Candidate: { } candidate } => Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString()),
         { Status: null } => Text(TextKey.UPDATE_NOT_CHECKED),
         { Status.Outcome: UpdateCheckOutcome.NotConfigured } => Text(TextKey.UPDATE_NOT_CONFIGURED),
+        { Status.InstalledRevoked: true } => Text(TextKey.UPDATE_INSTALLED_REVOKED),
         { Status.Outcome: UpdateCheckOutcome.Completed } => Text(TextKey.UPDATE_CURRENT),
         { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => Text(TextKey.UPDATE_CURRENT),
-        { Status.Outcome: UpdateCheckOutcome.RateLimited } => Text(TextKey.UPDATE_CHECK_LIMITED),
+        { Status.Outcome: UpdateCheckOutcome.RateLimited } or { Status.Failure: RetryCategory.RateLimited } => Text(TextKey.UPDATE_CHECK_LIMITED),
         _ => Text(TextKey.UPDATE_CHECK_FAILED),
     };
 
@@ -84,6 +85,7 @@ internal sealed class UpdateViewModel : Screen
     {
         { IsChecking: true } or { Candidate: not null } or { Status: null } => CheckStatusKind.Neutral,
         { Status.Outcome: UpdateCheckOutcome.NotConfigured } => CheckStatusKind.Neutral,
+        { Status.InstalledRevoked: true } => CheckStatusKind.Attention,
         { Status.Outcome: UpdateCheckOutcome.Completed } => CheckStatusKind.Good,
         { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => CheckStatusKind.Good,
         _ => CheckStatusKind.Attention,

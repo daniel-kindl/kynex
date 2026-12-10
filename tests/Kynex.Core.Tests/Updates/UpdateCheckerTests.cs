@@ -302,9 +302,12 @@ public sealed class UpdateCheckerTests
 
         Assert.Equal(UpdateCheckOutcome.Failed, limited.Outcome);
         Assert.Equal(RetryCategory.RateLimited, limited.Failure);
+        Assert.True(limited.LastCheckFailed);
         Assert.Equal(Start.AddMinutes(10), limited.NextScheduledCheck);
         Assert.Equal(UpdateCheckOutcome.RateLimited, manual.Outcome);
+        Assert.True(manual.LastCheckFailed);
         Assert.Equal(UpdateCheckOutcome.Completed, after.Outcome);
+        Assert.False(after.LastCheckFailed);
         Assert.Equal(2, _source.ListRequests);
     }
 

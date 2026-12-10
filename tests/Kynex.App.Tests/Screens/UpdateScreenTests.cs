@@ -154,6 +154,9 @@ public sealed class UpdateScreenTests : IDisposable
     [InlineData("not-due", TextKey.UPDATE_CURRENT, "good")]
     [InlineData("not-due-after-failure", TextKey.UPDATE_CHECK_FAILED, "attention")]
     [InlineData("rate-limited", TextKey.UPDATE_CHECK_LIMITED, "attention")]
+    [InlineData("rate-limited-online", TextKey.UPDATE_CHECK_LIMITED, "attention")]
+    [InlineData("revoked-current", TextKey.UPDATE_INSTALLED_REVOKED, "attention")]
+    [InlineData("revoked-not-due", TextKey.UPDATE_INSTALLED_REVOKED, "attention")]
     [InlineData("failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
     [InlineData("store-failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
     [InlineData("not-configured", TextKey.UPDATE_NOT_CONFIGURED, "neutral")]
@@ -166,6 +169,9 @@ public sealed class UpdateScreenTests : IDisposable
             "not-due" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true } },
             "not-due-after-failure" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true, LastCheckFailed = true } },
             "rate-limited" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.RateLimited, Failure = RetryCategory.RateLimited, IsCached = true, LastCheckFailed = true } },
+            "rate-limited-online" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Failed, Failure = RetryCategory.RateLimited, IsCached = true, LastCheckFailed = true } },
+            "revoked-current" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Completed, Revocation = RevocationState.Fresh, InstalledRevoked = true } },
+            "revoked-not-due" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true, InstalledRevoked = true } },
             "failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Failed, Failure = RetryCategory.Offline, LastCheckFailed = true } },
             "store-failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.StoreFailed } },
             "not-configured" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotConfigured } },

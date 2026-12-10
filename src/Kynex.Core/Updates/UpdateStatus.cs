@@ -37,8 +37,8 @@ public sealed record UpdateStatus
     public bool IsCached { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the last request failed. A cached status that is not due can then still tell
-    /// the user that Kynex could not check.
+    /// Gets a value indicating whether this check failed, or a request failed after the last completed check and a
+    /// retry waits. A cached status that is not due can then still tell the user that Kynex could not check.
     /// </summary>
     public bool LastCheckFailed { get; init; }
 
