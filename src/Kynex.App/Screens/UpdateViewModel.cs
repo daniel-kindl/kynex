@@ -62,11 +62,38 @@ internal sealed class UpdateViewModel : Screen
     public string StatusText => _snapshot switch
     {
         { IsChecking: true } => Text(TextKey.UPDATE_CHECKING),
+        { Status.InstalledRevoked: true, Candidate: { } offer } => Context.Formatter.Format(TextKey.UPDATE_INSTALLED_REVOKED_OFFER, offer.Manifest.Version.ToString()),
+        { Status.InstalledRevoked: true } => Text(TextKey.UPDATE_INSTALLED_REVOKED),
         { Candidate: { } candidate } => Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString()),
         { Status: null } => Text(TextKey.UPDATE_NOT_CHECKED),
         { Status.Outcome: UpdateCheckOutcome.NotConfigured } => Text(TextKey.UPDATE_NOT_CONFIGURED),
         { Status.Outcome: UpdateCheckOutcome.Completed } => Text(TextKey.UPDATE_CURRENT),
+        { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => Text(TextKey.UPDATE_CURRENT),
+        { Status.Outcome: UpdateCheckOutcome.RateLimited } or { Status: { Outcome: UpdateCheckOutcome.Failed, Failure: RetryCategory.RateLimited } } => Text(TextKey.UPDATE_CHECK_LIMITED),
         _ => Text(TextKey.UPDATE_CHECK_FAILED),
+    };
+
+    /// <summary>Gets a value indicating whether the status says that Kynex is up to date. It shows a check icon.</summary>
+    public bool IsStatusGood => StatusKind == CheckStatusKind.Good;
+
+    /// <summary>
+    /// Gets a value indicating whether the check failed, GitHub limits the checks, or the installed version is withdrawn.
+    /// It shows a warning icon (AC-059, AC-053).
+    /// </summary>
+    public bool IsStatusAttention => StatusKind == CheckStatusKind.Attention;
+
+    /// <summary>Gets a value indicating whether the status is neutral, for example during a check. It shows a timer icon.</summary>
+    public bool IsStatusNeutral => StatusKind == CheckStatusKind.Neutral;
+
+    private CheckStatusKind StatusKind => _snapshot switch
+    {
+        { IsChecking: true } => CheckStatusKind.Neutral,
+        { Status.InstalledRevoked: true } => CheckStatusKind.Attention,
+        { Candidate: not null } or { Status: null } => CheckStatusKind.Neutral,
+        { Status.Outcome: UpdateCheckOutcome.NotConfigured } => CheckStatusKind.Neutral,
+        { Status.Outcome: UpdateCheckOutcome.Completed } => CheckStatusKind.Good,
+        { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => CheckStatusKind.Good,
+        _ => CheckStatusKind.Attention,
     };
 
     /// <summary>Gets a value indicating whether a newer version is offered.</summary>
@@ -283,5 +310,12 @@ internal sealed class UpdateViewModel : Screen
         DownloadCommand.RaiseCanExecuteChanged();
         CancelCommand.RaiseCanExecuteChanged();
         InstallCommand.RaiseCanExecuteChanged();
+    }
+
+    private enum CheckStatusKind
+    {
+        Neutral = 0,
+        Good = 1,
+        Attention = 2,
     }
 }

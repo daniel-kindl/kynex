@@ -47,6 +47,7 @@ internal static class CachedStatus
             LedgerSequence = ledger?.Sequence,
             InstalledRevoked = ledger?.IsRevoked(installed.Version, installed.ApkSha256) == true,
             IsCached = true,
+            LastCheckFailed = failure != RetryCategory.None || state.FailureCount > 0,
             NextScheduledCheck = UpdateSchedule.NextScheduledCheck(state, now),
         };
     }

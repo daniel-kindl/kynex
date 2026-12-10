@@ -431,6 +431,15 @@ internal static class TextKey
     /// <summary>The update status when the check failed.</summary>
     internal const string UPDATE_CHECK_FAILED = "UpdateCheckFailed";
 
+    /// <summary>The update status when GitHub limits the checks for a short time.</summary>
+    internal const string UPDATE_CHECK_LIMITED = "UpdateCheckLimited";
+
+    /// <summary>The update status when the signed revocation list withdraws the installed version (R-053).</summary>
+    internal const string UPDATE_INSTALLED_REVOKED = "UpdateInstalledRevoked";
+
+    /// <summary>The update status when the installed version is withdrawn and a newer version is offered (AC-053).</summary>
+    internal const string UPDATE_INSTALLED_REVOKED_OFFER = "UpdateInstalledRevokedOffer";
+
     /// <summary>The update status of a build that has no update key.</summary>
     internal const string UPDATE_NOT_CONFIGURED = "UpdateNotConfigured";
 

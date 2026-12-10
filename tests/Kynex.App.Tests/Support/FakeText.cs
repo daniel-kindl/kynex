@@ -80,6 +80,7 @@ internal sealed class FakeText : ITextSource
         [TextKey.PROGRESS_COMPARISON] = "Newest {0}, before {1}",
         [TextKey.PROGRESS_ZONE_COVERAGE] = "{0} of {1} workouts have zone times",
         [TextKey.CONFLICT_ROUTINE] = "Routine: {0}",
+        [TextKey.UPDATE_INSTALLED_REVOKED_OFFER] = "Withdrawn, download {0}",
     };
 
     public string Get(string key)

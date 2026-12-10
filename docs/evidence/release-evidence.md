@@ -13,7 +13,7 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 
 | Check | Result |
 | --- | --- |
-| Evidence ledger for all 66 criteria, and its repository check | PASS. 40 PASS, 24 PORTABLE PASS, 1 NOT RUN, 1 FAIL. See the [evidence ledger](ledger.md). |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 40 PASS, 25 PORTABLE PASS, 1 NOT RUN. See the [evidence ledger](ledger.md). |
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The runs on the Pixel 9a are in the next rows. |
@@ -23,7 +23,7 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 | Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
 | Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
 | Logcat and storage audit of a release build on a device (AC-036) | PARTIAL. PASS for a locally signed Release build on the Pixel 9a: the app log lines that the buffer kept, the crash buffer, the shared storage and the granted permissions. The network calls and a build with the production keys are NOT RUN. See [Other checks](screen-matrix.md#other-checks). |
-| Screen and accessibility matrix on the reference device (AC-059, AC-062, AC-066) | FAIL. The matrix ran on the Pixel 9a. The update check failure shows text and no icon (issue #126). The connected sensor state and loading placeholders are NOT RUN. See the [screen matrix](screen-matrix.md). |
+| Screen and accessibility matrix on the reference device (AC-059, AC-062, AC-066) | PARTIAL. The matrix ran on the Pixel 9a. The update check failure showed text and no icon (issue #126). The fix gives the status an icon. The connected sensor state and loading placeholders are NOT RUN. See the [screen matrix](screen-matrix.md). |
 
 ## Devices
 
@@ -117,10 +117,10 @@ The log tests of each feature check that no event holds a health value. They are
 | --- | --- |
 | Headless render of each screen and state, with the touch targets, the accessible names, the focus order and 200% text | PASS. `TargetAudit`, `FocusOrderTests`, `TextScaleTests` and the view tests in the [ledger](ledger.md). |
 | Contrast of the color tokens | PASS. `TokenContrastTests`. |
-| Status with text and an icon, never color only (AC-059) | FAIL. PASS in the headless tests. On the Pixel 9a, the Home status, the completed set, paused and the disconnected sensor PASS. The recovery card has text and actions, but no icon. The update check failure shows text and no icon (issue #126). |
+| Status with text and an icon, never color only (AC-059) | PARTIAL. PASS in the headless tests. On the Pixel 9a, the Home status, the completed set, paused and the disconnected sensor PASS. The recovery card has text and actions, but no icon. The update check status has an icon since the fix of issue #126: the up-to-date status PASS on the Pixel 9a, and the failure state PASS in the headless tests. |
 | Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. The empty states PASS on the SM-A146P, Android 15. See [Empty states on the SM-A146P](#empty-states-on-the-sm-a146p). On the Pixel 9a, the empty states PASS, and the routine name and backup password failures keep the typed data. Loading placeholders on a device are NOT RUN. |
 | Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout and the Inter typeface PASS on the SM-A146P, Android 15, with the minimum API lowered to 35. See [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p). |
-| Device render of each screen on the Pixel 9a, at the narrowest width and a wider width (AC-066) | PARTIAL. PASS at 320 dp, 485 dp and in landscape, and at font scale 2.0. The update failure state fails AC-059 (issue #126). The connected sensor state and the loading placeholders are NOT RUN. See the [screen matrix](screen-matrix.md). |
+| Device render of each screen on the Pixel 9a, at the narrowest width and a wider width (AC-066) | PARTIAL. PASS at 320 dp, 485 dp and in landscape, and at font scale 2.0. The update failure state failed AC-059 before the fix of issue #126. The connected sensor state and the loading placeholders are NOT RUN. See the [screen matrix](screen-matrix.md). |
 | TalkBack speech on a device | NOT RUN. The owner decided on 2026-12-09 not to run TalkBack device checks. |
 | Reduced motion on a device | PASS on the Pixel 9a, with the three Android animation scales at 0. |
 
@@ -150,5 +150,5 @@ These checks need the Pixel 9a, a sensor or the owner:
 3. The network calls of a release build on the Pixel 9a (AC-036).
 4. The log audit of a build with the production keys (AC-036).
 5. The connected sensor state and the loading placeholders on the Pixel 9a (AC-062, AC-066).
-6. A new run of the update failure state after the fix of issue #126 (AC-059). TalkBack is NOT RUN by the owner decision of 2026-12-09.
+6. The update failure state on a device (AC-059). Blocking the network of one app on the Pixel 9a needs a firewall setting for the whole phone. TalkBack is NOT RUN by the owner decision of 2026-12-09.
 7. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
