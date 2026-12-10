@@ -68,7 +68,7 @@ public sealed class ProgressScreenTests : IDisposable
             chart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
         Assert.Equal(ProgressChart.PlotHeight * 1000 / 1100, chart.Bars[0].Height, precision: 6);
         Assert.Equal(ProgressChart.PlotHeight, chart.Bars[1].Height);
-        Assert.Equal("[ChartVolumeKilograms]: 2 workouts, lowest 1,000 on 12/5/2026, highest 1,100 on 12/7/2026, newest 1,100", chart.Summary);
+        Assert.Equal("[ChartVolumeKilograms], workouts 2, lowest 1,000 on 12/5/2026, highest 1,100 on 12/7/2026, newest 1,100", chart.Summary);
         Assert.False(chart.HasMissing);
         Assert.Equal([("Heaviest for 5 reps", "110 kg × 5 on 12/7/2026")], progress.Records.Select(static line => (line.Label, line.Value)));
         Assert.Equal(
@@ -264,7 +264,7 @@ public sealed class ProgressScreenTests : IDisposable
         Assert.Equal(
             [("Zone 1", "0:00"), ("Zone 2", "0:00"), ("Zone 3", "0:02"), ("Zone 4", "0:05"), ("Zone 5", "0:00"), ("[DetailOutOfRange]", "0:00")],
             progress.ZoneTotals.Select(static line => (line.Label, line.Value)));
-        Assert.Equal("1 of 2 workouts have zone times", progress.ZoneCoverageText);
+        Assert.Equal("Workouts with zone times: 1 of 2", progress.ZoneCoverageText);
     }
 
     [Fact]

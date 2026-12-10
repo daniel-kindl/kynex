@@ -84,6 +84,10 @@
             <StaticResource x:Key="RadioButtonCheckGlyphFill" ResourceKey="OnActionBrush" />
             <StaticResource x:Key="RadioButtonCheckGlyphFillPointerOver" ResourceKey="OnActionBrush" />
             <StaticResource x:Key="RadioButtonCheckGlyphFillPressed" ResourceKey="OnActionBrush" />
+            <!-- The glyph box and the label padding at the base font size. TextScale computes them for each other size. -->
+            <x:Double x:Key="RadioButtonMinHeight">48</x:Double>
+            <x:Double x:Key="CheckBoxMinHeight">48</x:Double>
+            <Thickness x:Key="ChoiceLabelPadding">8,14,0,0</Thickness>
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -137,21 +141,18 @@
     <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <!-- The Fluent glyph is 32 dp high at the top of the control. The top padding puts the label on its center line. -->
-    <Style Selector="RadioButton">
+    <!--
+        The Fluent glyph is centered in a box at the top of the control. The box is the target size, or one label line when
+        the line is higher. The label line height and its top padding put the first label line on the center line of the box,
+        so the glyph stays next to the first line at each font setting (AC-060).
+    -->
+    <Style Selector="RadioButton, CheckBox">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
         <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="TextBlock.LineHeight" Value="{DynamicResource BodyLineHeight}" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
-        <Setter Property="Padding" Value="8,5,0,0" />
+        <Setter Property="Padding" Value="{DynamicResource ChoiceLabelPadding}" />
     </Style>
-    <!-- The Fluent box is 32 dp high at the top of the control, like the RadioButton glyph. -->
-    <Style Selector="CheckBox">
-        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
-        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
-        <Setter Property="VerticalContentAlignment" Value="Top" />
-        <Setter Property="Padding" Value="8,5,0,0" />
-    </Style>
-
     <!-- The bottom navigation: one item per top-level screen, with an icon and a label. -->
     <Style Selector="TabStrip.navigation">
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />

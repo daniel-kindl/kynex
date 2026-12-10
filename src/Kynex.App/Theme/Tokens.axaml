@@ -63,6 +63,8 @@
 
     <!-- Type ramp. Text follows the OS font scale. -->
     <x:Double x:Key="BodyFontSize">16</x:Double>
+    <!-- The line height of a radio or check box label: 1.25 × BodyFontSize. TextScale keeps the ratio, and the glyph box follows it. -->
+    <x:Double x:Key="BodyLineHeight">20</x:Double>
     <x:Double x:Key="LabelFontSize">14</x:Double>
     <x:Double x:Key="HeadingFontSize">20</x:Double>
     <x:Double x:Key="TitleFontSize">28</x:Double>

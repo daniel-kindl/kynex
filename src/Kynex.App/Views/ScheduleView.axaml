@@ -9,7 +9,7 @@
                 <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                     <Path Classes="icon" Data="{StaticResource IconBack}" />
                 </Button>
-                <TextBlock Grid.Column="1" Classes="heading" Margin="12,0,0,0" Text="{StaticResource ScheduleTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource ScheduleTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             </Grid>
 
             <ScrollViewer Grid.Row="1">

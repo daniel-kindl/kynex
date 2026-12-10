@@ -75,6 +75,27 @@ public sealed class BackupViewTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task AShortPasswordShowsItsErrorWithTheWarningIcon()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowBackupAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            BackupViewModel backup = Assert.IsType<BackupViewModel>(navigator.Current);
+            backup.Password = "short";
+            backup.PasswordRepeat = "short";
+            await backup.ExportAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            TextBlock error = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.InputStatus, StringComparison.Ordinal));
+            Grid row = Assert.IsType<Grid>(error.Parent);
+            Assert.True(row.IsEffectivelyVisible);
+            _ = Assert.Single(row.Children.OfType<Avalonia.Controls.Shapes.Path>());
+        });
+    }
+
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(UiTree.WIDE, 914, 1)]

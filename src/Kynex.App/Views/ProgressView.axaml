@@ -8,7 +8,8 @@
         <!--
             A choice is a radio button with the look of the Fluent radio button. RadioGlyph draws the round mark as one
             control in place of three ellipses, because Progress can show many choices at once. The brushes are static:
-            the app has one theme, and a dynamic lookup for each choice costs time.
+            the app has one theme, and a dynamic lookup for each choice costs time. Only the height of the glyph box is
+            dynamic: it follows the text scale, so the mark stays on the center line of the first label line (AC-060).
         -->
         <ControlTheme x:Key="ChoiceTheme" TargetType="RadioButton">
             <Setter Property="Background" Value="{StaticResource RadioButtonBackground}" />
@@ -29,7 +30,7 @@
                             CornerRadius="{TemplateBinding CornerRadius}">
                         <Grid ColumnDefinitions="20,*">
                             <views:RadioGlyph Name="Glyph"
-                                              Height="32"
+                                              Height="{DynamicResource RadioButtonMinHeight}"
                                               VerticalAlignment="Top"
                                               IsChecked="{TemplateBinding IsChecked}"
                                               Fill="{StaticResource RadioButtonOuterEllipseFill}"

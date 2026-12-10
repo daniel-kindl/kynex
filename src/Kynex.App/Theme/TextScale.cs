@@ -11,6 +11,12 @@ namespace Kynex.App.Theme;
 /// </summary>
 internal static class TextScale
 {
+    /// <summary>
+    /// The label line height of a radio button or a check box, as a multiple of the scaled body font size. The Android
+    /// font curve is not linear, so the line height comes from the scaled font size and not from its own point on the curve.
+    /// The token BodyLineHeight holds the same ratio for the base size: 16 × 1.25 = 20.
+    /// </summary>
+    private const double LINE_RATIO = 1.25;
     private static readonly string[] s_keys = ["LabelFontSize", "BodyFontSize", "HeadingFontSize", "TitleFontSize", "MetricFontSize"];
 
     /// <summary>Writes the scaled font tokens into the resources of a view.</summary>
@@ -29,5 +35,27 @@ internal static class TextScale
                 root.Resources[key] = Math.Round(scale(size), 1, MidpointRounding.AwayFromZero);
             }
         }
+
+        if (root.Resources["BodyFontSize"] is double body && application.Styles.TryGetResource("TargetSize", theme: null, out object? target) && target is double targetSize)
+        {
+            double line = Math.Round(body * LINE_RATIO, 1, MidpointRounding.AwayFromZero);
+            root.Resources["BodyLineHeight"] = line;
+            ApplyChoiceGlyph(root, line, targetSize);
+        }
+    }
+
+    /// <summary>
+    /// The Fluent glyph of a RadioButton or a CheckBox is centered in a box at the top of the control. The box is at least
+    /// the target size, and the label gets the top padding that puts its first line on the center line of the box.
+    /// </summary>
+    /// <param name="root">The view.</param>
+    /// <param name="line">The scaled line height of the label.</param>
+    /// <param name="target">The smallest target size.</param>
+    private static void ApplyChoiceGlyph(Control root, double line, double target)
+    {
+        double box = Math.Max(target, line);
+        root.Resources["RadioButtonMinHeight"] = box;
+        root.Resources["CheckBoxMinHeight"] = box;
+        root.Resources["ChoiceLabelPadding"] = new Thickness(8, (box - line) / 2, 0, 0);
     }
 }

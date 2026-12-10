@@ -36,7 +36,10 @@
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                             <TextBlock Grid.Column="1" Text="{StaticResource BackupWithoutPasswordHint}" TextWrapping="Wrap" />
                         </Grid>
-                        <TextBlock Text="{Binding InputStatus}" IsVisible="{Binding HasInputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
                         <Border Classes="surface" IsVisible="{Binding HasStatus}">
                             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Border>
