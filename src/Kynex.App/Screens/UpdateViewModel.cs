@@ -66,7 +66,27 @@ internal sealed class UpdateViewModel : Screen
         { Status: null } => Text(TextKey.UPDATE_NOT_CHECKED),
         { Status.Outcome: UpdateCheckOutcome.NotConfigured } => Text(TextKey.UPDATE_NOT_CONFIGURED),
         { Status.Outcome: UpdateCheckOutcome.Completed } => Text(TextKey.UPDATE_CURRENT),
+        { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => Text(TextKey.UPDATE_CURRENT),
+        { Status.Outcome: UpdateCheckOutcome.RateLimited } => Text(TextKey.UPDATE_CHECK_LIMITED),
         _ => Text(TextKey.UPDATE_CHECK_FAILED),
+    };
+
+    /// <summary>Gets a value indicating whether the status says that Kynex is up to date. It shows a check icon.</summary>
+    public bool IsStatusGood => StatusKind == CheckStatusKind.Good;
+
+    /// <summary>Gets a value indicating whether the check failed or GitHub limits the checks. It shows a warning icon (AC-059).</summary>
+    public bool IsStatusAttention => StatusKind == CheckStatusKind.Attention;
+
+    /// <summary>Gets a value indicating whether the status is neutral, for example during a check. It shows a timer icon.</summary>
+    public bool IsStatusNeutral => StatusKind == CheckStatusKind.Neutral;
+
+    private CheckStatusKind StatusKind => _snapshot switch
+    {
+        { IsChecking: true } or { Candidate: not null } or { Status: null } => CheckStatusKind.Neutral,
+        { Status.Outcome: UpdateCheckOutcome.NotConfigured } => CheckStatusKind.Neutral,
+        { Status.Outcome: UpdateCheckOutcome.Completed } => CheckStatusKind.Good,
+        { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => CheckStatusKind.Good,
+        _ => CheckStatusKind.Attention,
     };
 
     /// <summary>Gets a value indicating whether a newer version is offered.</summary>
@@ -283,5 +303,12 @@ internal sealed class UpdateViewModel : Screen
         DownloadCommand.RaiseCanExecuteChanged();
         CancelCommand.RaiseCanExecuteChanged();
         InstallCommand.RaiseCanExecuteChanged();
+    }
+
+    private enum CheckStatusKind
+    {
+        Neutral = 0,
+        Good = 1,
+        Attention = 2,
     }
 }

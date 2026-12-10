@@ -431,6 +431,9 @@ internal static class TextKey
     /// <summary>The update status when the check failed.</summary>
     internal const string UPDATE_CHECK_FAILED = "UpdateCheckFailed";
 
+    /// <summary>The update status when GitHub limits the checks for a short time.</summary>
+    internal const string UPDATE_CHECK_LIMITED = "UpdateCheckLimited";
+
     /// <summary>The update status of a build that has no update key.</summary>
     internal const string UPDATE_NOT_CONFIGURED = "UpdateNotConfigured";
 

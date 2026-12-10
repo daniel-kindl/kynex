@@ -16,7 +16,12 @@
                 <TextBlock Classes="secondary" Text="{StaticResource UpdateHint}" TextWrapping="Wrap" />
 
                 <!-- The result of the last check. A check never starts a download (AC-045). -->
-                <TextBlock Classes="heading" Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusGood}" />
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusAttention}" />
+                    <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusNeutral}" />
+                    <TextBlock Grid.Column="1" Classes="heading" Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
 
                 <Border Classes="surface" IsVisible="{Binding HasFailure}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">

@@ -148,18 +148,26 @@ public sealed class UpdateScreenTests : IDisposable
     }
 
     [Theory]
-    [InlineData("none", TextKey.UPDATE_NOT_CHECKED)]
-    [InlineData("checking", TextKey.UPDATE_CHECKING)]
-    [InlineData("current", TextKey.UPDATE_CURRENT)]
-    [InlineData("failed", TextKey.UPDATE_CHECK_FAILED)]
-    [InlineData("not-configured", TextKey.UPDATE_NOT_CONFIGURED)]
-    public async Task TheStatusTellsTheResultOfTheCheck(string state, string key)
+    [InlineData("none", TextKey.UPDATE_NOT_CHECKED, "neutral")]
+    [InlineData("checking", TextKey.UPDATE_CHECKING, "neutral")]
+    [InlineData("current", TextKey.UPDATE_CURRENT, "good")]
+    [InlineData("not-due", TextKey.UPDATE_CURRENT, "good")]
+    [InlineData("not-due-after-failure", TextKey.UPDATE_CHECK_FAILED, "attention")]
+    [InlineData("rate-limited", TextKey.UPDATE_CHECK_LIMITED, "attention")]
+    [InlineData("failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
+    [InlineData("store-failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
+    [InlineData("not-configured", TextKey.UPDATE_NOT_CONFIGURED, "neutral")]
+    public async Task TheStatusTellsTheResultOfTheCheck(string state, string key, string kind)
     {
         Updates.Snapshot = state switch
         {
             "checking" => new UpdateSnapshot { IsChecking = true },
             "current" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Completed, Revocation = RevocationState.Fresh } },
-            "failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Failed, Failure = RetryCategory.Offline } },
+            "not-due" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true } },
+            "not-due-after-failure" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true, LastCheckFailed = true } },
+            "rate-limited" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.RateLimited, Failure = RetryCategory.RateLimited, IsCached = true, LastCheckFailed = true } },
+            "failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Failed, Failure = RetryCategory.Offline, LastCheckFailed = true } },
+            "store-failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.StoreFailed } },
             "not-configured" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotConfigured } },
             _ => UpdateSnapshot.Initial,
         };
@@ -167,6 +175,9 @@ public sealed class UpdateScreenTests : IDisposable
         UpdateViewModel update = await ShowUpdateAsync();
 
         Assert.Equal("[" + key + "]", update.StatusText);
+        Assert.Equal(string.Equals(kind, "good", StringComparison.Ordinal), update.IsStatusGood);
+        Assert.Equal(string.Equals(kind, "attention", StringComparison.Ordinal), update.IsStatusAttention);
+        Assert.Equal(string.Equals(kind, "neutral", StringComparison.Ordinal), update.IsStatusNeutral);
         Assert.False(update.HasCandidate);
         Assert.False(update.CanDownload);
         Assert.Equal(!string.Equals(state, "checking", StringComparison.Ordinal), update.CheckCommand.CanExecute(parameter: null));

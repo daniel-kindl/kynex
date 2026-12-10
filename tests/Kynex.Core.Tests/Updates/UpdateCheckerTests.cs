@@ -195,6 +195,27 @@ public sealed class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task ACachedStatusTellsWhetherTheLastCheckFailedAsync()
+    {
+        using UpdateChecker checker = Checker();
+        _ = await checker.CheckAsync(UpdateCheckTrigger.Scheduled, _installed, CancellationToken.None);
+        _time.Advance(TimeSpan.FromHours(1));
+        UpdateStatus afterSuccess = await checker.CheckAsync(UpdateCheckTrigger.Scheduled, _installed, CancellationToken.None);
+        _time.Advance(TimeSpan.FromDays(1));
+        _source.ListFailure = RetryCategory.Offline;
+        UpdateStatus failed = await checker.CheckAsync(UpdateCheckTrigger.Scheduled, _installed, CancellationToken.None);
+        _time.Advance(TimeSpan.FromMinutes(5));
+        UpdateStatus afterFailure = await checker.CheckAsync(UpdateCheckTrigger.Scheduled, _installed, CancellationToken.None);
+
+        Assert.Equal(UpdateCheckOutcome.NotDue, afterSuccess.Outcome);
+        Assert.False(afterSuccess.LastCheckFailed);
+        Assert.Equal(UpdateCheckOutcome.Failed, failed.Outcome);
+        Assert.True(failed.LastCheckFailed);
+        Assert.Equal(UpdateCheckOutcome.NotDue, afterFailure.Outcome);
+        Assert.True(afterFailure.LastCheckFailed);
+    }
+
+    [Fact]
     public async Task AManualCheckSkipsTheCooldownAsync()
     {
         using UpdateChecker checker = Checker();

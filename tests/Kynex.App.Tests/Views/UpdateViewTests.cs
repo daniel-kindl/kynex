@@ -1,7 +1,11 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Kynex.Core.Updates;
@@ -106,6 +110,24 @@ public sealed class UpdateViewTests : IDisposable
     {
         await ShowStateAsync(state, UiTree.WIDE, 840, textScale: 1);
         await ShowStateAsync(state, 840, UiTree.WIDE, textScale: 1);
+    }
+
+    [Theory]
+    [InlineData("current", "UpdateCurrent", "IconCheck")]
+    [InlineData("check-failed", "UpdateCheckFailed", "IconAlert")]
+    [InlineData("not-configured", "UpdateNotConfigured", "IconTimer")]
+    public Task TheCheckStatusHasTextAndOneIcon(string state, string text, string icon)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await ShowAsync(Snapshot(state), UiTree.NARROW, 640, textScale: 1).ConfigureAwait(true);
+
+            TextBlock status = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, UiTree.Text(text), StringComparison.Ordinal));
+            Visual row = Assert.IsType<Grid>(status.GetVisualParent());
+            Path shown = Assert.Single(row.GetVisualChildren().OfType<Path>(), path => path.IsEffectivelyVisible);
+            Assert.True(Application.Current!.TryGetResource(icon, theme: null, out object? geometry));
+            Assert.Same(geometry, shown.Data);
+        });
     }
 
     [Fact]
