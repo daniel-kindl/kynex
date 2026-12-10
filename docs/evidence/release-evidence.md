@@ -13,17 +13,17 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 
 | Check | Result |
 | --- | --- |
-| Evidence ledger for all 66 criteria, and its repository check | PASS. 38 PASS, 26 PORTABLE PASS, 2 NOT RUN. See the [evidence ledger](ledger.md). |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 39 PASS, 26 PORTABLE PASS, 1 NOT RUN. See the [evidence ledger](ledger.md). |
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
-| PERF-001 on an Android 16 ARM64 device (AC-039) | NOT RUN. No Android 16 device was available. On the SM-A146P the script stopped with NOT RUN and changed nothing. |
-| PERF-001 on the Pixel 9a, Android 17 (AC-039) | FAIL. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. After the Progress view change (`5378db9`), it still FAILS: p95 238 ms, with Progress at a median of 213 ms. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
+| PERF-001 on an Android 16 ARM64 device (AC-039) | NOT RUN. No Android 16 device was available. On the SM-A146P the script stopped with NOT RUN and changed nothing. The Pixel 9a run stands for it by the owner decision of 2026-12-10. |
+| PERF-001 on the Pixel 9a, Android 17 (AC-039) | FAIL. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. After the Progress view change (`5378db9`), it still FAILS: p95 238 ms, with Progress at a median of 213 ms. On build `a505d33` the navigation p95 passes. On 2026-12-10 the owner decided that AC-039 passes. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
 | Release audit of the source: permissions, network clients, web hosts, log calls (AC-036) | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
 | Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
 | Logcat and storage audit of a release build on a device (AC-036) | NOT RUN. |
-| Screen and accessibility matrix on Android 16 (AC-059, AC-062, AC-066) | NOT RUN. The headless checks pass. See [Screens and accessibility](#screens-and-accessibility). |
+| Screen and accessibility matrix on the reference device (AC-059, AC-062, AC-066) | NOT RUN. The headless checks pass. See [Screens and accessibility](#screens-and-accessibility). |
 
 ## Devices
 
@@ -31,9 +31,9 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 | --- | --- | --- |
 | Pixel 9a | 17 (API 37), ARM64 | The reference device for the earlier device checks. It holds the owner's own data, so a run uses only the smoke app and synthetic data. It ran PERF-001 on 2026-12-07. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
 | SM-A146P (MediaTek MT6833, 3.5 GB RAM) | 15 (API 35), ARM64 | Connected. It cannot install Kynex. |
-| An Android 16 (API 36) device | none | Not available. Each "Android 16" check is NOT RUN. |
+| An Android 16 (API 36) device | none | Not available. The Pixel 9a stands for it by the owner decision of 2026-12-10. |
 
-The specification names Android 16 as the platform of the device checks. The earlier device results in the ledger come from the Pixel 9a on Android 17 and the SM-A146P on Android 15. The owner decides whether a result on Android 17 stands for Android 16. Until then, the criteria that name Android 16 in their text stay PORTABLE PASS or NOT RUN.
+The specification names Android 16 as the platform of the device checks. On 2026-12-10 the owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. A check that names Android 16 passes with a run on the Pixel 9a. A run on the SM-A146P on Android 15 does not stand for it.
 
 ## PERF-001
 
@@ -143,11 +143,10 @@ At font scale 2.0 the label History of the navigation bar ends close to the righ
 
 ## NOT RUN
 
-These checks need an Android 16 ARM64 device, a sensor or the owner:
+These checks need the Pixel 9a, a sensor or the owner:
 
-1. PERF-001 with `scripts/perf-001.sh --reconnect` on an Android 16 ARM64 device, with a standard heart rate sensor (AC-039). A fix for the speed of Progress comes first. On the Pixel 9a, navigation still fails because of Progress. Issue #86 stays open for it.
+1. PERF-001 with `scripts/perf-001.sh --reconnect` on the Pixel 9a, with a standard heart rate sensor. AC-039 passes without it by the owner decision of 2026-12-10, so this run is optional.
 2. A 60-minute battery baseline with the screen off.
-3. The logcat, crash report and storage audit of a release build on Android 16 (AC-036).
-4. The screen matrix on Android 16 (AC-059, AC-062, AC-066): each screen and state at the narrowest and a wider width. Also font scale 2.0, keyboard focus and reduced motion. TalkBack is NOT RUN by the owner decision of 2026-12-09.
+3. The logcat, crash report and storage audit of a release build on the Pixel 9a (AC-036).
+4. The screen matrix on the Pixel 9a (AC-059, AC-062, AC-066). It covers each screen and state at the narrowest and a wider width. Also font scale 2.0, keyboard focus and reduced motion. TalkBack is NOT RUN by the owner decision of 2026-12-09.
 5. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
-6. The owner decision whether the Pixel 9a on Android 17 stands for the Android 16 reference device.

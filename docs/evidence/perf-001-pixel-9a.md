@@ -203,3 +203,7 @@ The headless captures of Progress at the top of the screen are the same as on `m
 ## Owner decision of 2026-12-09
 
 The owner decided that navigation is fast enough for now and closed issue #86. The navigation p95 passes on build `a505d33`. The first open of Progress after a launch can still take more than 150 ms, and its cause is not isolated. The issue can be reopened later. AC-039 stays NOT RUN, because the Android 16 run is open.
+
+## Owner decision of 2026-12-10
+
+The owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. The owner also decided that AC-039 passes with the results of build `a505d33`. The reconnect stays NOT RUN, and the first open of Progress after a launch can still take more than 150 ms.
