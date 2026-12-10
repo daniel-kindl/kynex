@@ -1,6 +1,6 @@
 # PERF-001 on the Pixel 9a
 
-This record gives the PERF-001 runs on a device, for AC-039 of issue #25. The first run measured each operation. Later runs measured [navigation after the History and Progress fix](#navigation-after-the-history-and-progress-fix) and [navigation after the Progress view change](#navigation-after-the-progress-view-change). The runs used the Pixel 9a on Android 17 (API 37). The specification names Android 16 for the device checks. The owner decides later whether a result on Android 17 stands for Android 16. Until then, the AC-039 result stays NOT RUN, and these runs are extra evidence.
+This record gives the PERF-001 runs on a device, for AC-039 of issue #25. The first run measured each operation. Later runs measured [navigation after the History and Progress fix](#navigation-after-the-history-and-progress-fix) and [navigation after the Progress view change](#navigation-after-the-progress-view-change). The runs used the Pixel 9a on Android 17 (API 37). The specification names Android 16 for the device checks. On 2026-12-10 the owner decided that a result on Android 17 stands for Android 16, and that AC-039 passes. See [Owner decision of 2026-12-10](#owner-decision-of-2026-12-10).
 
 - Date: 2026-12-07.
 - App: a Release build of commit `6db2898` (`main`) with the app ID `dev.danielkindl.kynex.smoke`. APK SHA-256 `1393262adf87d65947d58b95b2bf6f014c8519da912e62b86c8a0e8e526143c0`. Clean install.
@@ -202,8 +202,8 @@ The headless captures of Progress at the top of the screen are the same as on `m
 
 ## Owner decision of 2026-12-09
 
-The owner decided that navigation is fast enough for now and closed issue #86. The navigation p95 passes on build `a505d33`. The first open of Progress after a launch can still take more than 150 ms, and its cause is not isolated. The issue can be reopened later. AC-039 stays NOT RUN, because the Android 16 run is open.
+The owner decided that navigation is fast enough for now and closed issue #86. The navigation p95 passes on build `a505d33`. The first open of Progress after a launch can still take more than 150 ms, and its cause is not isolated. The issue can be reopened later. AC-039 stayed NOT RUN on that date, because the Android 16 run was open.
 
 ## Owner decision of 2026-12-10
 
-The owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. The owner also decided that AC-039 passes with the results of build `a505d33`. The reconnect stays NOT RUN, and the first open of Progress after a launch can still take more than 150 ms.
+The owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. The owner also decided that AC-039 passes with the PERF-001 results: set save and cold start on `6db2898`, and navigation on `a505d33`. The cold start failed in the script, because 5 trials stopped at the lock screen. The first open of Progress or History after a launch can still take more than 150 ms. The reconnect stays NOT RUN.
