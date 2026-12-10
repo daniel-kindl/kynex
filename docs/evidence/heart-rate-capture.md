@@ -20,7 +20,7 @@ This record gives the evidence for issue #12, "Capture BLE heart rate". It cover
 | Device run after the review: restart, sensor off and on, finish, stored rows | PASS. See [Device run after the review](#device-run-after-the-review). |
 | Manual override to a second sensor on the device | NOT RUN. Only one standard HRS sensor was available. `HeartRateCaptureTests` and `HeartRateScreenTests` cover it. |
 | Smoke harness on the Pixel 9a | PASS, 19 of 19 |
-| Standard HRS sensor on Android 16 (API 36) | NOT RUN. No Android 16 device was available. The owner accepted this gap for issue #12 on 2026-12-05. |
+| Standard HRS sensor on Android 16 (API 36) | NOT RUN. No Android 16 device was available. The owner accepted this gap for issue #12 on 2026-12-05. On 2026-12-10 the owner decided that the Pixel 9a run stands for Android 16. |
 | Capture with the screen off or the app in the background | NOT RUN. Issue #13 adds the foreground service. |
 | TalkBack speech | NOT RUN |
 | Mutation tests | NOT RUN |

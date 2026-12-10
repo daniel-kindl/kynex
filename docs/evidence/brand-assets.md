@@ -20,7 +20,7 @@ This record gives the evidence for issue #24, "Add Kynex brand assets". It cover
 | Launcher render on a device (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
 | Themed (monochrome) launcher icon on a device | NOT RUN. See [Device checks](#device-checks). |
 | Notification render on a device, in the status bar and the shade | PASS. See [Device checks](#device-checks). |
-| Launcher and notification render on Android 16 | NOT RUN. No Android 16 device is available. |
+| Launcher and notification render on Android 16 | NOT RUN. No Android 16 device is available. On 2026-12-10 the owner decided that the Pixel 9a run stands for Android 16. |
 
 The owner review is NOT RUN, because the owner was not available. Each asset has its own review section below, so that the owner can accept or reject each one alone.
 
