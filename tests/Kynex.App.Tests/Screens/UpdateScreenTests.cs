@@ -147,6 +147,20 @@ public sealed class UpdateScreenTests : IDisposable
         Assert.Equal("[" + TextKey.UPDATE_NO_NOTES + "]", update.NotesText);
     }
 
+    [Fact]
+    public async Task AWithdrawnVersionIsWarnedAlsoWhenANewerVersionIsOffered()
+    {
+        UpdateSnapshot offered = FakeUpdateCenter.Offered(_candidate);
+        Updates.Snapshot = offered with { Status = offered.Status! with { InstalledRevoked = true } };
+
+        UpdateViewModel update = await ShowUpdateAsync();
+
+        Assert.Equal("[" + TextKey.UPDATE_INSTALLED_REVOKED + "]", update.StatusText);
+        Assert.True(update.IsStatusAttention);
+        Assert.True(update.HasCandidate);
+        Assert.True(update.CanDownload);
+    }
+
     [Theory]
     [InlineData("none", TextKey.UPDATE_NOT_CHECKED, "neutral")]
     [InlineData("checking", TextKey.UPDATE_CHECKING, "neutral")]
@@ -159,6 +173,7 @@ public sealed class UpdateScreenTests : IDisposable
     [InlineData("revoked-not-due", TextKey.UPDATE_INSTALLED_REVOKED, "attention")]
     [InlineData("failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
     [InlineData("store-failed", TextKey.UPDATE_CHECK_FAILED, "attention")]
+    [InlineData("store-failed-rate-limited", TextKey.UPDATE_CHECK_FAILED, "attention")]
     [InlineData("not-configured", TextKey.UPDATE_NOT_CONFIGURED, "neutral")]
     public async Task TheStatusTellsTheResultOfTheCheck(string state, string key, string kind)
     {
@@ -173,6 +188,7 @@ public sealed class UpdateScreenTests : IDisposable
             "revoked-current" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Completed, Revocation = RevocationState.Fresh, InstalledRevoked = true } },
             "revoked-not-due" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotDue, IsCached = true, InstalledRevoked = true } },
             "failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.Failed, Failure = RetryCategory.Offline, LastCheckFailed = true } },
+            "store-failed-rate-limited" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.StoreFailed, Failure = RetryCategory.RateLimited } },
             "store-failed" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.StoreFailed } },
             "not-configured" => new UpdateSnapshot { Status = new UpdateStatus { Outcome = UpdateCheckOutcome.NotConfigured } },
             _ => UpdateSnapshot.Initial,

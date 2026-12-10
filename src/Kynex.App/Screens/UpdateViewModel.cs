@@ -62,20 +62,23 @@ internal sealed class UpdateViewModel : Screen
     public string StatusText => _snapshot switch
     {
         { IsChecking: true } => Text(TextKey.UPDATE_CHECKING),
+        { Status.InstalledRevoked: true } => Text(TextKey.UPDATE_INSTALLED_REVOKED),
         { Candidate: { } candidate } => Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString()),
         { Status: null } => Text(TextKey.UPDATE_NOT_CHECKED),
         { Status.Outcome: UpdateCheckOutcome.NotConfigured } => Text(TextKey.UPDATE_NOT_CONFIGURED),
-        { Status.InstalledRevoked: true } => Text(TextKey.UPDATE_INSTALLED_REVOKED),
         { Status.Outcome: UpdateCheckOutcome.Completed } => Text(TextKey.UPDATE_CURRENT),
         { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => Text(TextKey.UPDATE_CURRENT),
-        { Status.Outcome: UpdateCheckOutcome.RateLimited } or { Status.Failure: RetryCategory.RateLimited } => Text(TextKey.UPDATE_CHECK_LIMITED),
+        { Status.Outcome: UpdateCheckOutcome.RateLimited } or { Status: { Outcome: UpdateCheckOutcome.Failed, Failure: RetryCategory.RateLimited } } => Text(TextKey.UPDATE_CHECK_LIMITED),
         _ => Text(TextKey.UPDATE_CHECK_FAILED),
     };
 
     /// <summary>Gets a value indicating whether the status says that Kynex is up to date. It shows a check icon.</summary>
     public bool IsStatusGood => StatusKind == CheckStatusKind.Good;
 
-    /// <summary>Gets a value indicating whether the check failed or GitHub limits the checks. It shows a warning icon (AC-059).</summary>
+    /// <summary>
+    /// Gets a value indicating whether the check failed, GitHub limits the checks, or the installed version is withdrawn.
+    /// It shows a warning icon (AC-059, AC-053).
+    /// </summary>
     public bool IsStatusAttention => StatusKind == CheckStatusKind.Attention;
 
     /// <summary>Gets a value indicating whether the status is neutral, for example during a check. It shows a timer icon.</summary>
@@ -83,9 +86,10 @@ internal sealed class UpdateViewModel : Screen
 
     private CheckStatusKind StatusKind => _snapshot switch
     {
-        { IsChecking: true } or { Candidate: not null } or { Status: null } => CheckStatusKind.Neutral,
-        { Status.Outcome: UpdateCheckOutcome.NotConfigured } => CheckStatusKind.Neutral,
+        { IsChecking: true } => CheckStatusKind.Neutral,
         { Status.InstalledRevoked: true } => CheckStatusKind.Attention,
+        { Candidate: not null } or { Status: null } => CheckStatusKind.Neutral,
+        { Status.Outcome: UpdateCheckOutcome.NotConfigured } => CheckStatusKind.Neutral,
         { Status.Outcome: UpdateCheckOutcome.Completed } => CheckStatusKind.Good,
         { Status: { Outcome: UpdateCheckOutcome.NotDue, LastCheckFailed: false } } => CheckStatusKind.Good,
         _ => CheckStatusKind.Attention,
