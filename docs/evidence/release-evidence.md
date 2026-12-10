@@ -2,23 +2,23 @@
 
 This record gives the release evidence for issue #25, "Verify Android release evidence". It covers AC-036, AC-039, AC-059, AC-062 and AC-066 of the Kynex v0.6 specification in issue #5. The [evidence ledger](ledger.md) traces all 66 criteria. The decisions are in the [plan of issue #25](https://github.com/daniel-kindl/kynex/issues/25#issuecomment-7476711101).
 
-- Date: 2026-12-07.
+- Date: 2026-12-07. Updated on 2026-12-10 with the owner decisions.
 - Branch: `test/25-release-evidence`.
 - Run by: the agent on the owner's workstation.
 - Data: synthetic only. The PERF-001 data set comes from a fixed seed. No health data of a person is in a test, a log or this record.
 
-The owner decided on 2026-12-07 to do the portable part first. The only connected phone, the SM-A146P on Android 15 (API 35), cannot install Kynex, because Kynex needs API 36. So each measurement on a device in this record is NOT RUN, and the release stays blocked.
+The owner decided on 2026-12-07 to do the portable part first. The only connected phone, the SM-A146P on Android 15 (API 35), cannot install Kynex, because Kynex needs API 36. Later, PERF-001 ran on the Pixel 9a, and the empty states ran on the SM-A146P. The release stays blocked.
 
 ## Summary
 
 | Check | Result |
 | --- | --- |
-| Evidence ledger for all 66 criteria, and its repository check | PASS. 39 PASS, 26 PORTABLE PASS, 1 NOT RUN. See the [evidence ledger](ledger.md). |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 40 PASS, 25 PORTABLE PASS, 1 NOT RUN. See the [evidence ledger](ledger.md). |
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
-| PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The run on a device is NOT RUN. |
+| PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The runs on the Pixel 9a are in the next rows. |
 | PERF-001 on an Android 16 ARM64 device (AC-039) | NOT RUN. No Android 16 device was available. On the SM-A146P the script stopped with NOT RUN and changed nothing. The Pixel 9a run stands for it by the owner decision of 2026-12-10. |
-| PERF-001 on the Pixel 9a, Android 17 (AC-039) | FAIL. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. After the Progress view change (`5378db9`), it still FAILS: p95 238 ms, with Progress at a median of 213 ms. On build `a505d33` the navigation p95 passes. On 2026-12-10 the owner decided that AC-039 passes. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
+| PERF-001 on the Pixel 9a, Android 17 (AC-039) | PASS by the owner decision of 2026-12-10. The first run FAILED. Set save PASS: p95 9.39 ms. Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation FAIL: History and Progress are too slow. Reconnect NOT RUN. After the History and Progress fix (`5fae9db`), navigation still FAILS: p95 311 ms, with Progress at a median of 270 ms. After the Progress view change (`5378db9`), it still FAILS: p95 238 ms, with Progress at a median of 213 ms. On build `a505d33` the navigation p95 passes. On 2026-12-10 the owner decided that AC-039 passes. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
 | Release audit of the source: permissions, network clients, web hosts, log calls (AC-036) | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
 | Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
@@ -120,7 +120,7 @@ The log tests of each feature check that no event holds a health value. They are
 | Status with text and an icon, never color only (AC-059) | PASS in the headless tests. On a device, the Home status passed on the Pixel 9a. The update states are NOT RUN. |
 | Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. The empty states PASS on the SM-A146P, Android 15. See [Empty states on the SM-A146P](#empty-states-on-the-sm-a146p). Loading placeholders and failures on a device are NOT RUN. |
 | Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout and the Inter typeface PASS on the SM-A146P, Android 15, with the minimum API lowered to 35. See [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p). |
-| Device render of each screen on Android 16, at the narrowest width and a wider width (AC-066) | NOT RUN. |
+| Device render of each screen on the Pixel 9a, at the narrowest width and a wider width (AC-066) | NOT RUN. |
 | TalkBack speech on a device | NOT RUN. The owner decided on 2026-12-09 not to run TalkBack device checks. |
 | Reduced motion on a device | NOT RUN. |
 
