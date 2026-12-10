@@ -525,7 +525,7 @@
     <x:String x:Key="ChartDistanceKilometres">Distance per workout (km)</x:String>
     <x:String x:Key="ChartDistanceMiles">Distance per workout (mi)</x:String>
     <x:String x:Key="ChartHeartRate">Measured average heart rate per workout (bpm)</x:String>
-    <x:String x:Key="ChartSummary">{0}: {1} workouts. Lowest: {2} on {3}. Highest: {4} on {5}. Newest: {6}.</x:String>
+    <x:String x:Key="ChartSummary">{0}. Workouts: {1}. Lowest: {2} on {3}. Highest: {4} on {5}. Newest: {6}.</x:String>
     <x:String x:Key="ChartNoValues">No workout in this period has this value.</x:String>
     <x:String x:Key="ChartNoValue">No value</x:String>
     <x:String x:Key="ChartMissing">Workouts with no value: {0}. Each shows as an empty outline marked No value.</x:String>
@@ -542,7 +542,7 @@
     <x:String x:Key="MuscleShare">{0} ({1}%)</x:String>
     <x:String x:Key="MuscleUnassigned">No muscle group</x:String>
     <x:String x:Key="ProgressComparison">Newest workout: {0}. The workout before: {1}.</x:String>
-    <x:String x:Key="ProgressZoneCoverage">{0} of {1} workouts have zone times.</x:String>
+    <x:String x:Key="ProgressZoneCoverage">Workouts with zone times: {0} of {1}.</x:String>
     <x:String x:Key="Muscle.Chest">Chest</x:String>
     <x:String x:Key="Muscle.Back">Back</x:String>
     <x:String x:Key="Muscle.Shoulders">Shoulders</x:String>

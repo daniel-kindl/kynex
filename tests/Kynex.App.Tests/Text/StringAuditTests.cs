@@ -43,6 +43,17 @@ public sealed partial class StringAuditTests
     }
 
     [Fact]
+    public void NoTextPutsACountBeforeAPluralNoun()
+    {
+        string[] findings = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
+            .Descendants(Xaml + "String")
+            .Where(static element => CountBeforePlural.IsMatch(element.Value))
+            .Select(static element => $"{(string)element.Attribute(Xaml + "Key")!}: {element.Value}")];
+
+        Assert.Empty(findings);
+    }
+
+    [Fact]
     public void EachTextKeyIsAStringResource()
     {
         string[] keys = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
@@ -67,4 +78,8 @@ public sealed partial class StringAuditTests
     /// <summary>A visible text property with a value that is not a binding or a resource.</summary>
     [GeneratedRegex(@"\b(?:Text|Content|Watermark|PlaceholderText|Header|ToolTip\.Tip|AutomationProperties\.Name|AutomationProperties\.HelpText)=""(?!\{)[^""]+""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LiteralText { get; }
+
+    /// <summary>A count of 1 would read "1 workouts" (issue #128). Use a label form, such as "Workouts: {0}".</summary>
+    [GeneratedRegex(@"\{\d+\} (?:workouts|sets|exercises|routines)\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex CountBeforePlural { get; }
 }

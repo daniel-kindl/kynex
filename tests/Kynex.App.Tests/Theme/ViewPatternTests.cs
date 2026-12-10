@@ -1,0 +1,60 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using Kynex.App.Tests.Support;
+using Xunit;
+
+namespace Kynex.App.Tests.Theme;
+
+/// <summary>
+/// AC-059 and AC-061: an input error shows its text next to the warning icon on each screen, never as plain text
+/// (issue #127). Each sub-screen title next to a Back button uses the same title style (issue #129).
+/// </summary>
+public sealed class ViewPatternTests
+{
+    private const string INPUT_STATUS = "{Binding InputStatus}";
+    private const string ALERT_ICON = "{StaticResource IconAlert}";
+
+    [Fact]
+    public void EachInputErrorHasTheWarningIcon()
+    {
+        string[] views = [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.AppSource, "Views"), "*.axaml")];
+        (string File, XElement Block)[] errors = [.. views.SelectMany(path => XDocument.Load(path, LoadOptions.SetLineInfo)
+            .Descendants()
+            .Where(element => string.Equals(element.Name.LocalName, "TextBlock", StringComparison.Ordinal)
+                && string.Equals((string?)element.Attribute("Text"), INPUT_STATUS, StringComparison.Ordinal))
+            .Select(element => (Path.GetFileName(path), element)))];
+
+        string[] findings = [.. errors
+            .Where(entry => !HasWarningIcon(entry.Block))
+            .Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.File}:{((System.Xml.IXmlLineInfo)entry.Block).LineNumber}"))];
+
+        Assert.NotEmpty(errors);
+        Assert.Empty(findings);
+    }
+
+    [Fact]
+    public void EachSubScreenTitleUsesTheTitleStyle()
+    {
+        string[] findings = [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.AppSource, "Views"), "*.axaml")
+            .SelectMany(path => XDocument.Load(path, LoadOptions.SetLineInfo)
+                .Descendants()
+                .Where(element => string.Equals(element.Name.LocalName, "Button", StringComparison.Ordinal)
+                    && string.Equals((string?)element.Attribute("Command"), "{Binding BackCommand}", StringComparison.Ordinal))
+                .SelectMany(back => back.ElementsAfterSelf().Where(element => string.Equals(element.Name.LocalName, "TextBlock", StringComparison.Ordinal)))
+                .Where(title => !string.Equals((string?)title.Attribute("Classes"), "title", StringComparison.Ordinal))
+                .Select(title => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(path)}:{((System.Xml.IXmlLineInfo)title).LineNumber}")))];
+
+        Assert.Empty(findings);
+    }
+
+    private static bool HasWarningIcon(XElement block)
+    {
+        return block.Parent is { } row
+            && string.Equals(row.Name.LocalName, "Grid", StringComparison.Ordinal)
+            && row.Elements().Any(element => string.Equals(element.Name.LocalName, "Path", StringComparison.Ordinal)
+                && string.Equals((string?)element.Attribute("Data"), ALERT_ICON, StringComparison.Ordinal));
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -77,6 +78,27 @@ public sealed partial class TextScaleTests : IDisposable
 
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Home-320-text200");
+        });
+    }
+
+    [Fact]
+    public Task At200PercentTheNavigationLabelsHaveOneSize()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            double[] heights = [.. s_tabs.Select(key =>
+            {
+                TabStripItem item = UiTree.Find<TabStripItem>(window, UiTree.Text(key));
+                TextBlock label = UiTree.All<TextBlock>(item).Single();
+                Point top = label.TranslatePoint(new Point(0, 0), window) ?? throw new InvalidOperationException("The label has no position.");
+                Point bottom = label.TranslatePoint(new Point(0, label.Bounds.Height), window) ?? throw new InvalidOperationException("The label has no position.");
+                return bottom.Y - top.Y;
+            })];
+
+            Assert.True(heights.Max() - heights.Min() < 0.5, "The navigation labels have the heights " + string.Join(", ", heights.Select(height => height.ToString("F1", CultureInfo.InvariantCulture))) + ".");
         });
     }
 

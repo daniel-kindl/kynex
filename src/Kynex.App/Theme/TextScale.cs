@@ -11,7 +11,8 @@ namespace Kynex.App.Theme;
 /// </summary>
 internal static class TextScale
 {
-    private static readonly string[] s_keys = ["LabelFontSize", "BodyFontSize", "HeadingFontSize", "TitleFontSize", "MetricFontSize"];
+    private const string LINE_HEIGHT = "BodyLineHeight";
+    private static readonly string[] s_keys = ["LabelFontSize", "BodyFontSize", "HeadingFontSize", "TitleFontSize", "MetricFontSize", LINE_HEIGHT];
 
     /// <summary>Writes the scaled font tokens into the resources of a view.</summary>
     /// <param name="root">The view. Its controls read the font tokens as dynamic resources.</param>
@@ -29,5 +30,25 @@ internal static class TextScale
                 root.Resources[key] = Math.Round(scale(size), 1, MidpointRounding.AwayFromZero);
             }
         }
+
+        if (root.Resources[LINE_HEIGHT] is double line && application.Styles.TryGetResource("TargetSize", theme: null, out object? target) && target is double targetSize)
+        {
+            ApplyChoiceGlyph(root, line, targetSize);
+        }
+    }
+
+    /// <summary>
+    /// The Fluent glyph of a RadioButton or a CheckBox is centered in a box at the top of the control. The box is at least
+    /// the target size, and the label gets the top padding that puts its first line on the center line of the box.
+    /// </summary>
+    /// <param name="root">The view.</param>
+    /// <param name="line">The scaled line height of the label.</param>
+    /// <param name="target">The smallest target size.</param>
+    private static void ApplyChoiceGlyph(Control root, double line, double target)
+    {
+        double box = Math.Max(target, line);
+        root.Resources["RadioButtonMinHeight"] = box;
+        root.Resources["CheckBoxMinHeight"] = box;
+        root.Resources["ChoiceLabelPadding"] = new Thickness(8, (box - line) / 2, 0, 0);
     }
 }

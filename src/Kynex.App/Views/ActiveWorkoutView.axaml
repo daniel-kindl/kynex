@@ -261,7 +261,10 @@
                                 <TextBlock x:Name="ResistanceLabel" Classes="label" Text="{StaticResource LabelResistance}" TextWrapping="Wrap" />
                                 <TextBox Text="{Binding Cardio.ResistanceText}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{StaticResource LabelResistance}" AutomationProperties.LabeledBy="{Binding #ResistanceLabel}" />
                             </StackPanel>
-                            <TextBlock Text="{Binding InputStatus}" IsVisible="{Binding HasInputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                            </Grid>
                             <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                         </StackPanel>
 
@@ -367,7 +370,10 @@
         <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). -->
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsStrengthSelected}">
             <StackPanel Spacing="{StaticResource Space2}">
-            <TextBlock Text="{Binding InputStatus}" IsVisible="{Binding HasInputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
+                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            </Grid>
             <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" AutomationProperties.Name="{Binding CompleteSetLabel}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                     <Path Classes="icon" Data="{StaticResource IconCheck}" />

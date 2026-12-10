@@ -50,7 +50,7 @@ public sealed class ProgressViewTests : IDisposable
             _ = ProgressPage.Find<TextBlock>(window, UiTree.Text("ChartVolumeKilograms"));
             _ = ProgressPage.Find<RadioButton>(window, "Back squat");
             _ = ProgressPage.Find<RadioButton>(window, UiTree.Text("PeriodTwelveWeeks"));
-            Assert.True(ProgressPage.Any<Control>(window, static control => (AutomationProperties.GetName(control) ?? string.Empty).StartsWith(UiTree.Text("ChartVolumeKilograms") + ": 2 workouts.", StringComparison.Ordinal)));
+            Assert.True(ProgressPage.Any<Control>(window, static control => (AutomationProperties.GetName(control) ?? string.Empty).StartsWith(UiTree.Text("ChartVolumeKilograms") + ". Workouts: 2.", StringComparison.Ordinal)));
             Assert.Empty(ProgressPage.Audit(window, TargetAudit.Run));
             Assert.Empty(ProgressPage.Audit(window, TargetAudit.ClippedText));
             UiTree.Capture(window, "Progress-" + size);
