@@ -43,7 +43,7 @@ public sealed partial class StringAuditTests
     }
 
     [Fact]
-    public void NoTextPutsACountBeforeAPluralNoun()
+    public void NoTextPutsACountBeforeWorkoutsSetsExercisesOrRoutines()
     {
         string[] findings = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
             .Descendants(Xaml + "String")

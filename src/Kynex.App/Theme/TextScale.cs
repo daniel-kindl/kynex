@@ -11,8 +11,13 @@ namespace Kynex.App.Theme;
 /// </summary>
 internal static class TextScale
 {
-    private const string LINE_HEIGHT = "BodyLineHeight";
-    private static readonly string[] s_keys = ["LabelFontSize", "BodyFontSize", "HeadingFontSize", "TitleFontSize", "MetricFontSize", LINE_HEIGHT];
+    /// <summary>
+    /// The label line height of a radio button or a check box, as a multiple of the scaled body font size. The Android
+    /// font curve is not linear, so the line height comes from the scaled font size and not from its own point on the curve.
+    /// The token BodyLineHeight holds the same ratio for the base size: 16 × 1.25 = 20.
+    /// </summary>
+    private const double LINE_RATIO = 1.25;
+    private static readonly string[] s_keys = ["LabelFontSize", "BodyFontSize", "HeadingFontSize", "TitleFontSize", "MetricFontSize"];
 
     /// <summary>Writes the scaled font tokens into the resources of a view.</summary>
     /// <param name="root">The view. Its controls read the font tokens as dynamic resources.</param>
@@ -31,8 +36,10 @@ internal static class TextScale
             }
         }
 
-        if (root.Resources[LINE_HEIGHT] is double line && application.Styles.TryGetResource("TargetSize", theme: null, out object? target) && target is double targetSize)
+        if (root.Resources["BodyFontSize"] is double body && application.Styles.TryGetResource("TargetSize", theme: null, out object? target) && target is double targetSize)
         {
+            double line = Math.Round(body * LINE_RATIO, 1, MidpointRounding.AwayFromZero);
+            root.Resources["BodyLineHeight"] = line;
             ApplyChoiceGlyph(root, line, targetSize);
         }
     }
