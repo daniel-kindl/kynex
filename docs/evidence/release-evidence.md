@@ -2,18 +2,18 @@
 
 This record gives the release evidence for issue #25, "Verify Android release evidence". It covers AC-036, AC-039, AC-059, AC-062 and AC-066 of the Kynex v0.6 specification in issue #5. The [evidence ledger](ledger.md) traces all 66 criteria. The decisions are in the [plan of issue #25](https://github.com/daniel-kindl/kynex/issues/25#issuecomment-7476711101).
 
-- Date: 2026-12-07. Updated on 2026-12-10 with the owner decisions.
+- Date: 2026-12-07. Updated on 2026-12-10 with the owner decisions and the [screen matrix on the Pixel 9a](screen-matrix.md).
 - Branch: `test/25-release-evidence`.
 - Run by: the agent on the owner's workstation.
 - Data: synthetic only. The PERF-001 data set comes from a fixed seed. No health data of a person is in a test, a log or this record.
 
-The owner decided on 2026-12-07 to do the portable part first. The only connected phone, the SM-A146P on Android 15 (API 35), cannot install Kynex, because Kynex needs API 36. Later, PERF-001 ran on the Pixel 9a, and the empty states ran on the SM-A146P. The release stays blocked.
+The owner decided on 2026-12-07 to do the portable part first. The only connected phone, the SM-A146P on Android 15 (API 35), cannot install Kynex, because Kynex needs API 36. Later, PERF-001 ran on the Pixel 9a, the empty states ran on the SM-A146P, and the screen matrix ran on the Pixel 9a. The release stays blocked.
 
 ## Summary
 
 | Check | Result |
 | --- | --- |
-| Evidence ledger for all 66 criteria, and its repository check | PASS. 40 PASS, 25 PORTABLE PASS, 1 NOT RUN. See the [evidence ledger](ledger.md). |
+| Evidence ledger for all 66 criteria, and its repository check | PASS. 43 PASS, 21 PORTABLE PASS, 1 NOT RUN, 1 FAIL. See the [evidence ledger](ledger.md). |
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed (AC-039) | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted (AC-039) | PASS in the tests, in C# and in the summary script. |
 | PERF-001 timing harness in the smoke build and `scripts/perf-001.sh` (AC-039) | PASS in the tests and the Android host build. The runs on the Pixel 9a are in the next rows. |
@@ -22,8 +22,8 @@ The owner decided on 2026-12-07 to do the portable part first. The only connecte
 | Release audit of the source: permissions, network clients, web hosts, log calls (AC-036) | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag (AC-036) | PASS on a local Release build. |
 | Vulnerable packages (AC-038) | PASS. No project has a known vulnerable package. |
-| Logcat and storage audit of a release build on a device (AC-036) | NOT RUN. |
-| Screen and accessibility matrix on the reference device (AC-059, AC-062, AC-066) | NOT RUN. The headless checks pass. See [Screens and accessibility](#screens-and-accessibility). |
+| Logcat and storage audit of a release build on a device (AC-036) | PASS for a locally signed Release build on the Pixel 9a: the app log lines that the buffer kept, the crash buffer, the shared storage and the granted permissions. The network calls and a build with the production keys are NOT RUN. See [Other checks](screen-matrix.md#other-checks). |
+| Screen and accessibility matrix on the reference device (AC-059, AC-062, AC-066) | FAIL. The matrix ran on the Pixel 9a. The update check failure shows text and no icon (issue #126). The connected sensor state and loading placeholders are NOT RUN. See the [screen matrix](screen-matrix.md). |
 
 ## Devices
 
@@ -117,12 +117,12 @@ The log tests of each feature check that no event holds a health value. They are
 | --- | --- |
 | Headless render of each screen and state, with the touch targets, the accessible names, the focus order and 200% text | PASS. `TargetAudit`, `FocusOrderTests`, `TextScaleTests` and the view tests in the [ledger](ledger.md). |
 | Contrast of the color tokens | PASS. `TokenContrastTests`. |
-| Status with text and an icon, never color only (AC-059) | PASS in the headless tests. On a device, the Home status passed on the Pixel 9a. The update states are NOT RUN. |
-| Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. The empty states PASS on the SM-A146P, Android 15. See [Empty states on the SM-A146P](#empty-states-on-the-sm-a146p). Loading placeholders and failures on a device are NOT RUN. |
+| Status with text and an icon, never color only (AC-059) | FAIL. PASS in the headless tests. On the Pixel 9a, the Home status, the completed set, paused, the disconnected sensor and the recovery card PASS. The update check failure shows text and no icon (issue #126). |
+| Loading and empty states with a next action and no layout jump (AC-062) | PASS in the headless tests of the routine editor and the top-level screens. The empty states PASS on the SM-A146P, Android 15. See [Empty states on the SM-A146P](#empty-states-on-the-sm-a146p). On the Pixel 9a, the empty states PASS, and the routine name and backup password failures keep the typed data. Loading placeholders on a device are NOT RUN. |
 | Device render at 320 dp, in landscape and at font scale 2.0, of the workout screens | PASS on the SM-A146P, Android 15, in an earlier issue. See [workout UI](workout-ui.md). The two-pane landscape layout of the active workout and the Inter typeface PASS on the SM-A146P, Android 15, with the minimum API lowered to 35. See [workout UI](workout-ui.md#two-panes-and-inter-on-the-sm-a146p). |
-| Device render of each screen on the Pixel 9a, at the narrowest width and a wider width (AC-066) | NOT RUN. |
+| Device render of each screen on the Pixel 9a, at the narrowest width and a wider width (AC-066) | PASS at 320 dp, 485 dp and in landscape, and at font scale 2.0, except the update failure state. See the [screen matrix](screen-matrix.md). |
 | TalkBack speech on a device | NOT RUN. The owner decided on 2026-12-09 not to run TalkBack device checks. |
-| Reduced motion on a device | NOT RUN. |
+| Reduced motion on a device | PASS on the Pixel 9a, with the three Android animation scales at 0. |
 
 ## Empty states on the SM-A146P
 
@@ -147,6 +147,8 @@ These checks need the Pixel 9a, a sensor or the owner:
 
 1. PERF-001 with `scripts/perf-001.sh --reconnect` on the Pixel 9a, with a standard heart rate sensor. AC-039 passes without it by the owner decision of 2026-12-10, so this run is optional.
 2. A 60-minute battery baseline with the screen off.
-3. The logcat, crash report and storage audit of a release build on the Pixel 9a (AC-036).
-4. The screen matrix on the Pixel 9a (AC-059, AC-062, AC-066). It covers each screen and state at the narrowest and a wider width. Also font scale 2.0, keyboard focus and reduced motion. TalkBack is NOT RUN by the owner decision of 2026-12-09.
-5. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
+3. The network calls of a release build on the Pixel 9a (AC-036).
+4. The log audit of a build with the production keys (AC-036).
+5. The connected sensor state and the loading placeholders on the Pixel 9a (AC-062, AC-066).
+6. A new run of the update failure state after the fix of issue #126 (AC-059). TalkBack is NOT RUN by the owner decision of 2026-12-09.
+7. The open device checks of the other criteria. Each row of the [ledger](ledger.md) with PORTABLE PASS names its open check.
