@@ -45,14 +45,13 @@ public sealed partial class StringAuditTests
     [Fact]
     public void EachCountBeforeAPluralNounHasAFormForOne()
     {
-        string[] keys = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
+        System.Collections.Generic.Dictionary<string, string> texts = XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
             .Descendants(Xaml + "String")
-            .Select(static element => (string)element.Attribute(Xaml + "Key")!)];
-        string[] findings = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
-            .Descendants(Xaml + "String")
-            .Where(static element => CountBeforePlural.IsMatch(element.Value))
-            .Select(static element => (string)element.Attribute(Xaml + "Key")!)
-            .Where(key => !keys.Contains(key + "One", StringComparer.Ordinal))];
+            .ToDictionary(static element => (string)element.Attribute(Xaml + "Key")!, static element => element.Value, StringComparer.Ordinal);
+        string[] findings = [.. texts
+            .Where(static text => CountBeforePlural.IsMatch(text.Value))
+            .Select(static text => text.Key)
+            .Where(key => !texts.TryGetValue(key + "One", out string? one) || CountBeforePlural.IsMatch(one))];
 
         Assert.Empty(findings);
     }

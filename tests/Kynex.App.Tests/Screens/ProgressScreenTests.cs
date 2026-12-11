@@ -186,6 +186,16 @@ public sealed class ProgressScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ALeastAssistanceRecordForOneRepetitionUsesTheSingular()
+    {
+        _ = await RecordStrengthAsync(BuiltInIds.Of("assisted-pull-up"), MeasurementForm.AssistedReps, (20m, 1, false));
+
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.Contains("Least assistance for 1 rep", progress.Records.Select(static line => line.Label), StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task PoundsShowTheVolumeAndTheRecordsInPounds()
     {
         await _workspace.Services.Settings.SetDisplayUnitsAsync(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), TestWorkspace.Cancel);
@@ -305,7 +315,12 @@ public sealed class ProgressScreenTests : IDisposable
     /// <param name="exerciseId">The exercise.</param>
     /// <param name="sets">The weight, the reps and the warm-up mark of each set.</param>
     /// <returns>The last set.</returns>
-    private async Task<Guid> RecordStrengthAsync(Guid exerciseId, params (decimal Kilograms, int Reps, bool IsWarmup)[] sets)
+    private Task<Guid> RecordStrengthAsync(Guid exerciseId, params (decimal Kilograms, int Reps, bool IsWarmup)[] sets)
+    {
+        return RecordStrengthAsync(exerciseId, MeasurementForm.WeightAndReps, sets);
+    }
+
+    private async Task<Guid> RecordStrengthAsync(Guid exerciseId, MeasurementForm form, params (decimal Kilograms, int Reps, bool IsWarmup)[] sets)
     {
         WorkoutSessionCommands sessions = _workspace.Services.Sessions;
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
@@ -317,7 +332,7 @@ public sealed class ProgressScreenTests : IDisposable
             _workspace.Clock.Advance(TimeSpan.FromMinutes(2));
             Assert.True(Weight.TryFromKilograms(kilograms, out Weight? weight));
             Assert.True(Repetitions.TryFromCount(count, out Repetitions? reps));
-            Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+            Assert.True(SetMeasurement.TryCreate(form, weight, reps, duration: null, out SetMeasurement? measurement));
             setId = Guid.NewGuid();
             Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, setId, measurement, isWarmup, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         }
