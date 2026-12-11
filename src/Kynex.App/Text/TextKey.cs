@@ -131,6 +131,9 @@ internal static class TextKey
     /// <summary>A set with repetitions only. {0} is the repetitions.</summary>
     internal const string SET_REPS = "SetReps";
 
+    /// <summary>A set with one repetition. {0} is the repetitions.</summary>
+    internal const string SET_REPS_ONE = "SetRepsOne";
+
     /// <summary>A set with a duration only. {0} is the duration.</summary>
     internal const string SET_DURATION = "SetDuration";
 
@@ -743,8 +746,14 @@ internal static class TextKey
     /// <summary>The heaviest load for a rep count. {0} is the reps.</summary>
     internal const string RECORD_HEAVIEST_FOR_REPETITIONS = "RecordHeaviestForRepetitions";
 
+    /// <summary>The heaviest load for one repetition. {0} is the reps.</summary>
+    internal const string RECORD_HEAVIEST_FOR_REPETITIONS_ONE = "RecordHeaviestForRepetitionsOne";
+
     /// <summary>The least assistance for a rep count. {0} is the reps.</summary>
     internal const string RECORD_LEAST_ASSISTANCE = "RecordLeastAssistance";
+
+    /// <summary>The least assistance for one repetition. {0} is the reps.</summary>
+    internal const string RECORD_LEAST_ASSISTANCE_ONE = "RecordLeastAssistanceOne";
 
     /// <summary>The record of the most reps.</summary>
     internal const string RECORD_MOST_REPETITIONS = "RecordMostRepetitions";

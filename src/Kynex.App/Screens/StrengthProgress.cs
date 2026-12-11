@@ -161,10 +161,11 @@ internal static class StrengthProgress
     private static string RecordLabel(ScreenContext context, StrengthRecord record)
     {
         string repetitions = context.Formatter.Count(record.Repetitions ?? 0);
+        bool one = record.Repetitions == 1;
         return record.Kind switch
         {
-            RecordKind.HeaviestLoadForRepetitions => context.Formatter.Format(TextKey.RECORD_HEAVIEST_FOR_REPETITIONS, repetitions),
-            RecordKind.LeastAssistance => context.Formatter.Format(TextKey.RECORD_LEAST_ASSISTANCE, repetitions),
+            RecordKind.HeaviestLoadForRepetitions => context.Formatter.Format(one ? TextKey.RECORD_HEAVIEST_FOR_REPETITIONS_ONE : TextKey.RECORD_HEAVIEST_FOR_REPETITIONS, repetitions),
+            RecordKind.LeastAssistance => context.Formatter.Format(one ? TextKey.RECORD_LEAST_ASSISTANCE_ONE : TextKey.RECORD_LEAST_ASSISTANCE, repetitions),
             RecordKind.MostRepetitions => context.Formatter.Format(TextKey.RECORD_MOST_REPETITIONS),
             RecordKind.LongestDuration => context.Formatter.Format(TextKey.RECORD_LONGEST_DURATION),
             RecordKind.HeaviestLoad => context.Formatter.Format(TextKey.RECORD_HEAVIEST_LOAD),

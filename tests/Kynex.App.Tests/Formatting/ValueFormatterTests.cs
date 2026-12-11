@@ -232,6 +232,7 @@ public sealed class ValueFormatterTests
 
         Assert.Equal("100 kg × 5", formatter.SetValues(Set(MeasurementForm.WeightAndReps, 100m, 5, seconds: null), WeightUnit.Kilograms));
         Assert.Equal("[SetReps]", formatter.SetValues(Set(MeasurementForm.Reps, weight: null, 12, seconds: null), WeightUnit.Kilograms));
+        Assert.Equal("[SetRepsOne]", formatter.SetValues(Set(MeasurementForm.Reps, weight: null, 1, seconds: null), WeightUnit.Kilograms));
         Assert.Equal("[SetDuration]", formatter.SetValues(Set(MeasurementForm.Duration, weight: null, reps: null, 60), WeightUnit.Kilograms));
     }
 

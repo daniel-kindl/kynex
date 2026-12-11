@@ -76,6 +76,8 @@ internal sealed class FakeText : ITextSource
         [TextKey.RECORD_VALUE] = "{0} on {1}",
         [TextKey.RECORD_HEAVIEST_FOR_REPETITIONS] = "Heaviest for {0} reps",
         [TextKey.RECORD_LEAST_ASSISTANCE] = "Least assistance for {0} reps",
+        [TextKey.RECORD_HEAVIEST_FOR_REPETITIONS_ONE] = "Heaviest for {0} rep",
+        [TextKey.RECORD_LEAST_ASSISTANCE_ONE] = "Least assistance for {0} rep",
         [TextKey.MUSCLE_SHARE] = "{0} ({1}%)",
         [TextKey.PROGRESS_COMPARISON] = "Newest {0}, before {1}",
         [TextKey.PROGRESS_ZONE_COVERAGE] = "Workouts with zone times: {0} of {1}",

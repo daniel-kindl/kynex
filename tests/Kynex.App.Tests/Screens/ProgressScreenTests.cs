@@ -176,6 +176,16 @@ public sealed class ProgressScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ARecordForOneRepetitionUsesTheSingular()
+    {
+        _ = await RecordStrengthAsync(TestWorkspace.Squat, (140m, 1, false));
+
+        ProgressViewModel progress = await ShowProgressAsync();
+
+        Assert.Equal("Heaviest for 1 rep", progress.Records[0].Label);
+    }
+
+    [Fact]
     public async Task PoundsShowTheVolumeAndTheRecordsInPounds()
     {
         await _workspace.Services.Settings.SetDisplayUnitsAsync(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), TestWorkspace.Cancel);
