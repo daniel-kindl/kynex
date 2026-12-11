@@ -2,7 +2,7 @@
 
 This ledger traces each acceptance criterion of the Kynex v0.6 specification in issue #5. Each row gives the requirement, the tests, the evidence pages and the device result. The specification asks for this mapping for all 66 criteria. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests.
 
-- Date: 2026-12-10.
+- Date: 2026-12-11.
 - Version: the commit that changes this page. The tests ran on that commit.
 - Devices: the Pixel 9a on Android 17 (API 37) and the SM-A146P on Android 15 (API 35). No Android 16 (API 36) device was available. On 2026-12-10 the owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. The [release evidence](release-evidence.md) gives the device matrix.
 - Device builds: each PASS or PARTIAL device result names the build that ran it. See [Device runs](#device-runs). No device result comes from the commit of this page, so a release needs a new device run on the release commit.
@@ -18,7 +18,7 @@ This ledger traces each acceptance criterion of the Kynex v0.6 specification in 
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the criterion needs no device check, for example a unit test (`UT`) or an integration test (`IT`) criterion.
 
-A release needs PASS for each criterion. This ledger has 40 PASS, 25 PORTABLE PASS and 1 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
+A release needs PASS for each criterion. This ledger has 41 PASS, 24 PORTABLE PASS and 1 NOT RUN, so the release is blocked. The [release evidence](release-evidence.md) lists the open checks.
 
 ## Criteria
 
@@ -88,7 +88,7 @@ A release needs PASS for each criterion. This ledger has 40 PASS, 25 PORTABLE PA
 | AC-062 | R-062 | `LaunchScrollTests`, `RoutineEditorViewTests`, `TopLevelScreenTests` | [routine entry paths](routine-entry-paths.md), [release evidence](release-evidence.md#empty-states-on-the-sm-a146p), [screen matrix](screen-matrix.md) | PARTIAL: the empty states PASS on the SM-A146P (build `a32e3c1`) and on the Pixel 9a (build `67a05a0`). On the Pixel 9a, the routine name and backup password failures keep the typed data. Loading placeholders NOT RUN, because no screen loaded slowly enough. TalkBack NOT RUN by the owner decision of 2026-12-09 | PORTABLE PASS |
 | AC-063 | R-063 | `ActiveStrengthTests`, `ActiveWorkoutViewTests`, `RepeatAndSaveViewTests`, `RoutineListTests`, `RoutineViewTests` | [workout UI](workout-ui.md), [routine entry paths](routine-entry-paths.md), [workout history](workout-history.md), [screen matrix](screen-matrix.md) | PARTIAL: pause and resume, the named discard and finish confirmations, the summary and the state after the return to Home PASS on the Pixel 9a (build `67a05a0`). The focus after the return to Home NOT RUN on a device | PORTABLE PASS |
 | AC-064 | R-064 | `ProgressFullViewTests`, `ProgressScreenTests`, `ProgressViewTests` | [workout progress](workout-progress.md) | PASS by owner decision: the charts PASS on the Pixel 9a (build `8c69cee`). TalkBack spoke the period buttons on the SM-A146P (build `0fdf583`). The chart speech is NOT RUN, and the owner decided on 2026-12-09 not to run TalkBack device checks | PASS |
-| AC-065 | R-065 | `LauncherIconTests`, `LogoTests`, `NotificationIconTests` | [brand assets](brand-assets.md) | PARTIAL: the launcher and notification icons PASS on the Pixel 9a, the themed icon and the owner review NOT RUN (build `89d0be2`) | PORTABLE PASS |
+| AC-065 | R-065 | `LauncherIconTests`, `LogoTests`, `NotificationIconTests` | [brand assets](brand-assets.md) | PASS: the launcher and notification icons PASS on the Pixel 9a (build `89d0be2`), and the themed icon PASS on the Pixel 9a (build `138c656`). The owner accepted the logo, the launcher icon and the notification icon on 2026-12-11. Android 16 is covered by the owner decision of 2026-12-10 | PASS |
 | AC-066 | R-066 | none | [screen matrix](screen-matrix.md), [release evidence](release-evidence.md) | PARTIAL: the screen matrix on the Pixel 9a at 320 dp, 485 dp and in landscape, at font scale 2.0, with keyboard focus and reduced motion (build `67a05a0`). The update status has an icon since build `f8ccca8`. The connected sensor state and loading placeholders NOT RUN. TalkBack NOT RUN by the owner decision of 2026-12-09 | NOT RUN |
 
 ## Device runs
@@ -119,3 +119,4 @@ Each build is the commit that the evidence page records for its device run. The 
 | `1249567` | `fix/121-home-scroll` | no | 2026-12-09 | SM-A146P, Android 15 | [release evidence](release-evidence.md#empty-states-on-the-sm-a146p) |
 | `67a05a0` | `main` | yes | 2026-12-10 | Pixel 9a, Android 17 | [screen matrix](screen-matrix.md) |
 | `f8ccca8` | `fix/126-update-status` | no | 2026-12-10 | Pixel 9a, Android 17 | [screen matrix](screen-matrix.md#after-the-fix-of-the-update-status) |
+| `138c656` | `main` | yes | 2026-12-11 | Pixel 9a, Android 17 | [brand assets](brand-assets.md#themed-icon-on-a-device) |

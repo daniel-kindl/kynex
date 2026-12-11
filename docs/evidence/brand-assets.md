@@ -1,10 +1,10 @@
 # Brand asset evidence
 
-This record gives the evidence for issue #24, "Add Kynex brand assets". It covers AC-065 of the Kynex v0.6 specification in issue #5. The specification does not approve any brand asset. The assets here are proposals for the owner to review.
+This record gives the evidence for issue #24, "Add Kynex brand assets". It covers AC-065 of the Kynex v0.6 specification in issue #5. The specification does not approve any brand asset. The owner accepted the logo, the launcher icon and the notification icon on 2026-12-11.
 
 - Date: 2026-12-05.
 - Branch: `feat/24-brand-assets`.
-- Run by: the agent on the owner's workstation. No device was used on 2026-12-05. The [device checks](#device-checks) ran on a device on 2026-12-06.
+- Run by: the agent on the owner's workstation. No device was used on 2026-12-05. The [device checks](#device-checks) ran on a device on 2026-12-06. The [themed icon check](#themed-icon-on-a-device) and the [owner review](#owner-review) followed on 2026-12-11.
 
 ## Summary
 
@@ -16,13 +16,13 @@ This record gives the evidence for issue #24, "Add Kynex brand assets". It cover
 | Notification icon has one color | PASS |
 | Small-size legibility at 24 px and 48 px, from a Skia render | PASS |
 | Android host build with `-warnaserror` and its format check | PASS |
-| Owner review of the logo, the launcher icon and the notification icon | NOT RUN |
+| Owner review of the logo, the launcher icon and the notification icon | PASS. See [Owner review](#owner-review). |
 | Launcher render on a device (Pixel 9a, Android 17) | PASS. See [Device checks](#device-checks). |
-| Themed (monochrome) launcher icon on a device | NOT RUN. See [Device checks](#device-checks). |
+| Themed (monochrome) launcher icon on a device | PASS. See [Themed icon on a device](#themed-icon-on-a-device). |
 | Notification render on a device, in the status bar and the shade | PASS. See [Device checks](#device-checks). |
 | Launcher and notification render on Android 16 | NOT RUN. No Android 16 device is available. On 2026-12-10 the owner decided that the Pixel 9a run stands for Android 16. |
 
-The owner review is NOT RUN, because the owner was not available. Each asset has its own review section below, so that the owner can accept or reject each one alone.
+Each asset has its own review section below, so that the owner could accept or reject each one alone.
 
 ## Source files
 
@@ -84,7 +84,7 @@ The logo is an angular K on a dark `color.canvas` tile. A neutral stem carries t
 | --- | --- |
 | Original design, not the mockup provisional icon | PASS, by the agent |
 | One blue accent and neutral surfaces (C-018) | PASS, by the agent |
-| Owner acceptance | NOT RUN |
+| Owner acceptance | PASS, on 2026-12-11 |
 
 ## Launcher icon review
 
@@ -103,8 +103,8 @@ The background is solid `color.canvas`. The foreground is the logo. The monochro
 | K readable at 48 px, with open notches above and below the arms | PASS, by the agent |
 | Monochrome layer keeps the gaps | PASS |
 | Render on a device with a launcher mask | PASS on the Pixel 9a. See [Device checks](#device-checks). |
-| Render of the themed icon on a device | NOT RUN |
-| Owner acceptance | NOT RUN |
+| Render of the themed icon on a device | PASS on the Pixel 9a. See [Themed icon on a device](#themed-icon-on-a-device). |
+| Owner acceptance | PASS, on 2026-12-11 |
 
 ## Notification icon review
 
@@ -120,7 +120,7 @@ The notification icon is a heavier K on a 24 dp grid. It does not reuse the laun
 | Stem 4.5 px wide and arms with open gaps at 24 px | PASS |
 | Readable at 24 px and 48 px | PASS, by the agent |
 | Render in the status bar and the notification shade of a device | PASS on the Pixel 9a. See [Device checks](#device-checks). |
-| Owner acceptance | NOT RUN |
+| Owner acceptance | PASS, on 2026-12-11 |
 
 ## Device checks
 
@@ -135,7 +135,7 @@ The notification icon is a heavier K on a 24 dp grid. It does not reuse the laun
 | The K is readable at the launcher size, about 48 dp. | PASS |
 | The reminder notification puts the white K in the status bar. It is readable at the status bar size, about 24 dp. | PASS |
 | The shade shows the reminder notification and the "Workout in progress" notification with the Kynex icon. | PASS |
-| Themed icon: the agent set the Pixel icon style to "Minimal". That style changes only the home screen icons, not the app drawer. Two drags from the drawer search to an empty home page did not place the icon. The agent did not change the owner's home screen in another way. The agent set the style back to "Default" and checked it: the Icons screen of Wallpaper and style showed Default selected before Apply, and after Apply a home screen screenshot showed the dock icons in color again. | NOT RUN |
+| Themed icon, first try: the agent set the Pixel icon style to "Minimal". That style changes only the home screen icons, not the app drawer. Two drags from the drawer search to an empty home page did not place the icon. The agent did not change the owner's home screen in another way. The agent set the style back to "Default" and checked it: the Icons screen of Wallpaper and style showed Default selected before Apply, and after Apply a home screen screenshot showed the dock icons in color again. | NOT RUN |
 
 The workout notification uses the `workout` channel with low importance. Android puts a low importance notification in the Silent group and shows no status bar icon for it. The status bar check therefore used the reminder notification, which has the same small icon `ic_stat_kynex`.
 
@@ -146,6 +146,42 @@ The workout notification uses the `workout` channel with low importance. Android
 ![The reminder notification in the shade](brand-assets/device-shade-reminder.png)
 
 ![The workout notification in the shade](brand-assets/device-shade-workout.png)
+
+## Themed icon on a device
+
+- Date: 2026-12-11.
+- Device: Pixel 9a, Android 17 (API 37), Pixel Launcher, dark theme.
+- App: a Release build of commit `138c656` (`main`) with the app ID `dev.danielkindl.kynex.smoke`. The package ID and the SHA-256 of the installed APK matched the local build.
+- Run by: the agent, with `adb` and screenshots, with the owner's OK to change the home screen for the check.
+
+Steps:
+
+1. The agent long-pressed Kynex in the app drawer and selected "Add to home screen". A drag did not place the icon, as in the first try. The icon went to a free cell on the second home page, and no other icon moved.
+2. In Wallpaper and style, Icons, the style was "Default, Square". The agent selected "Minimal" and applied it.
+3. The agent took a screenshot of the home page and kept only the crop of the Kynex icon.
+4. The agent uninstalled the smoke app, which removed its home icon. Then it applied the style "Default" again.
+5. Wallpaper and style showed "Default, Square", and the dock icons had their colors again.
+6. The second home page showed the same icons as before the check.
+
+| Check | Result |
+| --- | --- |
+| The launcher uses the monochrome layer for the themed style: the K is one tone on a tinted tile, with no blue | PASS |
+| The K keeps its open notches above and below the arms in the themed style | PASS |
+| The themed icon has the same shape and size as the default icon on the home screen | PASS |
+
+![The Kynex icon on the home screen with the icon style Default](brand-assets/device-home-icon.png)
+
+![The same icon with the icon style Minimal: the themed icon](brand-assets/device-themed-icon.png)
+
+## Owner review
+
+On 2026-12-11 the owner reviewed the renders on this page and accepted each asset alone:
+
+| Asset | Owner decision |
+| --- | --- |
+| Logo | Accepted |
+| Launcher icon | Accepted |
+| Notification icon | Accepted |
 
 ## Reproduce
 
