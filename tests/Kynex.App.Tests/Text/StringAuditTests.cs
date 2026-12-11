@@ -43,12 +43,15 @@ public sealed partial class StringAuditTests
     }
 
     [Fact]
-    public void NoTextPutsACountBeforeWorkoutsSetsExercisesOrRoutines()
+    public void EachCountBeforeAPluralNounHasAFormForOne()
     {
-        string[] findings = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
+        System.Collections.Generic.Dictionary<string, string> texts = XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
             .Descendants(Xaml + "String")
-            .Where(static element => CountBeforePlural.IsMatch(element.Value))
-            .Select(static element => $"{(string)element.Attribute(Xaml + "Key")!}: {element.Value}")];
+            .ToDictionary(static element => (string)element.Attribute(Xaml + "Key")!, static element => element.Value, StringComparer.Ordinal);
+        string[] findings = [.. texts
+            .Where(static text => CountBeforePlural.IsMatch(text.Value))
+            .Select(static text => text.Key)
+            .Where(key => !texts.TryGetValue(key + "One", out string? one) || CountBeforePlural.IsMatch(one))];
 
         Assert.Empty(findings);
     }
@@ -79,7 +82,10 @@ public sealed partial class StringAuditTests
     [GeneratedRegex(@"\b(?:Text|Content|Watermark|PlaceholderText|Header|ToolTip\.Tip|AutomationProperties\.Name|AutomationProperties\.HelpText)=""(?!\{)[^""]+""", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex LiteralText { get; }
 
-    /// <summary>A count of 1 would read "1 workouts" (issue #128). Use a label form, such as "Workouts: {0}".</summary>
-    [GeneratedRegex(@"\{\d+\} (?:workouts|sets|exercises|routines)\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    /// <summary>
+    /// A count of 1 would read "1 workouts" or "1 reps" (issues #128 and #134). Use a label form, such as "Workouts: {0}",
+    /// or add the key with the suffix "One" for a count of 1, such as SetRepsOne.
+    /// </summary>
+    [GeneratedRegex(@"\{\d+\} (?:workouts|sets|exercises|routines|reps)\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex CountBeforePlural { get; }
 }

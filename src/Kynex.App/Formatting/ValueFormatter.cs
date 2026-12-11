@@ -231,7 +231,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
             MeasurementForm.AssistedReps => Format(TextKey.SET_ASSISTED, weight, reps),
             MeasurementForm.Bodyweight when measurement.Weight is { Kilograms: > 0m } => Format(TextKey.SET_BODYWEIGHT_LOAD, weight, reps),
             MeasurementForm.Bodyweight => Format(TextKey.SET_BODYWEIGHT, reps),
-            MeasurementForm.Reps => Format(TextKey.SET_REPS, reps),
+            MeasurementForm.Reps => Format(measurement.Repetitions?.Count == 1 ? TextKey.SET_REPS_ONE : TextKey.SET_REPS, reps),
             MeasurementForm.Duration => Format(TextKey.SET_DURATION, time),
             MeasurementForm.WeightAndDuration => Format(TextKey.SET_WEIGHT_DURATION, weight, time),
             _ => Format(TextKey.VALUE_ABSENT),

@@ -146,6 +146,7 @@
     <x:String x:Key="SetBodyweight">Bodyweight × {0}</x:String>
     <x:String x:Key="SetBodyweightLoad">Bodyweight + {0} × {1}</x:String>
     <x:String x:Key="SetReps">{0} reps</x:String>
+    <x:String x:Key="SetRepsOne">{0} rep</x:String>
     <x:String x:Key="SetDuration">{0}</x:String>
     <x:String x:Key="SetWeightDuration">{0} for {1}</x:String>
     <x:String x:Key="SetNumber">Set {0}</x:String>
@@ -535,7 +536,9 @@
     <x:String x:Key="SeriesAverageHeartRate">Average heart rate</x:String>
     <x:String x:Key="RecordValue">{0} on {1}</x:String>
     <x:String x:Key="RecordHeaviestForRepetitions">Heaviest for {0} reps</x:String>
+    <x:String x:Key="RecordHeaviestForRepetitionsOne">Heaviest for {0} rep</x:String>
     <x:String x:Key="RecordLeastAssistance">Least assistance for {0} reps</x:String>
+    <x:String x:Key="RecordLeastAssistanceOne">Least assistance for {0} rep</x:String>
     <x:String x:Key="RecordMostRepetitions">Most reps</x:String>
     <x:String x:Key="RecordLongestDuration">Longest time</x:String>
     <x:String x:Key="RecordHeaviestLoad">Heaviest weight</x:String>

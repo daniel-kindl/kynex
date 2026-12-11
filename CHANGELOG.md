@@ -108,3 +108,4 @@
 - Give the navigation labels one size at each font setting. Before, with the largest font, a long label shrank more than a short one (issue #129).
 - Keep the radio circle and the check box on the center line of the first label line at each font setting, also on Progress (issue #129).
 - Use the title style for the Weekly schedule title, as on the other sub-screens (issue #129).
+- Write "1 rep" in place of "1 reps" for a set of repetitions only and for the records on Progress (issue #134).
