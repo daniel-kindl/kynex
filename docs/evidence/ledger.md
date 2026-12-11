@@ -2,7 +2,7 @@
 
 This ledger traces each acceptance criterion of the Kynex v0.6 specification in issue #5. Each row gives the requirement, the tests, the evidence pages and the device result. The specification asks for this mapping for all 66 criteria. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests.
 
-- Date: 2026-12-10.
+- Date: 2026-12-11.
 - Version: the commit that changes this page. The tests ran on that commit.
 - Devices: the Pixel 9a on Android 17 (API 37) and the SM-A146P on Android 15 (API 35). No Android 16 (API 36) device was available. On 2026-12-10 the owner decided that the Pixel 9a on Android 17 stands for the Android 16 reference device. The [release evidence](release-evidence.md) gives the device matrix.
 - Device builds: each PASS or PARTIAL device result names the build that ran it. See [Device runs](#device-runs). No device result comes from the commit of this page, so a release needs a new device run on the release commit.

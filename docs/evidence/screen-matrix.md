@@ -75,4 +75,4 @@ This page records the device render of the Kynex screens and states on the refer
 - Loading placeholders. Each screen loaded at once with this small data set, so no placeholder showed.
 - A release build with the production keys, and the update states after a published release.
 - TalkBack. NOT RUN by the owner decision of 2026-12-09.
-- The themed launcher icon (AC-065). It changes the owner's home screen, so it needs the owner.
+- The themed launcher icon (AC-065). It changes the owner's home screen, so it needs the owner. It passed later, on 2026-12-11, with the owner's OK. See [brand assets](brand-assets.md#themed-icon-on-a-device).
