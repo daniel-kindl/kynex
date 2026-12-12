@@ -65,56 +65,64 @@
             </TabStrip.ItemsPanel>
             <TabStripItem AutomationProperties.Name="{StaticResource TabHome}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Path Classes="icon" Data="{StaticResource IconHome}" HorizontalAlignment="Center" />
+                    <Border Classes="indicator">
+                        <Path Classes="icon" Data="{StaticResource IconHome}" HorizontalAlignment="Center" />
+                    </Border>
                     <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                            <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>
             </TabStripItem>
             <TabStripItem AutomationProperties.Name="{StaticResource TabWorkouts}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Path Classes="icon" Data="{StaticResource IconWorkouts}" HorizontalAlignment="Center" />
+                    <Border Classes="indicator">
+                        <Path Classes="icon" Data="{StaticResource IconWorkouts}" HorizontalAlignment="Center" />
+                    </Border>
                     <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                            <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>
             </TabStripItem>
             <TabStripItem AutomationProperties.Name="{StaticResource TabProgress}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Path Classes="icon" Data="{StaticResource IconProgress}" HorizontalAlignment="Center" />
+                    <Border Classes="indicator">
+                        <Path Classes="icon" Data="{StaticResource IconProgress}" HorizontalAlignment="Center" />
+                    </Border>
                     <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabProgress}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                            <TextBlock Text="{StaticResource TabProgress}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>
             </TabStripItem>
             <TabStripItem AutomationProperties.Name="{StaticResource TabHistory}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Path Classes="icon" Data="{StaticResource IconHistory}" HorizontalAlignment="Center" />
+                    <Border Classes="indicator">
+                        <Path Classes="icon" Data="{StaticResource IconHistory}" HorizontalAlignment="Center" />
+                    </Border>
                     <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontSize="{DynamicResource LabelFontSize}" />
+                            <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>

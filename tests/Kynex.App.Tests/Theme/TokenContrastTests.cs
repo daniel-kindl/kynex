@@ -44,6 +44,7 @@ public sealed class TokenContrastTests
     [InlineData("ControlBorderColor", "CanvasColor")]
     [InlineData("ControlBorderColor", "SurfaceColor")]
     [InlineData("ActionColor", "SurfaceRaisedColor")]
+    [InlineData("ActionColor", "SurfacePressedColor")]
     [InlineData("SuccessColor", "SurfaceColor")]
     [InlineData("WarningColor", "SurfaceColor")]
     [InlineData("DangerColor", "CanvasColor")]
