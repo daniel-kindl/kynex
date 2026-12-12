@@ -294,8 +294,8 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Button finish = UiTree.Find<Button>(window, UiTree.Text("Finish"));
-            Assert.True(finish.Bounds.Width > window.Bounds.Width / 2, "Finish uses only one pane.");
+            Button discard = UiTree.Find<Button>(window, UiTree.Text("Discard"));
+            Assert.True(discard.Bounds.Width > window.Bounds.Width / 2, "Discard uses only one pane.");
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Active-empty-914x411");
         });

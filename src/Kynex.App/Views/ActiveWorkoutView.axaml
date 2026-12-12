@@ -5,6 +5,13 @@
              x:Class="Kynex.App.Views.ActiveWorkoutView"
              x:DataType="screens:ActiveWorkoutViewModel">
     <UserControl.Styles>
+        <!-- A narrow window: the title and the state are below the actions, so the title keeps its width with the largest
+             font setting (AC-060, AC-061). -->
+        <Style Selector="WrapPanel#HeaderTitle">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="4" />
+            <Setter Property="Margin" Value="12,4,0,0" />
+        </Style>
         <!-- A narrow window: the side pane follows 16 dp below the main pane, as in one list. -->
         <Style Selector="Grid#Panes">
             <Setter Property="RowSpacing" Value="{StaticResource Space4}" />
@@ -36,26 +43,42 @@
                 <Setter Property="Grid.ColumnSpan" Value="1" />
             </Style>
         </ContainerQuery>
+        <!-- A window at least 640 dp wide: the title is on the line of the actions, so the header takes one line. -->
+        <ContainerQuery Name="screen" Query="min-width:640">
+            <Style Selector="WrapPanel#HeaderTitle">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="Grid.ColumnSpan" Value="1" />
+                <Setter Property="Margin" Value="4,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ContainerQuery>
     </UserControl.Styles>
     <Grid>
     <!-- The workout. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
-    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}">
-        <!-- Header: the route back, the state and Pause or Resume. -->
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}" Container.Name="screen" Container.Sizing="Width">
+        <!-- Header: the route back and the actions on the first line, the title and the state below them, so the title
+             keeps its width with the largest font setting (AC-060, AC-061). Finish asks before it ends the workout. -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="4,4,16,0" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Classes="heading" Text="{StaticResource ActiveTitle}" AutomationProperties.HeadingLevel="1" />
-                <TextBlock Classes="label" Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
-            <!-- Icon buttons with names, so the title keeps its width with the largest font setting (AC-060, AC-061). -->
-            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}" ToolTip.Tip="{StaticResource Pause}">
+            <Button Grid.Column="2" VerticalAlignment="Center" Command="{Binding FinishCommand}" AutomationProperties.Name="{StaticResource Finish}" ToolTip.Tip="{StaticResource Finish}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconFinish}" />
+                    <TextBlock Text="{StaticResource FinishShort}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="3" Classes="icon stepper" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}" ToolTip.Tip="{StaticResource Pause}">
                 <Path Classes="icon" Data="{StaticResource IconPause}" />
             </Button>
-            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}" ToolTip.Tip="{StaticResource Resume}">
+            <Button Grid.Column="3" Classes="icon stepper" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}" ToolTip.Tip="{StaticResource Resume}">
                 <Path Classes="icon" Data="{StaticResource IconPlay}" />
             </Button>
+            <WrapPanel x:Name="HeaderTitle" ItemSpacing="{StaticResource Space2}">
+                <TextBlock Classes="heading" Text="{StaticResource ActiveTitle}" VerticalAlignment="Bottom" AutomationProperties.HeadingLevel="1" />
+                <TextBlock Classes="label" Text="{Binding StateText}" VerticalAlignment="Bottom" Margin="0,0,0,2" AutomationProperties.LiveSetting="Polite" />
+            </WrapPanel>
         </Grid>
 
         <ScrollViewer Grid.Row="1" Container.Name="workout" Container.Sizing="Width">
@@ -224,8 +247,28 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <!-- The heart rate of a strength workout is a secondary value, after the sets (AC-057). -->
-                        <Border Classes="surface" IsVisible="{Binding IsStrengthSelected}">
+                        <!-- The heart rate of a strength workout is a secondary value, after the sets (AC-057). With no sensor it
+                             is one line that still says why there is no value (AC-017). -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="16,0,0,0">
+                            <Grid.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="IsStrengthSelected" />
+                                    <Binding Path="HeartRate.IsNoSensor" />
+                                </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="secondary" Text="{StaticResource HeartRateNoSensor}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                            <Button Grid.Column="2" Classes="icon" VerticalAlignment="Center" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
+                                <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                            </Button>
+                        </Grid>
+                        <Border Classes="surface">
+                            <Border.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="IsStrengthSelected" />
+                                    <Binding Path="HeartRate.HasSensorState" />
+                                </MultiBinding>
+                            </Border.IsVisible>
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
                                 <StackPanel Grid.Column="1">
@@ -267,27 +310,6 @@
                             </Grid>
                             <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                         </StackPanel>
-
-                        <!-- The rest after a set. It counts down without a store write. -->
-                        <Border Classes="surface" IsVisible="{Binding HasRest}">
-                            <StackPanel Spacing="{StaticResource Space3}">
-                                <Grid ColumnDefinitions="Auto,*">
-                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Classes="heading" Margin="8,0,0,0" Text="{StaticResource RestTitle}" VerticalAlignment="Center" />
-                                </Grid>
-                                <TextBlock Classes="metric" Text="{Binding RestText}" />
-                                <TextBlock Classes="label" Text="{StaticResource RestOver}" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
-                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <Button Grid.Column="1" Classes="icon stepper" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                    <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding SkipRestCommand}" Content="{StaticResource SkipRest}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
 
                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                             <TextBlock Classes="label" Text="{StaticResource ElapsedLabel}" VerticalAlignment="Center" />
@@ -336,12 +358,6 @@
                         </StackPanel>
 
                         <StackPanel Spacing="{StaticResource Space3}" Margin="0,16,0,0">
-                            <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" AutomationProperties.Name="{StaticResource Finish}">
-                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                    <Path Classes="icon" Data="{StaticResource IconFinish}" />
-                                    <TextBlock Text="{StaticResource Finish}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
                             <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding DiscardCommand}" Content="{StaticResource Discard}" />
                         </StackPanel>
                     </StackPanel>
@@ -360,7 +376,7 @@
                 </Button>
                 <Button Classes="primary" Command="{Binding StopCardioCommand}" IsVisible="{Binding Cardio.IsRunning}" AutomationProperties.Name="{StaticResource StopCardio}">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconFinish}" />
+                        <Path Classes="icon" Data="{StaticResource IconStop}" />
                         <TextBlock Text="{StaticResource StopCardio}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
                     </StackPanel>
                 </Button>
@@ -370,6 +386,25 @@
         <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). -->
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsStrengthSelected}">
             <StackPanel Spacing="{StaticResource Space2}">
+            <!-- The rest after a set, pinned above Complete set, so it shows without a scroll while the user rests. It
+                 counts down without a store write. The buttons go to a second line when the text is large. -->
+            <WrapPanel IsVisible="{Binding HasRest}" ItemSpacing="{StaticResource Space4}" LineSpacing="{StaticResource Space1}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" VerticalAlignment="Center" MinHeight="{StaticResource TargetSize}">
+                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
+                    <TextBlock Classes="label" Text="{StaticResource RestTitle}" VerticalAlignment="Center" />
+                    <TextBlock Classes="tabular" Text="{Binding RestText}" FontSize="{DynamicResource HeadingFontSize}" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="label" Text="{StaticResource RestOver}" IsVisible="{Binding IsRestOver}" VerticalAlignment="Center" MinHeight="{StaticResource TargetSize}" AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                    <Button Classes="icon" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
+                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                    </Button>
+                    <Button Classes="icon" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    </Button>
+                    <Button Command="{Binding SkipRestCommand}" Content="{StaticResource SkipRest}" />
+                </StackPanel>
+            </WrapPanel>
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                 <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />

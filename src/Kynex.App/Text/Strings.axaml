@@ -186,6 +186,7 @@
     <x:String x:Key="ActiveEmpty">Add the first exercise of this workout.</x:String>
     <x:String x:Key="AddExercise">Add exercise</x:String>
     <x:String x:Key="Finish">Finish workout</x:String>
+    <x:String x:Key="FinishShort">Finish</x:String>
     <x:String x:Key="Discard">Discard workout</x:String>
     <x:String x:Key="RestTitle">Rest</x:String>
     <x:String x:Key="RestOver">Rest is over</x:String>
@@ -280,6 +281,7 @@
     <x:String x:Key="HeartRateLabel">Heart rate</x:String>
     <x:String x:Key="HeartRateUnavailable">Unavailable</x:String>
     <x:String x:Key="NoSensor">No heart rate sensor is connected.</x:String>
+    <x:String x:Key="HeartRateNoSensor">Heart rate: no sensor</x:String>
     <x:String x:Key="HeartRateIdle">Kynex records heart rate during a workout.</x:String>
     <x:String x:Key="HeartRateFrom">From {0}</x:String>
     <x:String x:Key="HeartRateConnecting">Connecting to {0}.</x:String>

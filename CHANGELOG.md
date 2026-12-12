@@ -111,3 +111,4 @@
 - Write "1 rep" in place of "1 reps" for a set of repetitions only and for the records on Progress (issue #134).
 - Mark the selected item of the bottom navigation with a pill behind its icon and a semibold label, as the Android navigation bar does.
 - Move the weekly schedule, the heart rate sensor, Health Connect, backup and updates from Home to a new Settings screen. Remove the display unit choice: Kynex shows kilograms and kilometres only, by the owner decision in issue #111. Home is now Today and opens Settings with a button at its top right. Home still shows the update banner and a Health Connect line when the sync needs you (issue #111).
+- Active workout: pin the rest timer above Complete set, move Finish to the header next to Pause, and show the heart rate as one line when no sensor is set up. Stop of a cardio block has a stop icon, so it differs from Finish (issue #111).
