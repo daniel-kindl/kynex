@@ -9,12 +9,10 @@ using Kynex.Core.Updates;
 
 namespace Kynex.App.Screens;
 
-/// <summary>Home: start or resume a workout, and choose the display units.</summary>
+/// <summary>Home: start or resume a workout, see the routines planned for today, and open the settings.</summary>
 internal sealed class HomeViewModel : Screen
 {
     private Guid? _openSessionId;
-    private DisplayUnits _units = DisplayUnits.Default;
-    private bool _isSavingUnits;
     private UpdateSnapshot? _update;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
@@ -27,21 +25,15 @@ internal sealed class HomeViewModel : Screen
         FinishCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Finish), () => IsRecovering);
         DiscardCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Discard), () => IsRecovering);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
-        OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
-        OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
-        OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync);
+        OpenSettingsCommand = new AsyncCommand(Context.Navigator.ShowSettingsAsync);
         Planned = new PlannedTodayPanel(context, status => Status = status, () => OnPropertyChanged(nameof(ShowsPlanned)));
-        UseKilogramsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Kilograms }), CanSaveUnits);
-        UsePoundsCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Weight = WeightUnit.Pounds }), CanSaveUnits);
-        UseKilometresCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Kilometres }), CanSaveUnits);
-        UseMilesCommand = new AsyncCommand(() => SaveUnitsAsync(_units with { Distance = DistanceUnit.Miles }), CanSaveUnits);
         OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
         DismissUpdateCommand = new AsyncCommand(DismissUpdateAsync, () => IsUpdateBannerVisible);
         RefreshUpdate();
         HealthConnect = new HealthConnectPanel(context);
     }
 
-    /// <summary>Gets a value indicating whether the app has an updater, so Home offers the update screen.</summary>
+    /// <summary>Gets a value indicating whether the app has an updater, so the banner can open the update screen.</summary>
     public bool HasUpdates => Context.Services.Updates is not null;
 
     /// <summary>
@@ -73,7 +65,7 @@ internal sealed class HomeViewModel : Screen
     /// <summary>Gets the command that hides the banner for the version that it shows.</summary>
     public AsyncCommand DismissUpdateCommand { get; }
 
-    /// <summary>Gets the Health Connect line.</summary>
+    /// <summary>Gets the Health Connect state. Home shows it only when the sync needs attention.</summary>
     public HealthConnectPanel HealthConnect { get; }
 
     /// <inheritdoc/>
@@ -115,47 +107,14 @@ internal sealed class HomeViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets a value indicating whether weights show in pounds.</summary>
-    public bool UsePounds => _units.Weight == WeightUnit.Pounds;
-
-    /// <summary>Gets a value indicating whether weights show in kilograms.</summary>
-    public bool UseKilograms => !UsePounds;
-
-    /// <summary>Gets a value indicating whether distances show in miles.</summary>
-    public bool UseMiles => _units.Distance == DistanceUnit.Miles;
-
-    /// <summary>Gets a value indicating whether distances show in kilometres.</summary>
-    public bool UseKilometres => !UseMiles;
-
     /// <summary>Gets the routines that the weekly schedule plans for today.</summary>
     public PlannedTodayPanel Planned { get; }
 
     /// <summary>Gets a value indicating whether the planned routines show: a routine is planned and no workout is open.</summary>
     public bool ShowsPlanned => Planned.HasItems && CanStart;
 
-    /// <summary>Gets the command that opens the sensor screen.</summary>
-    public AsyncCommand OpenSensorsCommand { get; }
-
-    /// <summary>Gets the command that opens the weekly schedule.</summary>
-    public AsyncCommand OpenScheduleCommand { get; }
-
-    /// <summary>Gets the command that opens the backup screen.</summary>
-    public AsyncCommand OpenBackupCommand { get; }
-
-    /// <summary>Gets a value indicating whether the host has a backup, so Home shows its entry.</summary>
-    public bool HasBackup => Context.Services.Backup is not null;
-
-    /// <summary>Gets the command that shows weights in kilograms.</summary>
-    public AsyncCommand UseKilogramsCommand { get; }
-
-    /// <summary>Gets the command that shows weights in pounds.</summary>
-    public AsyncCommand UsePoundsCommand { get; }
-
-    /// <summary>Gets the command that shows distances in kilometres.</summary>
-    public AsyncCommand UseKilometresCommand { get; }
-
-    /// <summary>Gets the command that shows distances in miles.</summary>
-    public AsyncCommand UseMilesCommand { get; }
+    /// <summary>Gets the command that opens the settings.</summary>
+    public AsyncCommand OpenSettingsCommand { get; }
 
     /// <summary>Gets the command that starts a free workout.</summary>
     public AsyncCommand StartFreeCommand { get; }
@@ -182,7 +141,6 @@ internal sealed class HomeViewModel : Screen
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             SetOpen(open);
             await SetRecoveryAsync(open).ConfigureAwait(true);
-            SetUnits(await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true));
             await Planned.LoadAsync().ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
@@ -213,52 +171,6 @@ internal sealed class HomeViewModel : Screen
             ? Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString())
             : string.Empty;
         IsUpdateBannerVisible = snapshot?.IsBannerVisible == true;
-    }
-
-    private bool CanSaveUnits()
-    {
-        return !_isSavingUnits;
-    }
-
-    /// <summary>Saves a unit choice. One choice saves at a time, so a fast second tap cannot store an older choice last.</summary>
-    /// <param name="units">The new display units.</param>
-    /// <returns>A task that completes when the store has the choice.</returns>
-    private async Task SaveUnitsAsync(DisplayUnits units)
-    {
-        SetSavingUnits(saving: true);
-        try
-        {
-            await Context.Services.Settings.SetDisplayUnitsAsync(units, ScreenContext.NoCancel).ConfigureAwait(true);
-            SetUnits(units);
-            Status = null;
-        }
-        catch (WorkoutStoreException)
-        {
-            SetUnits(_units);
-            Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
-        }
-        finally
-        {
-            SetSavingUnits(saving: false);
-        }
-    }
-
-    private void SetSavingUnits(bool saving)
-    {
-        _isSavingUnits = saving;
-        UseKilogramsCommand.RaiseCanExecuteChanged();
-        UsePoundsCommand.RaiseCanExecuteChanged();
-        UseKilometresCommand.RaiseCanExecuteChanged();
-        UseMilesCommand.RaiseCanExecuteChanged();
-    }
-
-    private void SetUnits(DisplayUnits units)
-    {
-        _units = units;
-        OnPropertyChanged(nameof(UsePounds));
-        OnPropertyChanged(nameof(UseKilograms));
-        OnPropertyChanged(nameof(UseMiles));
-        OnPropertyChanged(nameof(UseKilometres));
     }
 
     private void SetOpen(WorkoutSession? open)

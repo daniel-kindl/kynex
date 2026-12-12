@@ -72,24 +72,25 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeChangesTheDisplayUnits()
+    public async Task SettingsChangesTheDisplayUnits()
     {
         Navigator navigator = await StartAsync();
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        SettingsViewModel settings = Assert.IsType<SettingsViewModel>(navigator.Current);
 
-        await home.UsePoundsCommand.ExecuteAsync();
-        await home.UseMilesCommand.ExecuteAsync();
+        await settings.UsePoundsCommand.ExecuteAsync();
+        await settings.UseMilesCommand.ExecuteAsync();
 
         Assert.Equal(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
-        Assert.True(home.UsePounds);
-        Assert.True(home.UseMiles);
+        Assert.True(settings.UsePounds);
+        Assert.True(settings.UseMiles);
 
-        await home.UseKilogramsCommand.ExecuteAsync();
-        await home.UseKilometresCommand.ExecuteAsync();
+        await settings.UseKilogramsCommand.ExecuteAsync();
+        await settings.UseKilometresCommand.ExecuteAsync();
 
         Assert.Equal(DisplayUnits.Default, await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
-        Assert.False(home.UsePounds);
-        Assert.False(home.UseMiles);
+        Assert.False(settings.UsePounds);
+        Assert.False(settings.UseMiles);
     }
 
     [Fact]

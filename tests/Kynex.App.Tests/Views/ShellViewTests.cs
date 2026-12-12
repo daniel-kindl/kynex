@@ -58,11 +58,12 @@ public sealed class ShellViewTests : System.IDisposable
     }
 
     [Fact]
-    public Task TheUnitButtonsOnHomeSaveTheChoiceAndShowTheStoredUnit()
+    public Task TheUnitButtonsInSettingsSaveTheChoiceAndShowTheStoredUnit()
     {
         return Ui.RunAsync(async () =>
         {
             (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             await UiTree.ClickAsync(UiTree.Find<RadioButton>(window, UiTree.Text("UnitPounds"))).ConfigureAwait(true);
             await TapAsync(window, UiTree.Find<RadioButton>(window, UiTree.Text("UnitMiles"))).ConfigureAwait(true);
@@ -73,6 +74,7 @@ public sealed class ShellViewTests : System.IDisposable
                 new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles),
                 await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel).ConfigureAwait(true));
             (Window again, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(again).ConfigureAwait(true);
             Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitPounds")).IsChecked);
             Assert.False(UiTree.Find<RadioButton>(again, UiTree.Text("UnitKilograms")).IsChecked);
             Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitMiles")).IsChecked);

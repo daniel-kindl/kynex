@@ -48,7 +48,7 @@ public sealed class UpdateViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
             _ = UiTree.Find<Button>(window, UiTree.Text("UpdateBannerOpen"));
             _ = UiTree.Find<Button>(window, UiTree.Text("UpdateBannerDismiss"));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenUpdates"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSettings"));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-UpdateBanner-{width}-{textScale * 100}"));
         });
     }
@@ -64,8 +64,9 @@ public sealed class UpdateViewTests : IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("UpdateBannerDismiss"))).ConfigureAwait(true);
 
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("UpdateBannerOpen")));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenUpdates"));
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
+            _ = UiTree.Find<Button>(window, UiTree.Text("OpenUpdates"));
         });
     }
 

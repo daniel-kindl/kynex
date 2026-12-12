@@ -115,6 +115,15 @@ internal static class UiTree
     }
 
     /// <summary>Lets the asynchronous commands and the layout complete.</summary>
+    /// <summary>Opens the settings from Home with the button at the top right.</summary>
+    /// <param name="window">The window that shows Home.</param>
+    /// <returns>A task that completes when the settings show.</returns>
+    public static async Task OpenSettingsAsync(Window window)
+    {
+        await ClickAsync(Find<Button>(window, Text("OpenSettings"))).ConfigureAwait(true);
+        await WaitAsync().ConfigureAwait(true);
+    }
+
     public static async Task WaitAsync()
     {
         for (int index = 0; index < 5; index++)

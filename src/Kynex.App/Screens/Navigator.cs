@@ -146,6 +146,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new RoutineEditorViewModel(Context, routineId));
     }
 
+    /// <summary>Opens the settings on the current screen.</summary>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowSettingsAsync()
+    {
+        return PushAsync(new SettingsViewModel(Context));
+    }
+
     /// <summary>Shows the sensor screen on the current screen. Back returns to it with its state.</summary>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowSensorsAsync()

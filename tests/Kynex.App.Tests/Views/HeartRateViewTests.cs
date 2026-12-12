@@ -101,6 +101,7 @@ public sealed class HeartRateViewTests : IDisposable
             await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel).ConfigureAwait(true);
             _workspace.HeartRateSource.Advertisers.AddRange([s_strap, s_watch]);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenSensors"))).ConfigureAwait(true);
             SensorsViewModel sensors = Assert.IsType<SensorsViewModel>(navigator.Current);
             await sensors.SearchCompletion.ConfigureAwait(true);
@@ -124,6 +125,7 @@ public sealed class HeartRateViewTests : IDisposable
         {
             _workspace.HeartRateSource.Availability = HeartRateAvailability.PermissionDenied;
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenSensors"))).ConfigureAwait(true);
             _ = Assert.IsType<SensorsViewModel>(navigator.Current);
             await UiTree.WaitAsync().ConfigureAwait(true);

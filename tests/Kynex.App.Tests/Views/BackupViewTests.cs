@@ -37,6 +37,7 @@ public sealed class BackupViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator _) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenBackup"))).ConfigureAwait(true);
 
             Assert.Equal(1, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, UiTree.Text("BackupTitle"))));

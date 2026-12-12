@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.SettingsView"
+             x:DataType="screens:SettingsViewModel">
+    <UserControl.Styles>
+        <!-- A row that opens a sub-screen: an icon, the name and a chevron. -->
+        <Style Selector="Button.row.entry Path.icon.chevron">
+            <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource SettingsTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
+                    <Button Classes="row entry" Command="{Binding OpenScheduleCommand}" AutomationProperties.Name="{StaticResource OpenSchedule}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
+                            <Path Classes="icon" Data="{StaticResource IconCalendar}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource OpenSchedule}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
+                            <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource OpenSensors}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Classes="heading" Text="{StaticResource UnitsTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="secondary" Text="{StaticResource UnitsHint}" TextWrapping="Wrap" />
+                    <Border Classes="surface">
+                        <StackPanel Spacing="{StaticResource Space1}">
+                            <TextBlock Classes="label" Text="{StaticResource WeightUnitLabel}" />
+                            <RadioButton GroupName="Weight" IsChecked="{Binding UseKilograms, Mode=OneWay}" Command="{Binding UseKilogramsCommand}" AutomationProperties.Name="{StaticResource UnitKilograms}">
+                                <TextBlock Text="{StaticResource UnitKilograms}" TextWrapping="Wrap" />
+                            </RadioButton>
+                            <RadioButton GroupName="Weight" IsChecked="{Binding UsePounds, Mode=OneWay}" Command="{Binding UsePoundsCommand}" AutomationProperties.Name="{StaticResource UnitPounds}">
+                                <TextBlock Text="{StaticResource UnitPounds}" TextWrapping="Wrap" />
+                            </RadioButton>
+                            <TextBlock Classes="label" Margin="0,12,0,0" Text="{StaticResource DistanceUnitLabel}" />
+                            <RadioButton GroupName="Distance" IsChecked="{Binding UseKilometres, Mode=OneWay}" Command="{Binding UseKilometresCommand}" AutomationProperties.Name="{StaticResource UnitKilometres}">
+                                <TextBlock Text="{StaticResource UnitKilometres}" TextWrapping="Wrap" />
+                            </RadioButton>
+                            <RadioButton GroupName="Distance" IsChecked="{Binding UseMiles, Mode=OneWay}" Command="{Binding UseMilesCommand}" AutomationProperties.Name="{StaticResource UnitMiles}">
+                                <TextBlock Text="{StaticResource UnitMiles}" TextWrapping="Wrap" />
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- The Health Connect state with text, an icon for its tone and one action (AC-033, AC-059). The sync runs
+                     in the background, so the line never holds back a workout. -->
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HealthConnect.IsShown}">
+                    <TextBlock Classes="heading" Text="{StaticResource HealthConnectTitle}" AutomationProperties.HeadingLevel="2" />
+                    <Border Classes="surface">
+                        <StackPanel Spacing="{StaticResource Space3}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsGood}" />
+                                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsAttention}" />
+                                <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" IsVisible="{Binding HealthConnect.IsNeutral}" />
+                                <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
+                                    <TextBlock Text="{Binding HealthConnect.Text}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    <TextBlock Classes="secondary" Text="{Binding HealthConnect.Detail}" TextWrapping="Wrap" IsVisible="{Binding HealthConnect.HasDetail}" />
+                                </StackPanel>
+                            </Grid>
+                            <Button HorizontalAlignment="Stretch" Command="{Binding HealthConnect.ActionCommand}" Content="{Binding HealthConnect.ActionText}" IsVisible="{Binding HealthConnect.HasAction}" />
+                        </StackPanel>
+                    </Border>
+                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding HealthConnect.PrivacyCommand}" Content="{StaticResource HealthPrivacyOpen}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasDataEntries}">
+                    <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
+                    <Button Classes="row entry" Command="{Binding OpenBackupCommand}" IsVisible="{Binding HasBackup}" AutomationProperties.Name="{StaticResource OpenBackup}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
+                            <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource OpenBackup}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <Button Classes="row entry" Command="{Binding OpenUpdatesCommand}" IsVisible="{Binding HasUpdates}" AutomationProperties.Name="{StaticResource OpenUpdates}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
+                            <Path Classes="icon" Data="{StaticResource IconDownload}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource OpenUpdates}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

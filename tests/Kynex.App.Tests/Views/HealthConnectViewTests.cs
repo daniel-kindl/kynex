@@ -37,10 +37,9 @@ public sealed class HealthConnectViewTests : IDisposable
             _ = await kit.RunAsync().ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, textScale: textScale).ConfigureAwait(true);
 
+            // Home shows the line only while the sync needs the user. Settings has the full state.
             Button retry = UiTree.Find<Button>(window, UiTree.Text("HealthRetryAction"));
             retry.BringIntoView();
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthConnectTitle"));
-            _ = UiTree.Find<Button>(window, UiTree.Text("HealthPrivacyOpen"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-HealthConnect-{width:F0}-{textScale * 100:F0}"));
@@ -49,17 +48,25 @@ public sealed class HealthConnectViewTests : IDisposable
             await kit.Sync.WhenIdleAsync().ConfigureAwait(true);
             navigator.Current!.Tick();
             await UiTree.WaitAsync().ConfigureAwait(true);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthUpToDate"));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("HealthRetryAction")), "Retry still shows after a sync that succeeded.");
+
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthConnectTitle"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthUpToDate"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("HealthPrivacyOpen"));
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Settings-HealthConnect-{width:F0}-{textScale * 100:F0}"));
         });
     }
 
     [Fact]
-    public Task HomeHasNoHealthConnectLineOnAPhoneWithNoHealthConnect()
+    public Task SettingsHasNoHealthConnectOnAPhoneWithNoHealthConnect()
     {
         return Ui.RunAsync(async () =>
         {
             (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("HealthConnectTitle")));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("HealthPrivacyOpen")));
@@ -95,12 +102,13 @@ public sealed class HealthConnectViewTests : IDisposable
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public Task ThePrivacyScreenOpensFromHomeTakesTheFocusAndBackReturns(double textScale)
+    public Task ThePrivacyScreenOpensFromSettingsTakesTheFocusAndBackReturns(double textScale)
     {
         return Ui.RunAsync(async () =>
         {
             _ = new HealthConnectKit(_workspace);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("HealthPrivacyOpen"))).ConfigureAwait(true);
 
@@ -114,7 +122,7 @@ public sealed class HealthConnectViewTests : IDisposable
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"HealthPrivacy-{textScale * 100:F0}"));
 
             await UiTree.ClickAsync(back).ConfigureAwait(true);
-            _ = Assert.IsType<HomeViewModel>(navigator.Current);
+            _ = Assert.IsType<SettingsViewModel>(navigator.Current);
         });
     }
 }

@@ -255,7 +255,8 @@ public sealed class HeartRateScreenTests : IDisposable
         _workspace.HeartRateSource.Availability = HeartRateAvailability.PermissionDenied;
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
+        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        await Assert.IsType<SettingsViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
         SensorsViewModel sensors = Assert.IsType<SensorsViewModel>(navigator.Current);
         Assert.True(sensors.IsPermissionDenied);
         Assert.Empty(sensors.Found);
@@ -275,7 +276,8 @@ public sealed class HeartRateScreenTests : IDisposable
         _workspace.HeartRateSource.Advertisers.Add(s_watch);
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
+        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        await Assert.IsType<SettingsViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
         SensorsViewModel sensors = Assert.IsType<SensorsViewModel>(navigator.Current);
         await sensors.SearchCompletion.ConfigureAwait(true);
 

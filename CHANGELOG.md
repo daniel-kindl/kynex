@@ -110,3 +110,4 @@
 - Use the title style for the Weekly schedule title, as on the other sub-screens (issue #129).
 - Write "1 rep" in place of "1 reps" for a set of repetitions only and for the records on Progress (issue #134).
 - Mark the selected item of the bottom navigation with a pill behind its icon and a semibold label, as the Android navigation bar does.
+- Move the weekly schedule, the heart rate sensor, the display units, Health Connect, backup and updates from Home to a new Settings screen. Home is now Today and opens Settings with a button at its top right. Home still shows the update banner and a Health Connect line when the sync needs you (issue #111).
