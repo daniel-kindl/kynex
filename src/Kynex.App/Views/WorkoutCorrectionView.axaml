@@ -8,15 +8,18 @@
     <Grid>
     <!-- The form. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowsForm}">
-        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- The route back. The title is in the body, as on the detail, so it wraps there with the largest font setting. -->
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0">
             <Button Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource CorrectionTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
         </Grid>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+            <!-- Sections are 32 dp apart, a heading is 8 dp above its content, and fields are 16 dp apart. -->
+            <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space8}">
+                <TextBlock Classes="title" Text="{StaticResource CorrectionTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+
                 <Border Classes="surface" IsVisible="{Binding HasStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -25,8 +28,8 @@
                 </Border>
 
                 <!-- The date and the times, in the local time of the start of the workout. -->
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource TimeTitle}" AutomationProperties.HeadingLevel="2" />
+                <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="heading" Margin="0,0,0,-8" Text="{StaticResource TimeTitle}" AutomationProperties.HeadingLevel="2" />
                     <StackPanel Spacing="{StaticResource Space1}">
                         <TextBlock x:Name="DateLabel" Classes="label" Text="{StaticResource LabelDate}" TextWrapping="Wrap" />
                         <TextBox Text="{Binding DateText}" AutomationProperties.Name="{StaticResource LabelDate}" AutomationProperties.LabeledBy="{Binding #DateLabel}" />
@@ -43,7 +46,7 @@
                 </StackPanel>
 
                 <!-- The notes of the workout. -->
-                <StackPanel Spacing="{StaticResource Space3}">
+                <StackPanel Spacing="{StaticResource Space2}">
                     <TextBlock x:Name="NotesLabel" Classes="heading" Text="{StaticResource NotesTitle}" AutomationProperties.HeadingLevel="2" />
                     <TextBox Text="{Binding NotesText}" MaxLength="{x:Static training:WorkoutSession.MaxNotesLength}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" AutomationProperties.Name="{StaticResource NotesTitle}" AutomationProperties.LabeledBy="{Binding #NotesLabel}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding SaveNotesCommand}" Content="{StaticResource SaveNotes}" />
@@ -61,7 +64,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,4,0">
                                         <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
@@ -90,15 +93,15 @@
                     </Button>
                 </StackPanel>
 
-                <!-- The selected strength exercise: its sets and the inputs of a set to add or correct. -->
+                <!-- The selected strength exercise: its name, its sets, then the inputs of a set to add or correct. -->
                 <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsStrengthSelected}">
-                    <StackPanel>
-                        <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="label" Text="{Binding EntryTitle}" />
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <TextBlock Classes="heading" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                        <TextBlock Classes="label" Text="{Binding EntryTitle}" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space2}">
-                        <TextBlock Classes="heading" Text="{StaticResource SetsTitle}" AutomationProperties.HeadingLevel="3" />
+                        <TextBlock Classes="label" Text="{StaticResource SetsTitle}" AutomationProperties.HeadingLevel="3" />
                         <TextBlock Classes="secondary" Text="{StaticResource NoSetsYet}" IsVisible="{Binding HasNoSets}" />
                         <ItemsControl ItemsSource="{Binding Selected.Sets, FallbackValue={x:Null}}">
                             <ItemsControl.ItemsPanel>
@@ -108,9 +111,9 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:SetItem">
-                                    <Border Classes="surface" Padding="16,0,0,0">
+                                    <Border Classes="surface" Padding="16,0,4,0">
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Space3}">
-                                            <StackPanel VerticalAlignment="Center">
+                                            <StackPanel VerticalAlignment="Center" Margin="0,8">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
                                                 <TextBlock Classes="tabular" Text="{Binding Values}" TextWrapping="Wrap" />
                                             </StackPanel>
@@ -176,7 +179,7 @@
 
                 <!-- The selected cardio block: the values that the user types. The type and the period do not change. -->
                 <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsCardioSelected}">
-                    <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="heading" Margin="0,0,0,-8" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                     <StackPanel Spacing="{StaticResource Space1}">
                         <TextBlock x:Name="DistanceLabel" Classes="label" Text="{Binding Cardio.DistanceLabel}" TextWrapping="Wrap" />
                         <TextBox Text="{Binding Cardio.DistanceText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{Binding Cardio.DistanceLabel}" AutomationProperties.LabeledBy="{Binding #DistanceLabel}" />

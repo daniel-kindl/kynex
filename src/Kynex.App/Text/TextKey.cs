@@ -29,8 +29,17 @@ internal static class TextKey
     /// <summary>The open workout on Home. {0} is the start time, {1} is the size.</summary>
     internal const string OPEN_WORKOUT = "OpenWorkout";
 
-    /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size.</summary>
+    /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
+
+    /// <summary>The secondary line of a History row. {0} is the times, {1} is the number of sets.</summary>
+    internal const string HISTORY_ROW_DETAIL = "HistoryRowDetail";
+
+    /// <summary>The name line of a History row for a workout with no activities.</summary>
+    internal const string HISTORY_NO_EXERCISES = "HistoryNoExercises";
+
+    /// <summary>The text between two names in a list of names.</summary>
+    internal const string NAME_SEPARATOR = "NameSeparator";
 
     /// <summary>The source of a session of another app in History. {0} is the name of the app.</summary>
     internal const string HISTORY_IMPORTED_FROM = "HistoryImportedFrom";

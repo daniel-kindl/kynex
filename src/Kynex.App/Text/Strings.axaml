@@ -103,7 +103,10 @@
     <!-- History -->
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
-    <x:String x:Key="HistoryRow">{0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryRow">{4}. {0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryRowDetail">{0} · Sets:&#160;{1}</x:String>
+    <x:String x:Key="HistoryNoExercises">No exercises</x:String>
+    <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
     <x:String x:Key="HistoryImportedFrom">From {0}</x:String>
     <x:String x:Key="HistoryImportedFromUnknown">From another app</x:String>
     <x:String x:Key="HistoryImportedRow">{0}, {1}. {2}. Duration {3}. {4}. Kynex cannot change this session.</x:String>

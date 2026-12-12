@@ -7,19 +7,21 @@
     <Grid>
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
-        <!-- The detail from History has a route back. The summary ends with Done. -->
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- The detail from History has a route back and an edit action. The summary ends with Done. The title is in the
+             body, so a long date wraps there with the largest font setting (AC-060). -->
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{Binding TitleText}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             <Button Grid.Column="2" Classes="icon" Command="{Binding EditCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource EditWorkout}" ToolTip.Tip="{StaticResource EditWorkout}">
                 <Path Classes="icon" Data="{StaticResource IconEdit}" />
             </Button>
         </Grid>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+            <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space8}">
+                <TextBlock Classes="title" Text="{Binding TitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+
                 <Border Classes="surface" IsVisible="{Binding HasStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -55,12 +57,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Start this workout again, or keep it as a routine (AC-006, UC-02). -->
-                <StackPanel Spacing="{StaticResource Space2}">
-                    <Button x:Name="RepeatButton" HorizontalAlignment="Stretch" Command="{Binding RepeatCommand}" Content="{StaticResource RepeatWorkout}" />
-                    <Button x:Name="SaveAsRoutineButton" HorizontalAlignment="Stretch" Command="{Binding SaveAsRoutineCommand}" Content="{StaticResource SaveAsRoutine}" />
-                </StackPanel>
-
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasNotes}">
                     <TextBlock Classes="heading" Text="{StaticResource NotesTitle}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Text="{Binding NotesText}" TextWrapping="Wrap" />
@@ -69,7 +65,7 @@
                 <ItemsControl ItemsSource="{Binding Activities}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Spacing="{StaticResource Space4}" />
+                            <StackPanel Spacing="{StaticResource Space8}" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -123,12 +119,38 @@
                     <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.EditZonesCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource EditZones}" />
                 </StackPanel>
 
-                <Button x:Name="DeleteButton" HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
+                <!-- Keep this workout as a routine (UC-02). The summary also offers Repeat here, because Done holds the
+                     bottom bar. Delete is quiet and asks first (AC-013). -->
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <Button HorizontalAlignment="Stretch" Command="{Binding RepeatCommand}" IsVisible="{Binding IsSummary}" AutomationProperties.Name="{StaticResource RepeatWorkout}">
+                        <DockPanel HorizontalAlignment="Center">
+                            <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconRepeat}" VerticalAlignment="Center" />
+                            <TextBlock Text="{StaticResource RepeatWorkout}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Button>
+                    <Button x:Name="SaveAsRoutineButton" HorizontalAlignment="Stretch" Command="{Binding SaveAsRoutineCommand}" AutomationProperties.Name="{StaticResource SaveAsRoutine}">
+                        <DockPanel HorizontalAlignment="Center">
+                            <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconSave}" VerticalAlignment="Center" />
+                            <TextBlock Text="{StaticResource SaveAsRoutine}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Button>
+                    <Button x:Name="DeleteButton" HorizontalAlignment="Left" Margin="-16,8,0,0" Classes="quiet" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsSummary}">
-            <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" Content="{StaticResource Done}" />
+        <!-- The primary action at the bottom, in reach of one thumb (AC-056): Done ends the summary, and Repeat starts this
+             workout again from History (AC-006). -->
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+            <Panel>
+                <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" IsVisible="{Binding IsSummary}" Content="{StaticResource Done}" />
+                <Button Classes="primary" Command="{Binding RepeatCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource RepeatWorkout}">
+                    <DockPanel HorizontalAlignment="Center">
+                        <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconRepeat}" VerticalAlignment="Center" />
+                        <TextBlock Text="{StaticResource RepeatWorkout}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[Button].Foreground}" />
+                    </DockPanel>
+                </Button>
+            </Panel>
         </Border>
     </Grid>
 

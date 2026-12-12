@@ -261,13 +261,20 @@ internal sealed class WorkoutDetailViewModel : Screen
         string date = SessionText.Date(Context, session);
         string start = Context.Formatter.TimeOfDay(SessionText.LocalStart(Context, session));
         _when = (date, start);
-        TitleText = IsSummary ? Context.Formatter.Format(TextKey.SUMMARY_TITLE) : date;
+        TitleText = IsSummary
+            ? Context.Formatter.Format(TextKey.SUMMARY_TITLE)
+            : Context.Formatter.LongDate(DateOnly.FromDateTime(SessionText.LocalStart(Context, session).DateTime));
         DurationText = Context.Formatter.Duration(session.GetActiveDuration(DateTimeOffset.MaxValue));
         SizeText = SessionText.Size(Context, session);
         NotesText = session.Notes ?? string.Empty;
         HasNotes = session.Notes is not null;
         Overview.Clear();
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
+        // The detail has the date as its title, so only the summary lists it.
+        if (IsSummary)
+        {
+            Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
+        }
+
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
