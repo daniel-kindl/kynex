@@ -109,3 +109,4 @@
 - Keep the radio circle and the check box on the center line of the first label line at each font setting, also on Progress (issue #129).
 - Use the title style for the Weekly schedule title, as on the other sub-screens (issue #129).
 - Write "1 rep" in place of "1 reps" for a set of repetitions only and for the records on Progress (issue #134).
+- Mark the selected item of the bottom navigation with a pill behind its icon and a semibold label, as the Android navigation bar does.

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Kynex.App.Views;
@@ -75,6 +76,26 @@ public sealed class ShellViewTests : System.IDisposable
             Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitPounds")).IsChecked);
             Assert.False(UiTree.Find<RadioButton>(again, UiTree.Text("UnitKilograms")).IsChecked);
             Assert.True(UiTree.Find<RadioButton>(again, UiTree.Text("UnitMiles")).IsChecked);
+        });
+    }
+
+    [Fact]
+    public Task TheSelectedNavigationItemHasAPillAndABoldLabel()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            UiTree.Settle();
+
+            foreach (TabStripItem item in UiTree.All<TabStripItem>(window))
+            {
+                Border pill = Assert.Single(UiTree.All<Border>(item), border => border.Classes.Contains("indicator"));
+                TextBlock label = Assert.Single(UiTree.All<TextBlock>(item));
+                bool selected = item.IsSelected;
+                Assert.Equal(selected, pill.Background is ISolidColorBrush { Color.A: > 0 });
+                Assert.Equal(selected ? FontWeight.SemiBold : FontWeight.Normal, label.FontWeight);
+            }
         });
     }
 

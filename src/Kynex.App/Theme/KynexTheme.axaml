@@ -164,15 +164,25 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
         <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
+        <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style Selector="TabStrip.navigation TabStripItem:selected">
         <Setter Property="Foreground" Value="{StaticResource ActionBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <!-- The selected item has a line at its top edge, so the line never covers the label. -->
+    <!-- The selected item shows a pill behind its icon, as the Android navigation bar does. The pill, the color and
+         the weight of the label mark the selection together, so it is not shown by color alone. -->
     <Style Selector="TabStrip.navigation TabStripItem /template/ Border#PART_SelectedPipe">
-        <Setter Property="VerticalAlignment" Value="Top" />
-        <Setter Property="Margin" Value="12,0" />
-        <Setter Property="Background" Value="{StaticResource ActionBrush}" />
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem Border.indicator">
+        <Setter Property="Padding" Value="20,4" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="TabStrip.navigation TabStripItem:selected Border.indicator">
+        <Setter Property="Background" Value="{StaticResource SurfacePressedBrush}" />
     </Style>
     <Style Selector="TabStrip.navigation TabStripItem Path.icon">
         <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />

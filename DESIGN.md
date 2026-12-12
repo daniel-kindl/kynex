@@ -181,7 +181,7 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 - **Title** (semibold 600, 28 dp): the name of a screen, such as History. Also the name of the selected item, such as the current exercise.
 - **Heading** (semibold 600, 20 dp): a section in a screen and the current exercise name.
 - **Body** (regular 400, 16 dp): rows and descriptions. Button labels use the body size with medium 500, and a primary button label is semibold 600.
-- **Label** (medium 500, 14 dp, Muted Steel): a field label and a caption. A navigation label has the label size with regular 400.
+- **Label** (medium 500, 14 dp, Muted Steel): a field label and a caption. A navigation label has the label size with regular 400, and semibold 600 when its item is selected.
 - **Metric** (bold 700, 36 dp, tabular digits): a timer, the heart rate and other live readouts.
 
 ### Named Rules
@@ -241,7 +241,7 @@ A minus button and a plus button next to a numeric field, each 56 by 56 dp on Ra
 
 ### Navigation
 
-A bottom bar on Slate Surface with four items of equal width, each at least 56 dp high. Each item has an outline icon above a label. The selected item has Signal Blue for its icon and its label, and a line at its top edge.
+A bottom bar on Slate Surface with four items of equal width, each at least 56 dp high. Each item has an outline icon above a label. The selected item has a Pressed Slate pill behind its icon, Signal Blue for its icon and its label, and a semibold label. The pill and the weight mark the selection with the color, so the selection is not shown by color alone.
 
 ### Selection controls
 

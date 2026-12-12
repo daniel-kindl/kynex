@@ -99,7 +99,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "A field label and a caption. A navigation label has the label size with regular 400."
+        "purpose": "A field label and a caption. A navigation label has the label size with regular 400, and semibold 600 when its item is selected."
       },
       "metric": {
         "displayName": "Metric",
@@ -149,7 +149,7 @@
       "refersTo": "navigation-bar",
       "description": "Four top-level screens. Hidden during an active workout.",
       "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Home</a><a>Workouts</a><a>Progress</a><a>History</a></nav>",
-      "css": ".ds-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #171C22; } .ds-nav a { min-height: 56px; display: flex; align-items: flex-end; justify-content: center; padding: 6px 4px; color: #AEB8C4; font: 400 14px Inter, sans-serif; border-top: 2px solid transparent; } .ds-nav a[aria-current] { color: #6FA8FF; border-top-color: #6FA8FF; }"
+      "css": ".ds-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #171C22; } .ds-nav a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; color: #AEB8C4; font: 400 14px Inter, sans-serif; } .ds-nav a::before { content: \"\"; width: 64px; height: 32px; border-radius: 16px; } .ds-nav a[aria-current] { color: #6FA8FF; font-weight: 600; } .ds-nav a[aria-current]::before { background: #2F3945; }"
     },
     {
       "name": "Danger Button",
