@@ -10,7 +10,7 @@ namespace Kynex.App.Tests.Views;
 
 /// <summary>
 /// Issue #111: Home keeps the workout actions and opens the settings with a button at the top right. The settings group
-/// the schedule, the sensor, the units, Health Connect, backup and updates, and meet the target rules at the narrowest
+/// the schedule, the sensor, Health Connect, backup and updates, with no unit choice, and meet the target rules at the narrowest
 /// width, in landscape and with the largest font (AC-060).
 /// </summary>
 public sealed class SettingsViewTests : IDisposable
@@ -40,7 +40,6 @@ public sealed class SettingsViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSettings"));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("OpenSchedule")));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("OpenSensors")));
-            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("UnitsTitle")));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-{width:F0}x{height:F0}-{textScale * 100:F0}"));
         });
     }
@@ -62,7 +61,7 @@ public sealed class SettingsViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
-            _ = UiTree.Find<RadioButton>(window, UiTree.Text("UnitKilograms"));
+            Assert.Empty(UiTree.All<RadioButton>(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenBackup"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenUpdates"));
             Assert.Empty(TargetAudit.Run(window));

@@ -38,7 +38,7 @@ _Avoid_: tracking type, set type
 
 **Canonical unit**: The unit in which Kynex stores a value: kilograms for a weight and whole seconds for a duration. The display unit does not change the stored value.
 
-**Display unit**: The unit in which Kynex shows and reads a value: kilograms or pounds for a weight, and kilometres or miles for a distance. The user selects it. The default is kilograms and kilometres. Kynex converts a typed value to the canonical unit before it stores it.
+**Display unit**: The unit in which Kynex shows and reads a value: kilograms for a weight and kilometres for a distance. The app has no unit choice, by the owner decision of 2026-12-12 in issue #111. The approved specification still allows a choice (P-001). Kynex converts a typed value to the canonical unit before it stores it.
 
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
 

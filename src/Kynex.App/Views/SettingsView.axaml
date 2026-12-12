@@ -44,29 +44,6 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Classes="heading" Text="{StaticResource UnitsTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{StaticResource UnitsHint}" TextWrapping="Wrap" />
-                    <Border Classes="surface">
-                        <StackPanel Spacing="{StaticResource Space1}">
-                            <TextBlock Classes="label" Text="{StaticResource WeightUnitLabel}" />
-                            <RadioButton GroupName="Weight" IsChecked="{Binding UseKilograms, Mode=OneWay}" Command="{Binding UseKilogramsCommand}" AutomationProperties.Name="{StaticResource UnitKilograms}">
-                                <TextBlock Text="{StaticResource UnitKilograms}" TextWrapping="Wrap" />
-                            </RadioButton>
-                            <RadioButton GroupName="Weight" IsChecked="{Binding UsePounds, Mode=OneWay}" Command="{Binding UsePoundsCommand}" AutomationProperties.Name="{StaticResource UnitPounds}">
-                                <TextBlock Text="{StaticResource UnitPounds}" TextWrapping="Wrap" />
-                            </RadioButton>
-                            <TextBlock Classes="label" Margin="0,12,0,0" Text="{StaticResource DistanceUnitLabel}" />
-                            <RadioButton GroupName="Distance" IsChecked="{Binding UseKilometres, Mode=OneWay}" Command="{Binding UseKilometresCommand}" AutomationProperties.Name="{StaticResource UnitKilometres}">
-                                <TextBlock Text="{StaticResource UnitKilometres}" TextWrapping="Wrap" />
-                            </RadioButton>
-                            <RadioButton GroupName="Distance" IsChecked="{Binding UseMiles, Mode=OneWay}" Command="{Binding UseMilesCommand}" AutomationProperties.Name="{StaticResource UnitMiles}">
-                                <TextBlock Text="{StaticResource UnitMiles}" TextWrapping="Wrap" />
-                            </RadioButton>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
                 <!-- The Health Connect state with text, an icon for its tone and one action (AC-033, AC-059). The sync runs
                      in the background, so the line never holds back a workout. -->
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HealthConnect.IsShown}">

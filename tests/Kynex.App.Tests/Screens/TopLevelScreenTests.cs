@@ -72,28 +72,6 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task SettingsChangesTheDisplayUnits()
-    {
-        Navigator navigator = await StartAsync();
-        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
-        SettingsViewModel settings = Assert.IsType<SettingsViewModel>(navigator.Current);
-
-        await settings.UsePoundsCommand.ExecuteAsync();
-        await settings.UseMilesCommand.ExecuteAsync();
-
-        Assert.Equal(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles), await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
-        Assert.True(settings.UsePounds);
-        Assert.True(settings.UseMiles);
-
-        await settings.UseKilogramsCommand.ExecuteAsync();
-        await settings.UseKilometresCommand.ExecuteAsync();
-
-        Assert.Equal(DisplayUnits.Default, await _workspace.Services.Settings.GetDisplayUnitsAsync(TestWorkspace.Cancel));
-        Assert.False(settings.UsePounds);
-        Assert.False(settings.UseMiles);
-    }
-
-    [Fact]
     public async Task WorkoutsShowsTheEmptyStateWithAFreeWorkoutAction()
     {
         Navigator navigator = await StartAsync();
