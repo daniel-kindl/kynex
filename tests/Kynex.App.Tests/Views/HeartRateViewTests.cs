@@ -44,9 +44,18 @@ public sealed class HeartRateViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
             Assert.Equal(string.Equals(state, "permission", StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("SensorsAllow")));
-            TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
-            Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit));
-            _ = UiTree.Find<TextBlock>(window, active.HeartRate.StatusText);
+            if (string.Equals(state, "no-sensor", StringComparison.Ordinal))
+            {
+                // With no sensor the heart rate is one line that says why, and it shows no number (AC-017).
+                _ = UiTree.Find<TextBlock>(window, UiTree.Text("HeartRateNoSensor"));
+                Assert.False(UiTree.Has<TextBlock>(window, active.HeartRate.ValueText));
+            }
+            else
+            {
+                TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
+                Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit));
+                _ = UiTree.Find<TextBlock>(window, active.HeartRate.StatusText);
+            }
             UiTree.Capture(window, "Strength-HeartRate-" + state);
         });
     }

@@ -39,6 +39,28 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         });
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task ARunningRestAndAPauseFitANarrowWindow(double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Pause"))).ConfigureAwait(true);
+
+            Assert.True(active.HasRest);
+            Assert.True(UiTree.Find<Button>(window, UiTree.Text("SkipRest")).IsEffectivelyVisible);
+            Assert.True(UiTree.Find<TextBlock>(window, UiTree.Text("PausedBanner")).IsEffectivelyVisible);
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Active-rest-paused-{textScale * 100:F0}"));
+        });
+    }
+
     [Fact]
     public Task CompleteSetIsAtLeast56DpHighAndOutsideTheScrollArea()
     {
@@ -294,8 +316,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Button finish = UiTree.Find<Button>(window, UiTree.Text("Finish"));
-            Assert.True(finish.Bounds.Width > window.Bounds.Width / 2, "Finish uses only one pane.");
+            Assert.True(Pane(window, "SidePane").Bounds.Width > window.Bounds.Width / 2, "The empty workout uses only one pane.");
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Active-empty-914x411");
         });
@@ -353,7 +374,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             StackPanel main = Pane(window, "MainPane");
             StackPanel side = Pane(window, "SidePane");
 
-            Assert.Equal(Resources.Size("Space4"), side.Bounds.Y - main.Bounds.Bottom, 3);
+            Assert.Equal(Resources.Size("Space8"), side.Bounds.Y - main.Bounds.Bottom, 3);
         });
     }
 

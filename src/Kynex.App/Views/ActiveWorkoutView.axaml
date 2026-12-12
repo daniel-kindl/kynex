@@ -5,9 +5,9 @@
              x:Class="Kynex.App.Views.ActiveWorkoutView"
              x:DataType="screens:ActiveWorkoutViewModel">
     <UserControl.Styles>
-        <!-- A narrow window: the side pane follows 16 dp below the main pane, as in one list. -->
+        <!-- A narrow window: the side pane follows one section gap below the main pane, as in one list. -->
         <Style Selector="Grid#Panes">
-            <Setter Property="RowSpacing" Value="{StaticResource Space4}" />
+            <Setter Property="RowSpacing" Value="{StaticResource Space8}" />
         </Style>
         <Style Selector="Grid#Panes > StackPanel#MainPane">
             <Setter Property="Grid.ColumnSpan" Value="2" />
@@ -36,128 +36,162 @@
                 <Setter Property="Grid.ColumnSpan" Value="1" />
             </Style>
         </ContainerQuery>
+        <!-- The bottom bar: one tonal step above the canvas, with a line at its top edge, so it reads as one fixed bar. -->
+        <Style Selector="Border.bar">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="16,8" />
+        </Style>
+        <!-- A stepper of the rest: the stepper look at the 48 dp target size, so the bar stays low. -->
+        <Style Selector="Button.stepper.small">
+            <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+            <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
+        </Style>
+        <!-- A status row: an icon, a label and a value, 48 dp high, with no card. -->
+        <Style Selector="Grid.status">
+            <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        </Style>
     </UserControl.Styles>
     <Grid>
     <!-- The workout. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}">
-        <!-- Header: the route back, the state and Pause or Resume. -->
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- Header: the route back and the workout actions on one line. The exercise name below is the title, so the
+             header fits on one line with the largest font setting (AC-060, AC-061). Finish asks before it ends the
+             workout. -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,4,4,0" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Classes="heading" Text="{StaticResource ActiveTitle}" AutomationProperties.HeadingLevel="1" />
-                <TextBlock Classes="label" Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" />
-            </StackPanel>
-            <!-- Icon buttons with names, so the title keeps its width with the largest font setting (AC-060, AC-061). -->
-            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}" ToolTip.Tip="{StaticResource Pause}">
+            <Button Grid.Column="2" VerticalAlignment="Center" Command="{Binding FinishCommand}" AutomationProperties.Name="{StaticResource Finish}" ToolTip.Tip="{StaticResource Finish}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconFinish}" />
+                    <TextBlock Text="{StaticResource FinishShort}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="3" Classes="icon" Command="{Binding PauseCommand}" IsVisible="{Binding IsActive}" AutomationProperties.Name="{StaticResource Pause}" ToolTip.Tip="{StaticResource Pause}">
                 <Path Classes="icon" Data="{StaticResource IconPause}" />
             </Button>
-            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}" ToolTip.Tip="{StaticResource Resume}">
+            <Button Grid.Column="3" Classes="icon" Command="{Binding ResumeCommand}" IsVisible="{Binding IsPaused}" AutomationProperties.Name="{StaticResource Resume}" ToolTip.Tip="{StaticResource Resume}">
                 <Path Classes="icon" Data="{StaticResource IconPlay}" />
             </Button>
         </Grid>
 
         <ScrollViewer Grid.Row="1" Container.Name="workout" Container.Sizing="Width">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
-                <Border Classes="surface" IsVisible="{Binding HasStatus}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-                    </Grid>
-                </Border>
-                <!-- Each interval in which Kynex did not record, and blocked notifications (AC-020, invariant 5). -->
-                <Border Classes="surface" IsVisible="{Binding Recording.HasGaps}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Recording.Gaps}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Grid>
-                </Border>
-                <Border Classes="surface" IsVisible="{Binding Recording.IsNotificationBlocked}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                        <TextBlock Grid.Column="1" Text="{StaticResource NotificationsBlocked}" TextWrapping="Wrap" />
+            <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space6}">
+                <!-- The paused state, in words and with an icon, so it does not depend on the header icon (AC-059). -->
+                <Border Classes="surface" IsVisible="{Binding IsPaused}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                        <Path Classes="icon" Data="{StaticResource IconPause}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{StaticResource PausedBanner}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                     </Grid>
                 </Border>
 
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsEmpty}">
-                    <TextBlock Classes="secondary" Text="{StaticResource ActiveEmpty}" />
-                    <Button x:Name="InitialFocus" Classes="primary" Command="{Binding OpenPickerCommand}" Content="{StaticResource AddExercise}" />
+                <!-- The warnings in one group: a failed action, each interval in which Kynex did not record, and blocked
+                     notifications (AC-020, invariant 5). -->
+                <Border Classes="surface">
+                    <Border.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                            <Binding Path="HasStatus" />
+                            <Binding Path="Recording.HasGaps" />
+                            <Binding Path="Recording.IsNotificationBlocked" />
+                        </MultiBinding>
+                    </Border.IsVisible>
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasStatus}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding Recording.HasGaps}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Recording.Gaps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding Recording.IsNotificationBlocked}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1" Text="{StaticResource NotificationsBlocked}" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- An empty workout: the title and what to do next. Add exercise is the primary action in the bottom bar. -->
+                <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding IsEmpty}">
+                    <TextBlock Classes="title" Text="{StaticResource ActiveTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="secondary" Text="{StaticResource ActiveEmpty}" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- Two panes. In a narrow window the side pane follows the main pane, in the same reading order as one list.
-                     In a window at least 640 dp wide, the side pane is next to the main pane, so the sets, the heart rate and
-                     the rest show without a scroll in landscape. -->
+                     In a window at least 640 dp wide, the side pane is next to the main pane, so the sets and the heart rate
+                     show without a scroll in landscape. -->
                 <Grid x:Name="Panes" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Classes.empty="{Binding IsEmpty}">
-                    <StackPanel x:Name="MainPane" Spacing="{StaticResource Space6}">
+                    <StackPanel x:Name="MainPane">
                         <!-- The current strength exercise and its inputs. Its sets follow in the side pane (AC-057). -->
-                        <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsStrengthSelected}">
-                            <StackPanel>
-                                <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" AutomationProperties.HeadingLevel="2" />
-                                <TextBlock Classes="label" Text="{Binding EntryTitle}" />
+                        <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding IsStrengthSelected}">
+                            <StackPanel Spacing="{StaticResource Space1}">
+                                <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                                <TextBlock Classes="label" Text="{Binding EntryTitle}" TextWrapping="Wrap" />
                             </StackPanel>
 
-                            <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
-                                <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                </Grid>
-                            </StackPanel>
-
-                            <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowReps}">
-                                <TextBlock x:Name="RepsLabel" Classes="label" Text="{StaticResource LabelReps}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                </Grid>
-                            </StackPanel>
-
-                            <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowDuration}">
-                                <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                </Grid>
-                            </StackPanel>
-
-                            <!-- A warm-up set adds no volume and no record (AC-008). The toggle turns off after each set. A check mark
-                                 shows the on state, so that the state does not depend on color only. -->
-                            <ToggleButton HorizontalAlignment="Stretch" IsChecked="{Binding IsWarmup}" IsVisible="{Binding !IsCorrecting}" AutomationProperties.Name="{StaticResource WarmUpSet}">
-                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                    <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsWarmup}" Stroke="{Binding $parent[ToggleButton].Foreground}" />
-                                    <TextBlock Text="{StaticResource WarmUpSet}" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                            <StackPanel Spacing="{StaticResource Space3}">
+                                <StackPanel Spacing="{StaticResource Space4}">
+                                <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
+                                    <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                        <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
+                                            <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                        </Button>
+                                        <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
+                                        <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
+                                            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
-                            </ToggleButton>
 
-                            <Button HorizontalAlignment="Stretch" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
+                                <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowReps}">
+                                    <TextBlock x:Name="RepsLabel" Classes="label" Text="{StaticResource LabelReps}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                        <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
+                                            <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                        </Button>
+                                        <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
+                                        <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
+                                            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowDuration}">
+                                    <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                        <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
+                                            <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                        </Button>
+                                        <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
+                                        <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
+                                            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                                </StackPanel>
+
+                                <!-- A warm-up set adds no volume and no record (AC-008). The check box turns off after each set. Its
+                                     check mark shows the on state, so the state does not depend on color only. -->
+                                <CheckBox IsChecked="{Binding IsWarmup}" IsVisible="{Binding !IsCorrecting}" AutomationProperties.Name="{StaticResource WarmUpSet}">
+                                    <TextBlock Text="{StaticResource WarmUpSet}" TextWrapping="Wrap" />
+                                </CheckBox>
+                                <Button HorizontalAlignment="Stretch" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
+                            </StackPanel>
                         </StackPanel>
 
                         <!-- The current cardio block: time and heart rate first. The values that the user types follow in the side pane. -->
                         <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsCardioSelected}">
-                            <StackPanel>
-                                <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" AutomationProperties.HeadingLevel="2" />
+                            <StackPanel Spacing="{StaticResource Space1}">
+                                <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
                                 <TextBlock Classes="label" Text="{Binding Cardio.StateText}" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                             <Border Classes="surface">
@@ -176,10 +210,12 @@
                                     <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
-                                        <!-- The value shrinks to fit. A word is never broken. -->
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                        <!-- A live value is the large metric, and it shrinks to fit on one line. Each other state
+                                             is body text, so Unavailable never looks like a reading. -->
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding HeartRate.IsLive}">
                                             <TextBlock Classes="metric" Text="{Binding HeartRate.ValueText}" TextWrapping="NoWrap" />
                                         </Viewbox>
+                                        <TextBlock Text="{Binding HeartRate.ValueText}" FontWeight="Medium" TextWrapping="Wrap" IsVisible="{Binding !HeartRate.IsLive}" />
                                         <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                         <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
                                     </StackPanel>
@@ -191,10 +227,10 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel x:Name="SidePane" Spacing="{StaticResource Space6}">
+                    <StackPanel x:Name="SidePane" Spacing="{StaticResource Space8}">
                         <!-- The sets of the current strength exercise. -->
                         <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding IsStrengthSelected}">
-                            <TextBlock Classes="heading" Text="{StaticResource SetsTitle}" AutomationProperties.HeadingLevel="3" />
+                            <TextBlock Classes="heading" Text="{StaticResource SetsTitle}" AutomationProperties.HeadingLevel="2" />
                             <TextBlock Classes="secondary" Text="{StaticResource NoSetsYet}" IsVisible="{Binding HasNoSets}" />
                             <ItemsControl ItemsSource="{Binding Selected.Sets, FallbackValue={x:Null}}">
                                 <ItemsControl.ItemsPanel>
@@ -204,12 +240,12 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="screens:SetItem">
-                                        <Border Classes="surface" Padding="16,0,0,0">
+                                        <Border Classes="surface" Padding="16,0,4,0">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{StaticResource Space3}">
                                                 <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,8">
                                                     <TextBlock Classes="label" Text="{Binding Number}" />
-                                                    <TextBlock Classes="tabular" Text="{Binding Values}" />
+                                                    <TextBlock Classes="tabular" Text="{Binding Values}" TextWrapping="Wrap" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
                                                     <Path Classes="icon" Data="{StaticResource IconEdit}" />
@@ -223,24 +259,6 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-
-                        <!-- The heart rate of a strength workout is a secondary value, after the sets (AC-057). -->
-                        <Border Classes="surface" IsVisible="{Binding IsStrengthSelected}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
-                                <StackPanel Grid.Column="1">
-                                    <WrapPanel>
-                                        <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource HeartRateLabel}" />
-                                        <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="Medium" />
-                                    </WrapPanel>
-                                    <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                    <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
-                                </StackPanel>
-                                <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
-                                    <Path Classes="icon" Data="{StaticResource IconSettings}" />
-                                </Button>
-                            </Grid>
-                        </Border>
 
                         <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsCardioSelected}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Space3}">
@@ -268,33 +286,36 @@
                             <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                         </StackPanel>
 
-                        <!-- The rest after a set. It counts down without a store write. -->
-                        <Border Classes="surface" IsVisible="{Binding HasRest}">
-                            <StackPanel Spacing="{StaticResource Space3}">
-                                <Grid ColumnDefinitions="Auto,*">
-                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Classes="heading" Margin="8,0,0,0" Text="{StaticResource RestTitle}" VerticalAlignment="Center" />
-                                </Grid>
-                                <TextBlock Classes="metric" Text="{Binding RestText}" />
-                                <TextBlock Classes="label" Text="{StaticResource RestOver}" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
-                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <Button Grid.Column="1" Classes="icon stepper" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                    <Button Grid.Column="2" HorizontalAlignment="Right" Command="{Binding SkipRestCommand}" Content="{StaticResource SkipRest}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                            <TextBlock Classes="label" Text="{StaticResource ElapsedLabel}" VerticalAlignment="Center" />
-                            <TextBlock Classes="tabular" Text="{Binding ElapsedText}" VerticalAlignment="Center" />
+                        <!-- The status, as quiet rows of one structure with no card: the heart rate and the active time. The
+                             heart rate of a strength workout is a secondary value, after the sets (AC-057). Only a live value
+                             shows a number, and each other state says why (AC-017). -->
+                        <StackPanel>
+                            <Grid Classes="status" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}" IsVisible="{Binding IsStrengthSelected}">
+                                <!-- The icon and the action stay on the first line when the status text wraps. -->
+                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,12,0,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,12">
+                                    <WrapPanel>
+                                        <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource HeartRateLabel}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="Medium" IsVisible="{Binding HeartRate.HasSensorState}" />
+                                        <TextBlock Text="{StaticResource HeartRateNoSensor}" FontWeight="Medium" IsVisible="{Binding HeartRate.IsNoSensor}" AutomationProperties.LiveSetting="Polite" />
+                                    </WrapPanel>
+                                    <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" IsVisible="{Binding HeartRate.HasSensorState}" AutomationProperties.LiveSetting="Polite" />
+                                    <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Margin="0,0,-12,0" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
+                                    <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                                </Button>
+                            </Grid>
+                            <Grid Classes="status" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                                <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource ElapsedLabel}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="tabular" Text="{Binding ElapsedText}" FontWeight="Medium" />
+                                </WrapPanel>
+                            </Grid>
                         </StackPanel>
 
-                        <!-- The activities in order. -->
+                        <!-- The activities in order. Move up and down show only when there is an order to change. -->
                         <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding !IsEmpty}">
                             <TextBlock Classes="heading" Text="{StaticResource ActivitiesTitle}" AutomationProperties.HeadingLevel="2" />
                             <ItemsControl ItemsSource="{Binding Activities}">
@@ -306,17 +327,17 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="screens:ActivityItem">
                                         <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,4,0">
                                                 <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
                                                         <TextBlock Classes="secondary tabular" Text="{Binding Detail}" />
                                                     </StackPanel>
                                                 </Button>
-                                                <Button Grid.Column="1" Classes="icon" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{Binding MoveUpName}">
+                                                <Button Grid.Column="1" Classes="icon" Command="{Binding MoveUpCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}" AutomationProperties.Name="{Binding MoveUpName}">
                                                     <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
                                                 </Button>
-                                                <Button Grid.Column="2" Classes="icon" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{Binding MoveDownName}">
+                                                <Button Grid.Column="2" Classes="icon" Command="{Binding MoveDownCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}" AutomationProperties.Name="{Binding MoveDownName}">
                                                     <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
                                                 </Button>
                                                 <Button Grid.Column="3" Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
@@ -335,22 +356,14 @@
                             </Button>
                         </StackPanel>
 
-                        <StackPanel Spacing="{StaticResource Space3}" Margin="0,16,0,0">
-                            <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" AutomationProperties.Name="{StaticResource Finish}">
-                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                    <Path Classes="icon" Data="{StaticResource IconFinish}" />
-                                    <TextBlock Text="{StaticResource Finish}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                            <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding DiscardCommand}" Content="{StaticResource Discard}" />
-                        </StackPanel>
+                        <Button HorizontalAlignment="Left" Margin="-16,0,0,0" Classes="quiet" Command="{Binding DiscardCommand}" Content="{StaticResource Discard}" />
                     </StackPanel>
                 </Grid>
             </StackPanel>
         </ScrollViewer>
 
         <!-- The primary cardio action stays at the bottom: Start, then Stop. -->
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsCardioSelected}">
+        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsCardioSelected}">
             <Panel>
                 <Button Classes="primary" Command="{Binding StartCardioCommand}" IsVisible="{Binding Cardio.IsNotStarted}" AutomationProperties.Name="{StaticResource StartCardio}">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
@@ -360,26 +373,53 @@
                 </Button>
                 <Button Classes="primary" Command="{Binding StopCardioCommand}" IsVisible="{Binding Cardio.IsRunning}" AutomationProperties.Name="{StaticResource StopCardio}">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconFinish}" />
+                        <Path Classes="icon" Data="{StaticResource IconStop}" />
                         <TextBlock Text="{StaticResource StopCardio}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
                     </StackPanel>
                 </Button>
             </Panel>
         </Border>
 
-        <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). -->
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="16,8" IsVisible="{Binding IsStrengthSelected}">
-            <StackPanel Spacing="{StaticResource Space2}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
-                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-            </Grid>
-            <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" AutomationProperties.Name="{Binding CompleteSetLabel}">
+        <!-- An empty workout: Add exercise is the primary action at the bottom, in reach of one thumb (AC-056). -->
+        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsEmpty}">
+            <Button x:Name="InitialFocus" Classes="primary" Command="{Binding OpenPickerCommand}" AutomationProperties.Name="{StaticResource AddExercise}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                    <Path Classes="icon" Data="{StaticResource IconCheck}" />
-                    <TextBlock Text="{Binding CompleteSetLabel}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    <TextBlock Text="{StaticResource AddExercise}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
                 </StackPanel>
             </Button>
+        </Border>
+
+        <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). While a rest runs, it sits above
+             Complete set, so the time shows without a scroll. The rest counts down without a store write. -->
+        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsStrengthSelected}">
+            <StackPanel Spacing="{StaticResource Space2}">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasRest}">
+                    <Button Classes="icon stepper small" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}">
+                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                    </Button>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="72">
+                        <TextBlock Classes="label" Text="{StaticResource RestTitle}" HorizontalAlignment="Center" IsVisible="{Binding !IsRestOver}" />
+                        <TextBlock Classes="label" Text="{StaticResource RestOver}" HorizontalAlignment="Center" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Classes="heading tabular" Text="{Binding RestText}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="icon stepper small" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    </Button>
+                    <Button Grid.Column="4" Classes="icon stepper small" Command="{Binding SkipRestCommand}" AutomationProperties.Name="{StaticResource SkipRest}" ToolTip.Tip="{StaticResource SkipRest}">
+                        <Path Classes="icon" Data="{StaticResource IconSkip}" />
+                    </Button>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                </Grid>
+                <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" AutomationProperties.Name="{Binding CompleteSetLabel}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconCheck}" />
+                        <TextBlock Text="{Binding CompleteSetLabel}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
     </Grid>
