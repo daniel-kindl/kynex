@@ -350,6 +350,12 @@ internal static class TextKey
     /// <summary>The label of the paused time of a workout.</summary>
     internal const string DETAIL_PAUSED = "DetailPaused";
 
+    /// <summary>The label of the number of exercises of a workout.</summary>
+    internal const string DETAIL_EXERCISES = "DetailExercises";
+
+    /// <summary>The label of the number of sets of a workout.</summary>
+    internal const string DETAIL_SETS = "DetailSets";
+
     /// <summary>The start and the end time of a workout. {0} is the start, {1} is the end.</summary>
     internal const string TIME_RANGE = "TimeRange";
 

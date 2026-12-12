@@ -4,6 +4,15 @@
              xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
+    <UserControl.Resources>
+        <!-- One line of a list: the label on the left, the value on the right edge. Each list of the screen uses it. -->
+        <DataTemplate x:Key="DetailLineTemplate" x:DataType="screens:DetailLine">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
+                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" FontWeight="Medium" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Top" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid>
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
@@ -19,7 +28,8 @@
         </Grid>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space8}">
+            <!-- The content keeps a readable width in landscape, so a value stays near its label. -->
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
                 <TextBlock Classes="title" Text="{Binding TitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
 
                 <Border Classes="surface" IsVisible="{Binding HasStatus}">
@@ -39,30 +49,23 @@
                     <TextBlock Grid.Column="1" Text="{StaticResource SummaryMessage}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </Grid>
 
-                <Border Classes="surface">
-                    <StackPanel Spacing="{StaticResource Space1}">
+                <!-- The overview: the active time large, then the label and value lines. Every list of the screen uses
+                     the same line, so the labels share the left edge and the values share the right edge. -->
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <StackPanel>
                         <TextBlock Classes="label" Text="{StaticResource DurationLabel}" />
-                        <TextBlock Classes="metric" Text="{Binding DurationText}" />
-                        <ItemsControl ItemsSource="{Binding Overview}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="screens:DetailLine">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                        <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Classes="secondary tabular" Text="{Binding SizeText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="metric tabular" Text="{Binding DurationText}" />
                     </StackPanel>
-                </Border>
+                    <ItemsControl ItemsSource="{Binding Overview}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasNotes}">
                     <TextBlock Classes="heading" Text="{StaticResource NotesTitle}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Text="{Binding NotesText}" TextWrapping="Wrap" />
                 </StackPanel>
 
-                <ItemsControl ItemsSource="{Binding Activities}">
+                <!-- Each activity with its lines. The list takes no space when the workout has no activity. -->
+                <ItemsControl ItemsSource="{Binding Activities}" IsVisible="{Binding !!Activities.Count}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Spacing="{StaticResource Space8}" />
@@ -72,50 +75,24 @@
                         <DataTemplate x:DataType="screens:DetailActivity">
                             <StackPanel Spacing="{StaticResource Space2}">
                                 <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                                <ItemsControl ItemsSource="{Binding Lines}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="screens:DetailLine">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- The heart rate of the workout (HR-001). No coverage shows Unavailable and no number (AC-021). -->
+                <!-- The heart rate of the workout (HR-001). No coverage shows Unavailable and no number (AC-021). An empty
+                     list takes no space, so the texts keep the 8 dp step. -->
                 <StackPanel Spacing="{StaticResource Space2}">
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding HeartRate.Lines}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="screens:DetailLine">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Classes="heading" Text="{StaticResource ZoneTimesTitle}" IsVisible="{Binding HeartRate.HasZones}" AutomationProperties.HeadingLevel="3" />
-                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="screens:DetailLine">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <TextBlock Classes="subheading" Margin="0,8,0,0" Text="{StaticResource ZoneTimesTitle}" IsVisible="{Binding HeartRate.HasZones}" AutomationProperties.HeadingLevel="3" />
+                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}" IsVisible="{Binding !!HeartRate.Zones.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" IsVisible="{Binding !!HeartRate.ZonesText.Length}" TextWrapping="Wrap" />
                     <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding HeartRate.Status}" IsVisible="{Binding HeartRate.HasStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.RecalculateCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource RecalculateZones}" />
+                    <Button HorizontalAlignment="Stretch" Margin="0,8,0,0" Command="{Binding HeartRate.RecalculateCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource RecalculateZones}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.EditZonesCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource EditZones}" />
                 </StackPanel>
 
@@ -142,7 +119,7 @@
         <!-- The primary action at the bottom, in reach of one thumb (AC-056): Done ends the summary, and Repeat starts this
              workout again from History (AC-006). -->
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
-            <Panel>
+            <Panel MaxWidth="{StaticResource ContentMaxWidth}">
                 <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" IsVisible="{Binding IsSummary}" Content="{StaticResource Done}" />
                 <Button Classes="primary" Command="{Binding RepeatCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource RepeatWorkout}">
                     <DockPanel HorizontalAlignment="Center">

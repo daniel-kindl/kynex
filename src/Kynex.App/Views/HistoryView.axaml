@@ -16,7 +16,7 @@
         </Style>
     </UserControl.Styles>
     <ScrollViewer>
-        <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
+        <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
             <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" AutomationProperties.HeadingLevel="1" />
 
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
@@ -64,7 +64,9 @@
                          lines as a workout, with no chevron. -->
                     <DataTemplate DataType="screens:ImportedHistoryItem" x:DataType="screens:ImportedHistoryItem">
                         <Border Classes="surface history" AutomationProperties.Name="{Binding AccessibleName}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
+                            <!-- The same columns as a workout row, with the chevron column empty, so each duration ends on one edge. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
+                                <Border Grid.Column="2" Width="{StaticResource IconSize}" />
                                 <TextBlock Text="{Binding Kind}" FontWeight="Medium" TextWrapping="Wrap" />
                                 <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
                                 <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" />

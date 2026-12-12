@@ -278,6 +278,8 @@ internal sealed class WorkoutDetailViewModel : Screen
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
         Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_EXERCISES), Context.Formatter.Count(session.Activities.Count)));
+        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_SETS), Context.Formatter.Count(session.Activities.Sum(static activity => activity.Sets.Count))));
         Activities.Clear();
         foreach (SessionActivity activity in session.Activities)
         {
