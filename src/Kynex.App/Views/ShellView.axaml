@@ -30,6 +30,9 @@
         <DataTemplate DataType="screens:ActiveWorkoutViewModel">
             <views:ActiveWorkoutView />
         </DataTemplate>
+        <DataTemplate DataType="screens:SettingsViewModel">
+            <views:SettingsView />
+        </DataTemplate>
         <DataTemplate DataType="screens:SensorsViewModel">
             <views:SensorsView />
         </DataTemplate>

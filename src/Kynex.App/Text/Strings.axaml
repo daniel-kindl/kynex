@@ -34,7 +34,8 @@
     <x:String x:Key="Back">Back</x:String>
 
     <!-- Home -->
-    <x:String x:Key="HomeTitle">Kynex</x:String>
+    <x:String x:Key="HomeTitle">Today</x:String>
+    <x:String x:Key="OpenSettings">Settings</x:String>
     <x:String x:Key="OpenWorkoutTitle">Workout in progress</x:String>
     <x:String x:Key="OpenWorkout">Started at {0}. {1}</x:String>
     <x:String x:Key="RecoveryTitle">Unfinished workout</x:String>
@@ -43,14 +44,11 @@
     <x:String x:Key="ResumeWorkout">Resume workout</x:String>
     <x:String x:Key="StartFreeWorkout">Start free workout</x:String>
     <x:String x:Key="StartRoutine">Start a routine</x:String>
-    <x:String x:Key="UnitsTitle">Display units</x:String>
-    <x:String x:Key="UnitsHint">Kynex keeps your values in kilograms and metres. The units change only what you see.</x:String>
-    <x:String x:Key="WeightUnitLabel">Weight</x:String>
-    <x:String x:Key="DistanceUnitLabel">Distance</x:String>
-    <x:String x:Key="UnitKilograms">Kilograms (kg)</x:String>
-    <x:String x:Key="UnitPounds">Pounds (lb)</x:String>
-    <x:String x:Key="UnitKilometres">Kilometres (km)</x:String>
-    <x:String x:Key="UnitMiles">Miles (mi)</x:String>
+
+    <!-- Settings -->
+    <x:String x:Key="SettingsTitle">Settings</x:String>
+    <x:String x:Key="SettingsTrainingTitle">Training</x:String>
+    <x:String x:Key="SettingsDataTitle">Data and app</x:String>
 
     <!-- Workouts -->
     <x:String x:Key="WorkoutsTitle">Workouts</x:String>

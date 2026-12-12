@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +20,9 @@ public sealed class LaunchScrollTests : System.IDisposable
 
     /// <summary>A phone height at which the page still scrolls.</summary>
     private const double PHONE = 640;
+
+    /// <summary>A height at which Start a routine is below the fold of Home.</summary>
+    private const double FOLD = 200;
 
     private readonly TestWorkspace _workspace = new();
 
@@ -56,19 +58,20 @@ public sealed class LaunchScrollTests : System.IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, _) = await UiTree.ShowAppAsync(_workspace, UiTree.WIDE, PHONE).ConfigureAwait(true);
+            // Home fits on a phone, so a short window puts Start a routine below the fold.
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace, UiTree.WIDE, FOLD).ConfigureAwait(true);
             Button start = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
             ScrollViewer page = start.FindAncestorOfType<ScrollViewer>()!;
             Assert.Equal(0, page.Offset.Y);
             Assert.False(page.IsSet(ScrollViewer.BringIntoViewOnFocusChangeProperty), "The launch focus left a value on the page.");
-            RadioButton last = page.GetVisualDescendants().OfType<RadioButton>().Last();
-            Assert.False(IsInView(last, page), "The last choice is already in view, so the test proves nothing.");
+            Button last = UiTree.Find<Button>(window, UiTree.Text("StartRoutine"));
+            Assert.False(IsInView(last, page), "Start a routine is already in view, so the test proves nothing.");
 
             _ = last.Focus(NavigationMethod.Tab);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             Assert.True(page.Offset.Y > 0, "A Tab focus below the fold did not scroll the page.");
-            Assert.True(IsInView(last, page), "The focused choice is not in view.");
+            Assert.True(IsInView(last, page), "The focused button is not in view.");
         });
     }
 

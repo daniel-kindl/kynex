@@ -94,7 +94,7 @@ public sealed class ScheduleViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("PlannedTodayTitle"));
             _ = UiTree.Find<TextBlock>(window, "Reminder at 19:00");
             _ = UiTree.Find<Button>(window, "Start Legs");
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSettings"));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-planned-{textScale * 100:F0}"));
         });
     }
@@ -107,7 +107,7 @@ public sealed class ScheduleViewTests : IDisposable
             (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
 
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("PlannedTodayTitle")));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSettings"));
         });
     }
 
@@ -205,6 +205,7 @@ public sealed class ScheduleViewTests : IDisposable
         _workspace.Reminders.Scheduler.Outcome = alarm;
         Assert.Equal(ScheduleCommandOutcome.Applied, await _workspace.Services.Schedule.SetRemindersEnabledAsync(enabled: true, TestWorkspace.Cancel).ConfigureAwait(true));
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+        await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
         await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"))).ConfigureAwait(true);
         _ = Assert.IsType<ScheduleViewModel>(navigator.Current);
         await UiTree.WaitAsync().ConfigureAwait(true);

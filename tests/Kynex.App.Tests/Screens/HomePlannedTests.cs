@@ -93,14 +93,17 @@ public sealed class HomePlannedTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeOpensTheWeeklySchedule()
+    public async Task SettingsFromHomeOpensTheWeeklySchedule()
     {
         Navigator navigator = await StartAsync();
         HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
 
-        await home.OpenScheduleCommand.ExecuteAsync();
+        await home.OpenSettingsCommand.ExecuteAsync();
+        await Assert.IsType<SettingsViewModel>(navigator.Current).OpenScheduleCommand.ExecuteAsync();
 
         _ = Assert.IsType<ScheduleViewModel>(navigator.Current);
+        Assert.True(await navigator.GoBackAsync());
+        _ = Assert.IsType<SettingsViewModel>(navigator.Current);
         Assert.True(await navigator.GoBackAsync());
         _ = Assert.IsType<HomeViewModel>(navigator.Current);
     }
