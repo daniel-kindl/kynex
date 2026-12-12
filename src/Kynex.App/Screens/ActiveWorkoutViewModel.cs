@@ -94,6 +94,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether the workout has no activity yet.</summary>
     public bool IsEmpty => Activities.Count == 0;
 
+    /// <summary>Gets a value indicating whether the workout has two or more activities, so the order can change.</summary>
+    public bool CanReorder => Activities.Count > 1;
+
     /// <summary>Gets a value indicating whether the workout is active.</summary>
     public bool IsActive => _session?.State == WorkoutSessionState.Active;
 
@@ -527,6 +530,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     private void OnStateChanged()
     {
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(CanReorder));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(IsPaused));
         OnPropertyChanged(nameof(StateText));

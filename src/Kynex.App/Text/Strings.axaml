@@ -173,6 +173,7 @@
     <x:String x:Key="StateActive">Active</x:String>
     <x:String x:Key="StatePaused">Paused</x:String>
     <x:String x:Key="ElapsedLabel">Active time</x:String>
+    <x:String x:Key="PausedBanner">Workout paused</x:String>
     <x:String x:Key="Pause">Pause</x:String>
     <x:String x:Key="Resume">Resume</x:String>
     <x:String x:Key="CompleteSet">Complete set</x:String>
@@ -281,7 +282,7 @@
     <x:String x:Key="HeartRateLabel">Heart rate</x:String>
     <x:String x:Key="HeartRateUnavailable">Unavailable</x:String>
     <x:String x:Key="NoSensor">No heart rate sensor is connected.</x:String>
-    <x:String x:Key="HeartRateNoSensor">Heart rate: no sensor</x:String>
+    <x:String x:Key="HeartRateNoSensor">No sensor</x:String>
     <x:String x:Key="HeartRateIdle">Kynex records heart rate during a workout.</x:String>
     <x:String x:Key="HeartRateFrom">From {0}</x:String>
     <x:String x:Key="HeartRateConnecting">Connecting to {0}.</x:String>
