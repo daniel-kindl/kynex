@@ -109,10 +109,20 @@
         <Setter Property="FontSize" Value="{DynamicResource HeadingFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <!-- A heading inside a section, such as Sets or Time in zones: body size, semibold. -->
+    <Style Selector="TextBlock.subheading">
+        <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <Style Selector="TextBlock.label">
         <Setter Property="FontSize" Value="{DynamicResource LabelFontSize}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <!-- Help text under a field: the label size at normal weight, so it reads as help and not as a second label. -->
+    <Style Selector="TextBlock.label.hint">
+        <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style Selector="TextBlock.secondary">
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />

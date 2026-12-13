@@ -16,7 +16,7 @@
         </Style>
     </UserControl.Styles>
     <ScrollViewer>
-        <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space6}">
+        <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
             <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" AutomationProperties.HeadingLevel="1" />
 
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
@@ -44,29 +44,33 @@
                     <DataTemplate DataType="screens:HistoryHeading" x:DataType="screens:HistoryHeading">
                         <TextBlock Classes="heading history" Classes.first="{Binding IsFirst}" Text="{Binding Text}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                     </DataTemplate>
+                    <!-- A workout: its exercises first, so two workouts of one day differ at a glance, then the times and
+                         the sets. The active time is on the right, and a chevron says the row opens the detail. -->
                     <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
                         <Button Classes="row history"
                                 Command="{Binding OpenCommand}"
                                 AutomationProperties.Name="{Binding AccessibleName}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                <StackPanel>
-                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="secondary tabular" Text="{Binding Size}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                            <!-- The names and the active time on the first line. The times and the sets take the full width
+                                 below, so they do not break at 320 dp. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
+                                <TextBlock Text="{Binding Names}" FontWeight="Medium" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                <Path Grid.Column="2" Grid.RowSpan="2" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
                     </DataTemplate>
-                    <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. -->
+                    <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. Same
+                         lines as a workout, with no chevron. -->
                     <DataTemplate DataType="screens:ImportedHistoryItem" x:DataType="screens:ImportedHistoryItem">
                         <Border Classes="surface history" AutomationProperties.Name="{Binding AccessibleName}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
-                                <StackPanel>
-                                    <TextBlock Classes="tabular" Text="{Binding Times}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="secondary" Text="{Binding Kind}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Duration}" HorizontalAlignment="Right" />
+                            <!-- The same columns as a workout row, with the chevron column empty, so each duration ends on one edge. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
+                                <Border Grid.Column="2" Width="{StaticResource IconSize}" />
+                                <TextBlock Text="{Binding Kind}" FontWeight="Medium" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
                             </Grid>
                         </Border>
                     </DataTemplate>

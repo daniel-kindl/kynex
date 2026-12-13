@@ -7,7 +7,7 @@ namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
 /// Reads the completed sessions for History and Progress in the transaction of a session unit (AC-039): the History
-/// summaries with two statements for all sessions, and the identifiers of the sessions of a period or of an exercise,
+/// summaries with three statements for all sessions, and the identifiers of the sessions of a period or of an exercise,
 /// so that Progress reads in full only the sessions that it shows.
 /// </summary>
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>
@@ -32,6 +32,7 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
     public IReadOnlyList<WorkoutSummary> ListCompleted()
     {
         Dictionary<string, (int Activities, int Sets)> sizes = ReadCompletedSizes();
+        Dictionary<string, List<SummaryActivity>> activities = ReadCompletedActivities();
         List<WorkoutSummary> summaries = [];
         using SqliteCommand command = createCommand();
         command.CommandText =
@@ -47,7 +48,7 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             string id = reader.GetString(0);
             if (!string.Equals(id, current, StringComparison.Ordinal))
             {
-                AddSummary(summaries, current, offset, periods, sizes);
+                AddSummary(summaries, current, offset, periods, sizes, activities);
                 current = id;
                 offset = reader.IsDBNull(1) ? null : TimeSpan.FromMinutes(reader.GetInt64(1));
                 periods.Clear();
@@ -57,11 +58,11 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             periods.Add(new ActivePeriod(StoredValue.ToInstant(reader.GetString(2)), end));
         }
 
-        AddSummary(summaries, current, offset, periods, sizes);
+        AddSummary(summaries, current, offset, periods, sizes, activities);
         return summaries;
     }
 
-    private static void AddSummary(List<WorkoutSummary> summaries, string? id, TimeSpan? offset, List<ActivePeriod> periods, Dictionary<string, (int Activities, int Sets)> sizes)
+    private static void AddSummary(List<WorkoutSummary> summaries, string? id, TimeSpan? offset, List<ActivePeriod> periods, Dictionary<string, (int Activities, int Sets)> sizes, Dictionary<string, List<SummaryActivity>> activities)
     {
         if (id is null)
         {
@@ -75,8 +76,8 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             active += (period.End ?? end) - period.Start;
         }
 
-        (int activities, int sets) = sizes.GetValueOrDefault(id);
-        summaries.Add(new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, activities, sets));
+        (int count, int sets) = sizes.GetValueOrDefault(id);
+        summaries.Add(new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, count, sets, activities.GetValueOrDefault(id) ?? []));
     }
 
     private static List<Guid> ReadIds(SqliteCommand command)
@@ -89,6 +90,34 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
         }
 
         return ids;
+    }
+
+    private Dictionary<string, List<SummaryActivity>> ReadCompletedActivities()
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "SELECT a.session_id, a.ordinal, a.exercise_name, NULL FROM session_activity AS a "
+            + "JOIN workout_session AS s ON s.id = a.session_id WHERE s.state = 'completed' "
+            + "UNION ALL SELECT c.session_id, c.ordinal, NULL, c.cardio_type FROM session_cardio AS c "
+            + "JOIN workout_session AS s ON s.id = c.session_id WHERE s.state = 'completed' "
+            + "ORDER BY 1, 2;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        Dictionary<string, List<SummaryActivity>> activities = [with(StringComparer.Ordinal)];
+        while (reader.Read())
+        {
+            string id = reader.GetString(0);
+            if (!activities.TryGetValue(id, out List<SummaryActivity>? list))
+            {
+                list = [];
+                activities[id] = list;
+            }
+
+            list.Add(reader.IsDBNull(3)
+                ? new SummaryActivity(reader.GetString(2), CardioType: null)
+                : new SummaryActivity(ExerciseName: null, StoredCardio.ToType(reader.GetString(3))));
+        }
+
+        return activities;
     }
 
     private Dictionary<string, (int Activities, int Sets)> ReadCompletedSizes()

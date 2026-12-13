@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Kynex.Core.Training;
@@ -14,7 +15,8 @@ namespace Kynex.Core.Training;
 /// <param name="UtcOffset">The UTC offset of the start, or null when the store kept none.</param>
 /// <param name="ActivityCount">The number of strength and cardio activities.</param>
 /// <param name="SetCount">The number of sets, warm-up sets included.</param>
-public sealed record WorkoutSummary(Guid Id, DateTimeOffset StartedAt, DateTimeOffset EndedAt, TimeSpan ActiveDuration, TimeSpan? UtcOffset, int ActivityCount, int SetCount)
+/// <param name="Activities">The activities in their order, for the names in the row.</param>
+public sealed record WorkoutSummary(Guid Id, DateTimeOffset StartedAt, DateTimeOffset EndedAt, TimeSpan ActiveDuration, TimeSpan? UtcOffset, int ActivityCount, int SetCount, IReadOnlyList<SummaryActivity> Activities)
 {
     /// <summary>Gets the summary of a workout that ended.</summary>
     /// <param name="session">The workout.</param>
@@ -31,7 +33,30 @@ public sealed record WorkoutSummary(Guid Id, DateTimeOffset StartedAt, DateTimeO
                 session.GetActiveDuration(end),
                 session.UtcOffset,
                 session.Activities.Count,
-                session.Activities.Sum(static activity => activity.Sets.Count))
+                session.Activities.Sum(static activity => activity.Sets.Count),
+                [.. session.Activities.Select(static activity => new SummaryActivity(activity.ExerciseName, activity.Cardio?.Type))])
             : throw new ArgumentException("Only a workout that ended has a summary.", nameof(session));
+    }
+
+    /// <summary>Compares two summaries by value, the activities in order included.</summary>
+    /// <param name="other">The other summary.</param>
+    /// <returns>True when all values are equal.</returns>
+    public bool Equals(WorkoutSummary? other)
+    {
+        return other is not null
+            && Id == other.Id
+            && StartedAt == other.StartedAt
+            && EndedAt == other.EndedAt
+            && ActiveDuration == other.ActiveDuration
+            && UtcOffset == other.UtcOffset
+            && ActivityCount == other.ActivityCount
+            && SetCount == other.SetCount
+            && Activities.SequenceEqual(other.Activities);
+    }
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Id, StartedAt, EndedAt, ActiveDuration, UtcOffset, ActivityCount, SetCount, Activities.Count);
     }
 }

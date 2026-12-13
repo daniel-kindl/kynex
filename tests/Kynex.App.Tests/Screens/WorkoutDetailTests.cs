@@ -46,7 +46,7 @@ public sealed class WorkoutDetailTests : IDisposable
         Assert.Equal(["Set 1", "Set 2"], squat.Lines.Select(static line => line.Label), StringComparer.Ordinal);
         Assert.False(summary.HasNotes);
         Assert.Equal(
-            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "18:00"), ("[DetailEnd]", "18:20"), ("[DetailPaused]", "0:00")],
+            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "18:00"), ("[DetailEnd]", "18:20"), ("[DetailPaused]", "0:00"), ("[DetailExercises]", "1"), ("[DetailSets]", "2")],
             summary.Overview.Select(static line => (line.Label, line.Value)));
     }
 
@@ -68,10 +68,10 @@ public sealed class WorkoutDetailTests : IDisposable
         await history.Workouts().Single().OpenCommand.ExecuteAsync();
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
-        Assert.Equal("12/5/2026", detail.TitleText);
+        Assert.Equal("Saturday, December 5, 2026", detail.TitleText);
         Assert.Equal("35:00", detail.DurationText);
         Assert.Equal(
-            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "18:00"), ("[DetailEnd]", "18:40"), ("[DetailPaused]", "5:00")],
+            [("[DetailStart]", "18:00"), ("[DetailEnd]", "18:40"), ("[DetailPaused]", "5:00"), ("[DetailExercises]", "0"), ("[DetailSets]", "0")],
             detail.Overview.Select(static line => (line.Label, line.Value)));
         Assert.True(detail.HasNotes);
         Assert.Equal("Felt strong", detail.NotesText);
@@ -92,7 +92,7 @@ public sealed class WorkoutDetailTests : IDisposable
 
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         Assert.Equal(
-            [("[DetailDate]", "12/5/2026"), ("[DetailStart]", "23:30"), ("[DetailEnd]", "00:40 (next day)"), ("[DetailPaused]", "0:00")],
+            [("[DetailStart]", "23:30"), ("[DetailEnd]", "00:40 (next day)"), ("[DetailPaused]", "0:00"), ("[DetailExercises]", "0"), ("[DetailSets]", "0")],
             detail.Overview.Select(static line => (line.Label, line.Value)));
         Assert.False(detail.HasNotes);
     }

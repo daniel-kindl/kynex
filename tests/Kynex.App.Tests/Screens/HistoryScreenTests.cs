@@ -107,6 +107,24 @@ public sealed class HistoryScreenTests : IDisposable
         return new DateOnly(year, month, day).ToString("D", s_english);
     }
 
+    [Fact]
+    public async Task EachRowNamesTheActivitiesOfItsWorkoutInOrder()
+    {
+        WorkoutSessionCommands sessions = _workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, Guid.NewGuid(), TestWorkspace.Squat, TestWorkspace.Cancel)).Outcome);
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddCardioActivityAsync(sessionId, Guid.NewGuid(), CardioType.Running, TestWorkspace.Cancel)).Outcome);
+        _workspace.Clock.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel)).Outcome);
+        await _workspace.WhenSettledAsync();
+        _workspace.Clock.Advance(TimeSpan.FromHours(1));
+        _ = await FinishedAsync(TimeSpan.FromMinutes(10));
+
+        HistoryViewModel history = await ShowHistoryAsync();
+
+        Assert.Equal(["[HistoryNoExercises]", "Back squat[NameSeparator][CardioRunning]"], history.Workouts().Select(static item => item.Names), StringComparer.Ordinal);
+    }
+
     private async Task<Guid> FinishedAsync(TimeSpan duration)
     {
         WorkoutSessionCommands sessions = _workspace.Services.Sessions;

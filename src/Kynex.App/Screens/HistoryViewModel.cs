@@ -86,13 +86,18 @@ internal sealed class HistoryViewModel : Screen
         string time = SessionText.Times(Context, workout);
         string duration = Context.Formatter.Duration(workout.ActiveDuration);
         string size = SessionText.Size(Context, workout);
+        string names = workout.Activities.Count == 0
+            ? Context.Formatter.Format(TextKey.HISTORY_NO_EXERCISES)
+            : string.Join(Context.Formatter.Format(TextKey.NAME_SEPARATOR), workout.Activities.Select(activity => activity.ExerciseName ?? CardioNames.Of(Context.Formatter, activity.CardioType ?? CardioType.GenericCardio)));
         return new HistoryItem(
             sessionId,
             date,
+            names,
             time,
             duration,
             size,
-            Context.Formatter.Format(TextKey.HISTORY_ROW, date, time, duration, size),
+            Context.Formatter.Format(TextKey.HISTORY_ROW_DETAIL, time, workout.SetCount),
+            Context.Formatter.Format(TextKey.HISTORY_ROW, date, time, duration, size, names),
             new AsyncCommand(() =>
             {
                 LastOpened = sessionId;

@@ -103,7 +103,10 @@
     <!-- History -->
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
-    <x:String x:Key="HistoryRow">{0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryRow">{4}. {0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryRowDetail">{0} · Sets:&#160;{1}</x:String>
+    <x:String x:Key="HistoryNoExercises">No exercises</x:String>
+    <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
     <x:String x:Key="HistoryImportedFrom">From {0}</x:String>
     <x:String x:Key="HistoryImportedFromUnknown">From another app</x:String>
     <x:String x:Key="HistoryImportedRow">{0}, {1}. {2}. Duration {3}. {4}. Kynex cannot change this session.</x:String>
@@ -373,6 +376,8 @@
     <x:String x:Key="DetailStart">Start</x:String>
     <x:String x:Key="DetailEnd">End</x:String>
     <x:String x:Key="DetailPaused">Paused time</x:String>
+    <x:String x:Key="DetailExercises">Exercises</x:String>
+    <x:String x:Key="DetailSets">Sets</x:String>
     <x:String x:Key="TimeRange">{0} to {1}</x:String>
     <x:String x:Key="TimeNextDay">{0} (next day)</x:String>
     <x:String x:Key="NotesTitle">Notes</x:String>
@@ -395,8 +400,10 @@
     <x:String x:Key="CorrectionTitle">Edit workout</x:String>
     <x:String x:Key="TimeTitle">Date and time</x:String>
     <x:String x:Key="LabelDate">Date</x:String>
-    <x:String x:Key="LabelStartTime">Start time, for example 18:30</x:String>
-    <x:String x:Key="LabelEndTime">End time. An end before the start is on the next day.</x:String>
+    <x:String x:Key="LabelStartTime">Start time</x:String>
+    <x:String x:Key="LabelEndTime">End time</x:String>
+    <x:String x:Key="HintStartTime">For example 18:30.</x:String>
+    <x:String x:Key="HintEndTime">An end before the start is on the next day.</x:String>
     <x:String x:Key="SaveTimes">Save date and time</x:String>
     <x:String x:Key="StatusInvalidTime">Check the date and the times. Use 24-hour times, such as 18:30. The end must be after the start of the last active period and not later than now.</x:String>
     <x:String x:Key="SaveNotes">Save notes</x:String>

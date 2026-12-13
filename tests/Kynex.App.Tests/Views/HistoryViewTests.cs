@@ -75,7 +75,7 @@ public sealed class HistoryViewTests : IDisposable
             await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = UiTree.Find<TextBlock>(window, "23:30 to 00:40 (next day)");
+            _ = UiTree.Find<TextBlock>(window, "23:30 to 00:40 (next day) · Sets:\u00A00");
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "History-midnight");
         });

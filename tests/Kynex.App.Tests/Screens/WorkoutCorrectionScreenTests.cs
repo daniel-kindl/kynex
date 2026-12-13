@@ -60,7 +60,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
         Assert.Equal(2, stored.Revision);
         await correction.BackCommand.ExecuteAsync();
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
-        Assert.Equal(["12/4/2026", "07:00", "07:30"], detail.Overview.Take(3).Select(static line => line.Value), StringComparer.Ordinal);
+        Assert.Equal(["07:00", "07:30"], detail.Overview.Take(2).Select(static line => line.Value), StringComparer.Ordinal);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class WorkoutCorrectionScreenTests : IDisposable
         await correction.BackCommand.ExecuteAsync();
         WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
         Assert.Equal("28:00", detail.DurationText);
-        Assert.Equal("2:00", detail.Overview[3].Value);
+        Assert.Equal("2:00", detail.Overview[2].Value);
         Assert.True(await _navigator.GoBackAsync());
         Assert.Equal("28:00", Assert.IsType<HistoryViewModel>(_navigator.Current).Workouts()[0].Duration);
     }
