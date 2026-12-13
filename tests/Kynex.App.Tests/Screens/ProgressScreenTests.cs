@@ -64,13 +64,13 @@ public sealed class ProgressScreenTests : IDisposable
         Assert.Equal("[ChartVolumeKilograms]", chart.Title);
         Assert.Equal("1,100", chart.AxisTopText);
         Assert.Equal(
-            [("12/5/2026", "1,000", false), ("12/7/2026", "1,100", false)],
+            [("5 Dec", "1,000", false), ("7 Dec", "1,100", false)],
             chart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
         Assert.Equal(ProgressChart.PlotHeight * 1000 / 1100, chart.Bars[0].Height, precision: 6);
         Assert.Equal(ProgressChart.PlotHeight, chart.Bars[1].Height);
-        Assert.Equal("[ChartVolumeKilograms], workouts 2, lowest 1,000 on 12/5/2026, highest 1,100 on 12/7/2026, newest 1,100", chart.Summary);
+        Assert.Equal("[ChartVolumeKilograms], workouts 2, lowest 1,000 on 5 Dec, highest 1,100 on 7 Dec, newest 1,100", chart.Summary);
         Assert.False(chart.HasMissing);
-        Assert.Equal([("Heaviest for 5 reps", "110 kg × 5 on 12/7/2026")], progress.Records.Select(static line => (line.Label, line.Value)));
+        Assert.Equal([("Heaviest for 5 reps, 7 Dec", "110 kg × 5")], progress.Records.Select(static line => (line.Label, line.Value)));
         Assert.Equal(
             [("[Muscle.Quadriceps]", "1,050 kg × reps (50%)"), ("[Muscle.Glutes]", "1,050 kg × reps (50%)")],
             progress.Muscles.Select(static line => (line.Label, line.Value)));
@@ -92,7 +92,7 @@ public sealed class ProgressScreenTests : IDisposable
         Assert.Equal(["Back squat", "Bench press"], progress.Exercises.Select(static exercise => exercise.Label), StringComparer.Ordinal);
         Assert.Equal("Bench press", progress.Exercises.Single(static exercise => exercise.IsSelected).Label);
         await progress.Exercises[0].SelectCommand.ExecuteAsync();
-        Assert.Equal([("12/5/2026", "500", false)], progress.StrengthChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
+        Assert.Equal([("5 Dec 2026", "500", false)], progress.StrengthChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
     }
 
     [Fact]
@@ -105,8 +105,8 @@ public sealed class ProgressScreenTests : IDisposable
         ProgressViewModel progress = await ShowProgressAsync();
 
         Assert.True(progress.Periods[0].IsSelected);
-        Assert.Equal([("1/14/2027", "450")], progress.StrengthChart.Bars.Select(static bar => (bar.Label, bar.ValueText)));
-        Assert.Equal([("Heaviest for 5 reps", "100 kg × 5 on 12/5/2026")], progress.Records.Select(static line => (line.Label, line.Value)));
+        Assert.Equal([("14 Jan", "450")], progress.StrengthChart.Bars.Select(static bar => (bar.Label, bar.ValueText)));
+        Assert.Equal([("Heaviest for 5 reps, 5 Dec 2026", "100 kg × 5")], progress.Records.Select(static line => (line.Label, line.Value)));
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class ProgressScreenTests : IDisposable
         Assert.True(quadriceps.IsSelected);
         Assert.Equal("[ChartMuscleKilograms]", progress.MuscleChart.Title);
         Assert.Equal(
-            [("12/5/2026", "250", false), ("12/6/2026", "0", false), ("12/7/2026", "275", false)],
+            [("5 Dec", "250", false), ("6 Dec", "0", false), ("7 Dec", "275", false)],
             progress.MuscleChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
     }
 
@@ -144,7 +144,7 @@ public sealed class ProgressScreenTests : IDisposable
 
         Assert.Equal("[ChartHeartRate]", progress.CardioChart.Title);
         Assert.Equal(
-            [("12/5/2026", "161", false), ("12/6/2026", "[ChartNoValue]", true)],
+            [("5 Dec", "161", false), ("6 Dec", "[ChartNoValue]", true)],
             progress.CardioChart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
     }
 
@@ -182,7 +182,7 @@ public sealed class ProgressScreenTests : IDisposable
 
         ProgressViewModel progress = await ShowProgressAsync();
 
-        Assert.Equal("Heaviest for 1 rep", progress.Records[0].Label);
+        Assert.Equal("Heaviest for 1 rep, 5 Dec", progress.Records[0].Label);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class ProgressScreenTests : IDisposable
 
         ProgressViewModel progress = await ShowProgressAsync();
 
-        Assert.Contains("Least assistance for 1 rep", progress.Records.Select(static line => line.Label), StringComparer.Ordinal);
+        Assert.Contains("Least assistance for 1 rep, 5 Dec", progress.Records.Select(static line => line.Label), StringComparer.Ordinal);
     }
 
     [Fact]
@@ -205,8 +205,8 @@ public sealed class ProgressScreenTests : IDisposable
 
         Assert.Equal("[ChartVolumePounds]", progress.StrengthChart.Title);
         Assert.Equal("1,102", progress.StrengthChart.Bars[0].ValueText);
-        Assert.Equal("Heaviest for 5 reps", progress.Records[0].Label);
-        Assert.StartsWith("220.46 lb × 5 on ", progress.Records[0].Value, StringComparison.Ordinal);
+        Assert.Equal("Heaviest for 5 reps, 5 Dec", progress.Records[0].Label);
+        Assert.Equal("220.46 lb × 5", progress.Records[0].Value);
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class ProgressScreenTests : IDisposable
         await progress.ActivateAsync();
 
         Assert.Equal("600", progress.StrengthChart.Bars[0].ValueText);
-        Assert.Equal("120 kg × 5 on 12/5/2026", progress.Records[0].Value);
+        Assert.Equal(("Heaviest for 5 reps, 5 Dec", "120 kg × 5"), (progress.Records[0].Label, progress.Records[0].Value));
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public sealed class ProgressScreenTests : IDisposable
         ProgressChart chart = progress.CardioChart;
         Assert.Equal("[ChartDistanceKilometres]", chart.Title);
         Assert.Equal(
-            [("12/5/2026", "5", false), ("12/6/2026", "[ChartNoValue]", true), ("12/7/2026", "6", false)],
+            [("5 Dec", "5", false), ("6 Dec", "[ChartNoValue]", true), ("7 Dec", "6", false)],
             chart.Bars.Select(static bar => (bar.Label, bar.ValueText, bar.IsMissing)));
         Assert.Equal(0d, chart.Bars[1].Height);
         Assert.True(chart.HasMissing);
@@ -298,7 +298,7 @@ public sealed class ProgressScreenTests : IDisposable
 
         Assert.True(progress.StrengthChart.ShowsTable);
         Assert.False(progress.StrengthChart.ShowsBars);
-        Assert.Equal("12/5/2026: 500", Assert.Single(progress.StrengthChart.Bars).Name);
+        Assert.Equal("5 Dec: 500", Assert.Single(progress.StrengthChart.Bars).Name);
     }
 
     [Fact]

@@ -4,15 +4,6 @@
              xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
-    <UserControl.Resources>
-        <!-- One line of a list: the label on the left, the value on the right edge. Each list of the screen uses it. -->
-        <DataTemplate x:Key="DetailLineTemplate" x:DataType="screens:DetailLine">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Top" />
-                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" FontWeight="Medium" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Top" />
-            </Grid>
-        </DataTemplate>
-    </UserControl.Resources>
     <Grid>
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">

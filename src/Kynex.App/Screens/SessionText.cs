@@ -26,6 +26,23 @@ internal static class SessionText
         return context.Formatter.Date(DateOnly.FromDateTime(LocalStart(context, session).DateTime));
     }
 
+    /// <summary>Gets the short date of a workout for a chart: day and month, with the year only in an earlier year.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <param name="session">The workout.</param>
+    /// <returns>For example "5 Dec".</returns>
+    public static string ShortDate(ScreenContext context, WorkoutSession session)
+    {
+        return context.Formatter.ShortDate(DateOnly.FromDateTime(LocalStart(context, session).DateTime), Today(context));
+    }
+
+    /// <summary>Gets the local date of today.</summary>
+    /// <param name="context">The screen context.</param>
+    /// <returns>The date of today in the local time zone.</returns>
+    public static DateOnly Today(ScreenContext context)
+    {
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(context.Services.Clock.GetUtcNow(), context.TimeZone).DateTime);
+    }
+
     /// <summary>Gets the end time of a workout in the local time of its start, with "next day" when it ends on a later date.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="session">The workout.</param>

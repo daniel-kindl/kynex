@@ -73,7 +73,7 @@ internal sealed class FakeText : ITextSource
         [TextKey.CHART_SUMMARY] = "{0}, workouts {1}, lowest {2} on {3}, highest {4} on {5}, newest {6}",
         [TextKey.CHART_MISSING] = "{0} workouts have no value",
         [TextKey.CHART_BAR_NAME] = "{0}: {1}",
-        [TextKey.RECORD_VALUE] = "{0} on {1}",
+        [TextKey.RECORD_LABEL] = "{0}, {1}",
         [TextKey.RECORD_HEAVIEST_FOR_REPETITIONS] = "Heaviest for {0} reps",
         [TextKey.RECORD_LEAST_ASSISTANCE] = "Least assistance for {0} reps",
         [TextKey.RECORD_HEAVIEST_FOR_REPETITIONS_ONE] = "Heaviest for {0} rep",

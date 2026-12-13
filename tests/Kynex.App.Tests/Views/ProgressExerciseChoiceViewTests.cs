@@ -16,6 +16,7 @@ namespace Kynex.App.Tests.Views;
 /// </summary>
 public sealed class ProgressExerciseChoiceViewTests : IDisposable
 {
+    private const int STRENGTH_SECTION = 2;
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -35,6 +36,8 @@ public sealed class ProgressExerciseChoiceViewTests : IDisposable
             await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             string size = string.Create(CultureInfo.InvariantCulture, $"{textScale * 100:F0}");
+
+            ProgressPage.ShowSection(window, STRENGTH_SECTION);
 
             Button more = UiTree.Find<Button>(window, UiTree.Text("MoreExercises"));
             RadioButton[] shown = ExerciseChoices(window);

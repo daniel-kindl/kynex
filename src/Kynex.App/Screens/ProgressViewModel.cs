@@ -80,6 +80,20 @@ internal sealed class ProgressViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the number of completed workouts in the period.</summary>
+    public string WorkoutCountText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the volume of the working sets in the period, with the unit.</summary>
+    public string VolumeText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
     /// <summary>Gets a value indicating whether the period has a working set.</summary>
     public bool HasStrength
     {
@@ -313,7 +327,9 @@ internal sealed class ProgressViewModel : Screen
 
         StrengthVolume volume = StrengthMetrics.Volume(sessions);
         IsEmpty = workouts.Count == 0;
-        SummaryText = Context.Formatter.Format(TextKey.PROGRESS_SUMMARY, Context.Formatter.Count(workouts.Count), StrengthProgress.Volume(Context, volume.Total, _units.Weight));
+        WorkoutCountText = Context.Formatter.Count(workouts.Count);
+        VolumeText = StrengthProgress.Volume(Context, volume.Total, _units.Weight);
+        SummaryText = Context.Formatter.Format(TextKey.PROGRESS_SUMMARY, WorkoutCountText, VolumeText);
         RefreshStrength(sessions);
         _muscles.Show(sessions, volume, _units.Weight);
         RefreshCardio(workouts);
