@@ -271,6 +271,18 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return date.ToString("d", culture);
     }
 
+    /// <summary>
+    /// Shows a date as day and abbreviated month, for a chart or a record. The year shows only when it is not the year of
+    /// today, so the date stays short and still has no doubt.
+    /// </summary>
+    /// <param name="date">The date.</param>
+    /// <param name="today">The local date of today.</param>
+    /// <returns>For example "5 Dec", or "5 Dec 2025" in an earlier year.</returns>
+    public string ShortDate(DateOnly date, DateOnly today)
+    {
+        return date.ToString(date.Year == today.Year ? "d MMM" : "d MMM yyyy", culture);
+    }
+
     /// <summary>Shows a date in the long date format of the locale, for a heading.</summary>
     /// <param name="date">The date.</param>
     /// <returns>For example "Saturday, December 5, 2026".</returns>

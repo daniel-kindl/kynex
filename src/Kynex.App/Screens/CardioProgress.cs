@@ -44,7 +44,7 @@ internal static class CardioProgress
             List<SessionActivity> blocks = [.. workout.Session.Activities.Where(activity => activity.Cardio?.Type == type)];
             if (blocks.Count > 0)
             {
-                points.Add(new ChartPoint(SessionText.Date(context, workout.Session), Value(workout, blocks, series)));
+                points.Add(new ChartPoint(SessionText.ShortDate(context, workout.Session), Value(workout, blocks, series)));
             }
         }
 

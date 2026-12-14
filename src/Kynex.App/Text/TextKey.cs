@@ -755,8 +755,8 @@ internal static class TextKey
     /// <summary>The cardio series choice of the average heart rate.</summary>
     internal const string SERIES_AVERAGE_HEART_RATE = "SeriesAverageHeartRate";
 
-    /// <summary>The value of a personal record. {0} is the set, {1} is the date.</summary>
-    internal const string RECORD_VALUE = "RecordValue";
+    /// <summary>The label of a personal record with its date. {0} is the kind of record, {1} is the date.</summary>
+    internal const string RECORD_LABEL = "RecordLabel";
 
     /// <summary>The heaviest load for a rep count. {0} is the reps.</summary>
     internal const string RECORD_HEAVIEST_FOR_REPETITIONS = "RecordHeaviestForRepetitions";

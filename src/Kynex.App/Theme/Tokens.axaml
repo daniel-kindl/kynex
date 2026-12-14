@@ -55,6 +55,12 @@
     <Thickness x:Key="ScreenPadding">16</Thickness>
     <Thickness x:Key="RowPadding">16,12</Thickness>
     <CornerRadius x:Key="ControlRadius">12</CornerRadius>
+    <!-- A choice chip: half the target height, so a one-line chip is a pill. -->
+    <CornerRadius x:Key="ChipRadius">24</CornerRadius>
+    <Thickness x:Key="ChipPadding">16,8</Thickness>
+    <!-- The space before a section with a heading of level 2 (Space8), and before a part of a section (Space6). -->
+    <Thickness x:Key="SectionGap">0,32,0,0</Thickness>
+    <Thickness x:Key="PartGap">0,24,0,0</Thickness>
 
     <!-- Touch targets (AC-027, AC-056). -->
     <x:Double x:Key="TargetSize">48</x:Double>

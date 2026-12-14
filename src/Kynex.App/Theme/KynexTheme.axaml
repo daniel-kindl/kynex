@@ -9,6 +9,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Kynex.App/Theme/Tokens.axaml" />
                 <ResourceInclude Source="avares://Kynex.App/Theme/Icons.axaml" />
+                <ResourceInclude Source="avares://Kynex.App/Theme/Templates.axaml" />
                 <ResourceInclude Source="avares://Kynex.App/Text/Strings.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
@@ -279,6 +280,20 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
 
+    <!-- A quiet switch, such as the table of a chart. Checked shows its check mark, not the action color, so it stays quiet. -->
+    <Style Selector="ToggleButton.quiet">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.quiet:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.quiet:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.quiet:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.quiet:checked Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource ActionBrush}" />
+    </Style>
+
     <!-- A stepper next to a numeric input. -->
     <Style Selector="Button.stepper">
         <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
@@ -308,6 +323,12 @@
         <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
         <Setter Property="Padding" Value="24" />
+    </Style>
+
+    <!-- A hairline above a section with a heading of level 2. Border is below 3:1 on Canvas, so it only separates. -->
+    <Style Selector="Border.divider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{StaticResource BorderBrush}" />
     </Style>
 
     <!-- A grouped section on the canvas. -->
