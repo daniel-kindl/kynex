@@ -66,7 +66,7 @@
     </UserControl.Resources>
     <!--
         The sections of the screen are items of a list that builds only the sections on the screen (AC-039). The margins
-        give the rhythm: SectionGap before a section with a heading of level 2, PartGap before a part of the strength
+        give the rhythm: SectionGap and a hairline before a section with a heading of level 2, PartGap before a part of the strength
         section. A hidden section takes no space. In landscape the content centers at ContentMaxWidth.
     -->
     <ScrollViewer>
@@ -121,6 +121,7 @@
                     <!-- Strength: the trend of one exercise, its records, the volume by muscle group and the trend of one muscle group. -->
                     <DataTemplate DataType="screens:ProgressStrengthSection">
                         <StackPanel Margin="{StaticResource SectionGap}" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <Border Classes="divider" Margin="0,0,0,8" />
                             <TextBlock Classes="heading" Text="{StaticResource StrengthTitle}" AutomationProperties.HeadingLevel="2" />
                             <TextBlock Classes="secondary" Text="{StaticResource NoStrength}" IsVisible="{Binding !Screen.HasStrength}" TextWrapping="Wrap" />
                             <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasStrength}">
@@ -165,6 +166,7 @@
                     <!-- Cardio: one value for each workout of a type, and the newest workout against the one before. -->
                     <DataTemplate DataType="screens:ProgressCardioSection">
                         <StackPanel Margin="{StaticResource SectionGap}" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <Border Classes="divider" Margin="0,0,0,8" />
                             <TextBlock Classes="heading" Text="{StaticResource CardioTitle}" AutomationProperties.HeadingLevel="2" />
                             <TextBlock Classes="secondary" Text="{StaticResource NoCardio}" IsVisible="{Binding !Screen.HasCardio}" TextWrapping="Wrap" />
                             <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding Screen.HasCardio}">
@@ -183,6 +185,7 @@
                     <!-- The time in each heart rate zone of the period. -->
                     <DataTemplate DataType="screens:ProgressZonesSection">
                         <StackPanel Margin="{StaticResource SectionGap}" Spacing="{StaticResource Space3}" IsVisible="{Binding !Screen.IsEmpty}">
+                            <Border Classes="divider" Margin="0,0,0,8" />
                             <TextBlock Classes="heading" Text="{StaticResource ZoneTotalsTitle}" AutomationProperties.HeadingLevel="2" />
                             <TextBlock Classes="label hint" Text="{Binding Screen.ZoneCoverageText}" TextWrapping="Wrap" />
                             <ItemsControl ItemsSource="{Binding Screen.ZoneTotals}" IsVisible="{Binding Screen.HasZoneTotals}" ItemTemplate="{StaticResource DetailLineTemplate}" />

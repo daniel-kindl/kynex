@@ -52,8 +52,9 @@
         <!-- Quiet and left, so the switch does not compete with the values. Its text lines up with the text above it. -->
         <ToggleButton Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" IsChecked="{Binding ShowsTable}" AutomationProperties.Name="{StaticResource ShowTable}">
             <!-- A grid, not a horizontal stack, so that the label wraps in the width of the button at 200% text. -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding ShowsTable}" />
+            <!-- The mark has its own margin, so a hidden mark takes no space and the text lines up with the text above. -->
+            <Grid ColumnDefinitions="Auto,*">
+                <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding ShowsTable}" Margin="0,0,8,0" />
                 <TextBlock Grid.Column="1" Text="{StaticResource ShowTable}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
         </ToggleButton>
