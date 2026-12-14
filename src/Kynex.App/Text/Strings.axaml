@@ -14,11 +14,18 @@
     <!-- Status -->
     <x:String x:Key="StatusReadFailed">Kynex could not read your workouts. Close the app and open it again.</x:String>
     <x:String x:Key="StoreErrorTitle">Kynex cannot open your workouts</x:String>
-    <x:String x:Key="StoreErrorText">Your workouts stay on this phone. Kynex cannot open them now. Make sure that you have the newest version of Kynex, then open the app again.</x:String>
-    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Your data from before the update is safe in a recovery copy on this phone. Kynex does not change or delete it.</x:String>
-    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again. Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
-    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely. Your data did not change. Free some space on the phone, then try again.</x:String>
-    <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it. Your data did not change. Install the newest version of Kynex.</x:String>
+    <x:String x:Key="StoreErrorSafe">Your workouts stay on this phone.</x:String>
+    <x:String x:Key="StoreErrorText">Kynex cannot open them now.</x:String>
+    <x:String x:Key="StoreErrorStep">Make sure that you have the newest version of Kynex, then open the app again.</x:String>
+    <x:String x:Key="StoreUpdateFailedSafe">Your data from before the update is safe in a recovery copy on this phone.</x:String>
+    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Kynex does not change or delete the copy.</x:String>
+    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again.</x:String>
+    <x:String x:Key="StoreUninstallWarning">Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
+    <x:String x:Key="StoreDataUnchanged">Your data did not change.</x:String>
+    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely.</x:String>
+    <x:String x:Key="StoreLowStorageStep">Free some space on the phone, then try again.</x:String>
+    <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it.</x:String>
+    <x:String x:Key="StoreNewerDataStep">Install the newest version of Kynex.</x:String>
     <x:String x:Key="StoreSaveCopy">Save recovery copy</x:String>
     <x:String x:Key="StoreCopySaved">The recovery copy is saved.</x:String>
     <x:String x:Key="StoreCopyNotSaved">Kynex could not save the recovery copy. Try again.</x:String>

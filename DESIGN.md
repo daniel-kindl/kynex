@@ -202,6 +202,8 @@ A routine on Workouts is a row like a History row. A full-width Start sits under
 
 Settings has three groups: Training, Connections, and Data and app. Each group is one surface with a 1 dp line between rows. Health Connect is one row with its state under the name. Its status and the Connect action are on the Health Connect screen. A sub-screen of Settings has Back in the header, the title in the body and a one-sentence hint below the title. A line separates its sections. The heart rate sensor screen marks the preferred sensor with a check in the list. Forget sensor shows only when a sensor is set. The weekly schedule turns the reminders on with one check box, and its hint starts where the check box label starts. A quiet action, such as Remove or Check for updates, aligns its text with the content edge.
 
+The screen for a store that does not open says first that the data is safe, in medium weight. The cause follows in secondary text, then what to do. The warning not to uninstall has the warning icon. The actions sit under the text, and the result of a save has a check or a warning icon.
+
 The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left. The sets, the heart rate, the rest and the activities are on the right.
 
 ## Elevation & Depth
