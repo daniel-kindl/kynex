@@ -22,6 +22,8 @@ public sealed class StoreErrorViewTests
             TextBlock title = UiTree.Find<TextBlock>(window, UiTree.Text("StoreErrorTitle"));
             Assert.Equal(1, Avalonia.Automation.AutomationProperties.GetHeadingLevel(title));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("StoreErrorText"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("StoreErrorSafe"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("StoreErrorStep"));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("StoreSaveCopy")));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("StoreRetry")));
         });
@@ -51,6 +53,9 @@ public sealed class StoreErrorViewTests
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text(textKey));
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("StoreErrorText")));
+            Assert.Equal(problem == StoreProblem.UpdateFailed, UiTree.Has<TextBlock>(window, UiTree.Text("StoreUpdateFailedSafe")));
+            Assert.Equal(problem == StoreProblem.UpdateFailed, UiTree.Has<TextBlock>(window, UiTree.Text("StoreUninstallWarning")));
+            Assert.Equal(problem != StoreProblem.UpdateFailed, UiTree.Has<TextBlock>(window, UiTree.Text("StoreDataUnchanged")));
             Assert.Equal(problem == StoreProblem.UpdateFailed, UiTree.Has<Button>(window, UiTree.Text("StoreSaveCopy")));
             Assert.Equal(problem != StoreProblem.NewerData, UiTree.Has<Button>(window, UiTree.Text("StoreRetry")));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"StoreError-{problem}-{width}x{height}-{textScale * 100}"));

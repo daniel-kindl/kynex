@@ -2,25 +2,61 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
              x:Class="Kynex.App.Views.StoreErrorView"
-             x:DataType="screens:StoreRecoveryViewModel">
+             x:DataType="screens:StoreRecoveryViewModel"
+             Background="{StaticResource CanvasBrush}">
     <ScrollViewer>
-        <StackPanel Margin="{StaticResource ScreenPadding}" Spacing="{StaticResource Space3}">
-            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" HorizontalAlignment="Left" />
-            <TextBlock Classes="title" Text="{StaticResource StoreErrorTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-
-            <!-- Each text says that the data did not change, and what to do. Kynex never deletes the data here. -->
-            <TextBlock Text="{StaticResource StoreErrorText}" TextWrapping="Wrap" IsVisible="{Binding IsUnknown}" />
-            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding IsUpdateFailed}">
-                <TextBlock Text="{StaticResource StoreUpdateFailedText}" TextWrapping="Wrap" />
-                <TextBlock Text="{StaticResource StoreUpdateFailedHint}" TextWrapping="Wrap" />
+        <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
+            <StackPanel Spacing="{StaticResource Space3}">
+                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" HorizontalAlignment="Left" />
+                <TextBlock Classes="title" Text="{StaticResource StoreErrorTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             </StackPanel>
-            <TextBlock Text="{StaticResource StoreLowStorageText}" TextWrapping="Wrap" IsVisible="{Binding IsLowStorage}" />
-            <TextBlock Text="{StaticResource StoreNewerDataText}" TextWrapping="Wrap" IsVisible="{Binding IsNewerData}" />
 
-            <Button Classes="primary" HorizontalAlignment="Stretch" Command="{Binding SaveCopyCommand}" IsVisible="{Binding CanSaveCopy}" Content="{StaticResource StoreSaveCopy}" />
-            <TextBlock Text="{StaticResource StoreCopySaved}" TextWrapping="Wrap" IsVisible="{Binding IsCopySaved}" AutomationProperties.LiveSetting="Polite" />
-            <TextBlock Text="{StaticResource StoreCopyNotSaved}" TextWrapping="Wrap" IsVisible="{Binding IsCopyNotSaved}" AutomationProperties.LiveSetting="Assertive" />
-            <Button HorizontalAlignment="Stretch" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Content="{StaticResource StoreRetry}" />
+            <!-- Each problem says first that the data is safe, then why, then what to do. Kynex never deletes the data here. -->
+            <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsUnknown}">
+                <StackPanel Spacing="{StaticResource Space1}">
+                    <TextBlock FontWeight="Medium" Text="{StaticResource StoreErrorSafe}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource StoreErrorText}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="{StaticResource StoreErrorStep}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsUpdateFailed}">
+                <StackPanel Spacing="{StaticResource Space1}">
+                    <TextBlock FontWeight="Medium" Text="{StaticResource StoreUpdateFailedSafe}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource StoreUpdateFailedText}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="{StaticResource StoreUpdateFailedHint}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{StaticResource StoreUninstallWarning}" TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
+            <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsLowStorage}">
+                <StackPanel Spacing="{StaticResource Space1}">
+                    <TextBlock FontWeight="Medium" Text="{StaticResource StoreDataUnchanged}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource StoreLowStorageText}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="{StaticResource StoreLowStorageStep}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsNewerData}">
+                <StackPanel Spacing="{StaticResource Space1}">
+                    <TextBlock FontWeight="Medium" Text="{StaticResource StoreDataUnchanged}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" Text="{StaticResource StoreNewerDataText}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="{StaticResource StoreNewerDataStep}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Spacing="{StaticResource Space3}">
+                <Button Classes="primary" HorizontalAlignment="Stretch" Command="{Binding SaveCopyCommand}" IsVisible="{Binding CanSaveCopy}" Content="{StaticResource StoreSaveCopy}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding IsCopySaved}">
+                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{StaticResource StoreCopySaved}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding IsCopyNotSaved}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{StaticResource StoreCopyNotSaved}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                </Grid>
+                <Button HorizontalAlignment="Stretch" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" Content="{StaticResource StoreRetry}" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
