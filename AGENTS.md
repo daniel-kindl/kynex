@@ -31,10 +31,13 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 - Format: `dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info`
 - Coverage: the project has no coverage command yet.
 - Repository checks: the scripts in [scripts](scripts). The [CI workflow](.github/workflows/verify.yml) lists each check and its arguments.
+- Build and test from `/var/home/dkindl/projects/kynex`, not `~/projects/kynex`, because `/home` is a symlink. A restore with mixed paths made all tests fail with `FileNotFoundException` for the project assemblies. Fix: `git clean -xfd`, then rebuild from the `/var/home` path.
+- Before a push, run every script in the [CI workflow](.github/workflows/verify.yml), also `check-evidence-ledger.mjs`. A new test that cites an AC id must be listed in the row of that AC in `docs/evidence/ledger.md`.
+- Headless UI captures land in `tests/Kynex.App.Tests/bin/Release/net11.0/captures/` (`UiTree.Capture`).
 
 ### Folders and docs
 
-- Specifications: `docs/specifications/`.
+- Specifications: `docs/specifications/`. `kynex-v0.5.md` is frozen: `check-project-writing.mjs` fails on any edit to it. Record owner decisions in `CONTEXT.md`, `DESIGN.md` or the changelog.
 - ADRs: `docs/adr/`. The folder does not exist yet. The CI checks it when it exists.
 - Users and developers: the [README](README.md). An Android app for users is not available yet.
 - Evidence: `docs/evidence/`.
@@ -57,3 +60,19 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 - The default branch is `main`.
 - GitHub allows only squash merge. The pull request title becomes the commit title. The title must use the format `type(scope): description`.
 - The required CI check is `Verify`.
+- `check-title.mjs` rejects a title over 50 characters.
+- Auto-merge is off. Wait for `Verify`, then run `gh pr merge --squash`.
+
+### UI redo (issue #111)
+
+The owner agreed this workflow on 2026-12-12. The mode is refinement: keep `DESIGN.md`.
+
+- Do one view at a time, core flow first. The order: shell and nav, Home, Active Workout, History + Detail + Correction, Progress.
+- Then: Workouts + Routine Editor + Exercise Picker, the settings screens, Store Error.
+- For each view, run the `impeccable` skill (critique and polish), then implement the fixes.
+- Add a detail pass: label and value alignment, one type size for one kind of value, spacing rhythm.
+- Show the owner exactly 2 images, before and after. Each is one labeled `magick montage` of the view group. Render the before from `main` in a temporary worktree.
+- Wait for the owner's approval. Then open a pull request and merge it after `Verify` passes. The owner authorized the merge. Then go to the next view.
+- Work only on the current view and name it.
+- Done: nav pill (#137), Home to Today + Settings (#138), Active Workout (#139), History + Detail + Correction (#140).
+- In progress: Progress, on branch `feat/ui-progress`.
