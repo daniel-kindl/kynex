@@ -86,16 +86,46 @@ internal sealed class TemporaryDatabase : IDisposable
     /// </summary>
     public TemporaryDatabase CopyAsInterrupted()
     {
-        TemporaryDatabase copy = new();
-        foreach (string suffix in new[] { string.Empty, "-wal" })
+        return CopyAsInterrupted(afterMainCopy: null);
+    }
+
+    internal TemporaryDatabase CopyAsInterrupted(Action? afterMainCopy)
+    {
+        if (!File.Exists(Path))
         {
-            if (File.Exists(Path + suffix))
-            {
-                File.Copy(Path + suffix, copy.Path + suffix);
-            }
+            afterMainCopy?.Invoke();
+            return new TemporaryDatabase();
         }
 
-        return copy;
+        // Hold a non-pooled read transaction across both copies so a parallel ClearAllPools
+        // cannot close the last connection and checkpoint or remove the WAL between them.
+        using SqliteConnection guard = OpenRaw();
+        using SqliteTransaction snapshot = guard.BeginTransaction(deferred: true);
+        using (SqliteCommand pin = guard.CreateCommand())
+        {
+            pin.Transaction = snapshot;
+            pin.CommandText = "PRAGMA user_version;";
+            _ = pin.ExecuteScalar();
+        }
+
+        TemporaryDatabase copy = new();
+        try
+        {
+            File.Copy(Path, copy.Path);
+            afterMainCopy?.Invoke();
+
+            if (File.Exists(Path + "-wal"))
+            {
+                File.Copy(Path + "-wal", copy.Path + "-wal");
+            }
+
+            return copy;
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
+        }
     }
 
     public void Dispose()
