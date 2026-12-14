@@ -30,8 +30,6 @@ public sealed class ScheduleScreenTests : IDisposable
         Assert.Equal(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], schedule.Days.Select(static day => day.Name), StringComparer.Ordinal);
         Assert.All(schedule.Days, static day => Assert.True(day.IsEmpty));
         Assert.False(schedule.RemindersOn);
-        Assert.Equal("Reminders are off", schedule.RemindersStateText);
-        Assert.Equal("Turn reminders on", schedule.RemindersToggleLabel);
     }
 
     [Fact]
@@ -49,7 +47,7 @@ public sealed class ScheduleScreenTests : IDisposable
 
         Assert.False(schedule.Sheet.IsOpen);
         ScheduleItem item = Assert.Single(Day(schedule, DayOfWeek.Saturday).Items);
-        Assert.Equal(("Legs", "No reminder", "Next: 12/5/2026", false), (item.Name, item.ReminderText, item.StateText, item.IsSkipped));
+        Assert.Equal(("Legs", "No reminder", "Next: 5 Dec", false), (item.Name, item.ReminderText, item.StateText, item.IsSkipped));
         Assert.False(Day(schedule, DayOfWeek.Saturday).IsEmpty);
         _ = Assert.Single((await _workspace.Services.Schedule.ReadAsync(TestWorkspace.Cancel)).Planned);
     }
@@ -117,14 +115,14 @@ public sealed class ScheduleScreenTests : IDisposable
         await item.SkipCommand.ExecuteAsync();
 
         ScheduleItem skipped = Assert.Single(Day(schedule, DayOfWeek.Saturday).Items);
-        Assert.Equal((true, "Skipped on 12/12/2026", "Undo skip"), (skipped.IsSkipped, skipped.StateText, skipped.SkipLabel));
+        Assert.Equal((true, "Skipped on 12 Dec", "Undo skip"), (skipped.IsSkipped, skipped.StateText, skipped.SkipLabel));
         Assert.Equal(routinesBefore, await RoutineSnapshotAsync());
         Assert.Equal(sessionId, Assert.Single(await _workspace.Services.Sessions.ListCompletedAsync(TestWorkspace.Cancel)).Id);
 
         await skipped.SkipCommand.ExecuteAsync();
 
         ScheduleItem restored = Assert.Single(Day(schedule, DayOfWeek.Saturday).Items);
-        Assert.Equal((false, "Next: 12/12/2026", "Skip next"), (restored.IsSkipped, restored.StateText, restored.SkipLabel));
+        Assert.Equal((false, "Next: 12 Dec", "Skip next"), (restored.IsSkipped, restored.StateText, restored.SkipLabel));
     }
 
     [Fact]
@@ -137,7 +135,7 @@ public sealed class ScheduleScreenTests : IDisposable
         await PlanAsync(schedule, "Legs", DayOfWeek.Saturday);
 
         ScheduleItem item = Assert.Single(Day(schedule, DayOfWeek.Saturday).Items);
-        Assert.Equal("Done on 12/5/2026", item.StateText);
+        Assert.Equal("Done on 5 Dec", item.StateText);
         Assert.False(item.SkipCommand.CanExecute(parameter: null));
     }
 
@@ -258,7 +256,7 @@ public sealed class ScheduleScreenTests : IDisposable
         await _workspace.Services.Reminders.WhenIdleAsync(TestWorkspace.Cancel);
 
         Assert.True(schedule.RemindersOn);
-        Assert.Equal(("Reminders are on", "Turn reminders off", false), (schedule.RemindersStateText, schedule.RemindersToggleLabel, schedule.NotificationsBlocked));
+        Assert.False(schedule.NotificationsBlocked);
         Assert.Equal(1, _workspace.Reminders.Access.Requests);
         Assert.Equal(new DateTimeOffset(2026, 12, 5, 19, 0, 0, TimeSpan.Zero), _workspace.Reminders.Scheduler.Alarm!.Due);
     }

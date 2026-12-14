@@ -5,36 +5,38 @@
              x:DataType="screens:BackupViewModel">
     <Grid>
         <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowsScreen}">
-            <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+            <!-- The header has only Back. The title is in the body, so it wraps there with the largest font (AC-060). -->
+            <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
                 <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                     <Path Classes="icon" Data="{StaticResource IconBack}" />
                 </Button>
-                <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource BackupTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             </Grid>
 
             <ScrollViewer Grid.Row="1">
-                <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+                <!-- Sections are 32 dp apart, with a hairline above each heading but the first. -->
+                <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+                    <TextBlock Classes="title" Text="{StaticResource BackupTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
                     <!-- Save a backup file. A file without a password is an explicit choice (AC-041). -->
                     <StackPanel Spacing="{StaticResource Space3}">
                         <TextBlock Classes="heading" Text="{StaticResource BackupExportTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="secondary" Text="{StaticResource BackupExportHint}" TextWrapping="Wrap" />
+                        <TextBlock Classes="label hint" Text="{StaticResource BackupExportHint}" TextWrapping="Wrap" />
                         <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding UsesPassword}">
                             <StackPanel Spacing="{StaticResource Space1}">
                                 <TextBlock x:Name="PasswordLabel" Classes="label" Text="{StaticResource LabelBackupPassword}" TextWrapping="Wrap" />
-                                <TextBox Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password" AutomationProperties.Name="{StaticResource LabelBackupPassword}" AutomationProperties.LabeledBy="{Binding #PasswordLabel}" />
+                                <TextBox Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password" AutomationProperties.Name="{StaticResource LabelBackupPassword}" AutomationProperties.LabeledBy="{Binding #PasswordLabel}" AutomationProperties.HelpText="{StaticResource BackupPasswordHint}" />
+                                <TextBlock Classes="label hint" Text="{StaticResource BackupPasswordHint}" TextWrapping="Wrap" />
                             </StackPanel>
                             <StackPanel Spacing="{StaticResource Space1}">
                                 <TextBlock x:Name="RepeatLabel" Classes="label" Text="{StaticResource LabelBackupPasswordRepeat}" TextWrapping="Wrap" />
                                 <TextBox Text="{Binding PasswordRepeat}" PasswordChar="•" TextInputOptions.ContentType="Password" AutomationProperties.Name="{StaticResource LabelBackupPasswordRepeat}" AutomationProperties.LabeledBy="{Binding #RepeatLabel}" />
                             </StackPanel>
-                            <TextBlock Classes="secondary" Text="{StaticResource BackupPasswordHint}" TextWrapping="Wrap" />
                         </StackPanel>
                         <CheckBox IsChecked="{Binding WithoutPassword}" AutomationProperties.Name="{StaticResource BackupWithoutPassword}">
                             <TextBlock Text="{StaticResource BackupWithoutPassword}" TextWrapping="Wrap" />
                         </CheckBox>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding WithoutPassword}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                            <TextBlock Grid.Column="1" Text="{StaticResource BackupWithoutPasswordHint}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="1" Classes="label hint" Text="{StaticResource BackupWithoutPasswordHint}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -48,8 +50,9 @@
 
                     <!-- Restore a backup file: preview, a choice for each difference, then the restore (AC-034). -->
                     <StackPanel Spacing="{StaticResource Space3}">
+                        <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource RestoreTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="secondary" Text="{StaticResource RestoreHint}" TextWrapping="Wrap" />
+                        <TextBlock Classes="label hint" Text="{StaticResource RestoreHint}" TextWrapping="Wrap" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding Restore.ChooseCommand}" Content="{StaticResource ChooseBackupFile}" />
 
                         <Border Classes="surface" IsVisible="{Binding Restore.HasError}">
@@ -76,7 +79,7 @@
                         <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding Restore.HasPreview}">
                             <TextBlock Text="{Binding Restore.Summary}" TextWrapping="Wrap" />
                             <StackPanel Spacing="{StaticResource Space1}">
-                                <TextBlock Classes="heading" Text="{StaticResource RestoreModeTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
+                                <TextBlock Classes="subheading" Text="{StaticResource RestoreModeTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
                                 <RadioButton GroupName="RestoreMode" IsChecked="{Binding Restore.IsMerge, Mode=OneWay}" Command="{Binding Restore.MergeCommand}" AutomationProperties.Name="{StaticResource RestoreMerge}">
                                     <TextBlock Text="{StaticResource RestoreMerge}" TextWrapping="Wrap" />
                                 </RadioButton>
@@ -87,21 +90,11 @@
 
                             <Border Classes="surface">
                                 <StackPanel Spacing="{StaticResource Space1}">
-                                    <TextBlock Classes="heading" Text="{StaticResource RestorePreviewTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
+                                    <TextBlock Classes="subheading" Text="{StaticResource RestorePreviewTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
                                     <TextBlock Text="{StaticResource RestoreNoChange}" TextWrapping="Wrap" IsVisible="{Binding Restore.ChangesNothing}" />
-                                    <ItemsControl ItemsSource="{Binding Restore.Counts}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="screens:DetailLine">
-                                                <!-- The label wraps. The count is short and stays at the end of the row. -->
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}" Margin="0,4">
-                                                    <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" />
-                                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Value}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Restore.Counts}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Restore.HasNamed}">
-                                        <TextBlock Classes="heading" Text="{StaticResource RestoreNamedTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="4" />
+                                        <TextBlock Classes="subheading" Text="{StaticResource RestoreNamedTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="4" />
                                         <ItemsControl ItemsSource="{Binding Restore.Named}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="screens:NamedChange">
@@ -118,8 +111,8 @@
                             </Border>
 
                             <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding Restore.HasConflicts}">
-                                <TextBlock Classes="heading" Text="{StaticResource RestoreConflictsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
-                                <TextBlock Classes="secondary" Text="{StaticResource RestoreConflictsHint}" TextWrapping="Wrap" />
+                                <TextBlock Classes="subheading" Text="{StaticResource RestoreConflictsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="3" />
+                                <TextBlock Classes="label hint" Text="{StaticResource RestoreConflictsHint}" TextWrapping="Wrap" />
                                 <ItemsControl ItemsSource="{Binding Restore.Conflicts}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -130,7 +123,7 @@
                                         <DataTemplate x:DataType="screens:ConflictItem">
                                             <Border Classes="surface">
                                                 <StackPanel Spacing="{StaticResource Space1}">
-                                                    <TextBlock Classes="heading" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Medium" TextWrapping="Wrap" />
                                                     <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding HasDetail}" />
                                                     <RadioButton IsChecked="{Binding IsKeepLocal}" AutomationProperties.Name="{Binding KeepLocalName}">
                                                         <TextBlock Text="{StaticResource ChoiceKeepLocal}" TextWrapping="Wrap" />
@@ -150,15 +143,16 @@
                             </StackPanel>
 
                             <Button Classes="primary" Command="{Binding Restore.RestoreCommand}" Content="{StaticResource RestoreRun}" />
-                            <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Restore.CancelCommand}" Content="{StaticResource Cancel}" />
+                            <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding Restore.CancelCommand}" Content="{StaticResource Cancel}" />
                         </StackPanel>
                     </StackPanel>
 
                     <!-- The Android backup is a second path with a quota and no warning when the data passes it (AC-035). -->
-                    <StackPanel Spacing="{StaticResource Space2}">
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource SystemBackupTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="secondary" Text="{StaticResource SystemBackupText}" TextWrapping="Wrap" />
-                        <TextBlock Classes="secondary" Text="{StaticResource SystemBackupLimit}" TextWrapping="Wrap" />
+                        <TextBlock Classes="label hint" Text="{StaticResource SystemBackupText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="label hint" Text="{StaticResource SystemBackupLimit}" TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

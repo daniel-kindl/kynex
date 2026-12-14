@@ -19,11 +19,6 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <UserControl.Styles>
-        <Style Selector="ItemsControl.grouped ContentPresenter:nth-last-child(1) Border.rowline">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-    </UserControl.Styles>
     <!-- In landscape the picker centers at ContentMaxWidth. -->
     <Grid RowDefinitions="Auto,Auto,*" MaxWidth="{StaticResource ContentMaxWidth}">
         <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">

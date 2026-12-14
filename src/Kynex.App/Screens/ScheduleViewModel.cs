@@ -40,21 +40,8 @@ internal sealed class ScheduleViewModel : Screen
     public bool RemindersOn
     {
         get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(RemindersStateText));
-                OnPropertyChanged(nameof(RemindersToggleLabel));
-            }
-        }
+        private set => SetProperty(ref field, value);
     }
-
-    /// <summary>Gets the text that says whether the reminders are on.</summary>
-    public string RemindersStateText => Context.Formatter.Format(RemindersOn ? TextKey.REMINDERS_ON : TextKey.REMINDERS_OFF);
-
-    /// <summary>Gets the label of the button that turns the reminders on or off.</summary>
-    public string RemindersToggleLabel => Context.Formatter.Format(RemindersOn ? TextKey.REMINDERS_TURN_OFF : TextKey.REMINDERS_TURN_ON);
 
     /// <summary>Gets a value indicating whether the reminders are on and Android does not let Kynex show a notification.</summary>
     public bool NotificationsBlocked => RemindersOn && !Context.Services.ReminderAccess.NotificationsAllowed;
@@ -117,7 +104,7 @@ internal sealed class ScheduleViewModel : Screen
 
     private static string StateText(ScreenContext context, PlannedRoutine routine)
     {
-        string date = context.Formatter.Date(routine.NextDate);
+        string date = context.Formatter.ShortDate(routine.NextDate, SessionText.Today(context));
         return (routine.IsDone, routine.IsSkipped) switch
         {
             (true, _) => context.Formatter.Format(TextKey.SCHEDULE_DONE, date),
@@ -174,7 +161,7 @@ internal sealed class ScheduleViewModel : Screen
 
     private ScheduleItem ToItem(PlannedRoutine routine)
     {
-        string date = Context.Formatter.Date(routine.NextDate);
+        string date = Context.Formatter.ShortDate(routine.NextDate, SessionText.Today(Context));
         return new ScheduleItem(
             routine.AssignmentId,
             routine.RoutineName,

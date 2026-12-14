@@ -4,21 +4,56 @@
              x:Class="Kynex.App.Views.HealthPrivacyView"
              x:DataType="screens:HealthPrivacyViewModel">
     <Grid RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- The header has only Back. The title is in the body, so a long title wraps there with the largest font
+             setting (AC-060). -->
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
             <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource HealthPrivacyTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
         </Grid>
 
-        <!-- The privacy rationale that Health Connect links to from its permission screen. -->
+        <!-- The Health Connect state and its action, then the privacy rationale that Health Connect links to from its
+             permission screen, in three groups. -->
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space4}">
-                <TextBlock Text="{StaticResource HealthPrivacyWrite}" TextWrapping="Wrap" />
-                <TextBlock Text="{StaticResource HealthPrivacyRead}" TextWrapping="Wrap" />
-                <TextBlock Text="{StaticResource HealthPrivacyChanges}" TextWrapping="Wrap" />
-                <TextBlock Text="{StaticResource HealthPrivacyLocal}" TextWrapping="Wrap" />
-                <TextBlock Text="{StaticResource HealthPrivacyRevoke}" TextWrapping="Wrap" />
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+                <TextBlock Classes="title" Text="{StaticResource HealthPrivacyTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+
+                <!-- The state with text, an icon for its tone and one action (AC-033, AC-059). The sync runs in the
+                     background, so the line never holds back a workout. -->
+                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsShown}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                        <Panel VerticalAlignment="Top">
+                            <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" IsVisible="{Binding HealthConnect.IsGood}" />
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" IsVisible="{Binding HealthConnect.IsAttention}" />
+                            <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" IsVisible="{Binding HealthConnect.IsNeutral}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
+                            <TextBlock Text="{Binding HealthConnect.Text}" FontWeight="Medium" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Classes="label hint" Text="{Binding HealthConnect.Detail}" TextWrapping="Wrap" IsVisible="{Binding HealthConnect.HasDetail}" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Classes="primary" Command="{Binding HealthConnect.ActionCommand}" Content="{Binding HealthConnect.ActionText}" IsVisible="{Binding HealthConnect.HasAction}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <Border Classes="divider" Margin="0,0,0,8" />
+                    <TextBlock Classes="heading" Text="{StaticResource HealthPrivacyWritesTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Text="{StaticResource HealthPrivacyWrite}" TextWrapping="Wrap" />
+                    <TextBlock Text="{StaticResource HealthPrivacyChanges}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <Border Classes="divider" Margin="0,0,0,8" />
+                    <TextBlock Classes="heading" Text="{StaticResource HealthPrivacyReadsTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Text="{StaticResource HealthPrivacyRead}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <Border Classes="divider" Margin="0,0,0,8" />
+                    <TextBlock Classes="heading" Text="{StaticResource HealthPrivacyControlTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Text="{StaticResource HealthPrivacyLocal}" TextWrapping="Wrap" />
+                    <TextBlock Text="{StaticResource HealthPrivacyRevoke}" TextWrapping="Wrap" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

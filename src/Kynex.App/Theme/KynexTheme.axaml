@@ -339,6 +339,11 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
+    <!-- A line under each row of a grouped list but the last. -->
+    <Style Selector="ItemsControl.grouped ContentPresenter:nth-last-child(1) Border.rowline">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <!-- A grouped section on the canvas. -->
     <Style Selector="Border.surface">
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
