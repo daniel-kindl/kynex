@@ -134,6 +134,18 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
     }
 
     [Fact]
+    public async Task AnInterruptedCopyKeepsTheOpenSessionWhenPoolsClearMidCopy()
+    {
+        Guid sessionId = await StartAsync(Commands(_database));
+        using TemporaryDatabase interrupted = _database.CopyAsInterrupted(SqliteConnection.ClearAllPools);
+
+        WorkoutSession? reopened = await Commands(interrupted).FindOpenAsync(Cancel);
+
+        Assert.NotNull(reopened);
+        Assert.Equal(sessionId, reopened.Id);
+    }
+
+    [Fact]
     public async Task APausedSessionReopensPausedWithItsActiveTime()
     {
         WorkoutSessionCommands commands = Commands(_database);
