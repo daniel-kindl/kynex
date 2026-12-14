@@ -52,6 +52,11 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 - CI builds, analyzes and checks the format of the Android host in the `Android host` job.
 - Make a type `internal` unless Android or Avalonia creates it, or another project uses it.
 
+### UI review with the owner
+
+- Before you show a UI change, run an impeccable critique and polish pass. Check the small things: label and value edges, one size for one kind of text, and an even spacing rhythm.
+- Show the owner exactly two screenshots: one screen before the change and the same screen after it. Render the before capture from `main` in a temporary worktree.
+
 ### Branches and merges
 
 - The default branch is `main`.
