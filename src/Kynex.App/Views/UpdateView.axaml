@@ -4,23 +4,28 @@
              x:Class="Kynex.App.Views.UpdateView"
              x:DataType="screens:UpdateViewModel">
     <Grid RowDefinitions="Auto,*">
-        <Grid ColumnDefinitions="Auto,*" Margin="4,4,16,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- The header has only Back. The title is in the body, so it wraps there with the largest font (AC-060). -->
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
             <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{StaticResource UpdateTitle}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
         </Grid>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
-                <TextBlock Classes="secondary" Text="{StaticResource UpdateHint}" TextWrapping="Wrap" />
+            <!-- Sections are 32 dp apart, with a hairline above each heading. -->
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+                <StackPanel Spacing="{StaticResource Space3}">
+                    <TextBlock Classes="title" Text="{StaticResource UpdateTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="label hint" Text="{StaticResource UpdateHint}" TextWrapping="Wrap" />
+                </StackPanel>
 
                 <!-- The result of the last check. A check never starts a download (AC-045). -->
+                <StackPanel Spacing="{StaticResource Space4}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                     <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusGood}" />
                     <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusAttention}" />
-                    <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusNeutral}" />
-                    <TextBlock Grid.Column="1" Classes="heading" Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <Path Classes="icon" Data="{StaticResource IconDownload}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" IsVisible="{Binding IsStatusNeutral}" />
+                    <TextBlock Grid.Column="1" Classes="subheading" Text="{Binding StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </Grid>
 
                 <Border Classes="surface" IsVisible="{Binding HasFailure}">
@@ -42,7 +47,7 @@
                     <TextBlock Text="{StaticResource UpdateReady}" TextWrapping="Wrap" IsVisible="{Binding IsReady}" AutomationProperties.LiveSetting="Polite" />
 
                     <!-- The installation: only a tap starts the checks, and Android asks the user to confirm (AC-048). -->
-                    <Button Classes="primary" Command="{Binding InstallCommand}" IsVisible="{Binding CanInstall}" Content="{StaticResource UpdateInstall}" />
+                    <Button Classes="primary" Command="{Binding InstallCommand}" IsVisible="{Binding ShowsInstall}" Content="{StaticResource UpdateInstall}" />
                     <Border Classes="surface" IsVisible="{Binding IsInstallBlocked}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -57,7 +62,7 @@
                                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource UpdateInstallPermission}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                             </Grid>
-                            <Button HorizontalAlignment="Stretch" Command="{Binding InstallSettingsCommand}" Content="{StaticResource UpdateInstallSettings}" />
+                            <Button Classes="primary" Command="{Binding InstallSettingsCommand}" Content="{StaticResource UpdateInstallSettings}" />
                         </StackPanel>
                     </Border>
                     <Border Classes="surface" IsVisible="{Binding HasInstallFailure}">
@@ -66,30 +71,34 @@
                             <TextBlock Grid.Column="1" Text="{Binding InstallFailureText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Grid>
                     </Border>
-                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" Content="{StaticResource UpdateCancel}" />
-                    <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" IsVisible="{Binding CanDelete}" Content="{StaticResource UpdateDelete}" />
+                    <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" Content="{StaticResource UpdateCancel}" />
+                    <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding CancelCommand}" IsVisible="{Binding CanDelete}" Content="{StaticResource UpdateDelete}" />
                 </StackPanel>
 
-                <Button HorizontalAlignment="Stretch" Command="{Binding CheckCommand}" Content="{StaticResource UpdateCheck}" />
+                <!-- Quiet, so the download or the install stays the one primary action. It hides while a download runs. -->
+                <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding CheckCommand}" IsVisible="{Binding !IsDownloading}" Content="{StaticResource UpdateCheck}" />
+                </StackPanel>
 
                 <!-- The notes are plain text from GitHub. They are not signed. -->
-                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasCandidate}">
+                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasCandidate}">
+                    <Border Classes="divider" Margin="0,0,0,8" />
                     <TextBlock Classes="heading" Text="{StaticResource UpdateNotesTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{StaticResource UpdateNotesSource}" TextWrapping="Wrap" />
+                    <TextBlock Classes="label hint" Text="{StaticResource UpdateNotesSource}" TextWrapping="Wrap" />
                     <Border Classes="surface">
                         <TextBlock Text="{Binding NotesText}" TextWrapping="Wrap" />
                     </Border>
                 </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space3}">
+                    <Border Classes="divider" Margin="0,0,0,8" />
                     <TextBlock Classes="heading" Text="{StaticResource UpdateNotifyTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Classes="secondary" Text="{StaticResource UpdateNotifyHint}" TextWrapping="Wrap" />
+                    <TextBlock Classes="label hint" Text="{StaticResource UpdateNotifyHint}" TextWrapping="Wrap" />
                     <!-- The label wraps with the largest font setting, so it is never cut off (AC-060). -->
-                    <RadioButton GroupName="UpdateNotification" IsChecked="{Binding NotificationsOff, Mode=OneWay}" Command="{Binding NotificationsOffCommand}" AutomationProperties.Name="{StaticResource UpdateNotifyOff}">
-                        <TextBlock Text="{StaticResource UpdateNotifyOff}" TextWrapping="Wrap" />
-                    </RadioButton>
                     <RadioButton GroupName="UpdateNotification" IsChecked="{Binding NotificationsOn, Mode=OneWay}" Command="{Binding NotificationsOnCommand}" AutomationProperties.Name="{StaticResource UpdateNotifyOn}">
                         <TextBlock Text="{StaticResource UpdateNotifyOn}" TextWrapping="Wrap" />
+                    </RadioButton>
+                    <RadioButton GroupName="UpdateNotification" IsChecked="{Binding NotificationsOff, Mode=OneWay}" Command="{Binding NotificationsOffCommand}" AutomationProperties.Name="{StaticResource UpdateNotifyOff}">
+                        <TextBlock Text="{StaticResource UpdateNotifyOff}" TextWrapping="Wrap" />
                     </RadioButton>
                 </StackPanel>
             </StackPanel>

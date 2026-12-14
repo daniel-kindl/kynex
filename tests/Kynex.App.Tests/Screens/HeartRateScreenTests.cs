@@ -197,6 +197,9 @@ public sealed class HeartRateScreenTests : IDisposable
         Assert.Equal(["Use Strap", "Use Watch"], sensors.Found.Select(static item => item.ActionName), StringComparer.Ordinal);
         Assert.False(sensors.IsSearching);
         Assert.False(sensors.HasNoneFound);
+        Assert.True(sensors.HasPreferred);
+        Assert.False(sensors.ShowsPreferredName);
+        Assert.True(sensors.CanSearch);
     }
 
     [Fact]
@@ -210,6 +213,23 @@ public sealed class HeartRateScreenTests : IDisposable
         Assert.True(sensors.HasNoneFound);
         Assert.Equal("[SensorNone]", sensors.PreferredName);
         Assert.False(sensors.ForgetCommand.CanExecute(parameter: null));
+        Assert.False(sensors.HasPreferred);
+        Assert.False(sensors.ShowsPreferredName);
+    }
+
+    [Fact]
+    public async Task APreferredSensorThatIsNotNearbyShowsItsNameUnderTheList()
+    {
+        await _workspace.HeartRateStore.SavePreferredAsync(s_strap, TestWorkspace.Cancel);
+        _workspace.HeartRateSource.Advertisers.Add(s_watch);
+        (_, Navigator navigator) = await StartFreeAsync();
+
+        SensorsViewModel sensors = await OpenSensorsAsync(navigator);
+
+        Assert.True(sensors.HasPreferred);
+        Assert.True(sensors.ShowsPreferredName);
+        Assert.Equal("Strap", sensors.PreferredName);
+        Assert.Equal([false], sensors.Found.Select(static item => item.IsPreferred));
     }
 
     [Fact]
@@ -244,6 +264,7 @@ public sealed class HeartRateScreenTests : IDisposable
 
         Assert.Null(await _workspace.HeartRateStore.FindPreferredAsync(TestWorkspace.Cancel));
         Assert.Equal("[SensorNone]", sensors.PreferredName);
+        Assert.False(sensors.HasPreferred);
         _ = await navigator.GoBackAsync();
         active.Tick();
         Assert.Equal("[NoSensor]", active.HeartRate.StatusText);

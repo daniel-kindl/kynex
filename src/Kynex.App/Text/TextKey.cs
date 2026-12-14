@@ -596,17 +596,9 @@ internal static class TextKey
     /// <summary>The name of the action that removes a planned routine.</summary>
     internal const string SCHEDULE_CONFIRM_REMOVE = "ScheduleConfirmRemove";
 
-    /// <summary>The state text when reminders are on.</summary>
-    internal const string REMINDERS_ON = "RemindersOnText";
 
-    /// <summary>The state text when reminders are off.</summary>
-    internal const string REMINDERS_OFF = "RemindersOffText";
 
-    /// <summary>The label of the button that turns reminders on.</summary>
-    internal const string REMINDERS_TURN_ON = "RemindersTurnOn";
 
-    /// <summary>The label of the button that turns reminders off.</summary>
-    internal const string REMINDERS_TURN_OFF = "RemindersTurnOff";
 
     /// <summary>The text when reminders are on and the notifications of Kynex are blocked.</summary>
     internal const string REMINDERS_BLOCKED = "RemindersBlocked";
@@ -1040,4 +1032,7 @@ internal static class TextKey
 
     /// <summary>The failure when the store could not complete the operation.</summary>
     internal const string BACKUP_STORE_FAILED = "BackupStoreFailed";
+
+    /// <summary>The accessible name of the Health Connect row on Settings. {0} is the state.</summary>
+    internal const string HEALTH_CONNECT_ROW_NAME = "HealthConnectRowName";
 }

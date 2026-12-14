@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Kynex.App.Screens;
@@ -53,7 +54,7 @@ public sealed class HealthConnectViewTests : IDisposable
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthConnectTitle"));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthUpToDate"));
-            _ = UiTree.Find<Button>(window, UiTree.Text("HealthPrivacyOpen"));
+            _ = UiTree.Find<Button>(window, HealthConnectRow("HealthUpToDate"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Settings-HealthConnect-{width:F0}-{textScale * 100:F0}"));
@@ -69,7 +70,7 @@ public sealed class HealthConnectViewTests : IDisposable
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("HealthConnectTitle")));
-            Assert.False(UiTree.Has<Button>(window, UiTree.Text("HealthPrivacyOpen")));
+            Assert.DoesNotContain(UiTree.All<Button>(window), static button => UiTree.NameOf(button)?.StartsWith(HealthConnectRowPrefix(), StringComparison.Ordinal) == true);
         });
     }
 
@@ -110,10 +111,11 @@ public sealed class HealthConnectViewTests : IDisposable
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("HealthPrivacyOpen"))).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, HealthConnectRow("HealthChecking"))).ConfigureAwait(true);
 
             _ = Assert.IsType<HealthPrivacyViewModel>(navigator.Current);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthPrivacyTitle"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthChecking"));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("HealthPrivacyRevoke"));
             Button back = UiTree.Find<Button>(window, UiTree.Text("Back"));
             Assert.Same(back, window.FocusManager?.GetFocusedElement());
@@ -124,5 +126,15 @@ public sealed class HealthConnectViewTests : IDisposable
             await UiTree.ClickAsync(back).ConfigureAwait(true);
             _ = Assert.IsType<SettingsViewModel>(navigator.Current);
         });
+    }
+
+    private static string HealthConnectRow(string statusKey)
+    {
+        return string.Format(CultureInfo.InvariantCulture, CompositeFormat.Parse(UiTree.Text("HealthConnectRowName")), UiTree.Text(statusKey));
+    }
+
+    private static string HealthConnectRowPrefix()
+    {
+        return HealthConnectRow("HealthChecking")[..^UiTree.Text("HealthChecking").Length];
     }
 }

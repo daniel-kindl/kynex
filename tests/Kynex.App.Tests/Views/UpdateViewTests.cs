@@ -116,7 +116,7 @@ public sealed class UpdateViewTests : IDisposable
     [Theory]
     [InlineData("current", "UpdateCurrent", "IconCheck")]
     [InlineData("check-failed", "UpdateCheckFailed", "IconAlert")]
-    [InlineData("not-configured", "UpdateNotConfigured", "IconTimer")]
+    [InlineData("not-configured", "UpdateNotConfigured", "IconDownload")]
     public Task TheCheckStatusHasTextAndOneIcon(string state, string text, string icon)
     {
         return Ui.RunAsync(async () =>
@@ -193,7 +193,7 @@ public sealed class UpdateViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UpdateViewModel update = Assert.IsType<UpdateViewModel>(navigator.Current);
-            _ = UiTree.Find<Button>(window, UiTree.Text("UpdateCheck"));
+            Assert.Equal(!update.IsDownloading, UiTree.Has<Button>(window, UiTree.Text("UpdateCheck")));
             Assert.Equal(update.CanDownload, UiTree.Has<Button>(window, update.DownloadText));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Update-{state}-{width}x{height}-{textScale * 100}"));
         });

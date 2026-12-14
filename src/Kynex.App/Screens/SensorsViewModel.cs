@@ -50,6 +50,15 @@ internal sealed class SensorsViewModel : Screen
         private set => SetProperty(ref field, value);
     }
 
+    /// <summary>Gets a value indicating whether a sensor is preferred, so Forget shows.</summary>
+    public bool HasPreferred => _preferred is not null;
+
+    /// <summary>Gets a value indicating whether the preferred sensor is not in the nearby list, so its name shows.</summary>
+    public bool ShowsPreferredName => HasPreferred && !Found.Any(static item => item.IsPreferred);
+
+    /// <summary>Gets a value indicating whether a search may start: permission is on and no search runs.</summary>
+    public bool CanSearch => !IsSearching && !IsPermissionDenied;
+
     /// <summary>Gets a value indicating whether a search runs.</summary>
     public bool IsSearching
     {
@@ -59,6 +68,7 @@ internal sealed class SensorsViewModel : Screen
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasNoneFound));
+                OnPropertyChanged(nameof(CanSearch));
                 SearchCommand.RaiseCanExecuteChanged();
             }
         }
@@ -203,6 +213,9 @@ internal sealed class SensorsViewModel : Screen
         HeartRate.Refresh();
         OnPropertyChanged(nameof(IsPermissionDenied));
         OnPropertyChanged(nameof(HasNoneFound));
+        OnPropertyChanged(nameof(HasPreferred));
+        OnPropertyChanged(nameof(ShowsPreferredName));
+        OnPropertyChanged(nameof(CanSearch));
         ForgetCommand.RaiseCanExecuteChanged();
         AllowBluetoothCommand.RaiseCanExecuteChanged();
         SearchCommand.RaiseCanExecuteChanged();

@@ -43,10 +43,10 @@ public sealed class ScheduleViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("Back"));
             _ = UiTree.Find<Button>(window, "Move Legs");
             _ = UiTree.Find<Button>(window, "Time of the reminder for Legs");
-            _ = UiTree.Find<Button>(window, "Skip next Legs on 12/5/2026");
+            _ = UiTree.Find<Button>(window, "Skip next Legs on 5 Dec");
             _ = UiTree.Find<Button>(window, "Remove Legs from Saturday");
             _ = UiTree.Find<Button>(window, "Add routine on Monday");
-            _ = UiTree.Find<Button>(window, UiTree.Text("RemindersTurnOff"));
+            Assert.True(UiTree.Find<CheckBox>(window, UiTree.Text("RemindersCheck")).IsChecked);
             _ = UiTree.Find<TextBlock>(window, "Reminder at 19:00");
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RemindersBlocked"));
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("RemindersAlarmRejected")));
@@ -74,7 +74,7 @@ public sealed class ScheduleViewTests : IDisposable
 
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            Assert.False(UiTree.Has<Button>(window, UiTree.Text("RemindersTurnOff")));
+            Assert.False(UiTree.Has<CheckBox>(window, UiTree.Text("RemindersCheck")));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Schedule-{state}-{textScale * 100:F0}"));
         });
     }

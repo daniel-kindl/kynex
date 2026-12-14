@@ -307,6 +307,7 @@ public sealed class UpdateScreenTests : IDisposable
         UpdateViewModel update = await ShowUpdateAsync();
 
         Assert.True(update.CanInstall);
+        Assert.True(update.ShowsInstall);
         Assert.True(update.InstallCommand.CanExecute(parameter: null));
         Assert.False(update.IsInstallBlocked);
         Assert.Empty(Updates.Calls);
@@ -358,6 +359,7 @@ public sealed class UpdateScreenTests : IDisposable
         Assert.True(update.NeedsInstallPermission);
         Assert.False(update.HasInstallFailure);
         Assert.True(update.CanInstall);
+        Assert.False(update.ShowsInstall);
 
         await update.InstallSettingsCommand.ExecuteAsync();
 

@@ -87,6 +87,7 @@ internal sealed class HeartRateZonesViewModel : Screen
         }
         catch (WorkoutStoreException)
         {
+            IsSaved = false;
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
             return;
         }
@@ -167,10 +168,21 @@ internal sealed class HeartRateZonesViewModel : Screen
         return ZoneSettings.TryCreate(age, maximum, percents, out settings);
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the status says that the zones were saved. The view then shows it as a success
+    /// line, not as a problem.
+    /// </summary>
+    public bool IsSaved
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     private async Task SaveAsync()
     {
         if (!TryRead(out ZoneSettings? settings))
         {
+            IsSaved = false;
             Status = Context.Formatter.Format(TextKey.STATUS_INVALID_ZONES);
             return;
         }
@@ -181,17 +193,20 @@ internal sealed class HeartRateZonesViewModel : Screen
         }
         catch (WorkoutStoreException)
         {
+            IsSaved = false;
             Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
             return;
         }
 
         ShowSaved(settings);
+        IsSaved = true;
         Status = Context.Formatter.Format(TextKey.STATUS_ZONES_SAVED);
     }
 
     private Task UseDefaultsAsync()
     {
         FillLimits(ZoneSettings.DefaultPercents);
+        IsSaved = false;
         Status = null;
         return Task.CompletedTask;
     }

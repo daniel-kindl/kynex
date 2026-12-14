@@ -50,6 +50,7 @@ public sealed class HeartRateZonesScreenTests : IDisposable
         Assert.Equal(190, stored.MaximumBpm);
         Assert.Null(stored.Age);
         Assert.Equal("[StatusZonesSaved]", zones.Status);
+        Assert.True(zones.IsSaved);
         Assert.Equal("Maximum 190 bpm, entered", zones.StateText);
         Assert.True(zones.HasZones);
         Assert.Equal(
@@ -109,6 +110,7 @@ public sealed class HeartRateZonesScreenTests : IDisposable
         await zones.SaveCommand.ExecuteAsync();
 
         Assert.Equal("[StatusInvalidZones]", zones.Status);
+        Assert.False(zones.IsSaved);
         Assert.Equal(ZoneSettings.Default, await _workspace.Services.Settings.GetZoneSettingsAsync(TestWorkspace.Cancel));
         Assert.Equal(age, zones.AgeText);
         Assert.Equal(maximum, zones.MaximumText);
@@ -129,6 +131,18 @@ public sealed class HeartRateZonesScreenTests : IDisposable
         Assert.Equal(MaximumSource.None, stored.Source);
         Assert.Equal("[ZonesNotConfigured]", zones.StateText);
         Assert.Empty(zones.Zones);
+    }
+
+    [Fact]
+    public async Task UseTheDefaultLimitsAfterASaveRemovesTheSavedState()
+    {
+        HeartRateZonesViewModel zones = await OpenAsync();
+        zones.MaximumText = "190";
+        await zones.SaveCommand.ExecuteAsync();
+
+        await zones.DefaultsCommand.ExecuteAsync();
+
+        Assert.False(zones.IsSaved);
     }
 
     [Fact]

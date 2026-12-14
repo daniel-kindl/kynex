@@ -38,16 +38,20 @@ public sealed class HealthPrivacyScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task TheAppReportsThatTheUserLeftThePrivacyScreenThatHealthConnectOpened()
+    public Task TheAppReportsThatTheUserLeftThePrivacyScreenThatHealthConnectOpened()
     {
-        WorkoutApp app = new(_workspace.Services);
-        int left = 0;
-        app.Left += (_, _) => left++;
-        await app.StartHealthPrivacyAsync();
+        // The screen shows the Health Connect state in app text, so it starts on the UI thread like the app.
+        return Ui.RunAsync(async () =>
+        {
+            WorkoutApp app = new(_workspace.Services);
+            int left = 0;
+            app.Left += (_, _) => left++;
+            await app.StartHealthPrivacyAsync().ConfigureAwait(true);
 
-        Assert.True(await app.GoBackAsync());
+            Assert.True(await app.GoBackAsync().ConfigureAwait(true));
 
-        Assert.Equal(1, left);
+            Assert.Equal(1, left);
+        });
     }
 
     [Fact]
