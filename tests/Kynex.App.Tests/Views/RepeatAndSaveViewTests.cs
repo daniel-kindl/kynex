@@ -108,7 +108,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RepeatTitle"));
-            Button repeat = UiTree.Find<Button>(window, Fill("RepeatLastName", "12/5/2026"));
+            Button repeat = UiTree.Find<Button>(window, Fill("RepeatLastName", "5 Dec"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));

@@ -53,11 +53,11 @@
     <!-- Workouts -->
     <x:String x:Key="WorkoutsTitle">Workouts</x:String>
     <x:String x:Key="RoutinesTitle">Routines</x:String>
-    <x:String x:Key="RoutinesEmpty">You have no routines yet. Start a free workout. After you finish it, you can save it as a routine.</x:String>
+    <x:String x:Key="RoutinesEmpty">No routines yet. Create one, or save a finished workout as a routine.</x:String>
     <x:String x:Key="StartRoutineButton">Start</x:String>
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
     <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
-    <x:String x:Key="LastWorkout">Last workout: {0}. {1}</x:String>
+    <x:String x:Key="LastWorkout">Last workout: {0} · {1}</x:String>
     <x:String x:Key="RepeatLastName">Repeat workout, {0}</x:String>
 
     <!-- Routines -->
@@ -98,6 +98,7 @@
     <x:String x:Key="RestUsesDefault">Rest: the default of the exercise or the app.</x:String>
     <x:String x:Key="SaveRest">Save rest</x:String>
     <x:String x:Key="UseDefaultRest">Use the default rest</x:String>
+    <x:String x:Key="RestPlaceholder">Default</x:String>
     <x:String x:Key="StatusInvalidRest">Type the rest as seconds or m:ss, up to one day.</x:String>
 
     <!-- History -->
@@ -263,6 +264,7 @@
     <!-- Exercise picker -->
     <x:String x:Key="PickerTitle">Add an exercise</x:String>
     <x:String x:Key="SearchExercises">Search exercises</x:String>
+    <x:String x:Key="NoExerciseMatches">No exercise matches the search.</x:String>
     <x:String x:Key="RecentTitle">Recent</x:String>
     <x:String x:Key="AllExercisesTitle">All exercises</x:String>
     <x:String x:Key="CardioTitle">Cardio</x:String>

@@ -76,7 +76,7 @@ internal sealed partial class ActiveWorkoutViewModel
             string name = CardioName(type);
             return new ExerciseChoice(
                 name,
-                Context.Formatter.Format(TextKey.FORM_CARDIO),
+                string.Empty,
                 Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
                 new AsyncCommand(() => AddCardioAsync(type)));
         });
