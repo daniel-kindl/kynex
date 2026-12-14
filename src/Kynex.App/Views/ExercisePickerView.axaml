@@ -6,54 +6,54 @@
              Background="{StaticResource CanvasBrush}">
     <!-- The exercise picker. The active workout, the correction and the routine editor share it. -->
     <UserControl.Resources>
+        <!-- A row of a group. A hairline under each row but the last separates the rows on the one surface of the group. -->
         <DataTemplate x:Key="ChoiceTemplate" x:DataType="screens:ExerciseChoice">
-            <Button Classes="row" Command="{Binding PickCommand}" AutomationProperties.Name="{Binding AccessibleName}">
-                <StackPanel>
-                    <TextBlock Text="{Binding Name}" FontWeight="Medium" />
-                    <TextBlock Classes="secondary" Text="{Binding Detail}" />
-                </StackPanel>
-            </Button>
+            <StackPanel>
+                <Button Classes="row" Command="{Binding PickCommand}" AutomationProperties.Name="{Binding AccessibleName}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
+                        <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </Button>
+                <Border Classes="divider rowline" Margin="16,0,0,0" />
+            </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,Auto,*">
+    <UserControl.Styles>
+        <Style Selector="ItemsControl.grouped ContentPresenter:nth-last-child(1) Border.rowline">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+    <!-- In landscape the picker centers at ContentMaxWidth. -->
+    <Grid RowDefinitions="Auto,Auto,*" MaxWidth="{StaticResource ContentMaxWidth}">
         <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
             <TextBlock Classes="heading" Text="{StaticResource PickerTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
             <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
                 <Path Classes="icon" Data="{StaticResource IconClose}" />
             </Button>
         </Grid>
-        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="16,0,16,8" Text="{Binding SearchText}" PlaceholderText="{StaticResource SearchExercises}" AutomationProperties.Name="{StaticResource SearchExercises}" />
+        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="16,0,16,16" Text="{Binding SearchText}" PlaceholderText="{StaticResource SearchExercises}" AutomationProperties.Name="{StaticResource SearchExercises}" />
+        <!-- Each group is one surface with its rows. Groups are 24 dp apart. -->
         <ScrollViewer Grid.Row="2">
-            <StackPanel Margin="16,0,16,16" Spacing="{StaticResource Space4}">
+            <StackPanel Margin="16,0,16,16" Spacing="{StaticResource Space6}">
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasRecentChoices}">
-                    <TextBlock Classes="label" Text="{StaticResource RecentTitle}" />
-                    <ItemsControl ItemsSource="{Binding RecentChoices}" ItemTemplate="{StaticResource ChoiceTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource Space2}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                    <TextBlock Classes="subheading" Text="{StaticResource RecentTitle}" AutomationProperties.HeadingLevel="2" />
+                    <Border Classes="group">
+                        <ItemsControl Classes="grouped" ItemsSource="{Binding RecentChoices}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    </Border>
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasCardioChoices}">
-                    <TextBlock Classes="label" Text="{StaticResource CardioTitle}" />
-                    <ItemsControl ItemsSource="{Binding CardioChoices}" ItemTemplate="{StaticResource ChoiceTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource Space2}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                    <TextBlock Classes="subheading" Text="{StaticResource CardioTitle}" AutomationProperties.HeadingLevel="2" />
+                    <Border Classes="group">
+                        <ItemsControl Classes="grouped" ItemsSource="{Binding CardioChoices}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    </Border>
                 </StackPanel>
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Classes="label" Text="{StaticResource AllExercisesTitle}" />
-                    <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource ChoiceTemplate}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource Space2}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
+                    <TextBlock Classes="subheading" Text="{StaticResource AllExercisesTitle}" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Classes="label hint" Text="{StaticResource NoExerciseMatches}" TextWrapping="Wrap" IsVisible="{Binding HasNoResults}" />
+                    <Border Classes="group" IsVisible="{Binding !HasNoResults}">
+                        <ItemsControl Classes="grouped" ItemsSource="{Binding Results}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                    </Border>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

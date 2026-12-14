@@ -43,6 +43,19 @@ public sealed class ExercisePickerTests
         Assert.Equal("Back squat", Assert.Single(picker.Results).Name);
     }
 
+    [Fact]
+    public async Task ASearchWithNoMatchSaysSoAndAnEmptySearchDoesNot()
+    {
+        ExercisePicker picker = Picker(static _ => Task.FromResult(s_none));
+
+        await picker.SearchAsync(string.Empty).ConfigureAwait(true);
+        Assert.False(picker.HasNoResults);
+
+        picker.SearchText = "zzz";
+        await picker.SearchAsync("zzz").ConfigureAwait(true);
+        Assert.True(picker.HasNoResults);
+    }
+
     private static ExercisePicker Picker(Func<string, Task<IReadOnlyList<ExerciseDefinition>>> search)
     {
         return new ExercisePicker(

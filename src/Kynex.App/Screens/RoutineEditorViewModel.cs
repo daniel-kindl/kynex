@@ -617,7 +617,7 @@ internal sealed class RoutineEditorViewModel : Screen
             string name = CardioNames.Of(Context.Formatter, type);
             return new ExerciseChoice(
                 name,
-                Context.Formatter.Format(TextKey.FORM_CARDIO),
+                string.Empty,
                 Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
                 new AsyncCommand(() => AddCardioAsync(type)));
         });

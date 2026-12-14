@@ -66,7 +66,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,4,0">
+                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                    <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
                                         <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
                                              starts on the same edge as a set row. -->
                                         <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
@@ -75,16 +76,18 @@
                                                 <TextBlock Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Button>
-                                        <Button Grid.Column="1" Classes="icon" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{Binding MoveUpName}">
-                                            <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
-                                        </Button>
-                                        <Button Grid.Column="2" Classes="icon" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{Binding MoveDownName}">
-                                            <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
-                                        </Button>
-                                        <Button Grid.Column="3" Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                            <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                        </Button>
-                                    </Grid>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Classes="icon" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{Binding MoveUpName}">
+                                                <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
+                                            </Button>
+                                            <Button Classes="icon" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{Binding MoveDownName}">
+                                                <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
+                                            </Button>
+                                            <Button Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                                <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                            </Button>
+                                        </StackPanel>
+                                    </views:LabelValuePanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -113,18 +116,21 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:SetItem">
                                     <Border Classes="surface" Padding="16,0,4,0">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Space3}">
+                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                        <views:LabelValuePanel Spacing="{StaticResource Space2}">
                                             <StackPanel VerticalAlignment="Center" Margin="0,12">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
                                                 <TextBlock Classes="tabular" Text="{Binding Values}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <Button Grid.Column="1" Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
-                                                <Path Classes="icon" Data="{StaticResource IconEdit}" />
-                                            </Button>
-                                            <Button Grid.Column="2" Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                                <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                            </Button>
-                                        </Grid>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
+                                                    <Path Classes="icon" Data="{StaticResource IconEdit}" />
+                                                </Button>
+                                                <Button Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                                    <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </views:LabelValuePanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

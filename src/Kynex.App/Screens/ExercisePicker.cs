@@ -104,6 +104,9 @@ internal sealed class ExercisePicker(
     /// <summary>Gets a value indicating whether the picker shows the cardio kinds: no search runs.</summary>
     public bool HasCardioChoices => CardioChoices.Count > 0 && string.IsNullOrWhiteSpace(SearchText);
 
+    /// <summary>Gets a value indicating whether a search found nothing, so the picker says so.</summary>
+    public bool HasNoResults => Results.Count == 0 && !string.IsNullOrWhiteSpace(SearchText);
+
     /// <summary>Shows the picker with an empty search, and reads its choices.</summary>
     /// <returns>A task that completes when the choices show.</returns>
     public async Task OpenAsync()
@@ -147,6 +150,7 @@ internal sealed class ExercisePicker(
             if (number == _searchCount)
             {
                 Replace(Results, WithCardio(found.Select(toChoice), text ?? string.Empty));
+                OnPropertyChanged(nameof(HasNoResults));
             }
         }
         catch (WorkoutStoreException)

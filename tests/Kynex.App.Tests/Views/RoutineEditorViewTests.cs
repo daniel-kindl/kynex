@@ -109,12 +109,13 @@ public sealed class RoutineEditorViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
-            Button saveRest = UiTree.Find<Button>(window, UiTree.Text("SaveRest"));
-            saveRest.BringIntoView();
+            // The rest has no save button: it saves when its field loses the focus.
+            TextBox restBox = UiTree.Find<TextBox>(window, UiTree.Text("RestLabel"));
+            restBox.BringIntoView();
+            _ = restBox.Focus();
             await UiTree.WaitAsync().ConfigureAwait(true);
             editor.RestText = "not a time";
-
-            await UiTree.ClickAsync(saveRest).ConfigureAwait(true);
+            _ = UiTree.Find<Button>(window, UiTree.Text("AddTarget")).Focus();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             TextBlock rest = UiTree.Find<TextBlock>(window, UiTree.Text("StatusInvalidRest"));

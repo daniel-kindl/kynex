@@ -331,6 +331,14 @@
         <Setter Property="Background" Value="{StaticResource BorderBrush}" />
     </Style>
 
+    <!-- A group of rows on one surface, such as a routine with its Start or the exercises of a picker group. The rows
+         have the surface color, so the corners clip them. -->
+    <Style Selector="Border.group">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
     <!-- A grouped section on the canvas. -->
     <Style Selector="Border.surface">
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
