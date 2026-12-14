@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:screens="using:Kynex.App.Screens"
+                    xmlns:views="using:Kynex.App.Views">
+    <!--
+        A line of a label and its value. Each list of values uses it, so the labels share one left edge and the values
+        share one right edge and one weight. When the two do not fit on one line, the value goes under the label.
+    -->
+    <DataTemplate x:Key="DetailLineTemplate" x:DataType="screens:DetailLine">
+        <views:LabelValuePanel Spacing="{StaticResource Space3}" Margin="0,4">
+            <TextBlock Classes="secondary" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Top" />
+            <TextBlock Classes="tabular" Text="{Binding Value}" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Top" />
+        </views:LabelValuePanel>
+    </DataTemplate>
+
+    <!-- A row of choices that wraps to the next line when it is full. -->
+    <ItemsPanelTemplate x:Key="ChipPanel">
+        <WrapPanel />
+    </ItemsPanelTemplate>
+</ResourceDictionary>

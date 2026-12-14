@@ -34,7 +34,7 @@ internal static class StrengthProgress
         Dictionary<Guid, WorkoutSession> byId = sessions.ToDictionary(static session => session.Id);
         StrengthMeasure measure = StrengthMetrics.MeasureOf(exercise.Form);
         List<ChartPoint> points = [.. StrengthMetrics.Trend(sessions, ExerciseKey.Of(exercise))
-            .Select(point => new ChartPoint(SessionText.Date(context, byId[point.SessionId]), point.Value))];
+            .Select(point => new ChartPoint(SessionText.ShortDate(context, byId[point.SessionId]), point.Value))];
         if (measure == StrengthMeasure.Duration)
         {
             chart.ShowTime(points);
@@ -69,7 +69,7 @@ internal static class StrengthProgress
             StrengthVolume volume = StrengthMetrics.Volume([session]);
             if (volume.Total > 0m)
             {
-                points.Add(new ChartPoint(SessionText.Date(context, session), volume.ByMuscle.GetValueOrDefault(group)));
+                points.Add(new ChartPoint(SessionText.ShortDate(context, session), volume.ByMuscle.GetValueOrDefault(group)));
             }
         }
 
@@ -81,15 +81,15 @@ internal static class StrengthProgress
     /// <param name="context">The screen context.</param>
     /// <param name="records">The records from all completed workouts, not only the workouts of the period: a record has no period.</param>
     /// <param name="unit">The display unit.</param>
-    /// <returns>One line for each record, with the date of the record.</returns>
+    /// <returns>One line for each record: the kind and the date of the record, and its set.</returns>
     public static IEnumerable<DetailLine> Records(ScreenContext context, IReadOnlyList<StrengthRecord> records, WeightUnit unit)
     {
         return records.Select(record => new DetailLine(
-            RecordLabel(context, record),
             context.Formatter.Format(
-                TextKey.RECORD_VALUE,
-                context.Formatter.SetValues(record.Measurement, unit),
-                context.Formatter.Date(record.CompletedAt, context.TimeZone))));
+                TextKey.RECORD_LABEL,
+                RecordLabel(context, record),
+                context.Formatter.ShortDate(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(record.CompletedAt, context.TimeZone).DateTime), SessionText.Today(context))),
+            context.Formatter.SetValues(record.Measurement, unit)));
     }
 
     /// <summary>Gets the volume of each muscle group as lines, the largest share first.</summary>

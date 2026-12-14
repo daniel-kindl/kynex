@@ -56,7 +56,7 @@ public sealed class SettingsViewTests : IDisposable
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
-            _ = Assert.IsType<SettingsViewModel>(navigator.Current);
+            Assert.True(Assert.IsType<SettingsViewModel>(navigator.Current).HasBothDataEntries);
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Back")), window.FocusManager?.GetFocusedElement());
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"));

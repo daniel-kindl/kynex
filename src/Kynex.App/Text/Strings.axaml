@@ -14,11 +14,18 @@
     <!-- Status -->
     <x:String x:Key="StatusReadFailed">Kynex could not read your workouts. Close the app and open it again.</x:String>
     <x:String x:Key="StoreErrorTitle">Kynex cannot open your workouts</x:String>
-    <x:String x:Key="StoreErrorText">Your workouts stay on this phone. Kynex cannot open them now. Make sure that you have the newest version of Kynex, then open the app again.</x:String>
-    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Your data from before the update is safe in a recovery copy on this phone. Kynex does not change or delete it.</x:String>
-    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again. Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
-    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely. Your data did not change. Free some space on the phone, then try again.</x:String>
-    <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it. Your data did not change. Install the newest version of Kynex.</x:String>
+    <x:String x:Key="StoreErrorSafe">Your workouts stay on this phone.</x:String>
+    <x:String x:Key="StoreErrorText">Kynex cannot open them now.</x:String>
+    <x:String x:Key="StoreErrorStep">Make sure that you have the newest version of Kynex, then open the app again.</x:String>
+    <x:String x:Key="StoreUpdateFailedSafe">Your data from before the update is safe in a recovery copy on this phone.</x:String>
+    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Kynex does not change or delete the copy.</x:String>
+    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again.</x:String>
+    <x:String x:Key="StoreUninstallWarning">Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
+    <x:String x:Key="StoreDataUnchanged">Your data did not change.</x:String>
+    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely.</x:String>
+    <x:String x:Key="StoreLowStorageStep">Free some space on the phone, then try again.</x:String>
+    <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it.</x:String>
+    <x:String x:Key="StoreNewerDataStep">Install the newest version of Kynex.</x:String>
     <x:String x:Key="StoreSaveCopy">Save recovery copy</x:String>
     <x:String x:Key="StoreCopySaved">The recovery copy is saved.</x:String>
     <x:String x:Key="StoreCopyNotSaved">Kynex could not save the recovery copy. Try again.</x:String>
@@ -48,16 +55,17 @@
     <!-- Settings -->
     <x:String x:Key="SettingsTitle">Settings</x:String>
     <x:String x:Key="SettingsTrainingTitle">Training</x:String>
+    <x:String x:Key="SettingsConnectionsTitle">Connections</x:String>
     <x:String x:Key="SettingsDataTitle">Data and app</x:String>
 
     <!-- Workouts -->
     <x:String x:Key="WorkoutsTitle">Workouts</x:String>
     <x:String x:Key="RoutinesTitle">Routines</x:String>
-    <x:String x:Key="RoutinesEmpty">You have no routines yet. Start a free workout. After you finish it, you can save it as a routine.</x:String>
+    <x:String x:Key="RoutinesEmpty">No routines yet. Create one, or save a finished workout as a routine.</x:String>
     <x:String x:Key="StartRoutineButton">Start</x:String>
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
     <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
-    <x:String x:Key="LastWorkout">Last workout: {0}. {1}</x:String>
+    <x:String x:Key="LastWorkout">Last workout: {0} · {1}</x:String>
     <x:String x:Key="RepeatLastName">Repeat workout, {0}</x:String>
 
     <!-- Routines -->
@@ -98,6 +106,7 @@
     <x:String x:Key="RestUsesDefault">Rest: the default of the exercise or the app.</x:String>
     <x:String x:Key="SaveRest">Save rest</x:String>
     <x:String x:Key="UseDefaultRest">Use the default rest</x:String>
+    <x:String x:Key="RestPlaceholder">Default</x:String>
     <x:String x:Key="StatusInvalidRest">Type the rest as seconds or m:ss, up to one day.</x:String>
 
     <!-- History -->
@@ -129,6 +138,10 @@
     <x:String x:Key="HealthRetryAction">Try again</x:String>
     <x:String x:Key="HealthPrivacyOpen">How Kynex uses Health Connect</x:String>
     <x:String x:Key="HealthPrivacyTitle">Kynex and Health Connect</x:String>
+    <x:String x:Key="HealthPrivacyWritesTitle">What Kynex writes</x:String>
+    <x:String x:Key="HealthPrivacyReadsTitle">What Kynex reads</x:String>
+    <x:String x:Key="HealthPrivacyControlTitle">Your control</x:String>
+    <x:String x:Key="HealthConnectRowName">Health Connect: {0}</x:String>
     <x:String x:Key="HealthPrivacyWrite">Kynex writes each workout that you finish to Health Connect. It writes the start, the end, the pauses, the exercise type and the heart rate.</x:String>
     <x:String x:Key="HealthPrivacyRead">Kynex reads the exercise sessions of other apps from the last 30 days. History shows them with the name of the app. Kynex never changes or deletes them.</x:String>
     <x:String x:Key="HealthPrivacyChanges">When you correct or delete a workout in Kynex, Kynex changes or deletes only its own records in Health Connect.</x:String>
@@ -263,6 +276,7 @@
     <!-- Exercise picker -->
     <x:String x:Key="PickerTitle">Add an exercise</x:String>
     <x:String x:Key="SearchExercises">Search exercises</x:String>
+    <x:String x:Key="NoExerciseMatches">No exercise matches the search.</x:String>
     <x:String x:Key="RecentTitle">Recent</x:String>
     <x:String x:Key="AllExercisesTitle">All exercises</x:String>
     <x:String x:Key="CardioTitle">Cardio</x:String>
@@ -301,6 +315,7 @@
     <x:String x:Key="SensorNone">None</x:String>
     <x:String x:Key="SensorUse">Use {0}</x:String>
     <x:String x:Key="SensorPreferredMark">Preferred</x:String>
+    <x:String x:Key="SensorPreferredAway">Preferred sensor: {0}. It is not nearby now.</x:String>
     <x:String x:Key="SensorsTitle">Heart rate sensor</x:String>
     <x:String x:Key="SensorsHint">Kynex supports sensors with the standard Bluetooth Heart Rate Service. A workout works without a sensor.</x:String>
     <x:String x:Key="SensorsPreferred">Preferred sensor</x:String>
@@ -316,7 +331,7 @@
     <x:String x:Key="OpenSchedule">Weekly schedule</x:String>
     <x:String x:Key="PlannedTodayTitle">Scheduled for today</x:String>
     <x:String x:Key="ScheduleTitle">Weekly schedule</x:String>
-    <x:String x:Key="ScheduleHint">Put a routine on a weekday. The schedule does not change your routines or your workouts.</x:String>
+    <x:String x:Key="ScheduleHint">Put a routine on a weekday. It does not change your routines.</x:String>
     <x:String x:Key="ScheduleDayEmpty">Nothing scheduled</x:String>
     <x:String x:Key="ScheduleAdd">Add routine</x:String>
     <x:String x:Key="ScheduleMove">Move</x:String>
@@ -324,7 +339,7 @@
     <x:String x:Key="ScheduleRemove">Remove</x:String>
     <x:String x:Key="ScheduleClose">Close</x:String>
     <x:String x:Key="ScheduleNoRoutines">You have no routine to schedule yet.</x:String>
-    <x:String x:Key="ScheduleTimeLabel">Reminder time, 24-hour, for example 18:30</x:String>
+    <x:String x:Key="ScheduleTimeLabel">Reminder time (24-hour)</x:String>
     <x:String x:Key="ScheduleTimeHint">HH:mm</x:String>
     <x:String x:Key="ScheduleSave">Save time</x:String>
     <x:String x:Key="ScheduleClearTime">No reminder</x:String>
@@ -350,11 +365,8 @@
     <x:String x:Key="ScheduleRemoveMessage">Kynex keeps the routine and your workouts. Only its place on this weekday goes.</x:String>
     <x:String x:Key="ScheduleConfirmRemove">Remove</x:String>
     <x:String x:Key="RemindersTitle">Reminders</x:String>
-    <x:String x:Key="RemindersHint">Kynex can remind you on the day of a scheduled routine. Reminders are off until you turn them on. A reminder does not show during a workout or after you trained that day.</x:String>
-    <x:String x:Key="RemindersOnText">Reminders are on</x:String>
-    <x:String x:Key="RemindersOffText">Reminders are off</x:String>
-    <x:String x:Key="RemindersTurnOn">Turn reminders on</x:String>
-    <x:String x:Key="RemindersTurnOff">Turn reminders off</x:String>
+    <x:String x:Key="RemindersHint">No reminder shows during a workout or after you trained that day.</x:String>
+    <x:String x:Key="RemindersCheck">Remind me on scheduled days</x:String>
     <x:String x:Key="RemindersBlocked">Notifications are off for Kynex. Allow them in the Android settings to get a reminder.</x:String>
     <x:String x:Key="RemindersAlarmRejected">Android did not set the alarm for your next reminder. Kynex tries again when you open it.</x:String>
     <x:String x:Key="StatusSensorSaveFailed">Kynex could not save the sensor. Try again.</x:String>
@@ -439,7 +451,7 @@
     <x:String x:Key="UpdateTitle">App updates</x:String>
     <x:String x:Key="UpdateBannerOpen">View update</x:String>
     <x:String x:Key="UpdateBannerDismiss">Not now</x:String>
-    <x:String x:Key="UpdateHint">Kynex downloads an update only when you tap Download. The download continues in the background. Your workouts stay usable.</x:String>
+    <x:String x:Key="UpdateHint">Kynex downloads an update only when you tap Download, and your workouts stay usable.</x:String>
     <x:String x:Key="UpdateNotesTitle">What is new</x:String>
     <x:String x:Key="UpdateNotesSource">The notes come from GitHub. They are not part of the signed release data.</x:String>
     <x:String x:Key="UpdateCheck">Check for updates</x:String>
@@ -460,7 +472,7 @@
     <x:String x:Key="UpdateCancel">Cancel download</x:String>
     <x:String x:Key="UpdateDelete">Delete download</x:String>
     <x:String x:Key="UpdateNotifyTitle">New version notification</x:String>
-    <x:String x:Key="UpdateNotifyHint">Kynex can show a notification when a new version is available. Kynex never downloads an update without your tap.</x:String>
+    <x:String x:Key="UpdateNotifyHint">A notification only tells you about a new version. It never downloads it.</x:String>
     <x:String x:Key="UpdateNotifyOn">Show a notification</x:String>
     <x:String x:Key="UpdateNotifyOff">No notification</x:String>
 
@@ -469,7 +481,10 @@
     <x:String x:Key="ZonesEstimate">Zones are a rough estimate, not a medical threshold.</x:String>
     <x:String x:Key="ZonesFutureOnly">A change applies to workouts that start after it. Each earlier workout keeps its zones.</x:String>
     <x:String x:Key="LabelZoneAge">Age in years, optional</x:String>
-    <x:String x:Key="LabelZoneMaximum">Maximum heart rate (bpm), optional. It replaces the estimate from your age.</x:String>
+    <x:String x:Key="LabelZoneMaximum">Maximum heart rate (bpm), optional</x:String>
+    <x:String x:Key="HintZoneMaximum">It replaces the estimate from your age.</x:String>
+    <x:String x:Key="ZonesMaximumTitle">Maximum heart rate</x:String>
+    <x:String x:Key="HintZoneLimits">Each limit is a percent of your maximum heart rate.</x:String>
     <x:String x:Key="ZoneLimitsTitle">Zone limits</x:String>
     <x:String x:Key="ZonesPreviewTitle">Your zones</x:String>
     <x:String x:Key="SaveZones">Save zones</x:String>
@@ -479,8 +494,8 @@
     <x:String x:Key="WarmUpSet">Warm-up set</x:String>
     <x:String x:Key="ZoneTimesTitle">Time in zones</x:String>
     <x:String x:Key="SetNumberWarmUp">Set {0}, warm-up</x:String>
-    <x:String x:Key="ZoneLimitStart">Zone {0} starts at (% of maximum)</x:String>
-    <x:String x:Key="ZoneLimitTop">Zone {0} ends at (% of maximum)</x:String>
+    <x:String x:Key="ZoneLimitStart">Zone {0} starts at (%)</x:String>
+    <x:String x:Key="ZoneLimitTop">Zone {0} ends at (%)</x:String>
     <x:String x:Key="ZonesNotConfigured">Not configured. Enter your age or your maximum heart rate to calculate zones.</x:String>
     <x:String x:Key="ZonesEntered">Maximum heart rate: {0} bpm. You entered it.</x:String>
     <x:String x:Key="ZonesEstimated">Maximum heart rate: {0} bpm. Kynex estimates it as 220 minus your age.</x:String>
@@ -509,7 +524,9 @@
     <x:String x:Key="CardioTypeTitle">Type</x:String>
     <x:String x:Key="SeriesTitle">Value</x:String>
     <x:String x:Key="ZoneTotalsTitle">Time in heart rate zones</x:String>
-    <x:String x:Key="ShowTable">Show the values as a table</x:String>
+    <x:String x:Key="ShowTable">Show as a table</x:String>
+    <x:String x:Key="ProgressWorkouts">Workouts</x:String>
+    <x:String x:Key="ProgressVolume">Volume</x:String>
     <x:String x:Key="ProgressEmpty">No finished workouts in this period. Finish a workout to see your progress.</x:String>
     <x:String x:Key="WarmUpNote">Warm-up sets add no volume and no record.</x:String>
     <x:String x:Key="NoStrength">No strength sets in this period.</x:String>
@@ -519,17 +536,17 @@
     <x:String x:Key="PeriodTwelveWeeks">12 weeks</x:String>
     <x:String x:Key="PeriodAll">All</x:String>
     <x:String x:Key="ProgressSummary">Workouts: {0}. Volume: {1}.</x:String>
-    <x:String x:Key="VolumeKilograms">{0} kg × reps</x:String>
-    <x:String x:Key="VolumePounds">{0} lb × reps</x:String>
-    <x:String x:Key="ChartVolumeKilograms">Volume per workout (kg × reps)</x:String>
-    <x:String x:Key="ChartVolumePounds">Volume per workout (lb × reps)</x:String>
+    <x:String x:Key="VolumeKilograms">{0} kg</x:String>
+    <x:String x:Key="VolumePounds">{0} lb</x:String>
+    <x:String x:Key="ChartVolumeKilograms">Volume per workout (kg)</x:String>
+    <x:String x:Key="ChartVolumePounds">Volume per workout (lb)</x:String>
     <x:String x:Key="ChartAssistanceKilograms">Least assistance per workout (kg)</x:String>
     <x:String x:Key="ChartAssistancePounds">Least assistance per workout (lb)</x:String>
     <x:String x:Key="ChartRepetitions">Reps per workout</x:String>
     <x:String x:Key="ChartTime">Time per workout (m:ss)</x:String>
     <x:String x:Key="ChartTimeHours">Time per workout (h:mm:ss)</x:String>
-    <x:String x:Key="ChartMuscleKilograms">{0}: volume per workout (kg × reps)</x:String>
-    <x:String x:Key="ChartMusclePounds">{0}: volume per workout (lb × reps)</x:String>
+    <x:String x:Key="ChartMuscleKilograms">{0}: volume per workout (kg)</x:String>
+    <x:String x:Key="ChartMusclePounds">{0}: volume per workout (lb)</x:String>
     <x:String x:Key="MuscleGroupTitle">Muscle group</x:String>
     <x:String x:Key="ChartDistanceKilometres">Distance per workout (km)</x:String>
     <x:String x:Key="ChartDistanceMiles">Distance per workout (mi)</x:String>
@@ -542,7 +559,7 @@
     <x:String x:Key="SeriesTime">Time</x:String>
     <x:String x:Key="SeriesDistance">Distance</x:String>
     <x:String x:Key="SeriesAverageHeartRate">Average heart rate</x:String>
-    <x:String x:Key="RecordValue">{0} on {1}</x:String>
+    <x:String x:Key="RecordLabel">{0}, {1}</x:String>
     <x:String x:Key="RecordHeaviestForRepetitions">Heaviest for {0} reps</x:String>
     <x:String x:Key="RecordHeaviestForRepetitionsOne">Heaviest for {0} rep</x:String>
     <x:String x:Key="RecordLeastAssistance">Least assistance for {0} reps</x:String>
@@ -636,6 +653,6 @@
     <x:String x:Key="BackupStorageFull">The phone does not have enough free storage. Free some storage, then try again. Nothing changed.</x:String>
     <x:String x:Key="BackupStoreFailed">Kynex could not complete the operation. Nothing changed. Try again.</x:String>
     <x:String x:Key="SystemBackupTitle">Android backup</x:String>
-    <x:String x:Key="SystemBackupText">Android can also copy the Kynex data to your Google account and to a new phone. It does this only when backup is on in the phone settings and the phone has a screen lock.</x:String>
-    <x:String x:Key="SystemBackupLimit">Android copies at most 25 MB for each app to your Google account. When your data is larger, Android does not copy it, and Kynex cannot tell you. Save a backup file regularly, and keep it in a safe place.</x:String>
+    <x:String x:Key="SystemBackupText">Android can also copy Kynex data to your Google account, when backup and a screen lock are on.</x:String>
+    <x:String x:Key="SystemBackupLimit">Android copies at most 25 MB for each app and gives no warning above it, so save a backup file regularly.</x:String>
 </ResourceDictionary>

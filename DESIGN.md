@@ -198,6 +198,12 @@ Top-level screens have a bottom navigation bar with four items: Home, Workouts, 
 
 A History row names the exercises of the workout first, with the active time on the right and a chevron. The times and the number of sets are below. The workout detail and Edit workout have only icon actions in the header and the title in the body, so a long date wraps there. On the detail, Repeat workout is the primary action at the bottom. Save as routine and Delete are lower on the page. Each label and value list on the detail uses one line template. Labels share the left edge, and values share the right edge. In landscape, History, the detail and Edit workout center their content at 640 dp (`ContentMaxWidth`), so a value stays near its label. A heading inside a section, such as Sets or Time in zones, is body size and semibold (`subheading`). Help under a field is label size at normal weight (`hint`).
 
+A routine on Workouts is a row like a History row. A full-width Start sits under it on one surface (`Border.group`). The exercise picker shows each group (Recent, Cardio, All exercises) as one surface with a 1 dp line between rows. A row with icon actions, such as an exercise or a set, uses `LabelValuePanel`. Its actions go under the text when both do not fit. On Progress a 1 dp line in Border separates the sections Strength, Cardio and Time in heart rate zones. It sits 32 dp below the section before it and 20 dp above its heading. Progress shows each group of choices as chips in a wrapping row. A chip is a radio button with a rounded box, and the selected chip is Signal Blue. The workouts and the volume of the period are metric numbers with a label above. A chart has a semibold title with its unit, a value above each bar and a date below it, such as 5 Dec. Its text summary is the accessible name of the bars and does not show. Each label and value list on Progress and the detail uses `LabelValuePanel`. When the label and the value do not fit on one line, the value goes under the label.
+
+Settings has three groups: Training, Connections, and Data and app. Each group is one surface with a 1 dp line between rows. Health Connect is one row with its state under the name. Its status and the Connect action are on the Health Connect screen. A sub-screen of Settings has Back in the header, the title in the body and a one-sentence hint below the title. A line separates its sections. The heart rate sensor screen marks the preferred sensor with a check in the list. Forget sensor shows only when a sensor is set. The weekly schedule turns the reminders on with one check box, and its hint starts where the check box label starts. A quiet action, such as Remove or Check for updates, aligns its text with the content edge.
+
+The screen for a store that does not open says first that the data is safe, in medium weight. The cause follows in secondary text, then what to do. The warning not to uninstall has the warning icon. The actions sit under the text, and the result of a save has a check or a warning icon.
+
 The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left. The sets, the heart rate, the rest and the activities are on the right.
 
 ## Elevation & Depth
@@ -247,7 +253,7 @@ A bottom bar on Slate Surface with four items of equal width, each at least 56 d
 
 ### Selection controls
 
-Radio buttons and check boxes are the Fluent controls with Kynex colors. A checked control is Signal Blue with a Night Canvas glyph. Each one is at least 48 dp high. A long group of choices, such as the exercises on Progress, shows the five newest and the selected choice. A secondary More button below them shows each choice.
+Radio buttons and check boxes are the Fluent controls with Kynex colors, except the chips on Progress. A checked control is Signal Blue with a Night Canvas glyph. Each one is at least 48 dp high. A long group of choices, such as the exercises on Progress, shows the five newest and the selected choice. A secondary More button below them shows each choice.
 
 ### Dialogs
 

@@ -15,7 +15,8 @@ namespace Kynex.App.Views;
 /// The view of the routine editor. The code moves the focus only: into a question, the name sheet or the picker when it
 /// opens, and back to the last control of the editor that had the focus when it closes (AC-060). When that control is
 /// gone, for example after a remove, the focus goes to Back. After a move or a select, the focus goes to the same action
-/// of the same activity. A message next to an input or an action scrolls into view.
+/// of the same activity. A message next to an input or an action scrolls into view. The rest saves when its field loses
+/// the focus or on Enter.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -25,12 +26,16 @@ public sealed partial class RoutineEditorView : UserControl
 {
     private RoutineEditorViewModel? _screen;
     private Control? _lastFocused;
+    private string? _restOnFocus;
 
     /// <summary>Initializes a new instance of the <see cref="RoutineEditorView"/> class.</summary>
     public RoutineEditorView()
     {
         InitializeComponent();
         Editor.GotFocus += (_, e) => _lastFocused = e.Source as Control;
+        RestBox.GotFocus += (_, _) => _restOnFocus = RestBox.Text;
+        RestBox.LostFocus += (_, _) => SaveRestWhenChanged();
+        RestBox.KeyDown += OnRestKeyDown;
     }
 
     /// <inheritdoc/>
@@ -57,6 +62,33 @@ public sealed partial class RoutineEditorView : UserControl
             || string.Equals(e.PropertyName, nameof(RoutineEditorViewModel.HasDeleteStatus), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(ShowMessage, DispatcherPriority.Loaded);
+        }
+    }
+
+    /// <summary>The rest has no save button: Enter saves it.</summary>
+    /// <param name="sender">The rest field.</param>
+    /// <param name="e">The key.</param>
+    private void OnRestKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            SaveRestWhenChanged();
+        }
+    }
+
+    /// <summary>Saves the rest when its text changed since the field got the focus, so a plain visit writes nothing.</summary>
+    private void SaveRestWhenChanged()
+    {
+        if (_screen is null || string.Equals(RestBox.Text, _restOnFocus, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _restOnFocus = RestBox.Text;
+        if (_screen.SaveRestCommand.CanExecute(parameter: null))
+        {
+            _screen.SaveRestCommand.Execute(parameter: null);
         }
     }
 

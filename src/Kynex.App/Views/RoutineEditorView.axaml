@@ -7,18 +7,21 @@
     <Grid>
     <!-- The editor. It hides while a question, the name sheet or the picker shows, so a screen reader reads only the overlay. -->
     <Grid x:Name="Editor" RowDefinitions="Auto,*" IsVisible="{Binding ShowsEditor}">
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,4" ColumnSpacing="{StaticResource Space2}">
+        <!-- The header has only icon actions. The name is the title in the body, so a long name wraps there with the
+             largest font setting (AC-060), as on the workout detail. -->
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
             <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
             </Button>
-            <TextBlock Grid.Column="1" Classes="title" Margin="12,0,0,0" Text="{Binding TitleText}" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             <Button Grid.Column="2" Classes="icon" Command="{Binding RenameCommand}" AutomationProperties.Name="{StaticResource RenameRoutine}" ToolTip.Tip="{StaticResource RenameRoutine}">
                 <Path Classes="icon" Data="{StaticResource IconEdit}" />
             </Button>
         </Grid>
 
         <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,16" Spacing="{StaticResource Space6}">
+            <!-- Sections are 32 dp apart. In landscape the content centers at ContentMaxWidth. -->
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+                <TextBlock Classes="title" Text="{Binding TitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
                 <Border Classes="surface" IsVisible="{Binding HasStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -27,7 +30,7 @@
                 </Border>
 
                 <!-- The activities in order. Select one to change its targets and its rest. -->
-                <StackPanel Spacing="{StaticResource Space2}">
+                <StackPanel Spacing="{StaticResource Space3}">
                     <TextBlock Classes="heading" Text="{StaticResource ActivitiesTitle}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{StaticResource RoutineEmpty}" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
                     <ItemsControl ItemsSource="{Binding Activities}">
@@ -38,16 +41,18 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
-                                <!-- The actions sit under the name, so a long name wraps by words with the largest font. -->
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <StackPanel>
-                                        <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
+                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                    <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
+                                        <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
+                                             starts on the same edge as a target row. -->
+                                        <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
                                                 <TextBlock Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Button>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                             <Button Classes="icon" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{Binding MoveUpName}">
                                                 <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
                                             </Button>
@@ -58,7 +63,7 @@
                                                 <Path Classes="icon" Data="{StaticResource IconDelete}" />
                                             </Button>
                                         </StackPanel>
-                                    </StackPanel>
+                                    </views:LabelValuePanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -72,11 +77,15 @@
                 </StackPanel>
 
                 <!-- The selected activity: its targets, the inputs of a target to add or change, and its rest. -->
-                <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding IsStrengthSelected}">
-                    <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                <!-- A hairline separates the selected exercise from the list. Its parts are 24 dp apart, fields 16 dp. -->
+                <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding IsStrengthSelected}">
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <Border Classes="divider" Margin="0,0,0,8" />
+                        <TextBlock Classes="heading" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                    </StackPanel>
 
-                    <StackPanel Spacing="{StaticResource Space2}">
-                        <TextBlock Classes="heading" Text="{StaticResource TargetsTitle}" AutomationProperties.HeadingLevel="3" />
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <TextBlock Classes="subheading" Text="{StaticResource TargetsTitle}" AutomationProperties.HeadingLevel="3" />
                         <TextBlock Classes="secondary" Text="{StaticResource NoTargetsYet}" TextWrapping="Wrap" IsVisible="{Binding HasNoTargets}" />
                         <ItemsControl ItemsSource="{Binding Targets}">
                             <ItemsControl.ItemsPanel>
@@ -87,25 +96,29 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:TargetItem">
                                     <Border Classes="surface" Padding="16,0,0,0">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{StaticResource Space3}">
+                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                        <views:LabelValuePanel Spacing="{StaticResource Space2}">
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
                                                 <TextBlock Classes="tabular" Text="{Binding Values}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <Button Grid.Column="1" Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
-                                                <Path Classes="icon" Data="{StaticResource IconEdit}" />
-                                            </Button>
-                                            <Button Grid.Column="2" Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                                <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                            </Button>
-                                        </Grid>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
+                                                    <Path Classes="icon" Data="{StaticResource IconEdit}" />
+                                                </Button>
+                                                <Button Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                                    <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                                </Button>
+                                            </StackPanel>
+                                        </views:LabelValuePanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
 
-                    <TextBlock Classes="label" Text="{Binding EntryTitle}" />
+                    <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="subheading" Text="{Binding EntryTitle}" />
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
                         <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
@@ -155,14 +168,17 @@
                             <TextBlock Grid.Column="1" Text="{Binding TargetStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Grid>
                     </Border>
+                    </StackPanel>
 
-                    <!-- The rest after each set of this activity. Empty text uses the default of the exercise or the app. -->
-                    <StackPanel Spacing="{StaticResource Space2}">
-                        <TextBlock Classes="heading" Text="{StaticResource RestTitle}" AutomationProperties.HeadingLevel="3" />
-                        <TextBlock Classes="secondary tabular" Text="{Binding RestStateText}" TextWrapping="Wrap" />
-                        <TextBlock x:Name="RestLabel" Classes="label" Text="{StaticResource RestLabel}" TextWrapping="Wrap" />
-                        <TextBox Text="{Binding RestText}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{StaticResource RestLabel}" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
-                        <Button HorizontalAlignment="Stretch" Command="{Binding SaveRestCommand}" Content="{StaticResource SaveRest}" />
+                    <!-- The rest after each set of this activity. It saves when the field loses focus or on Enter. Empty text
+                         uses the default of the exercise or the app. -->
+                    <StackPanel Spacing="{StaticResource Space3}">
+                        <TextBlock Classes="subheading" Text="{StaticResource RestTitle}" AutomationProperties.HeadingLevel="3" />
+                        <StackPanel Spacing="{StaticResource Space1}">
+                            <TextBlock x:Name="RestLabel" Classes="label" Text="{StaticResource RestLabel}" TextWrapping="Wrap" />
+                            <TextBox x:Name="RestBox" Text="{Binding RestText}" PlaceholderText="{StaticResource RestPlaceholder}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{StaticResource RestLabel}" AutomationProperties.LabeledBy="{Binding #RestLabel}" AutomationProperties.HelpText="{Binding RestStateText}" />
+                            <TextBlock Classes="label hint tabular" Text="{Binding RestStateText}" TextWrapping="Wrap" />
+                        </StackPanel>
                         <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
                         <Border x:Name="RestStatusBox" Classes="surface" IsVisible="{Binding HasRestStatus}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
@@ -170,11 +186,11 @@
                                 <TextBlock Grid.Column="1" Text="{Binding RestStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                             </Grid>
                         </Border>
-                        <Button HorizontalAlignment="Stretch" Command="{Binding UseDefaultRestCommand}" Content="{StaticResource UseDefaultRest}" />
                     </StackPanel>
                 </StackPanel>
 
-                <Button HorizontalAlignment="Stretch" Classes="quiet" Margin="0,16,0,0" Command="{Binding DeleteCommand}" Content="{StaticResource DeleteRoutine}" />
+                <!-- Quiet and left, as Delete on the workout detail. Its text lines up with the text above it. -->
+                <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding DeleteCommand}" Content="{StaticResource DeleteRoutine}" />
                 <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
                 <Border x:Name="DeleteStatusBox" Classes="surface" IsVisible="{Binding HasDeleteStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">

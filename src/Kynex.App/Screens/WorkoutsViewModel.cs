@@ -159,7 +159,7 @@ internal sealed class WorkoutsViewModel : Screen
     private void SetLast(WorkoutSession? session)
     {
         _lastSessionId = session?.Id;
-        string date = session is null ? string.Empty : SessionText.Date(Context, session);
+        string date = session is null ? string.Empty : SessionText.ShortDate(Context, session);
         LastWorkoutText = session is null ? string.Empty : Context.Formatter.Format(TextKey.LAST_WORKOUT, date, SessionText.Size(Context, session));
         RepeatLastName = session is null ? string.Empty : Context.Formatter.Format(TextKey.REPEAT_LAST_NAME, date);
         OnPropertyChanged(nameof(HasLastWorkout));

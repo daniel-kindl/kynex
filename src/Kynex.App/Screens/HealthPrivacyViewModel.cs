@@ -4,8 +4,8 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// How Kynex uses Health Connect: what it writes, what it reads and how to remove the access. Health Connect opens it
-/// from its permission screen, and Home opens it from the Health Connect line.
+/// Health Connect: its state and action, and how Kynex uses it: what it writes, what it reads and how to remove the
+/// access. Health Connect opens it from its permission screen, and Settings opens it from the Health Connect row.
 /// </summary>
 internal sealed class HealthPrivacyViewModel : Screen
 {
@@ -15,14 +15,25 @@ internal sealed class HealthPrivacyViewModel : Screen
         : base(context)
     {
         BackCommand = CreateBackCommand();
+        HealthConnect = new HealthConnectPanel(context);
     }
 
     /// <summary>Gets the command that goes back.</summary>
     public AsyncCommand BackCommand { get; }
 
+    /// <summary>Gets the Health Connect state and its action.</summary>
+    public HealthConnectPanel HealthConnect { get; }
+
+    /// <inheritdoc/>
+    public override void Tick()
+    {
+        HealthConnect.Refresh();
+    }
+
     /// <inheritdoc/>
     public override Task ActivateAsync()
     {
+        HealthConnect.Refresh();
         return Task.CompletedTask;
     }
 }

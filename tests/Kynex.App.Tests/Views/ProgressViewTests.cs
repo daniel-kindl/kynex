@@ -6,7 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Controls.Shapes;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -22,6 +22,7 @@ namespace Kynex.App.Tests.Views;
 /// </summary>
 public sealed class ProgressViewTests : IDisposable
 {
+    private const int STRENGTH_SECTION = 2;
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -119,6 +120,7 @@ public sealed class ProgressViewTests : IDisposable
             await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             ProgressChart chart = Assert.IsType<ProgressViewModel>(navigator.Current).StrengthChart;
+            ProgressPage.ShowSection(window, STRENGTH_SECTION);
 
             ChartBarView[] bars = [.. UiTree.All<ChartBarView>(window).Where(bar => chart.Bars.Any(shown => string.Equals(shown.Name, AutomationProperties.GetName(bar), StringComparison.Ordinal)))];
 
@@ -140,7 +142,7 @@ public sealed class ProgressViewTests : IDisposable
     }
 
     [Fact]
-    public Task EachChoiceDrawsItsMarkWithOneControl()
+    public Task OnlyTheSelectedChipOfAGroupHasTheActionColor()
     {
         return Ui.RunAsync(async () =>
         {
@@ -150,15 +152,12 @@ public sealed class ProgressViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             RadioButton[] choices = [.. UiTree.All<RadioButton>(window).Where(static choice => choice.IsEffectivelyVisible)];
+            IBrush action = (IBrush)window.FindResource("ActionBrush")!;
 
             Assert.NotEmpty(choices);
             Assert.Contains(choices, static choice => choice.IsChecked == true);
-            Assert.All(choices, static choice =>
-            {
-                Assert.Empty(choice.GetVisualDescendants().OfType<Ellipse>());
-                RadioGlyph glyph = Assert.Single(choice.GetVisualDescendants().OfType<RadioGlyph>());
-                Assert.Equal(choice.IsChecked, glyph.IsChecked);
-            });
+            Assert.All(choices, choice => Assert.Equal(choice.IsChecked == true, ReferenceEquals(action, choice.Background)));
         });
     }
+
 }

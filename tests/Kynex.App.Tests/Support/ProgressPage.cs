@@ -60,6 +60,15 @@ internal static class ProgressPage
         return findings;
     }
 
+    /// <summary>Scrolls one section into view, such as the strength section with the text at 200%.</summary>
+    /// <param name="root">The window.</param>
+    /// <param name="index">The index of the section in the list of sections.</param>
+    public static void ShowSection(Visual root, int index)
+    {
+        UiTree.All<ItemsControl>(root).Single(static list => string.Equals(list.Name, "Sections", StringComparison.Ordinal)).ScrollIntoView(index);
+        UiTree.Settle();
+    }
+
     /// <summary>Scrolls each section into view in turn, from the top, and then back to the top.</summary>
     /// <param name="root">The window.</param>
     /// <returns>The index of the section on the screen.</returns>

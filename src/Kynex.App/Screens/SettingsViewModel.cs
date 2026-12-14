@@ -1,5 +1,7 @@
+using System;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
+using Kynex.App.Text;
 
 namespace Kynex.App.Screens;
 
@@ -20,6 +22,13 @@ internal sealed class SettingsViewModel : Screen
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
         OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
         HealthConnect = new HealthConnectPanel(context);
+        HealthConnect.PropertyChanged += (_, e) =>
+        {
+            if (string.Equals(e.PropertyName, nameof(HealthConnectPanel.Text), StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(HealthConnectName));
+            }
+        };
     }
 
     /// <summary>Gets the command that goes back to Home.</summary>
@@ -45,6 +54,12 @@ internal sealed class SettingsViewModel : Screen
 
     /// <summary>Gets a value indicating whether the data group has an entry.</summary>
     public bool HasDataEntries => HasBackup || HasUpdates;
+
+    /// <summary>Gets a value indicating whether the data group has both entries, so a line separates them.</summary>
+    public bool HasBothDataEntries => HasBackup && HasUpdates;
+
+    /// <summary>Gets the accessible name of the Health Connect row: the name and the state.</summary>
+    public string HealthConnectName => Context.Formatter.Format(TextKey.HEALTH_CONNECT_ROW_NAME, HealthConnect.Text);
 
     /// <summary>Gets the Health Connect state.</summary>
     public HealthConnectPanel HealthConnect { get; }

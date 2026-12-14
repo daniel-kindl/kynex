@@ -142,6 +142,12 @@ internal sealed class UpdateViewModel : Screen
     /// <summary>Gets a value indicating whether the user can install the pending APK: no workout is open and no installation step runs.</summary>
     public bool CanInstall => IsReady && !_hasOpenWorkout && _snapshot.Install == InstallPhase.Idle;
 
+    /// <summary>
+    /// Gets a value indicating whether Install shows. When Android needs the install permission first, Open settings is
+    /// the one primary action, so Install hides.
+    /// </summary>
+    public bool ShowsInstall => CanInstall && !NeedsInstallPermission;
+
     /// <summary>Gets a value indicating whether a workout is open, so the pending APK waits (AC-049).</summary>
     public bool IsInstallBlocked => IsReady && _hasOpenWorkout && _snapshot.Install == InstallPhase.Idle;
 
