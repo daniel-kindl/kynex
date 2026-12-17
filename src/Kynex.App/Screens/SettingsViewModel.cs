@@ -182,8 +182,7 @@ internal sealed class SettingsViewModel : Screen
             failure = await backup.Commands.ExportDatabaseAsync(output, ScreenContext.NoCancel).ConfigureAwait(true);
         }
 
-        string key = failure == BackupFailure.None ? TextKey.EXPORT_DATABASE_DONE : TextKey.EXPORT_DATABASE_FAILED;
-        Status = failure == BackupFailure.StorageFull ? BackupText.Failure(Context.Formatter, failure) : Context.Formatter.Format(key);
+        Status = Context.Formatter.Format(failure == BackupFailure.None ? TextKey.EXPORT_DATABASE_DONE : TextKey.EXPORT_DATABASE_FAILED);
         StatusIsSuccess = failure == BackupFailure.None;
     }
 }

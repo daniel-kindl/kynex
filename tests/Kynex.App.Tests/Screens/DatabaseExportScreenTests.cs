@@ -72,19 +72,17 @@ public sealed class DatabaseExportScreenTests : IDisposable
         Assert.Empty(_workspace.BackupKit.Listener.Events);
     }
 
-    [Theory]
-    [InlineData(BackupFailure.StoreFailed, "[ExportDatabaseFailed]")]
-    [InlineData(BackupFailure.StorageFull, "[BackupStorageFull]")]
-    public async Task AFailedExportShowsWhatToDo(BackupFailure failure, string text)
+    [Fact]
+    public async Task AFailedExportShowsWhatToDo()
     {
-        _workspace.BackupKit.Store = new FakeBackupStore { ExportFailure = failure };
+        _workspace.BackupKit.Store = new FakeBackupStore { ExportFailure = BackupFailure.StoreFailed };
         _workspace.Restart();
         SettingsViewModel screen = await OpenAsync();
         await screen.ExportDatabaseCommand.ExecuteAsync();
 
         await screen.Confirmation!.ConfirmCommand.ExecuteAsync();
 
-        Assert.Equal(text, screen.Status);
+        Assert.Equal("[ExportDatabaseFailed]", screen.Status);
         Assert.False(screen.StatusIsSuccess);
     }
 
