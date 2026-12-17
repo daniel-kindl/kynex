@@ -44,6 +44,13 @@ internal sealed class SettingsViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets a value indicating whether the status reports a success, so it shows with the success icon.</summary>
+    public bool StatusIsSuccess
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the command that adds 15 seconds to the rest default.</summary>
     public AsyncCommand IncreaseRestCommand { get; }
 
@@ -148,6 +155,7 @@ internal sealed class SettingsViewModel : Screen
     private Task AskExportDatabase()
     {
         Status = null;
+        StatusIsSuccess = false;
         Confirmation = Confirmation.Plain(
             Context.Formatter.Format(TextKey.EXPORT_DATABASE_TITLE),
             Context.Formatter.Format(TextKey.EXPORT_DATABASE_MESSAGE),
@@ -176,5 +184,6 @@ internal sealed class SettingsViewModel : Screen
 
         string key = failure == BackupFailure.None ? TextKey.EXPORT_DATABASE_DONE : TextKey.EXPORT_DATABASE_FAILED;
         Status = failure == BackupFailure.StorageFull ? BackupText.Failure(Context.Formatter, failure) : Context.Formatter.Format(key);
+        StatusIsSuccess = failure == BackupFailure.None;
     }
 }

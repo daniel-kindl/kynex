@@ -15,12 +15,21 @@
     <ScrollViewer IsVisible="{Binding ShowsScreen}">
         <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
             <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-            <Border Classes="surface" IsVisible="{Binding HasStatus}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                    <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-                </Grid>
-            </Border>
+            <!-- A success shows the check in the success color. A problem shows the alert. -->
+            <Panel IsVisible="{Binding HasStatus}">
+                <Border Classes="surface" IsVisible="{Binding StatusIsSuccess}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                </Border>
+                <Border Classes="surface" IsVisible="{Binding !StatusIsSuccess}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+            </Panel>
 
             <StackPanel Spacing="{StaticResource Space3}">
                 <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
@@ -53,7 +62,7 @@
                         </Button>
                         <Button Classes="row entry" Command="{Binding OpenZonesCommand}" AutomationProperties.Name="{StaticResource OpenZones}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />
+                                <Path Classes="icon" Data="{StaticResource IconSettings}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource OpenZones}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
@@ -76,7 +85,7 @@
                         </Button>
                         <Button Classes="row entry" Command="{Binding ExportDatabaseCommand}" AutomationProperties.Name="{StaticResource ExportDatabase}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
+                                <Path Classes="icon" Data="{StaticResource IconDatabase}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource ExportDatabase}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </Grid>
                         </Button>

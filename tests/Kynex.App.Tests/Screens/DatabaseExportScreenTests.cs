@@ -44,6 +44,7 @@ public sealed class DatabaseExportScreenTests : IDisposable
         await screen.Confirmation!.ConfirmCommand.ExecuteAsync();
 
         Assert.Equal("[ExportDatabaseDone]", screen.Status);
+        Assert.True(screen.StatusIsSuccess);
         Assert.Equal("[ExportDatabaseFileName]", _workspace.BackupKit.Files.SuggestedName);
         Assert.Equal("application/vnd.sqlite3", _workspace.BackupKit.Files.MimeType);
         Assert.Equal("SQLite format 3\0"u8.ToArray(), _workspace.BackupKit.Files.Saved[..16]);
@@ -84,6 +85,7 @@ public sealed class DatabaseExportScreenTests : IDisposable
         await screen.Confirmation!.ConfirmCommand.ExecuteAsync();
 
         Assert.Equal(text, screen.Status);
+        Assert.False(screen.StatusIsSuccess);
     }
 
     private async Task<SettingsViewModel> OpenAsync()

@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Xunit;
@@ -14,6 +18,8 @@ namespace Kynex.App.Tests.Views;
 /// </summary>
 public sealed class SettingsViewTests : IDisposable
 {
+    private static readonly string[] s_rowKeys = ["OpenSensors", "OpenZones", "OpenBackup", "ExportDatabase"];
+
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -61,6 +67,22 @@ public sealed class SettingsViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Settings-{width:F0}x{height:F0}-{textScale * 100:F0}"));
+        });
+    }
+
+    [Fact]
+    public Task EachSettingsRowHasItsOwnIcon()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
+
+            Geometry?[] icons = [.. s_rowKeys
+                .Select(key => UiTree.All<Path>(UiTree.Find<Button>(window, UiTree.Text(key))).First().Data)];
+
+            Assert.All(icons, icon => Assert.NotNull(icon));
+            Assert.Equal(icons.Length, icons.Distinct(ReferenceEqualityComparer.Instance).Count());
         });
     }
 
