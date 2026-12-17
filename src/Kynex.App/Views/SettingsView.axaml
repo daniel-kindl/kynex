@@ -26,6 +26,24 @@
                 <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
                 <Border Classes="group">
                     <StackPanel>
+                        <!-- The rest default: the name above, then Take away, the value and Add, so the largest font fits. -->
+                        <Border Padding="{StaticResource RowPadding}">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RestLabel" Grid.Column="1" Text="{StaticResource SettingsRestTimer}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                    <Button Classes="icon stepper" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
+                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
+                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
+                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />

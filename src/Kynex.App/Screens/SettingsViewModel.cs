@@ -1,9 +1,11 @@
+using System;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
 using Kynex.Core.Backup;
+using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
@@ -14,12 +16,18 @@ namespace Kynex.App.Screens;
 internal sealed class SettingsViewModel : Screen
 {
     private const string DATABASE_MIME_TYPE = "application/vnd.sqlite3";
+    private static readonly TimeSpan s_restStep = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_restLongest = TimeSpan.FromMinutes(10);
+
+    private TimeSpan _rest = TrainingSettingsCommands.ShippedRestDefault;
 
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public SettingsViewModel(ScreenContext context)
         : base(context)
     {
+        IncreaseRestCommand = new AsyncCommand(() => StepRestAsync(s_restStep), () => _rest < s_restLongest);
+        DecreaseRestCommand = new AsyncCommand(() => StepRestAsync(-s_restStep), () => _rest > TimeSpan.Zero);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
@@ -28,6 +36,19 @@ internal sealed class SettingsViewModel : Screen
 
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
+
+    /// <summary>Gets the global rest default after a set, as m:ss.</summary>
+    public string RestText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the command that adds 15 seconds to the rest default.</summary>
+    public AsyncCommand IncreaseRestCommand { get; }
+
+    /// <summary>Gets the command that takes 15 seconds from the rest default.</summary>
+    public AsyncCommand DecreaseRestCommand { get; }
 
     /// <summary>Gets the command that opens the sensor screen.</summary>
     public AsyncCommand OpenSensorsCommand { get; }
@@ -75,9 +96,16 @@ internal sealed class SettingsViewModel : Screen
     public string VersionText => Context.Formatter.Format(TextKey.ABOUT_VERSION, Context.Services.Version);
 
     /// <inheritdoc/>
-    public override Task ActivateAsync()
+    public override async Task ActivateAsync()
     {
-        return Task.CompletedTask;
+        try
+        {
+            ShowRest(await Context.Services.Settings.GetRestDefaultAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
+        }
     }
 
     /// <inheritdoc/>
@@ -90,6 +118,31 @@ internal sealed class SettingsViewModel : Screen
 
         Confirmation = null;
         return true;
+    }
+
+    private void ShowRest(TimeSpan rest)
+    {
+        _rest = rest;
+        RestText = Context.Formatter.Duration(rest);
+        IncreaseRestCommand.RaiseCanExecuteChanged();
+        DecreaseRestCommand.RaiseCanExecuteChanged();
+    }
+
+    private async Task StepRestAsync(TimeSpan change)
+    {
+        TimeSpan next = TimeSpan.FromTicks(Math.Clamp((_rest + change).Ticks, 0, s_restLongest.Ticks));
+        try
+        {
+            await Context.Services.Settings.SetRestDefaultAsync(next, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
+            return;
+        }
+
+        Status = null;
+        ShowRest(next);
     }
 
     private Task AskExportDatabase()

@@ -52,6 +52,7 @@
     <!-- Settings -->
     <x:String x:Key="SettingsTitle">Settings</x:String>
     <x:String x:Key="SettingsTrainingTitle">Training</x:String>
+    <x:String x:Key="SettingsRestTimer">Rest timer</x:String>
     <x:String x:Key="SettingsDataTitle">Data</x:String>
     <x:String x:Key="SettingsAboutTitle">About</x:String>
     <x:String x:Key="AboutVersion">Version {0}</x:String>
