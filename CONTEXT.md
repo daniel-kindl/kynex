@@ -1,6 +1,6 @@
 # Kynex domain language
 
-These terms come from the approved Kynex v0.6 specification. The code uses the same names.
+These terms come from the [Kynex specification](docs/specifications/kynex.md). The code uses the same names.
 
 ## Language
 
@@ -31,14 +31,14 @@ _Avoid_: workout log, training session
 
 **Working set**: A set that counts toward training: a set that is not a warm-up set. It has the values of the measurement form of its activity.
 
-**Warm-up set**: A set that the user marks as a warm-up when they record it. Kynex keeps it in the workout session and shows it as a warm-up. It adds no lifted volume, no personal record and no trend point. A correction of its values keeps the mark.
+**Warm-up set**: A set that the user marks as a warm-up when they record it. Kynex keeps it in the workout session and shows it as a warm-up. It adds no working volume. A correction of its values keeps the mark.
 
 **Measurement form**: The values that a set records: weight and reps, reps, assisted reps, duration, weight and duration, or bodyweight. A bodyweight set has reps and an optional added load.
 _Avoid_: tracking type, set type
 
 **Canonical unit**: The unit in which Kynex stores a value: kilograms for a weight and whole seconds for a duration. The display unit does not change the stored value.
 
-**Display unit**: The unit in which Kynex shows and reads a value: kilograms for a weight and kilometres for a distance. The app has no unit choice, by the owner decision of 2026-12-12 in issue #111. The approved specification still allows a choice (P-001). Kynex converts a typed value to the canonical unit before it stores it.
+**Display unit**: The unit in which Kynex shows and reads a value: kilograms for a weight and kilometres for a distance. The app has no unit choice, by the owner decision of 2026-12-12 in issue #111. Kynex converts a typed value to the canonical unit before it stores it.
 
 **Acknowledged set**: A set that a durable local transaction committed. Kynex tells the user that the set is saved only after this commit.
 
@@ -48,7 +48,7 @@ _Avoid_: tracking type, set type
 
 **Cardio period**: The own start and stop of a cardio activity in its session. The user starts it once and stops it once. Completing or discarding the session stops a cardio activity that runs. Its elapsed time includes paused session time. Its active time is only the part in which the session was active.
 
-**Rest timer**: The countdown after an acknowledged set. It keeps the activity, the start and the duration. The remaining time is the duration minus the active session time since the start, so a pause freezes it. The user can add or take away time, which changes only the current rest, or skip it. The next set ends it and starts a new one. Kynex writes it only at these changes, never while it counts down.
+**Rest timer**: The countdown after an acknowledged set. It keeps the activity, the start and the duration. The remaining time is the duration minus the active session time since the start, so a pause freezes it. The user can add or take away time, which changes only the current rest, or skip it. The next set ends it and starts a new one. Kynex writes it only at these changes, never while it counts down. Each set stores the initial duration of the timer that it started. A set with no timer has no stored duration.
 _Avoid_: rest countdown, interval
 
 **Rest default**: The duration of a new rest timer. Kynex takes the override of the routine activity first, then the override of the exercise, then the global default. The global default is 90 seconds until the user changes it. A workout from a routine keeps a copy of the routine activity override.
@@ -68,7 +68,7 @@ _Avoid_: rest countdown, interval
 **Exercise**: A catalog definition with a name and a measurement form. An activity starts from an exercise.
 _Avoid_: movement, lift
 
-**Built-in exercise**: An exercise that Kynex ships. It has a stable identifier and a stable key. Only an app update changes it.
+**Built-in exercise**: An exercise that Kynex ships. It has a stable identifier, a stable key and its primary muscle groups. Only an app update changes it. The catalog is also stored in the database, so a database tool can join an activity to its exercise and its muscle groups. A test keeps the stored catalog equal to the catalog in the code.
 
 **Custom exercise**: An exercise that the user creates.
 
@@ -85,7 +85,7 @@ _Avoid_: deleted exercise
 
 ### Routines
 
-**Routine**: A reusable workout definition. It has a name and ordered routine activities, strength and cardio. A routine is separate from each workout session: a change to one never changes the other. A delete of a routine removes its activities and targets, and never changes a workout. Kynex refuses to delete a routine that the weekly schedule plans.
+**Routine**: A reusable workout definition. It has a name and ordered routine activities, strength and cardio. A routine is separate from each workout session: a change to one never changes the other. A delete of a routine removes its activities and targets, and never changes a workout.
 _Avoid_: plan, program
 
 **Routine activity**: An activity in a routine. A strength routine activity has an exercise snapshot and targets. A cardio routine activity has a cardio type and no values, targets or rest. Both share one order. A workout from the routine gets the activities in that order, and a cardio activity has no values and has not started.
@@ -95,8 +95,10 @@ _Avoid_: plan, program
 **Repeat**: A new workout session that starts from a completed session. It gets the activities in order, and the values of their recorded sets as targets. The completed session does not change.
 _Avoid_: copy, clone
 
-**Target**: A proposed set of a routine activity or a session activity. It has the values of the measurement form of its activity. A workout from a routine gets a copy of the routine targets. A repeat, or a routine saved from a workout, gets the values of the recorded sets as targets. A workout offers each target as a starting value. The user can record other values, and the target stays.
+**Target**: A proposed set of a routine activity or a session activity. It has the values of the measurement form of its activity. A workout from a routine gets a copy of the routine targets. A repeat, or a routine saved from a workout, gets the values of the recorded sets as targets. A workout offers each target as a starting value. The user can record other values, and the target stays. An exercise that the user adds with no targets gets the targets of Last time.
 _Avoid_: goal, planned set
+
+**Last time**: The working sets of the newest completed workout that has the same exercise. Kynex matches by exercise identifier, else by built-in key, else by name and measurement form. Warm-up sets are not copied. The active workout shows them as "Last time", and an exercise with no targets gets them as targets. They are starting values, never recorded values: Kynex stores a set only after the user confirms it.
 
 ### Heart rate
 
@@ -120,33 +122,7 @@ _Avoid_: goal, planned set
 
 **Stale value**: The state when a connected sensor sent no sample for 5 s. Kynex shows no number for a stale value.
 
-### Schedule
-
-**Weekly schedule**: The assignments of routines to weekdays, and the switch of the reminders. It is separate from the routines and from the workout sessions. A change of the schedule never changes either one.
-_Avoid_: calendar, program
-
-**Schedule assignment**: One routine on one weekday, with an optional reminder time. A routine can be on more than one weekday, but only once on each. Moving it to another weekday keeps its identifier.
-
-**Occurrence**: The date of a schedule assignment, which is a local date with the weekday of the assignment. The next occurrence is today when today has the weekday, else the next such date. An occurrence is done when a completed workout started on its local date.
-
-**Skipped occurrence**: An occurrence that the user skipped. The skip belongs to the date. Moving the assignment to another weekday clears its skips. The user can take a skip back.
-
-**Reminder**: A local notification for an occurrence, at the reminder time of its assignment. Reminders are off until the user turns them on. Kynex shows no reminder for a skipped occurrence, for a done occurrence, or while a workout is open.
-
-**Reminder decision**: What Kynex stored for one occurrence when its reminder was due. It is one of six kinds: shown, blocked, workout open, completed, too late or already past. A decision of "too late" means the reminder came after the late tolerance, so Kynex dropped it and logged a warning. A decision of "already past" means the user set a reminder time that had passed already, so Kynex never armed it and logged no loss. Kynex stores the decision before it shows the notification, so one occurrence never alerts twice. Kynex keeps a decision for 14 days.
-
-**Late tolerance**: How late a reminder can still show after an alarm, a restart or a change of the clock. It is 70 minutes, because Android can delay an inexact alarm by up to 60 minutes. A later reminder is dropped and not shown.
-
-### Progress
-
-**Lifted volume**: The load of the working sets of completed workout sessions, in kg x reps. A weight and reps set gives the weight times the reps. A bodyweight set gives only its added load times the reps. An assisted set and a duration set give 0. Kynex never adds a body weight that the user did not enter.
-
-**Muscle share**: The part of the lifted volume of an exercise that each of its primary muscle groups gets. The groups share the volume equally. A custom exercise has no muscle group, so its volume is unassigned.
-
-**Muscle trend**: The lifted volume of one muscle group in each workout session of the period that has lifted volume. A workout session that trained only other muscle groups gives 0.
-
-**Personal record**: The best working set of an exercise in all completed workout sessions. The period filter does not change it. Weight and reps: the heaviest load for each rep count. Assisted reps: the least assistance for each rep count. Reps and bodyweight: the most reps. Duration: the longest duration. Weight and duration: the heaviest load. A tie goes to the set that was completed first, then to the lower session identifier, then to the earlier activity and set. A deleted workout session or a removed set gives the record to the next best set.
-_Avoid_: PR, best
+### Heart rate zones
 
 **Coverage**: The part of the active time of a workout session that valid heart rate samples cover. A valid sample covers the time to the next ledger entry, at most 5 s, and never past the end of its active period. When the coverage is zero, the average, the peak and the zone times are Unavailable.
 
@@ -156,27 +132,9 @@ _Avoid_: PR, best
 
 **Derived zone view**: A zone snapshot that the user adds to a completed workout session with "Recalculate using current zones". It has the next revision number of the views, and the newest view shows. It never changes the heart rate ledger, the workout session or the snapshot of the start.
 
-### Health Connect
-
-**Health Connect sync**: The background work that writes the completed workout sessions of Kynex to Health Connect and reads the exercise sessions of other apps. A local command never waits for it and never fails because of it.
-
-**Kynex-owned record**: A Health Connect record that Kynex wrote for one of its workout sessions: an exercise session or a heart rate record. Kynex changes and deletes only these records.
-
-**Client record ID**: The stable identifier of a Kynex-owned record in Health Connect. It comes from the identifier of the workout session. Its version is the revision, so Health Connect keeps one record for each identifier.
-
-**Ownership mapping**: The stored link from a workout session to its Kynex-owned records. It keeps the last revision that Health Connect confirmed and the number of heart rate records.
-
-**Sync queue**: The stored list of the workout sessions that Health Connect does not have in their current revision or deletion. Each entry keeps its attempts, its next attempt time and its last failure category. The queue survives a restart.
-
-**Projection**: The read-only copy of an exercise session of another app. It keeps the origin app and the time, with no heart rate. History shows it with its origin, and Kynex never changes it.
-
-**Change token**: The point in the change log of Health Connect after which Kynex reads the next changes of exercise sessions.
-
-**Limited history**: The state after an expired change token. Kynex reads the sessions of the last 30 days again. History says that older sessions of other apps can be missing or out of date.
-
 ### Backup
 
-**Backup file**: A file with the complete local history of Kynex. It has the completed workout sessions with their heart rate ledgers and derived zone views, and the tombstones. It also has the routines, the custom exercises, the favorites, the rest defaults, the display units, the zone settings and the weekly schedule. It has no device state, such as an open session, the preferred sensor or the Health Connect sync state. The user saves it and picks its place. It can have a password.
+**Backup file**: A file with the complete local history of Kynex. It has the completed workout sessions with their heart rate ledgers and derived zone views, and the tombstones. It also has the routines, the custom exercises, the favorites, the rest defaults and the display units and the zone settings. It has no device state, such as an open session or the preferred sensor. The user saves it and picks its place. It can have a password.
 _Avoid_: export, archive
 
 **Restore preview**: What a restore changes, shown before any change. It has the date and the counts of the backup file, and the additions, identical records, conflicts and deletions. The user can cancel with no change.
@@ -185,11 +143,13 @@ _Avoid_: export, archive
 
 **Replace**: A restore that makes the backup file the complete local history. The phone loses each record that the file does not have. A completed workout session that the file does not have gets a tombstone. Replace needs a confirmation.
 
-**Conflict**: A record that has the same identifier on the phone and in the backup file, with other content. The user chooses Keep local, Use backup or Keep both before the restore. Keep both gives the copy from the backup file new identifiers. The settings and the weekly schedule offer only Keep local and Use backup.
+**Conflict**: A record that has the same identifier on the phone and in the backup file, with other content. The user chooses Keep local, Use backup or Keep both before the restore. Keep both gives the copy from the backup file new identifiers. The settings offer only Keep local and Use backup.
 
 **Rollback snapshot**: The copy of the store that a restore makes before it changes the store. When the restore fails or stops, Kynex copies the snapshot back, so the store is never partly restored.
 
-**System backup**: The Android backup of the workout store to the Google account or to a new phone. Android copies only the store, and the cloud backup runs only with end-to-end encryption. It keeps at most 25 MB for each app, so a backup file is the fallback. A store from another installation gets its Health Connect sync state reset.
+**Database snapshot**: The plain SQLite copy of the whole history that Settings, Export database writes to a file that the user picks. Kynex makes it with `VACUUM INTO` and checks its integrity. It is not encrypted, and the app says so before it writes. A backup file is the encrypted, restorable copy. A snapshot is for reading the data with other tools, and Kynex does not restore it.
+
+**System backup**: The Android backup of the workout store to the Google account or to a new phone. Android copies only the store, and the cloud backup runs only with end-to-end encryption. It keeps at most 25 MB for each app, so a backup file is the fallback.
 
 ### Brand
 
@@ -201,31 +161,12 @@ _Avoid_: export, archive
 
 ### Release management
 
-**Stable release**: A public GitHub release of `daniel-kindl/kynex` that is not a draft or a pre-release, with the tag `v` and a stable version.
+**Stable release**: A public GitHub release of `daniel-kindl/kynex` that is not a draft or a pre-release, with the tag `v` and a stable version. It has one asset, the signed APK.
 _Avoid_: build, drop
 
-**Update manifest**: The signed canonical JSON asset of a stable release. It names the APK, its size, its SHA-256, the signing certificate, the version, the minimum SDK and the ABIs.
+**Release environment**: The protected GitHub environment that holds the APK signing secrets and the release deploy key. Only the sign job of the release workflow uses it, and it waits for the owner's approval.
 
-**Revocation ledger**: The signed list of revoked versions and APK hashes. The live ledger is a file on `main`. Each stable release also has a copy.
-_Avoid_: blocklist
+**Draft release**: A release that is not published yet. Only people with write access to the repository can see it. The release workflow does not create one. It publishes a stable release after the release check passes.
 
-**Release environment**: The protected GitHub environment that holds the APK signing secrets and the metadata key. Only the sign job of the release workflow uses it, and it waits for the owner's approval.
-
-**Draft release**: A release that is not published yet. Only people with write access to the repository can see it. Kynex ignores it. The release workflow does not create one. It publishes a stable release after the release check passes.
-
-**Trusted sequence**: The highest manifest or ledger sequence that Kynex accepted. Kynex refuses a lower one as a replay.
-
-**Update check**: One read of the releases and the revocation ledger that gives an update status. It never downloads or installs an APK.
-
-**Update candidate**: The newest stable release that passes every check of the update check.
-
-**Update download**: The transfer of the APK of the update candidate that the user asked for with Download. A check never starts it.
-
-**Partial download**: The bytes of an update download that Kynex has written but not verified. A later run resumes it, unless the user cancels it or it is older than 7 days.
-
-**Pending APK**: The one downloaded APK whose size and SHA-256 match the signed manifest. It waits for the installation. Kynex keeps at most one.
-
-**Install guard**: The checks that Kynex runs after a tap on Install update and before it hands the pending APK to the Android installer. A failed check stops the installation and changes no data.
-
-**Recovery copy**: The verified copy of the workout store that Kynex makes before the first schema step after an update. It stays until a later update completes its steps and makes a new one.
+**Recovery copy**: The verified copy of the workout store that Kynex makes before the first schema step of a new version. It stays until a later version completes its steps and makes a new one.
 _Avoid_: backup (a backup is a file that the user saves)

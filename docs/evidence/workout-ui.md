@@ -113,7 +113,7 @@ These checks ran the two-pane landscape layout and the Inter typeface on a devic
 | Turn to landscape with an open workout | PASS. The layout changed to two panes on the open screen. The set stayed. Set 1 and the heart rate show next to the inputs, and Complete set stays at the bottom. |
 | Landscape with `font_scale` 2.0 | PASS. No text is cut off. The content scrolls. |
 | Portrait with `font_scale` 2.0 | PASS. One column, as before. No text is cut off. |
-| Navigation labels with `font_scale` 2.0 | PASS. Each label shrinks only as much as it must to fit, so Workouts and Progress are smaller than Home and History. The owner let the agent decide, and the agent kept this behavior: one shared size would make each label as small as Workouts. |
+| Navigation labels with `font_scale` 2.0 | PASS. Each label shrinks only as much as it must to fit, so a long label is smaller than a short one. The owner let the agent decide, and the agent kept this behavior: one shared size would make each label as small as Workouts. |
 | System bars | PASS. The content stays below the status bar and clear of the navigation bar in both orientations. |
 
 ![Home with the Inter typeface](workout-ui/device-inter-home.png)

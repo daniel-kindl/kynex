@@ -1,8 +1,14 @@
 # Kynex
 
-Kynex is a local-first Android workout logger for people who track strength and cardio training.
-The [product specification](docs/specifications/kynex-v0.5.md) describes the planned app.
-The current project builds a portable .NET library, a local SQLite store, the workout UI and an Android host. The host shows the workout flow, records heart rate from a standard Bluetooth sensor and runs device smoke checks. An Android app for users is not available yet.
+Kynex is the workout logger that you barely notice using. It is a personal, local-first Android app for strength and cardio training. You record each set in a second or two and put the phone away. The data is the long-term asset: years later you can open the database with ordinary tools and answer questions that nobody planned for. Kynex has no account, no server and no network permission.
+
+An Android app for users is not available yet. The [specification](docs/specifications/kynex.md) is the only current description of the product.
+
+- **Train, History, Settings.** Train starts a saved routine, a free workout or a repeat, and resumes an open workout. History shows each workout and corrects it. Settings has the rest timer, the heart rate sensor, the zones, backup and restore, and Export database.
+- **Logging first.** The set inputs start from the last time or from the routine. One tap on Complete set saves a set and starts the rest timer. Kynex says that a set is saved only after the database commit.
+- **Heart rate.** One preferred standard Bluetooth LE sensor records a heart rate ledger, also with the screen off. A missing sensor never stops logging.
+- **You own the data.** Backup files can have a password. Settings, Data, Export database saves a plain SQLite copy of the whole history. The [database guide](docs/database.md) documents each table, and [docs/sql](docs/sql/) has tested example queries.
+- **Reference device.** The Galaxy A14 5G (SM-A146P), Android 15 (API 35), which is also the minimum.
 
 ## Build and check
 
@@ -19,12 +25,10 @@ dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
 - `src/Kynex.Core` has the workout session lifecycle, the exercise catalog, routines and their commands. It has no database or platform package.
-- `src/Kynex.App` has the workout UI in AXAML: Home, Workouts, History, the active workout, the summary and the detail. Its tests render each screen with Avalonia.Headless and write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`.
+- `src/Kynex.App` has the workout UI in AXAML: Train, History, Settings, the active workout, the summary and the detail. Its tests render each screen with Avalonia.Headless and write frame captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
 - [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
 The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
-The writing check reports the approved v0.5 specification's existing findings separately.
-This allowance applies only to the approved text with the bootstrap's dash normalization.
 
 ## Mutation tests
 
@@ -56,13 +60,13 @@ scripts/android-smoke.sh
 Answer the permission prompts on the device. Turn on a standard Bluetooth heart rate sensor first.
 The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touches a real Kynex install. It starts the harness with the intent extra `smoke`. Only a smoke build runs the harness. Without the extra, or with the real app ID, the app shows the workout flow. The script writes its evidence to `artifacts/android-smoke`. It exits with status 0 only when each check passes.
 Use `--grant` to grant the permissions without prompts.
-The [Android host compatibility evidence](docs/evidence/android-host-compatibility.md) gives the tested versions and results. The [workout UI evidence](docs/evidence/workout-ui.md) gives the UI and device checks. The [heart rate capture evidence](docs/evidence/heart-rate-capture.md) gives the sensor checks and the result for each named wearable. The [background recording evidence](docs/evidence/background-recording.md) gives the screen-off, notification and recovery checks. The [workout history evidence](docs/evidence/workout-history.md) gives the history, correction and delete checks. The [workout progress evidence](docs/evidence/workout-progress.md) gives the progress, heart rate zone and chart checks. The [brand asset evidence](docs/evidence/brand-assets.md) gives the logo, launcher and notification icon checks. The [update metadata evidence](docs/evidence/update-metadata.md) gives the update check tests and the GitHub contract check. The [weekday reminders evidence](docs/evidence/weekday-reminders.md) gives the schedule and reminder tests, the Android host checks and the device checks. The [offline workout evidence](docs/evidence/offline-workouts.md) gives the airplane mode, restart, large text and keyboard checks. The [Health Connect sync evidence](docs/evidence/health-connect-sync.md) gives the sync tests, the Android host checks and the device checks. The [routine entry paths evidence](docs/evidence/routine-entry-paths.md) gives the repeat, save as routine and routine editor checks. The [update download evidence](docs/evidence/update-download.md) gives the download tests, the update screen captures and the range check of the GitHub asset host. The [backup and restore evidence](docs/evidence/backup-restore.md) gives the file format, the encryption, the restore tests, the system backup rules and the device checks to run. The [update install evidence](docs/evidence/update-install.md) gives the install guard tests, the recovery copy tests, the captures and the device checks to run. The [evidence ledger](docs/evidence/ledger.md) traces each acceptance criterion to its tests, its evidence and its device result. The [release evidence](docs/evidence/release-evidence.md) gives the device matrix, the release audit and the PERF-001 benchmark.
+The [evidence ledger](docs/evidence/ledger.md) traces each requirement of the specification to its tests, its evidence and its device result. The [release evidence](docs/evidence/release-evidence.md) gives the release audit and the PERF-001 benchmark. The other pages in [docs/evidence](docs/evidence/) are dated records of device checks, for example [Android host compatibility](docs/evidence/android-host-compatibility.md), [heart rate capture](docs/evidence/heart-rate-capture.md), [background recording](docs/evidence/background-recording.md) and [backup and restore](docs/evidence/backup-restore.md).
 
 To run the PERF-001 benchmark on an Android 16 or later ARM64 device, run `scripts/perf-001.sh`. It uses the smoke app ID and synthetic data only. To time each PERF-001 navigation step on the workstation, run `scripts/perf-001-headless.sh`. It splits each step into the store read, the activation and the layout, in the headless UI.
 
 ## Releases
 
-Kynex finds updates in the public GitHub Releases of this repository. The [update metadata](docs/release/update-metadata.md) document gives the signed formats, the owner steps to publish and revoke a release, and how the app downloads an update. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` checks a release with the same readers as the app. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks and the dry run.
+A release is a signed APK on the public GitHub Releases of this repository. Kynex has no updater and no network permission, so install a newer APK by hand. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` prepares the version and checks the signed APK. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks.
 
 ## Contribute
 

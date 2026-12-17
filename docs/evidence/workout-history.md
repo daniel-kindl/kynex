@@ -49,7 +49,7 @@ This record gives the evidence for issue #14, "Correct workout history". It cove
 | AC-024 (`UT`) | Two workouts on one day are one date, newest first. A workout across midnight is on the date of its start. A workout keeps its date and times when the device is later in another zone. In a zone with daylight saving time, a time that the spring change skips moves later by one hour, a time that the autumn change shows twice is the first of the two, and the end of a workout across the autumn change shows its own clock time. | `WorkoutCalendarTests`, `WorkoutZoneTests` |
 | AC-024 (`UI`) | History shows one heading for each local date. A row and the detail show "(next day)" for an end after midnight. The date stays after a zone change, and Home shows a zone change at the next read. A correction to a summer date stores the summer offset. The spring change, the autumn change, a workout across midnight and the autumn change, and a correction after a zone change store the expected instants. A date-only correction keeps the seconds. | `HistoryScreenTests`, `HistoryViewTests.AWorkoutAcrossMidnightShowsTheNextDayInItsRow`, `WorkoutDetailTests.TheDetailOfAWorkoutAcrossMidnightShowsTheEndOnTheNextDay`, `WorkoutCorrectionZoneTests`, `RecoveryScreenTests.HomeReadsTheZoneOfTheDeviceEachTimeItShows` |
 
-The tombstone part of AC-013 covers only the local state. Health Connect sync (#18) and backup (#19) will read the revision and the tombstones. Those issues own the sync tombstone checks.
+The tombstone part of AC-013 covers only the local state. Backup (#19) reads the revision and the tombstones, and owns the tombstone checks of a backup.
 
 ## Headless UI tests
 

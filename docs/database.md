@@ -1,16 +1,23 @@
 # Read a Kynex database
 
-Open a snapshot in a SQLite browser. The internal method
-`SqliteWorkoutStore.TrySnapshot(path)` needs a new file path. It runs
-`VACUUM INTO`, checks integrity and schema version on a read-only connection,
-then moves the file into place. It returns true on success. There is no app
-button yet. Keep the file private. It contains unencrypted health data and
-sensor addresses. Copying the live database file alone can miss commits in
-the write-ahead log.
+Open an exported copy of the database in a SQLite browser. The schema
+version is `PRAGMA user_version`. Kynex writes schema 25 at this time.
 
 Start with the [example queries](sql/). Bind the parameters in each header.
 All examples use the current revision of completed workouts. A correction
 can change past results. The database keeps no earlier version of a set.
+
+## Export database
+
+Settings, Data, Export database writes a plain SQLite copy of the whole
+history to a file that the user picks. Kynex asks first, because the file is
+not encrypted. The copy comes from `VACUUM INTO` into a temporary file, so
+it is consistent and includes the write-ahead log. Kynex checks its
+integrity and schema version, copies it to the chosen file and deletes the
+temporary file. After a failure the chosen file can be incomplete, and the
+app says to delete it. The file holds heart rate data and sensor addresses,
+so keep it private. Copying the live database file alone can miss commits in
+the write-ahead log.
 
 ## Reading the columns
 
@@ -26,7 +33,8 @@ sorting or calculating. Distance is in metres. Heart rate is in bpm.
 Use the first active start plus utc_offset_minutes for the local workout
 date. The offset stays fixed across midnight and daylight saving changes.
 Older rows lack the offset. The app uses the device zone then. The examples
-use UTC because a browser cannot recover the original zone.
+use the saved offset and UTC when it is missing, because a browser cannot
+recover the original zone.
 
 ## Workouts
 
@@ -130,9 +138,5 @@ use UTC because a browser cannot recover the original zone.
   Connection and incremental sync cursor.
 
 The four health tables preserve prior data after Health Connect removal.
-That removal ends writes. Stores without the schedule removal step also
-contain **schedule_assignment** (id, routine_id, weekday, reminder_minutes?),
-**schedule_skip** (assignment_id, occurrence_date), **schedule_setting**
-(id, reminders_enabled) and **reminder_decision** (assignment_id,
-occurrence_date, outcome, decided_utc). These hold weekly plans, skipped
-local dates, reminder preferences and delivery decisions.
+That removal ends writes, so the tables only hold what earlier versions
+wrote. Migration 22 dropped the weekly schedule and reminder tables.

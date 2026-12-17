@@ -34,15 +34,14 @@ This record gives the evidence for the "Work" part of issue #16, "Verify offline
 - Save as routine asks for a name in a sheet. Kynex removes the spaces at the start and the end. An empty name shows an error and saves nothing. A failed save keeps the sheet and the typed name. After the save, the screen says where the routine is.
 - Workouts has New routine. It asks for a name, creates an empty routine and opens it in the routine editor. A routine row opens the editor, and Start starts a workout from the routine.
 - The routine editor renames the routine and deletes it after a question. It adds an exercise or a cardio kind from the exercise picker, moves an activity up or down, and removes an activity after a question. For a selected strength activity, it adds, changes and removes targets in the display unit. It also sets the rest after each set, or goes back to the default. A cardio activity of a routine has no targets and no rest. After a move or a select, the focus stays on the same action of the same activity. A refused change shows its message next to the control that caused it.
-- A new Core command deletes a routine with its strength and cardio activities and its targets in one transaction. A workout from the routine does not change, because no workout row refers to a routine. Kynex refuses to delete a routine that the weekly schedule plans, and says to remove it from the schedule first. The change has no schema step.
+- A new Core command deletes a routine with its strength and cardio activities and its targets in one transaction. A workout from the routine does not change, because no workout row refers to a routine. The change has no schema step.
 
 ## Decisions
 
 The plan gives each decision. These change what the user sees:
 
-- A routine that the weekly schedule plans is not deleted. The specification does not settle this. The schedule is separate from the routines, so Kynex does not change the schedule or the reminders on its own.
 - Rename and delete are in the editor, not on the list row. Each row has two actions, so it stays readable at 320 dp with the largest font.
-- A routine delete keeps no tombstone. Routines do not go to Health Connect. BK-001.1 and BK-001.4 show a missing ID in an import as an addition in the preview. So a backup merge never brings a routine back without telling the user. Kynex has no backup archive before #19, so no archive can hold a routine that a delete removes now. Issue #19 must decide whether the backup merge needs a routine tombstone.
+- A routine delete keeps no tombstone. BK-001.1 and BK-001.4 show a missing ID in an import as an addition in the preview. So a backup merge never brings a routine back without telling the user. Kynex has no backup archive before #19, so no archive can hold a routine that a delete removes now. Issue #19 must decide whether the backup merge needs a routine tombstone.
 
 ## Tests for each criterion
 

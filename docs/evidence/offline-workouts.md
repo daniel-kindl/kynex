@@ -57,19 +57,16 @@ Second run, 12:28 to 12:30, with the network on.
 | --- | --- |
 | Clear the app data (`pm clear`). `dumpsys package` shows each runtime permission with `granted=false`. | Done |
 | On the sensor screen, select Allow Bluetooth. Android asks for the nearby devices access. Select Don't allow. | Done |
-| On the schedule screen, select Turn reminders on. Android asks for the notification access. Select Don't allow. The screen shows "Notifications are off for Kynex". | PASS |
 | `dumpsys package` shows `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` with `granted=false` and the flag `USER_SET`. | Done |
 | Start a free workout, add Back squat, record 60 kg x 5. The workout shows "Notifications are off" and "No heart rate sensor is connected". | PASS |
 | `dumpsys activity services` has no `RecordingService`, and `dumpsys notification` has no Kynex notification. | PASS |
 | Finish through the question. The store has the completed workout and its set. | PASS |
 
-The Health Connect permissions were not granted. The workout does not ask for them.
-
 Third run, 12:51:13 to 12:52:50, all in airplane mode:
 
 | Step | Result |
 | --- | --- |
-| Revoke `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` with `pm revoke`. `dumpsys package` shows each with `granted=false` and `USER_SET`. The Health Connect permissions stay not granted. | Done |
+| Revoke `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` with `pm revoke`. `dumpsys package` shows each with `granted=false` and `USER_SET`. | Done |
 | Turn on airplane mode. Start a free workout and add Walking. Start it, stop it after 20 s. | PASS |
 | The workout shows "Notifications are off" and "The Bluetooth permission is off. Kynex does not record heart rate." | PASS |
 | Type 1,2 in the distance box and select Save values. The workout shows 1,2 km. | PASS |
@@ -126,9 +123,7 @@ Each run stayed shorter than 3 minutes, because of the offline device lock. Time
 | C | 14:36:36 to 14:37:17 | With `POST_NOTIFICATIONS`, `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` not granted and flagged `USER_SET`, start a free workout. Record Back squat 70 kg x 5 and finish. | PASS. The workout shows "Notifications are off". `dumpsys` shows no `RecordingService` and no Kynex notification. The store has the completed workout and its set. |
 | D | 14:38:51 to 14:39:30 | On Workouts, select Repeat workout under "Repeat a workout". Record a set and finish. On the summary, select Repeat workout. Discard that workout. | PASS. Each repeat starts a workout with Back squat and the target 70 kg x 5. |
 
-A short run from 14:35:58 to 14:36:25 had no check. The launch showed Health Connect settings in place of Kynex, so the agent ended airplane mode and started run C. See [Findings](#findings-that-are-not-a-criterion).
-
-The Health Connect check in [the Health Connect sync evidence](health-connect-sync.md#device-checks) also used airplane mode, from 14:31:50 to 14:32:44.
+A short run from 14:35:58 to 14:36:25 had no check. The launch did not show Kynex, so the agent ended airplane mode and started run C.
 
 ![Save as routine on the summary](offline-workouts/second-save-routine.png)
 
@@ -172,10 +167,6 @@ First pass. Pull request #66 fixed these, and the second pass confirms each fix.
 - Number format: with the device locale `en-CZ`, the distance box rejects "3.1" and accepts "3,1". The number keyboard shows a "." key. The error status shows at the top of the screen, out of view, so Save values seems to do nothing.
 - Search: the picker hides the cardio kinds when the search box has text. A search for "cycling" finds nothing.
 - Resume: after a process end, Resume selects the first exercise, not the exercise of the last set.
-
-Second pass:
-
-- Kynex starts Health Connect screens in its own task. After the Kynex process ends, the Kynex icon can open a Health Connect screen or the Kynex privacy screen, not Home. The [Health Connect sync evidence](health-connect-sync.md#findings) gives the steps.
 
 ## Not run
 

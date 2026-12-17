@@ -17,7 +17,7 @@ These limits apply to every task. A project rule cannot remove them.
 
 ## Project facts
 
-- Kynex is a local-first Android workout logger. See the [product and system specification](docs/specifications/kynex-v0.5.md).
+- Kynex is a local-first Android workout logger. See the [specification](docs/specifications/kynex.md).
 - See the [README](README.md) for the portable core build and repository checks.
 
 ### Commands
@@ -34,7 +34,8 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 
 ### Folders and docs
 
-- Specifications: `docs/specifications/`.
+- Specification: [docs/specifications/kynex.md](docs/specifications/kynex.md), the only current one.
+- Database: [docs/database.md](docs/database.md) and the tested example queries in `docs/sql/`.
 - ADRs: `docs/adr/`. The folder does not exist yet. The CI checks it when it exists.
 - Users and developers: the [README](README.md). An Android app for users is not available yet.
 - Evidence: `docs/evidence/`.
