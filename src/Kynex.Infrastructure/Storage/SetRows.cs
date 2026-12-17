@@ -15,7 +15,7 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
 {
     /// <summary>The columns that <see cref="ReadSet"/> reads, in its order, from the set as s and its activity as a.</summary>
     private const string SET_COLUMNS =
-        "s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc, s.warmup";
+        "s.activity_id, s.id, a.measurement_form, s.weight_kilograms, s.repetitions, s.duration_seconds, s.completed_utc, s.warmup, s.rest_seconds";
 
     /// <summary>Reads the sets of a session, by activity identifier, in set order.</summary>
     /// <param name="sessionId">The session.</param>
@@ -69,7 +69,7 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
         List<ExerciseSet> sets = [];
         while (reader.Read())
         {
-            sets.Add(new ExerciseSet(Guid.Parse(reader.GetString(8)), reader.GetInt64(9), reader.GetInt64(10), ReadSet(reader)));
+            sets.Add(new ExerciseSet(Guid.Parse(reader.GetString(9)), reader.GetInt64(10), reader.GetInt64(11), ReadSet(reader)));
         }
 
         return sets;
@@ -84,15 +84,15 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
     {
         using SqliteCommand command = createCommand();
         command.CommandText =
-            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc, warmup) "
-            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed, $warmup) "
+            "INSERT INTO working_set (id, activity_id, ordinal, weight_kilograms, repetitions, duration_seconds, completed_utc, warmup, rest_seconds) "
+            + "VALUES ($id, $activity, $ordinal, $weight, $repetitions, $duration, $completed, $warmup, $rest) "
             + "ON CONFLICT (id) DO UPDATE SET "
             + "ordinal = excluded.ordinal, "
             + "weight_kilograms = excluded.weight_kilograms, "
             + "repetitions = excluded.repetitions, "
             + "duration_seconds = excluded.duration_seconds, "
             + "completed_utc = excluded.completed_utc, "
-            + "warmup = excluded.warmup "
+            + "warmup = excluded.warmup, rest_seconds = excluded.rest_seconds "
             + "WHERE working_set.activity_id = excluded.activity_id;";
         _ = command.Parameters.AddWithValue("$id", StoredValue.ToText(set.Id));
         _ = command.Parameters.AddWithValue("$activity", activityId);
@@ -100,6 +100,7 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
         StoredMeasurement.AddMeasurement(command, set.Measurement);
         _ = command.Parameters.AddWithValue("$completed", StoredValue.ToText(set.CompletedAt));
         _ = command.Parameters.AddWithValue("$warmup", set.IsWarmup ? 1 : 0);
+        _ = command.Parameters.AddWithValue("$rest", set.InitialRest is { } rest ? (long)rest.TotalSeconds : DBNull.Value);
         StoredValue.RequireOneRow(command);
     }
 
@@ -117,6 +118,7 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
             StoredMeasurement.ReadMeasurement(reader),
             StoredValue.ToInstant(reader.GetString(6)))
         {
+            InitialRest = reader.IsDBNull(8) ? null : ReadRest(reader.GetInt64(8)),
             IsWarmup = reader.GetInt64(7) switch
             {
                 0 => false,
@@ -124,5 +126,11 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
                 _ => throw new InvalidDataException("The store has a set with a warm-up value that is not 0 or 1."),
             },
         };
+    }
+    private static TimeSpan ReadRest(long seconds)
+    {
+        return seconds >= 0 && seconds <= RestTimer.Maximum.Ticks / TimeSpan.TicksPerSecond
+            ? TimeSpan.FromSeconds(seconds)
+            : throw new InvalidDataException("Invalid set rest duration.");
     }
 }

@@ -49,6 +49,7 @@ public sealed class StoredRestTests : IDisposable
         WorkoutSessionCommands sessions = new(counting, _clock);
         Assert.Equal(SessionCommandOutcome.Applied, (await RecordSetAsync(sessions, sessionId, squat)).Outcome);
         int writesAfterTheSet = counting.Updates;
+        Assert.Equal(GlobalDefault, (await sessions.FindAsync(sessionId, Cancel))!.Activities[0].Sets[0].InitialRest);
 
         for (int second = 1; second <= 120; second++)
         {

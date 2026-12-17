@@ -107,7 +107,7 @@ public sealed class ZoneRecalculationStoreTests : IDisposable
 
         WorkoutProgress progress = (await _store.Sessions().Progress.FindAsync(sessionId, Cancel))!;
 
-        Assert.Equal(StoreSchema.Migrations.Count, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         Assert.Null(progress.Original);
         Assert.Null(progress.Current);
         Assert.Equal(ZoneState.NotConfigured, progress.HeartRate.Zones.State);

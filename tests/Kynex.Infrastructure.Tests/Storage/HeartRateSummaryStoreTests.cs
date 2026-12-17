@@ -207,7 +207,11 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     [Fact]
     public async Task AStoreFromSchemaTwentyGetsTheSummaryOfAnOldWorkoutAtTheFirstRead()
     {
-        await SeedNewestAsync(1, SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(20)]));
+        SqliteWorkoutStore legacy = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(20)]);
+        // The current fixture writer binds rest_seconds. Remove it before the upgrade.
+        _database.Execute("ALTER TABLE working_set ADD COLUMN rest_seconds INTEGER;");
+        await SeedNewestAsync(1, legacy);
+        _database.Execute("ALTER TABLE working_set DROP COLUMN rest_seconds;");
         Assert.Equal(20, _database.Scalar("PRAGMA user_version"));
 
         WorkoutProgress workout = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));

@@ -544,6 +544,7 @@ public sealed class WorkoutSessionCommands
                 ?? unit.FindGlobalRest()
                 ?? TrainingSettingsCommands.ShippedRestDefault;
             RequireApplied(session.StartRest(activityId, set.CompletedAt, rest));
+            activity.RecordInitialRest(rest);
         }
 
         return change;

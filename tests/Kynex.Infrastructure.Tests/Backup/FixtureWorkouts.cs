@@ -21,7 +21,7 @@ internal static class FixtureWorkouts
         [
             new(Child(id, 0xa1), bench, [
                 new WorkingSet(Child(id, 0xb1), Measurements.Lift(40m, 10), start.AddMinutes(5)) { IsWarmup = true },
-                new WorkingSet(Child(id, 0xb2), Measurements.Lift(82.5m, 5), start.AddMinutes(9)),
+                new WorkingSet(Child(id, 0xb2), Measurements.Lift(82.5m, 5), start.AddMinutes(9)) { InitialRest = TimeSpan.FromSeconds(150) },
                 new WorkingSet(Child(id, 0xb3), Measurements.Lift(82.5m, 5), start.AddMinutes(13)),
             ], [Measurements.Lift(80m, 5), Measurements.Lift(80m, 5)], TimeSpan.FromSeconds(180)),
             new(Child(id, 0xa2), landmine, [new WorkingSet(Child(id, 0xb4), Measurements.Lift(25m, 12), start.AddMinutes(20))]),

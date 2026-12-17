@@ -113,6 +113,11 @@ public sealed class SessionActivity
     /// <summary>Gets the recorded sets, in order.</summary>
     public IReadOnlyList<WorkingSet> Sets => _sets;
 
+    internal void RecordInitialRest(TimeSpan duration)
+    {
+        _sets[^1] = _sets[^1] with { InitialRest = duration };
+    }
+
     /// <summary>Gets the targets, in order. A target does not change when the user records a set with other values.</summary>
     public IReadOnlyList<SetMeasurement> Targets { get; }
 

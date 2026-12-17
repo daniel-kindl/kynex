@@ -16,6 +16,56 @@ namespace Kynex.Infrastructure.Storage;
 /// </summary>
 public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 {
+    /// <summary>Writes a verified, unencrypted copy to a new file.</summary>
+    /// <param name="path">Destination file.</param>
+    /// <returns>True when the verified copy was saved.</returns>
+    internal bool TrySnapshot(string path)
+    {
+        string temporary = path + "." + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+        try
+        {
+            using SqliteConnection source = OpenConnection();
+            using SqliteCommand vacuum = source.CreateCommand();
+            vacuum.CommandText = "VACUUM INTO $path;";
+            _ = vacuum.Parameters.AddWithValue("$path", temporary);
+            _ = vacuum.ExecuteNonQuery();
+            if (!VerifySnapshot(temporary))
+            {
+                return false;
+            }
+
+            File.Move(temporary, path);
+            return true;
+        }
+        catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
+    }
+
+    private static bool VerifySnapshot(string path)
+    {
+        using SqliteConnection copy = new(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        copy.Open();
+        using SqliteCommand integrity = copy.CreateCommand();
+        integrity.CommandText = "PRAGMA integrity_check;";
+        using SqliteCommand version = copy.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        return string.Equals(integrity.ExecuteScalar() as string, "ok", StringComparison.Ordinal) && version.ExecuteScalar() is long current && current == StoreSchema.Migrations[^1].Version;
+    }
+
     private const string MIGRATE = "migrate";
     private const string READ = "read";
 

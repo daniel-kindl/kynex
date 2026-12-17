@@ -11,6 +11,9 @@ namespace Kynex.Core.Training;
 /// <param name="CompletedAt">The UTC instant when the user completed the set.</param>
 public sealed record WorkingSet(Guid Id, SetMeasurement Measurement, DateTimeOffset CompletedAt)
 {
+    /// <summary>Gets the initial timer duration, or null when no timer was recorded.</summary>
+    public TimeSpan? InitialRest { get; init; }
+
     /// <summary>Gets a value indicating whether the set is a warm-up set. A warm-up set adds no volume and no record.</summary>
     public bool IsWarmup { get; init; }
 }

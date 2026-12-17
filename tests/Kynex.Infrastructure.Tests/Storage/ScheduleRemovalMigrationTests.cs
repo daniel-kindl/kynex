@@ -67,10 +67,11 @@ public sealed class ScheduleRemovalMigrationTests : IDisposable
         Assert.Equal(s_scheduleTables, before.Keys.Intersect(s_scheduleTables, StringComparer.Ordinal).Order(StringComparer.Ordinal), StringComparer.Ordinal);
         Assert.All(s_scheduleTables, table => Assert.NotEmpty(before[table]));
 
-        _ = SqliteWorkoutStore.Open(_database.Path, _logger);
+        // Migration 22 removes the schedule. Later migrations add columns and tables, which the full-row comparison below would count as changes.
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(22)]);
 
         SortedDictionary<string, string[]> after = StoreRows.Read(_database);
-        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(22, _database.Scalar("PRAGMA user_version"));
         Assert.Empty(after.Keys.Intersect(s_scheduleTables, StringComparer.Ordinal));
         foreach (string table in before.Keys.Except(s_scheduleTables, StringComparer.Ordinal))
         {
@@ -83,5 +84,23 @@ public sealed class ScheduleRemovalMigrationTests : IDisposable
         Assert.Equal(2, _database.Scalar("SELECT count(*) FROM heart_rate_entry"));
         Assert.Equal(2, _database.Scalar("SELECT count(*) FROM routine"));
         Assert.Equal(1, _database.Scalar("SELECT count(*) FROM session_cardio"));
+    }
+
+    [Fact]
+    public void TheMigrationFromSchemaTwentyOneToTheLatestKeepsEachWorkoutRow()
+    {
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(21)]);
+        _database.Execute(FILL_SCHEMA_TWENTY_ONE);
+        long sessions = _database.Scalar("SELECT count(*) FROM workout_session");
+        long sets = _database.Scalar("SELECT count(*) FROM working_set");
+        long entries = _database.Scalar("SELECT count(*) FROM heart_rate_entry");
+
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger);
+
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(sessions, _database.Scalar("SELECT count(*) FROM workout_session"));
+        Assert.Equal(sets, _database.Scalar("SELECT count(*) FROM working_set"));
+        Assert.Equal(entries, _database.Scalar("SELECT count(*) FROM heart_rate_entry"));
+        Assert.Equal(0, _database.Scalar("SELECT count(*) FROM working_set WHERE rest_seconds IS NOT NULL"));
     }
 }
