@@ -33,6 +33,15 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     WorkoutSession? FindNewestCompleted();
 
     /// <summary>
+    /// Reads the values of the working sets of an exercise in the newest completed session that has a working set of it
+    /// (R5). A warm-up set is left out. An activity is the same exercise when it has the identifier of the snapshot, else
+    /// the built-in key, else the same name and measurement form. A discarded or open session does not count.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The values in set order, or an empty list when no completed session has a working set of the exercise.</returns>
+    IReadOnlyList<SetMeasurement> FindLastTimeSets(ExerciseSnapshot exercise);
+
+    /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that
     /// the given session does not have. Pass only a session that is new, or that this unit read.

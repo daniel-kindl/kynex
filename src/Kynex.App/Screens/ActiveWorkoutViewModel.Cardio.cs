@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
@@ -67,19 +66,6 @@ internal sealed partial class ActiveWorkoutViewModel
         }
 
         _ = await RunAsync(save).ConfigureAwait(true);
-    }
-
-    private IEnumerable<ExerciseChoice> CardioOptions()
-    {
-        return Enum.GetValues<CardioType>().Select(type =>
-        {
-            string name = CardioName(type);
-            return new ExerciseChoice(
-                name,
-                string.Empty,
-                Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-                new AsyncCommand(() => AddCardioAsync(type)));
-        });
     }
 
     private string CardioDetail(SessionActivity activity)

@@ -41,6 +41,9 @@ internal sealed class FakeText : ITextSource
         [TextKey.ZONES_FROM_START] = "From the start, maximum {0} bpm",
         [TextKey.ZONES_RECALCULATED] = "Recalculated on {0}, maximum {1} bpm",
         [TextKey.CONFLICT_ROUTINE] = "Routine: {0}",
+        [TextKey.LAST_TIME] = "Last time {0}",
+        [TextKey.LAST_TIME_SEPARATOR] = " · ",
+        [TextKey.LAST_TIME_MORE] = "+{0}",
     };
 
     public string Get(string key)

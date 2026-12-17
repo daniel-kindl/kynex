@@ -134,6 +134,7 @@
                         <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding IsStrengthSelected}">
                             <StackPanel Spacing="{StaticResource Space1}">
                                 <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                                <TextBlock Classes="secondary tabular" Text="{Binding LastTime.Text}" IsVisible="{Binding LastTime.HasText}" TextWrapping="Wrap" />
                                 <TextBlock Classes="label" Text="{Binding EntryTitle}" TextWrapping="Wrap" />
                             </StackPanel>
 

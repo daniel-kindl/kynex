@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
+using Kynex.App.Text;
 using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
@@ -38,27 +39,70 @@ internal sealed class ExercisePicker(
 
     /// <summary>Creates a picker that reads the exercise catalog of the store.</summary>
     /// <param name="context">The screen context.</param>
-    /// <param name="toChoice">Makes the choice that adds an exercise.</param>
-    /// <param name="cardioOptions">Makes the choices that add a cardio block.</param>
+    /// <param name="addExercise">Adds the exercise with this identifier to the screen.</param>
+    /// <param name="addCardio">Adds a cardio block of this kind to the screen.</param>
     /// <param name="readFailed">Tells the screen that a read failed.</param>
     /// <param name="openChanged">Tells the screen that the picker shows or hides.</param>
     /// <returns>The picker.</returns>
     public static ExercisePicker ForCatalog(
         ScreenContext context,
-        Func<ExerciseDefinition, ExerciseChoice> toChoice,
-        Func<IEnumerable<ExerciseChoice>> cardioOptions,
+        Func<Guid, Task> addExercise,
+        Func<CardioType, Task> addCardio,
         Action readFailed,
         Action openChanged)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(addExercise);
+        ArgumentNullException.ThrowIfNull(addCardio);
         return new ExercisePicker(
             context.Formatter,
             async text => Find(context.Formatter, await context.Services.Catalog.SearchAsync(string.Empty, ScreenContext.NoCancel).ConfigureAwait(true), text),
             () => context.Services.Catalog.RecentAsync(RECENT_COUNT, ScreenContext.NoCancel),
-            toChoice,
-            cardioOptions,
+            exercise => ToChoice(context.Formatter, exercise, addExercise),
+            () => CardioOptions(context.Formatter, addCardio),
             readFailed,
             openChanged);
+    }
+
+    /// <summary>Gets the text key of what a measurement form records.</summary>
+    /// <param name="form">The measurement form.</param>
+    /// <returns>The text key.</returns>
+    internal static string FormKey(MeasurementForm form)
+    {
+        return form switch
+        {
+            MeasurementForm.WeightAndReps => TextKey.FORM_WEIGHT_REPS,
+            MeasurementForm.Reps => TextKey.FORM_REPS,
+            MeasurementForm.AssistedReps => TextKey.FORM_ASSISTED,
+            MeasurementForm.Duration => TextKey.FORM_DURATION,
+            MeasurementForm.WeightAndDuration => TextKey.FORM_WEIGHT_DURATION,
+            MeasurementForm.Bodyweight => TextKey.FORM_BODYWEIGHT,
+            _ => TextKey.VALUE_ABSENT,
+        };
+    }
+
+    private static ExerciseChoice ToChoice(ValueFormatter formatter, ExerciseDefinition exercise, Func<Guid, Task> addExercise)
+    {
+        Guid exerciseId = exercise.Id;
+        string name = formatter.ExerciseName(exercise);
+        return new ExerciseChoice(
+            name,
+            formatter.Format(FormKey(exercise.Form)),
+            formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
+            new AsyncCommand(() => addExercise(exerciseId)));
+    }
+
+    private static IEnumerable<ExerciseChoice> CardioOptions(ValueFormatter formatter, Func<CardioType, Task> addCardio)
+    {
+        return Enum.GetValues<CardioType>().Select(type =>
+        {
+            string name = CardioNames.Of(formatter, type);
+            return new ExerciseChoice(
+                name,
+                string.Empty,
+                formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
+                new AsyncCommand(() => addCardio(type)));
+        });
     }
 
     /// <summary>Gets a value indicating whether the picker shows.</summary>

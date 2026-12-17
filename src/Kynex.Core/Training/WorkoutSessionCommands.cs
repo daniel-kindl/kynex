@@ -35,6 +35,7 @@ public sealed class WorkoutSessionCommands
     private const string LIST_COMPLETED = "list-completed";
     private const string LIST_SUMMARIES = "list-summaries";
     private const string FIND_NEWEST_COMPLETED = "find-newest-completed";
+    private const string FIND_LAST_TIME = "find-last-time";
     private const string DELETE = "delete";
 
     private readonly IWorkoutSessionRepository _repository;
@@ -200,7 +201,8 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Adds a strength activity to a draft or active session. The command reads the exercise from the catalog
-    /// in the same transaction, and the activity keeps a snapshot of it.
+    /// in the same transaction, and the activity keeps a snapshot of it. The activity gets the working sets of the exercise
+    /// in the newest completed session as targets (R5), and no set: only the user records a set.
     /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The stable identifier of the new activity.</param>
@@ -211,8 +213,26 @@ public sealed class WorkoutSessionCommands
     {
         return RunAsync(
             ADD_ACTIVITY,
-            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) => SessionResults.Save(unit, session, session.AddActivity(activityId, exercise))),
+            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) =>
+            {
+                ExerciseSnapshot snapshot = ExerciseSnapshot.Of(exercise);
+                return SessionResults.Save(unit, session, session.AddActivity(activityId, snapshot, unit.FindLastTimeSets(snapshot)));
+            }),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the working sets of an exercise in the newest completed workout that has them, as the values that an added
+    /// exercise starts with (R5). A warm-up set is left out, as in a repeat.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The values in set order, or an empty list when no completed workout has a working set of the exercise.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<SetMeasurement>> FindLastTimeAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return _repository.ReadAsync(FIND_LAST_TIME, unit => unit.FindLastTimeSets(exercise), cancellationToken);
     }
 
     /// <summary>Adds a cardio activity at the end of a draft or active session. All its values start absent.</summary>

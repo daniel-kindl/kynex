@@ -653,4 +653,13 @@ internal static class TextKey
 
     /// <summary>The version of the app on Settings. {0} is the version.</summary>
     internal const string ABOUT_VERSION = "AboutVersion";
+
+    /// <summary>The sets of the last completed workout, under the name of an exercise. {0} is the sets.</summary>
+    internal const string LAST_TIME = "LastTime";
+
+    /// <summary>The text between two sets in the last time line.</summary>
+    internal const string LAST_TIME_SEPARATOR = "LastTimeSeparator";
+
+    /// <summary>The sets of the last time that the line does not show. {0} is their number.</summary>
+    internal const string LAST_TIME_MORE = "LastTimeMore";
 }

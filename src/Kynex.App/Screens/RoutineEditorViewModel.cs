@@ -32,8 +32,8 @@ internal sealed class RoutineEditorViewModel : Screen
         NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
         Picker = ExercisePicker.ForCatalog(
             context,
-            ToChoice,
-            CardioOptions,
+            AddExerciseAsync,
+            AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnOverlayChanged);
         BackCommand = CreateBackCommand();
@@ -597,30 +597,6 @@ internal sealed class RoutineEditorViewModel : Screen
             Context.Formatter.Format(TextKey.CANCEL),
             () => Confirmation = null,
             action);
-    }
-
-    private ExerciseChoice ToChoice(ExerciseDefinition exercise)
-    {
-        Guid exerciseId = exercise.Id;
-        string name = Context.Formatter.ExerciseName(exercise);
-        return new ExerciseChoice(
-            name,
-            Context.Formatter.Format(ActiveWorkoutViewModel.FormKey(exercise.Form)),
-            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-            new AsyncCommand(() => AddExerciseAsync(exerciseId)));
-    }
-
-    private IEnumerable<ExerciseChoice> CardioOptions()
-    {
-        return Enum.GetValues<CardioType>().Select(type =>
-        {
-            string name = CardioNames.Of(Context.Formatter, type);
-            return new ExerciseChoice(
-                name,
-                string.Empty,
-                Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-                new AsyncCommand(() => AddCardioAsync(type)));
-        });
     }
 
     private Task AskNameAsync()

@@ -40,7 +40,7 @@ public sealed class WorkoutCorrectionRowTests : IDisposable
     [InlineData("times", "session_active_period,session_cardio,working_set,workout_session")]
     [InlineData("add-activity", "session_activity,workout_session")]
     [InlineData("add-cardio-activity", "session_cardio,workout_session")]
-    [InlineData("remove-activity", "session_activity,session_cardio,working_set,workout_session")]
+    [InlineData("remove-activity", "session_activity,session_cardio,session_target,working_set,workout_session")]
     [InlineData("move-activity", "session_activity,session_cardio,workout_session")]
     [InlineData("add-set", "working_set,workout_session")]
     [InlineData("set-values", "working_set,workout_session")]
