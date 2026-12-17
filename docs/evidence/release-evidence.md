@@ -12,7 +12,7 @@ This record gives the release evidence that was collected for issue #25, "Verify
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted | PASS in the tests, in C# and in the summary script. |
 | PERF-001 on the Pixel 9a, Android 17, on the build before the refocus | Set save PASS: p95 9.39 ms (`6db2898`). Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation PASS on `a505d33`. Reconnect NOT RUN. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
-| PERF-001 on the current build and on the SM-A146P | NOT RUN. `scripts/perf-001.sh` still stops below API 36. |
+| PERF-001 on the current build and on the SM-A146P | NOT RUN. `scripts/perf-001.sh` now accepts API 35 and later. It has not run on the SM-A146P since. |
 | Release audit of the source: permissions, network clients, web hosts, log calls | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag | PASS on a local Release build before the refocus. NOT RUN on the current build. |
 | Vulnerable packages | PASS. No project has a known vulnerable package. |
@@ -66,7 +66,7 @@ abi=arm64-v8a
 NOT RUN: PERF-001 needs Android 16 (API 36) or later on ARM64. This device has API 35 and ABI arm64-v8a.
 ```
 
-Exit status: 3. Each operation in the summary is NOT RUN. Kynex now runs on API 35, but the script still has the old limit.
+Exit status: 3. Each operation in the summary is NOT RUN. Kynex now runs on API 35. The script limit has since moved to API 35.
 
 ## Release audit
 

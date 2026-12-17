@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Runs the PERF-001 benchmark of Kynex on a connected Android device (AC-039, issue #25).
+# Runs the PERF-001 benchmark of Kynex on a connected Android device (issue #25).
 #
 # Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--only OPERATION] [--reconnect] [--keep]
 #
-# The device must run Android 16 (API 36) or later on ARM64. On another device
+# The device must run Android 15 (API 35) or later on ARM64. On another device
 # the script changes nothing, writes the device record and reports NOT RUN.
 #
 # The script builds a clean Release APK with the smoke app ID, so it never
@@ -124,8 +124,8 @@ abi=$(prop ro.product.cpu.abi)
   echo "commit=$(git rev-parse HEAD)"
 } | tee "$OUT_DIR/device.txt"
 
-if [[ ! "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 36 )) || [[ "$abi" != arm64-v8a ]]; then
-  echo "NOT RUN: PERF-001 needs Android 16 (API 36) or later on ARM64. This device has API ${sdk:-unknown} and ABI ${abi:-unknown}." | tee "$OUT_DIR/not-run.txt"
+if [[ ! "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 35 )) || [[ "$abi" != arm64-v8a ]]; then
+  echo "NOT RUN: PERF-001 needs Android 15 (API 35) or later on ARM64. This device has API ${sdk:-unknown} and ABI ${abi:-unknown}." | tee "$OUT_DIR/not-run.txt"
   summarize || exit $?
   exit 0
 fi
