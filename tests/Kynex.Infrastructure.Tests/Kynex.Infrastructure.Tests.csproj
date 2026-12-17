@@ -14,7 +14,6 @@
   <ItemGroup>
     <Compile Include="../Shared/ManualTimeProvider.cs" Link="ManualTimeProvider.cs" />
     <Compile Include="../Shared/Recording/*.cs" Link="Recording/%(Filename)%(Extension)" />
-    <Compile Include="../Shared/HealthSync/*.cs" Link="HealthSync/%(Filename)%(Extension)" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
   <!-- Backup files that an earlier build wrote. A test restores them to prove that old backups stay readable. -->

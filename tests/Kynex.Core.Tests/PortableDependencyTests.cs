@@ -9,8 +9,8 @@ using Xunit;
 namespace Kynex.Core.Tests;
 
 /// <summary>
-/// AC-037: the portable core must not depend on Android, Avalonia,
-/// Health Connect or database implementation assemblies.
+/// AC-037: the portable core must not depend on Android, Avalonia
+/// or database implementation assemblies.
 /// </summary>
 public sealed class PortableDependencyTests
 {

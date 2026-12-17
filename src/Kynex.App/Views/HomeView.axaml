@@ -33,20 +33,6 @@
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
                 </Border>
-
-                <!-- Health Connect needs the user: the sync failed or lost its access. The full state is in Settings (AC-033, AC-059). -->
-                <Border Classes="surface" IsVisible="{Binding HealthConnect.IsAttention}">
-                    <StackPanel Spacing="{StaticResource Space3}">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                            <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
-                                <TextBlock Text="{Binding HealthConnect.Text}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                <TextBlock Classes="secondary" Text="{Binding HealthConnect.Detail}" TextWrapping="Wrap" IsVisible="{Binding HealthConnect.HasDetail}" />
-                            </StackPanel>
-                        </Grid>
-                        <Button HorizontalAlignment="Stretch" Command="{Binding HealthConnect.ActionCommand}" Content="{Binding HealthConnect.ActionText}" IsVisible="{Binding HealthConnect.HasAction}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
             <!-- Settings at the top right. It comes after the content in the markup, so the first focus and Tab go to the
                  workout actions first (AC-060). The target is 48 dp and lines up with the title. -->

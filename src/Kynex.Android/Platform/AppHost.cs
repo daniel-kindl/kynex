@@ -15,8 +15,7 @@ namespace Kynex.Android.Platform;
 /// The composition root: one store in the app files folder, one monotonic clock and one heart rate capture per process.
 /// The clock counts the time that the device sleeps, so a rest or a workout time stays right on a locked phone. A timer
 /// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. A receiver clears the
-/// cached time zone after a zone change, so the clock gives the new zone at the next read. The Health Connect sync
-/// watches the workout commands and runs in the background, so a local command never waits for it.
+/// cached time zone after a zone change, so the clock gives the new zone at the next read.
 /// </summary>
 internal static class AppHost
 {
@@ -60,7 +59,6 @@ internal static class AppHost
     {
         BluetoothAccess.Attach(activity);
         NotificationAccess.Attach(activity);
-        HealthConnectHost.Access.Attach(activity);
     }
 
     /// <summary>Reports the result of a permission request of the app to the request that waits for it.</summary>
@@ -80,7 +78,7 @@ internal static class AppHost
             return true;
         }
 
-        return HealthConnectHost.Answered(requestCode);
+        return false;
     }
 
     private static SqliteWorkoutStore OpenStore()
@@ -116,7 +114,6 @@ internal static class AppHost
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         WorkoutSessionCommands sessions = new(store, Clock);
         Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess));
-        HealthConnectServices healthConnect = HealthConnectHost.Create(store, sessions);
         return new AppServices(
             sessions,
             new RoutineCommands(store),
@@ -127,7 +124,6 @@ internal static class AppHost
             BluetoothAccess,
             Clock)
         {
-            HealthConnect = healthConnect,
             Backup = BackupHost.Create(store),
         };
     }

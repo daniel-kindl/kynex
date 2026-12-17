@@ -32,7 +32,6 @@ REQUIRED_CHECKS=(
   clock.boottime
   permission.notifications
   permission.bluetooth
-  permission.health
   service.foreground
   notification.posted
   notification.actions
@@ -40,11 +39,6 @@ REQUIRED_CHECKS=(
   ble.connect
   ble.subscribe
   ble.measurement
-  healthconnect.available
-  healthconnect.cleanup
-  healthconnect.insert
-  healthconnect.read
-  healthconnect.delete
   service.stop
 )
 
@@ -114,8 +108,7 @@ echo "== Clean install"
 if [[ "$GRANT" == true ]]; then
   echo "== Grant runtime permissions (pm grant)"
   for permission in android.permission.POST_NOTIFICATIONS android.permission.BLUETOOTH_SCAN \
-    android.permission.BLUETOOTH_CONNECT android.permission.health.READ_HEART_RATE \
-    android.permission.health.WRITE_HEART_RATE; do
+    android.permission.BLUETOOTH_CONNECT; do
     "${ADB[@]}" shell pm grant "$PACKAGE" "$permission"
   done
   echo "permissions=pm-grant" >> "$OUT_DIR/device.txt"

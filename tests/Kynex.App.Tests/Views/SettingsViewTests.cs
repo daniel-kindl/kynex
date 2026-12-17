@@ -10,7 +10,7 @@ namespace Kynex.App.Tests.Views;
 
 /// <summary>
 /// Issue #111: Home keeps the workout actions and opens the settings with a button at the top right. The settings group
-/// the sensor, Health Connect and backup, with no unit choice, and meet the target rules at the narrowest
+/// the sensor and backup, with no unit choice, and meet the target rules at the narrowest
 /// width, in landscape and with the largest font (AC-060).
 /// </summary>
 public sealed class SettingsViewTests : IDisposable

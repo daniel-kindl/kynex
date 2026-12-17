@@ -27,10 +27,6 @@ public sealed partial class ReleaseAuditTests
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R-018)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R-014)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R-014)",
-        ["android.permission.health.READ_EXERCISE"] = "read the workouts in Health Connect (R-031, R-032)",
-        ["android.permission.health.WRITE_EXERCISE"] = "write a workout to Health Connect (R-030)",
-        ["android.permission.health.READ_HEART_RATE"] = "read the heart rate records in Health Connect (R-031, R-032)",
-        ["android.permission.health.WRITE_HEART_RATE"] = "write the heart rate of a workout (R-030)",
     };
 
     [Fact]

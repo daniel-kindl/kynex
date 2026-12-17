@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
@@ -17,26 +16,6 @@ internal sealed class RestoreRows(Func<SqliteCommand> createCommand)
         using SqliteCommand command = createCommand();
         command.CommandText = "DELETE FROM heart_rate_summary;";
         _ = command.ExecuteNonQuery();
-    }
-
-    /// <summary>Reads the highest revision that the Health Connect sync knows for each workout.</summary>
-    /// <returns>The revisions by workout.</returns>
-    public Dictionary<Guid, long> ListKnownRevisions()
-    {
-        Dictionary<Guid, long> known = [];
-        using (SqliteCommand command = createCommand())
-        {
-            command.CommandText = "SELECT session_id, exported_revision FROM health_export;";
-            Collect(command, known);
-        }
-
-        using (SqliteCommand command = createCommand())
-        {
-            command.CommandText = "SELECT session_id, revision FROM health_queue;";
-            Collect(command, known);
-        }
-
-        return known;
     }
 
     /// <summary>Tells whether another workout has an activity or a set with one of the identifiers.</summary>
@@ -173,15 +152,5 @@ internal sealed class RestoreRows(Func<SqliteCommand> createCommand)
         keys.CommandText = "PRAGMA foreign_key_check;";
         using SqliteDataReader reader = keys.ExecuteReader();
         return !reader.Read();
-    }
-
-    private static void Collect(SqliteCommand command, Dictionary<Guid, long> known)
-    {
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            Guid id = Guid.Parse(reader.GetString(0));
-            known[id] = Math.Max(known.GetValueOrDefault(id), reader.GetInt64(1));
-        }
     }
 }

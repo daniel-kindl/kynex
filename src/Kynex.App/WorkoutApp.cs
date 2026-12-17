@@ -38,15 +38,7 @@ public sealed class WorkoutApp
             navigator,
             new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture));
         _shell = new ShellViewModel(navigator);
-        navigator.Left += OnLeft;
-        services.Backup?.Commands.Restored += OnRestored;
     }
-
-    /// <summary>
-    /// Occurs when the user goes back from the privacy screen that <see cref="LaunchHealthPrivacy"/> shows. The host
-    /// then closes, so Health Connect shows again (issue #71).
-    /// </summary>
-    public event EventHandler? Left;
 
     /// <summary>
     /// Occurs once after <see cref="Launch"/>, when Home has its data. The Android host then reports the app as fully
@@ -91,38 +83,6 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Starts <see cref="StartHealthPrivacyAsync"/> and returns at once. Health Connect opens the app this way from its
-    /// permission request.
-    /// </summary>
-    public void LaunchHealthPrivacy()
-    {
-        Detached.Run(StartHealthPrivacyAsync());
-    }
-
-    /// <summary>Shows only how Kynex uses Health Connect. Back raises <see cref="Left"/> in place of showing Home.</summary>
-    /// <returns>A task that completes when the screen shows.</returns>
-    public Task StartHealthPrivacyAsync()
-    {
-        _started = true;
-        return _shell.Navigator.StartHealthPrivacyAsync(_context);
-    }
-
-    private void OnLeft(object? sender, EventArgs e)
-    {
-        Left?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// After a restore, asks for a Health Connect sync of the restored workouts. It runs in the background.
-    /// </summary>
-    /// <param name="sender">The backup commands.</param>
-    /// <param name="e">No data.</param>
-    private void OnRestored(object? sender, EventArgs e)
-    {
-        _context.Services.HealthConnect?.Sync.RequestSync();
-    }
-
-    /// <summary>
     /// Starts <see cref="ShowFinishAsync"/> and returns at once. An unexpected failure goes to the UI thread.
     /// </summary>
     public void RequestFinish()
@@ -160,22 +120,6 @@ public sealed class WorkoutApp
         {
             await _shell.Navigator.ShowActiveAsync(open.Id, WorkoutEnd.Finish).ConfigureAwait(true);
         }
-    }
-
-    /// <summary>
-    /// Starts <see cref="ShowHealthPrivacyAsync"/> and returns at once. Health Connect opens the app this way from its
-    /// permission screen. An unexpected failure goes to the UI thread.
-    /// </summary>
-    public void RequestHealthPrivacy()
-    {
-        Detached.Run(ShowHealthPrivacyAsync());
-    }
-
-    /// <summary>Shows how Kynex uses Health Connect. Back returns to the screen before.</summary>
-    /// <returns>A task that completes when the screen shows.</returns>
-    public Task ShowHealthPrivacyAsync()
-    {
-        return _shell.Navigator.ShowHealthPrivacyAsync();
     }
 
     /// <summary>Creates the view of the app.</summary>

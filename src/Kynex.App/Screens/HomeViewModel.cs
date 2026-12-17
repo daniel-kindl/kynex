@@ -24,11 +24,7 @@ internal sealed class HomeViewModel : Screen
         DiscardCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Discard), () => IsRecovering);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSettingsCommand = new AsyncCommand(Context.Navigator.ShowSettingsAsync);
-        HealthConnect = new HealthConnectPanel(context);
     }
-
-    /// <summary>Gets the Health Connect state. Home shows it only when the sync needs attention.</summary>
-    public HealthConnectPanel HealthConnect { get; }
 
     /// <inheritdoc/>
     public override bool IsTopLevel => true;
@@ -82,15 +78,8 @@ internal sealed class HomeViewModel : Screen
     public AsyncCommand ChooseRoutineCommand { get; }
 
     /// <inheritdoc/>
-    public override void Tick()
-    {
-        HealthConnect.Refresh();
-    }
-
-    /// <inheritdoc/>
     public override async Task ActivateAsync()
     {
-        HealthConnect.Refresh();
         try
         {
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);

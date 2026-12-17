@@ -45,29 +45,6 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Health Connect is one row: its state under the name, with a tone icon (AC-033, AC-059). The row opens the
-                     Health Connect screen with the state, its action and how Kynex uses it. -->
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsShown}">
-                    <Border Classes="divider" Margin="0,0,0,8" />
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsConnectionsTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <Button Classes="row entry" Command="{Binding HealthConnect.PrivacyCommand}" AutomationProperties.Name="{Binding HealthConnectName}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Panel VerticalAlignment="Center">
-                                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" IsVisible="{Binding HealthConnect.IsGood}" />
-                                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" IsVisible="{Binding HealthConnect.IsAttention}" />
-                                    <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" IsVisible="{Binding HealthConnect.IsNeutral}" />
-                                </Panel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{StaticResource HealthConnectTitle}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="label hint" Text="{Binding HealthConnect.Text}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                </StackPanel>
-                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                    </Border>
-                </StackPanel>
-
                 <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasBackup}">
                     <Border Classes="divider" Margin="0,0,0,8" />
                     <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />

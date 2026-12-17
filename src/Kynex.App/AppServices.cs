@@ -48,12 +48,6 @@ public sealed class AppServices(
     /// <summary>Gets the permission request for Bluetooth.</summary>
     public IBluetoothAccess Permission { get; } = permission ?? throw new ArgumentNullException(nameof(permission));
 
-    /// <summary>
-    /// Gets the Health Connect sync and its permission request, or null when the host has no sync, as in a test. The
-    /// Android host always sets it, also on a phone where Health Connect is not available.
-    /// </summary>
-    public HealthConnectServices? HealthConnect { get; init; }
-
     /// <summary>Gets the backup commands and the file picker, or null when the host has no backup. The Android host sets it.</summary>
     public BackupServices? Backup { get; init; }
 

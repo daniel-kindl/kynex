@@ -11,7 +11,6 @@ namespace Kynex.App.Screens;
 /// <summary>
 /// History: the finished workouts by the local date of their start, the newest date first (R-024). In a date, the
 /// newest workout is first. A workout shows in the UTC offset of its start, so a later time zone change does not move it.
-/// The sessions of other apps from Health Connect show on their own local date as text with their origin.
 /// </summary>
 internal sealed class HistoryViewModel : Screen
 {
@@ -27,9 +26,8 @@ internal sealed class HistoryViewModel : Screen
     public override bool IsTopLevel => true;
 
     /// <summary>
-    /// Gets the rows of the list in the order that they show: for each date its <see cref="HistoryHeading"/>, its
-    /// <see cref="HistoryItem"/> rows and its <see cref="ImportedHistoryItem"/> rows. The list builds only the rows on the
-    /// screen, so a long history opens fast (AC-039).
+    /// Gets the rows of the list in the order that they show: for each date its <see cref="HistoryHeading"/> and its
+    /// <see cref="HistoryItem"/> rows. The list builds only the rows on the screen, so a long history opens fast (AC-039).
     /// </summary>
     public IReadOnlyList<object> Rows
     {
@@ -59,15 +57,13 @@ internal sealed class HistoryViewModel : Screen
         try
         {
             IReadOnlyList<WorkoutSummary> summaries = await Context.Services.Sessions.ListSummariesAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            IReadOnlyDictionary<DateOnly, IReadOnlyList<ImportedHistoryItem>> imported = await ImportedHistory.ReadAsync(Context).ConfigureAwait(true);
             Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
                 .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
             List<object> rows = [];
-            foreach (DateOnly date in workouts.Keys.Union(imported.Keys).OrderDescending())
+            foreach (DateOnly date in workouts.Keys.OrderDescending())
             {
                 rows.Add(new HistoryHeading(Context.Formatter.LongDate(date), rows.Count == 0));
                 rows.AddRange(workouts.GetValueOrDefault(date, []));
-                rows.AddRange(imported.GetValueOrDefault(date, []));
             }
 
             Rows = rows;

@@ -1,12 +1,10 @@
-using System;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
-using Kynex.App.Text;
 
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// Settings: the heart rate sensor, Health Connect and backup. Home opens it, so Home
+/// Settings: the heart rate sensor and backup. Home opens it, so Home
 /// keeps only the workout actions. Kynex shows metric units only, so Settings has no unit choice.
 /// </summary>
 internal sealed class SettingsViewModel : Screen
@@ -19,14 +17,6 @@ internal sealed class SettingsViewModel : Screen
         BackCommand = CreateBackCommand();
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
-        HealthConnect = new HealthConnectPanel(context);
-        HealthConnect.PropertyChanged += (_, e) =>
-        {
-            if (string.Equals(e.PropertyName, nameof(HealthConnectPanel.Text), StringComparison.Ordinal))
-            {
-                OnPropertyChanged(nameof(HealthConnectName));
-            }
-        };
     }
 
     /// <summary>Gets the command that goes back to Home.</summary>
@@ -41,22 +31,9 @@ internal sealed class SettingsViewModel : Screen
     /// <summary>Gets a value indicating whether the host has a backup, so Settings shows its entry.</summary>
     public bool HasBackup => Context.Services.Backup is not null;
 
-    /// <summary>Gets the accessible name of the Health Connect row: the name and the state.</summary>
-    public string HealthConnectName => Context.Formatter.Format(TextKey.HEALTH_CONNECT_ROW_NAME, HealthConnect.Text);
-
-    /// <summary>Gets the Health Connect state.</summary>
-    public HealthConnectPanel HealthConnect { get; }
-
-    /// <inheritdoc/>
-    public override void Tick()
-    {
-        HealthConnect.Refresh();
-    }
-
     /// <inheritdoc/>
     public override Task ActivateAsync()
     {
-        HealthConnect.Refresh();
         return Task.CompletedTask;
     }
 }

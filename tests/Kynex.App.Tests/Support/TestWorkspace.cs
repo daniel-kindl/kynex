@@ -24,7 +24,6 @@ internal sealed class TestWorkspace : IDisposable
 
     private HeartRateCapture? _capture;
     private WorkoutRecording? _recording;
-    private HealthConnectServices? _healthConnect;
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "kynex-app-tests", Guid.NewGuid().ToString("N"));
 
@@ -63,14 +62,6 @@ internal sealed class TestWorkspace : IDisposable
     public static Guid Bench => BuiltInIds.Of("bench-press");
 
     public static Guid PullUp => BuiltInIds.Of("pull-up");
-
-    /// <summary>Opens the services again with Health Connect, as the app does on a phone that has it.</summary>
-    /// <param name="healthConnect">The Health Connect services.</param>
-    public void UseHealthConnect(HealthConnectServices healthConnect)
-    {
-        _healthConnect = healthConnect;
-        Restart();
-    }
 
     public void Restart()
     {
@@ -116,7 +107,6 @@ internal sealed class TestWorkspace : IDisposable
             Permission,
             Clock)
         {
-            HealthConnect = _healthConnect,
             Backup = BackupKit.Create(store, Clock),
         };
     }
