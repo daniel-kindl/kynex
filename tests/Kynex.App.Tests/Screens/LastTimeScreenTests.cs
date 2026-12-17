@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
@@ -101,6 +102,29 @@ public sealed class LastTimeScreenTests : IDisposable
         await active.Activities.Single(static item => string.Equals(item.Name, "Back squat", StringComparison.Ordinal)).SelectCommand.ExecuteAsync();
 
         Assert.Equal("Last time 100 kg × 5", active.LastTime.Text);
+    }
+
+    [Fact]
+    public async Task ASlowerEarlierReadDoesNotOverwriteTheLineOfTheLaterSelection()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        IReadOnlyList<SessionActivity> activities = (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!.Activities;
+        SessionActivity squat = activities.Single(static item => string.Equals(item.Exercise!.Name, "Back squat", StringComparison.Ordinal));
+        SessionActivity bench = activities.Single(static item => !string.Equals(item.Exercise!.Name, "Back squat", StringComparison.Ordinal));
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["find-last-time"] = release.Task;
+        Navigator navigator = new();
+        LastTimePanel panel = new(_workspace.Context(navigator));
+
+        Task slower = panel.ShowAsync(squat, WeightUnit.Kilograms);
+        await panel.ShowAsync(bench, WeightUnit.Kilograms).ConfigureAwait(true);
+        release.SetResult();
+        await slower.ConfigureAwait(true);
+
+        Assert.Equal(string.Empty, panel.Text);
     }
 
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()

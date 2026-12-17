@@ -20,6 +20,7 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
     private const int SHOWN_SETS = 3;
 
     private readonly Dictionary<Guid, IReadOnlyList<SetMeasurement>> _read = [];
+    private int _request;
 
     /// <summary>Gets the text of the line, or an empty text.</summary>
     public string Text
@@ -43,6 +44,7 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
     /// <returns>A task that completes when the line shows.</returns>
     public async Task ShowAsync(SessionActivity? activity, WeightUnit unit)
     {
+        int request = ++_request;
         if (activity is not { IsCardio: false })
         {
             Text = string.Empty;
@@ -58,11 +60,21 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
             catch (WorkoutStoreException)
             {
                 // The line is a hint. A failed read shows no line, and the next selection reads again.
-                Text = string.Empty;
+                if (request == _request)
+                {
+                    Text = string.Empty;
+                }
+
                 return;
             }
 
             _read[activity.Id] = sets;
+        }
+
+        // A slower earlier read must not replace the line of a later selection.
+        if (request != _request)
+        {
+            return;
         }
 
         Text = sets.Count == 0 ? string.Empty : Line(sets, unit);
