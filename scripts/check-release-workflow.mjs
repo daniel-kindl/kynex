@@ -3,12 +3,10 @@
 // - No workflow uses the pull_request_target or workflow_run trigger.
 // - Only the "sign" job of release.yml reads a secret or uses an environment.
 //   Any use of "secrets" counts, also "secrets: inherit", toJSON(secrets) and
-//   secrets['NAME']. The sign job names each secret as secrets.NAME. The only
-//   metadata signing key that it can read is KYNEX_METADATA_KEY, because the
-//   owner decided on 2026-12-09 that CI signs the metadata after the approval.
-//   The sign job reads only the release secrets: the four APK signing
-//   secrets, KYNEX_METADATA_KEY and the deploy key KYNEX_RELEASE_DEPLOY_KEY.
-//   It reads the deploy key only in a step that does not run in a dry run.
+//   secrets['NAME']. The sign job names each secret as secrets.NAME. The sign
+//   job reads only the release secrets: the four APK signing secrets and the
+//   deploy key KYNEX_RELEASE_DEPLOY_KEY. It reads the deploy key only in a step
+//   that does not run in a dry run.
 // - The sign job uses only the release environment, or the dry-run choice
 //   between release-dryrun and release. An empty environment has no approval.
 // - release.yml starts only by hand (workflow_dispatch). Each job condition
@@ -41,14 +39,12 @@ const RELEASE = "release.yml";
 const VERIFY = "verify.yml";
 const SIGN = "sign";
 const PUBLISH = "release";
-const METADATA_SECRET = "KYNEX_METADATA_KEY";
 const DEPLOY_SECRET = "KYNEX_RELEASE_DEPLOY_KEY";
 const SIGN_SECRETS = new Set([
   "KYNEX_APK_KEYSTORE_BASE64",
   "KYNEX_APK_KEYSTORE_PASSWORD",
   "KYNEX_APK_KEY_ALIAS",
   "KYNEX_APK_KEY_PASSWORD",
-  METADATA_SECRET,
   DEPLOY_SECRET,
 ]);
 const MAIN_GUARD = "github.ref == 'refs/heads/main'";
@@ -205,9 +201,7 @@ export function checkWorkflows(files) {
           if (named.length !== uses.length) error(file, index, "the sign job must name each secret as secrets.NAME");
           for (const match of named) {
             const name = match[1].toUpperCase();
-            if (/METADATA|ED25519/i.test(name) && name !== METADATA_SECRET) {
-              error(file, index, `the sign job can read only the metadata key ${METADATA_SECRET}`);
-            } else if (!SIGN_SECRETS.has(name)) {
+            if (!SIGN_SECRETS.has(name)) {
               error(file, index, `the sign job can read only the release secrets: ${[...SIGN_SECRETS].join(", ")}`);
             } else if (name === DEPLOY_SECRET && !guarded) {
               error(file, index, `the sign job can read ${DEPLOY_SECRET} only in a step that does not run in a dry run`);

@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using Kynex.Core.Updates;
-using Kynex.Infrastructure.Updates;
 
 namespace Kynex.ReleaseTool;
 
@@ -20,13 +18,9 @@ internal static class Program
     private static readonly string[] UsageLines =
     [
         "Usage:",
-        "  next --version <x.y.z> --version-code <n> [--previous-manifest <file> --previous-signature <file>] [pins]",
-        "  manifest --apk <file> --badging <file> --signers <file> --version <x.y.z> --version-code <n> --sequence <n> --out <file> [pins]",
-        "  check --folder <release folder> --tag <tag> --notes <file> --badging <file> --signers <file> [pins]",
         "  prepare --csproj <file> --changelog <file> --bump <auto|patch|minor|major> --notes <file> --version-file <file>",
-        "  ledger --revocations <file> [--previous <envelope>] [--issued-at <unix seconds>] --out <file> [pins]",
-        "  envelope --ledger <file> --signature <file> --out <file> [pins]",
-        "Pins of a dry run: --public-key <base64> --certificate <sha256>. With no pins, the tool uses the production pins.",
+        "  check --folder <release folder> --version <x.y.z> --version-code <n> --notes <file> --badging <file> --signers <file> [--certificate <sha256>]",
+        "Without --certificate, check uses the production signing certificate. A dry run gives its own test certificate.",
     ];
 
     /// <summary>Runs one command.</summary>
@@ -42,25 +36,10 @@ internal static class Program
             }
 
             Dictionary<string, string> options = Options(args[1..]);
-            if (string.Equals(args[0], "prepare", StringComparison.Ordinal))
-            {
-                return Prepare(options);
-            }
-
-            UpdateTrust trust = ReleaseTrust.From(Optional(options, "--public-key"), Optional(options, "--certificate"));
-            if (!trust.IsConfigured)
-            {
-                Console.Out.WriteLine("problem: the production metadata key and APK certificate are not pinned in UpdateTrust.Production");
-                return REFUSED;
-            }
-
             return args[0] switch
             {
-                "next" => Next(options, trust),
-                "manifest" => Manifest(options, trust),
-                "check" => Check(options, trust),
-                "ledger" => Ledger(options, trust),
-                "envelope" => Envelope(options, trust),
+                "prepare" => Prepare(options),
+                "check" => Check(options),
                 _ => Usage("Unknown command."),
             };
         }
@@ -113,93 +92,14 @@ internal static class Program
         return PASSED;
     }
 
-    private static int Ledger(Dictionary<string, string> options, UpdateTrust trust)
+    private static int Check(Dictionary<string, string> options)
     {
-        Revocations? revocations = Revocations.Parse(File.ReadAllBytes(Required(options, "--revocations")));
-        if (revocations is null)
-        {
-            return Refused([ReleaseProblem.RevocationsInvalid]);
-        }
-
-        string? previous = Optional(options, "--previous");
-        string? issuedAt = Optional(options, "--issued-at");
-        DateTimeOffset now = issuedAt is null ? DateTimeOffset.UtcNow : DateTimeOffset.FromUnixTimeSeconds(long.Parse(issuedAt, NumberStyles.None, CultureInfo.InvariantCulture));
-        LedgerPlan plan = LedgerDraft.Create(revocations, previous is null ? null : File.ReadAllBytes(previous), now, trust, new Ed25519MetadataVerifier());
-        if (plan.Bytes is null)
-        {
-            return Refused([plan.Problem]);
-        }
-
-        File.WriteAllBytes(Required(options, "--out"), plan.Bytes);
-        Console.Out.WriteLine("sequence=" + plan.Sequence.ToString(CultureInfo.InvariantCulture));
-        return PASSED;
-    }
-
-    private static int Envelope(Dictionary<string, string> options, UpdateTrust trust)
-    {
-        EnvelopePlan plan = LedgerDraft.Envelope(
-            File.ReadAllBytes(Required(options, "--ledger")),
-            File.ReadAllBytes(Required(options, "--signature")),
-            trust,
-            new Ed25519MetadataVerifier());
-        if (plan.Bytes is null)
-        {
-            return Refused([plan.Problem]);
-        }
-
-        File.WriteAllBytes(Required(options, "--out"), plan.Bytes);
-        Console.Out.WriteLine("passed: the signed ledger verifies");
-        return PASSED;
-    }
-
-    private static int Next(Dictionary<string, string> options, UpdateTrust trust)
-    {
-        string? manifest = Optional(options, "--previous-manifest");
-        string? signature = Optional(options, "--previous-signature");
-        if ((manifest is null) != (signature is null))
-        {
-            throw new ArgumentException("Give both the previous manifest and its signature, or neither.", nameof(options));
-        }
-
-        PreviousRelease? previous = manifest is null ? null : new PreviousRelease(File.ReadAllBytes(manifest), File.ReadAllBytes(signature!));
-        NextPlan plan = NextRelease.Plan(Required(options, "--version"), Number(options, "--version-code"), previous, trust, new Ed25519MetadataVerifier());
-        if (plan.Problem != ReleaseProblem.None)
-        {
-            return Refused([plan.Problem]);
-        }
-
-        Console.Out.WriteLine("sequence=" + plan.Sequence.ToString(CultureInfo.InvariantCulture));
-        return PASSED;
-    }
-
-    private static int Manifest(Dictionary<string, string> options, UpdateTrust trust)
-    {
-        ReleaseInput input = new(Required(options, "--version"), Number(options, "--version-code"), Number(options, "--sequence"));
-        ManifestDraft draft = ReleaseManifest.Create(
-            ApkFile.Read(Required(options, "--apk")),
-            ApkBadging.Parse(File.ReadAllText(Required(options, "--badging"))),
-            ApkSigners.Parse(File.ReadAllText(Required(options, "--signers"))),
-            input,
-            trust);
-        if (draft.Bytes is null)
-        {
-            return Refused(draft.Problems);
-        }
-
-        File.WriteAllBytes(Required(options, "--out"), draft.Bytes);
-        Console.Out.WriteLine("passed: manifest source written");
-        return PASSED;
-    }
-
-    private static int Check(Dictionary<string, string> options, UpdateTrust trust)
-    {
-        ReleaseDraft draft = new(Required(options, "--folder"), Required(options, "--tag"), File.ReadAllText(Required(options, "--notes")));
+        ReleaseDraft draft = new(Required(options, "--folder"), Required(options, "--version"), Number(options, "--version-code"), File.ReadAllText(Required(options, "--notes")));
         IReadOnlyList<ReleaseProblem> problems = ReleaseCheck.Run(
             draft,
             ApkBadging.Parse(File.ReadAllText(Required(options, "--badging"))),
             ApkSigners.Parse(File.ReadAllText(Required(options, "--signers"))),
-            trust,
-            new Ed25519MetadataVerifier());
+            Optional(options, "--certificate") ?? ReleaseIdentity.CERTIFICATE_SHA256);
         if (problems.Count != 0)
         {
             return Refused(problems);

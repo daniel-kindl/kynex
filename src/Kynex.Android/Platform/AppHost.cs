@@ -141,7 +141,6 @@ internal static class AppHost
             Clock)
         {
             HealthConnect = healthConnect,
-            Updates = UpdateHost.Center,
             Backup = BackupHost.Create(store),
         };
     }

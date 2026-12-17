@@ -63,15 +63,6 @@
                     </Grid>
                 </Border>
 
-                <!-- A newer version is available. The banner comes after the workout actions and can be dismissed (AC-045). -->
-                <Border Classes="surface" IsVisible="{Binding IsUpdateBannerVisible}">
-                    <StackPanel Spacing="{StaticResource Space3}">
-                        <TextBlock Text="{Binding UpdateBannerText}" FontWeight="Medium" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                        <Button HorizontalAlignment="Stretch" Command="{Binding OpenUpdatesCommand}" Content="{StaticResource UpdateBannerOpen}" />
-                        <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding DismissUpdateCommand}" Content="{StaticResource UpdateBannerDismiss}" />
-                    </StackPanel>
-                </Border>
-
                 <!-- Health Connect needs the user: the sync failed or lost its access. The full state is in Settings (AC-033, AC-059). -->
                 <Border Classes="surface" IsVisible="{Binding HealthConnect.IsAttention}">
                     <StackPanel Spacing="{StaticResource Space3}">

@@ -40,7 +40,6 @@ This page records the device render of the Kynex screens and states on the refer
 | Recovery after the process stopped | PASS for the text and the actions: "Unfinished workout", the reason, and Resume workout, Finish workout and Discard workout. The card has no icon. | [485-home-recovery](screen-matrix/485-home-recovery.png) |
 | Save as routine with no name | PASS. A warning icon and "Type a name for the routine." | [485-routine-name-error](screen-matrix/485-routine-name-error.png) |
 | Backup with a short password | PASS for the data: the typed passwords stay. The error has no icon, unlike the other errors (issue #127). | [485-backup-error](screen-matrix/485-backup-error.png) |
-| App updates, check failed | FAIL. The failure text has no icon or state (AC-059). The phone was online, and the next check said "Kynex is up to date." (issue #126). | [485-update-check-failed](screen-matrix/485-update-check-failed.png) |
 | Keyboard focus on Home | PASS. Tab moved the focus in the visual order, and the focused button has a visible ring. | [485-keyboard-focus](screen-matrix/485-keyboard-focus.png) |
 | Active strength at 320 dp | PASS. Nothing is clipped. Complete set stays above the scroll area. | [320-strength](screen-matrix/320-strength.png) |
 | Progress at 320 dp | PASS | [320-progress](screen-matrix/320-progress.png) |
@@ -61,13 +60,6 @@ This page records the device render of the Kynex screens and states on the refer
 | Shared storage | AC-036 | PASS. The app had no folder in `/sdcard/Android/data` and `/sdcard/Android/media`. The private app storage cannot be read, because the build is not debuggable. |
 | Granted permissions | AC-036 | PASS. Only install-time permissions were granted: foreground service, connected device service, boot completed, internet, network state, user-initiated jobs and the app's own receiver permission. |
 | Network calls | AC-036 | NOT RUN. The run did not capture the network traffic. |
-
-## After the fix of the update status
-
-- Date: 2026-12-10. Build: a smoke Release build of commit `f8ccca8` (`fix/126-update-status`), APK SHA-256 `1cf44d43fe1aed894b2edbe0c80b084a9fc0a0818d4a23fc150052d9b397ed8e`. The installed APK had the same hash. The agent uninstalled the app after the run.
-- After the first check, App updates shows "Kynex is up to date." with a check icon. PASS.
-- After a restart, the log has `UpdateCheckFinished Update check Scheduled finished: NotDue`. The screen still shows "Kynex is up to date." with the check icon. PASS. Before the fix, a status that was not due showed the failure text. This explains the failure text of the first run. See [485-update-current-after-fix](screen-matrix/485-update-current-after-fix.png).
-- The failure state: NOT RUN on the device. `cmd connectivity set-package-networking-enabled false` did not block the check, and a block needs a firewall setting for the whole phone. The headless test `TheCheckStatusHasTextAndOneIcon` shows the warning icon for a failed check.
 
 ## Not in this run
 

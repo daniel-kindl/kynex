@@ -10,12 +10,12 @@ namespace Kynex.App.Tests.Views;
 
 /// <summary>
 /// Issue #111: Home keeps the workout actions and opens the settings with a button at the top right. The settings group
-/// the schedule, the sensor, Health Connect, backup and updates, with no unit choice, and meet the target rules at the narrowest
+/// the schedule, the sensor, Health Connect and backup, with no unit choice, and meet the target rules at the narrowest
 /// width, in landscape and with the largest font (AC-060).
 /// </summary>
 public sealed class SettingsViewTests : IDisposable
 {
-    private readonly TestWorkspace _workspace = new(updates: true);
+    private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
     {
@@ -56,14 +56,13 @@ public sealed class SettingsViewTests : IDisposable
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
-            Assert.True(Assert.IsType<SettingsViewModel>(navigator.Current).HasBothDataEntries);
+            Assert.True(Assert.IsType<SettingsViewModel>(navigator.Current).HasBackup);
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Back")), window.FocusManager?.GetFocusedElement());
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSchedule"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
             Assert.Empty(UiTree.All<RadioButton>(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenBackup"));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenUpdates"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Settings-{width:F0}x{height:F0}-{textScale * 100:F0}"));

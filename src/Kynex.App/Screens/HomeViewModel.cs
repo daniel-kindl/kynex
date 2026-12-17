@@ -5,7 +5,6 @@ using Kynex.App.Presentation;
 using Kynex.App.Text;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Training;
-using Kynex.Core.Updates;
 
 namespace Kynex.App.Screens;
 
@@ -13,7 +12,6 @@ namespace Kynex.App.Screens;
 internal sealed class HomeViewModel : Screen
 {
     private Guid? _openSessionId;
-    private UpdateSnapshot? _update;
 
     /// <summary>Initializes a new instance of the <see cref="HomeViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -27,43 +25,8 @@ internal sealed class HomeViewModel : Screen
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSettingsCommand = new AsyncCommand(Context.Navigator.ShowSettingsAsync);
         Planned = new PlannedTodayPanel(context, status => Status = status, () => OnPropertyChanged(nameof(ShowsPlanned)));
-        OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
-        DismissUpdateCommand = new AsyncCommand(DismissUpdateAsync, () => IsUpdateBannerVisible);
-        RefreshUpdate();
         HealthConnect = new HealthConnectPanel(context);
     }
-
-    /// <summary>Gets a value indicating whether the app has an updater, so the banner can open the update screen.</summary>
-    public bool HasUpdates => Context.Services.Updates is not null;
-
-    /// <summary>
-    /// Gets a value indicating whether the update banner shows: a newer version is offered, and the user did not dismiss
-    /// it (AC-045). The banner never blocks a workout action.
-    /// </summary>
-    public bool IsUpdateBannerVisible
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                DismissUpdateCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
-
-    /// <summary>Gets the text of the update banner.</summary>
-    public string UpdateBannerText
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = string.Empty;
-
-    /// <summary>Gets the command that opens the update screen.</summary>
-    public AsyncCommand OpenUpdatesCommand { get; }
-
-    /// <summary>Gets the command that hides the banner for the version that it shows.</summary>
-    public AsyncCommand DismissUpdateCommand { get; }
 
     /// <summary>Gets the Health Connect state. Home shows it only when the sync needs attention.</summary>
     public HealthConnectPanel HealthConnect { get; }
@@ -129,7 +92,6 @@ internal sealed class HomeViewModel : Screen
     public override void Tick()
     {
         HealthConnect.Refresh();
-        RefreshUpdate();
     }
 
     /// <inheritdoc/>
@@ -147,30 +109,6 @@ internal sealed class HomeViewModel : Screen
         {
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
-    }
-
-    private async Task DismissUpdateAsync()
-    {
-        if (Context.Services.Updates is { } updates)
-        {
-            await updates.DismissBannerAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            RefreshUpdate();
-        }
-    }
-
-    private void RefreshUpdate()
-    {
-        UpdateSnapshot? snapshot = Context.Services.Updates?.Snapshot;
-        if (ReferenceEquals(snapshot, _update))
-        {
-            return;
-        }
-
-        _update = snapshot;
-        UpdateBannerText = snapshot?.Candidate is { } candidate
-            ? Context.Formatter.Format(TextKey.UPDATE_AVAILABLE, candidate.Manifest.Version.ToString())
-            : string.Empty;
-        IsUpdateBannerVisible = snapshot?.IsBannerVisible == true;
     }
 
     private void SetOpen(WorkoutSession? open)

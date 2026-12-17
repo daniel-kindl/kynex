@@ -11,8 +11,8 @@ using Xunit;
 namespace Kynex.App.Tests.Release;
 
 /// <summary>
-/// AC-036 and AC-028 on the source of the release: Kynex asks only for the permissions that a feature needs, talks only
-/// to GitHub for updates, and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
+/// AC-036 and AC-028 on the source of the release: Kynex asks only for the permissions that a feature needs, makes no network
+/// request, and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
 /// separate record in docs/evidence/release-evidence.md.
 /// </summary>
 public sealed partial class ReleaseAuditTests
@@ -22,11 +22,7 @@ public sealed partial class ReleaseAuditTests
     /// <summary>Each permission of the app and the feature that needs it. A new permission needs a new row and a reason.</summary>
     private static readonly Dictionary<string, string> Permissions = new(StringComparer.Ordinal)
     {
-        ["android.permission.INTERNET"] = "update check and APK download from GitHub (R-044, R-046)",
-        ["android.permission.ACCESS_NETWORK_STATE"] = "the download job waits for a network (R-046)",
-        ["android.permission.RUN_USER_INITIATED_JOBS"] = "the user-initiated download job (R-046)",
-        ["android.permission.REQUEST_INSTALL_PACKAGES"] = "the user installs a verified update (R-048)",
-        ["android.permission.POST_NOTIFICATIONS"] = "the workout, reminder and update notifications (R-019, R-023, R-045)",
+        ["android.permission.POST_NOTIFICATIONS"] = "the workout and reminder notifications (R-019, R-023)",
         ["android.permission.RECEIVE_BOOT_COMPLETED"] = "the reminders survive a restart (R-023)",
         ["android.permission.SCHEDULE_EXACT_ALARM"] = "a reminder at the chosen time (R-023)",
         ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R-018)",
@@ -38,8 +34,6 @@ public sealed partial class ReleaseAuditTests
         ["android.permission.health.READ_HEART_RATE"] = "read the heart rate records in Health Connect (R-031, R-032)",
         ["android.permission.health.WRITE_HEART_RATE"] = "write the heart rate of a workout (R-030)",
     };
-
-    private static readonly string[] AllowedHosts = ["https://github.com", "https://api.github.com"];
 
     [Fact]
     public void TheAppAsksOnlyForTheListedPermissions()
@@ -62,24 +56,25 @@ public sealed partial class ReleaseAuditTests
     }
 
     [Fact]
-    public void OnlyTheUpdaterMakesANetworkClient()
+    public void NoProjectMakesANetworkClient()
     {
         string[] clients = [.. SourceFiles().Where(static file => NetworkClient.IsMatch(File.ReadAllText(file))).Select(Relative).Order(StringComparer.Ordinal)];
 
-        Assert.All(clients, static file => Assert.StartsWith("src/Kynex.Infrastructure/Updates/", file, StringComparison.Ordinal));
-        Assert.NotEmpty(clients);
+        Assert.Empty(clients);
     }
 
     [Fact]
-    public void EachWebAddressIsAGitHubHost()
+    public void NoCodeFileHasAWebAddress()
     {
+        // The AXAML files have the XML namespace addresses, so only the code files are checked.
         string[] hosts = [.. SourceFiles()
+            .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal))
             .SelectMany(static file => WebAddress.Matches(File.ReadAllText(file)).Select(static match => match.Groups["host"].Value))
             .Where(static host => !host.StartsWith("http://schemas.", StringComparison.Ordinal))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)];
 
-        Assert.Equal(AllowedHosts.Order(StringComparer.Ordinal), hosts, StringComparer.Ordinal);
+        Assert.Empty(hosts);
     }
 
     /// <summary>

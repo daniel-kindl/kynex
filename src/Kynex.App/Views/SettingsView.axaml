@@ -76,7 +76,7 @@
                     </Border>
                 </StackPanel>
 
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasDataEntries}">
+                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasBackup}">
                     <Border Classes="divider" Margin="0,0,0,8" />
                     <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
                     <Border Classes="group">
@@ -85,14 +85,6 @@
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource OpenBackup}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                        <Border Classes="divider" Margin="56,0,0,0" IsVisible="{Binding HasBothDataEntries}" />
-                        <Button Classes="row entry" Command="{Binding OpenUpdatesCommand}" IsVisible="{Binding HasUpdates}" AutomationProperties.Name="{StaticResource OpenUpdates}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconDownload}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{StaticResource OpenUpdates}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>

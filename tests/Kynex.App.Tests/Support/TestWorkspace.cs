@@ -28,9 +28,8 @@ internal sealed class TestWorkspace : IDisposable
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "kynex-app-tests", Guid.NewGuid().ToString("N"));
 
-    public TestWorkspace(bool updates = false)
+    public TestWorkspace()
     {
-        Updates = updates ? new FakeUpdateCenter() : null;
         _ = Directory.CreateDirectory(_directory);
         HeartRateSource = new FakeHeartRateSource(Clock);
         BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
@@ -44,8 +43,6 @@ internal sealed class TestWorkspace : IDisposable
     public FakeHeartRateSource HeartRateSource { get; }
 
     public FakePermission Permission { get; } = new();
-
-    public FakeUpdateCenter? Updates { get; }
 
     public FakeNotificationController Notifications { get; } = new();
 
@@ -127,7 +124,6 @@ internal sealed class TestWorkspace : IDisposable
             Permission,
             Clock)
         {
-            Updates = Updates,
             HealthConnect = _healthConnect,
             Backup = BackupKit.Create(store, Clock),
         };

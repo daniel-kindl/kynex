@@ -6,7 +6,7 @@ using Kynex.App.Text;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// Settings: the weekly schedule, the heart rate sensor, Health Connect, backup and app updates. Home opens it, so Home
+/// Settings: the weekly schedule, the heart rate sensor, Health Connect and backup. Home opens it, so Home
 /// keeps only the workout actions. Kynex shows metric units only, so Settings has no unit choice.
 /// </summary>
 internal sealed class SettingsViewModel : Screen
@@ -20,7 +20,6 @@ internal sealed class SettingsViewModel : Screen
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
-        OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
         HealthConnect = new HealthConnectPanel(context);
         HealthConnect.PropertyChanged += (_, e) =>
         {
@@ -43,20 +42,8 @@ internal sealed class SettingsViewModel : Screen
     /// <summary>Gets the command that opens the backup screen.</summary>
     public AsyncCommand OpenBackupCommand { get; }
 
-    /// <summary>Gets the command that opens the update screen.</summary>
-    public AsyncCommand OpenUpdatesCommand { get; }
-
     /// <summary>Gets a value indicating whether the host has a backup, so Settings shows its entry.</summary>
     public bool HasBackup => Context.Services.Backup is not null;
-
-    /// <summary>Gets a value indicating whether the app has an updater, so Settings shows its entry.</summary>
-    public bool HasUpdates => Context.Services.Updates is not null;
-
-    /// <summary>Gets a value indicating whether the data group has an entry.</summary>
-    public bool HasDataEntries => HasBackup || HasUpdates;
-
-    /// <summary>Gets a value indicating whether the data group has both entries, so a line separates them.</summary>
-    public bool HasBothDataEntries => HasBackup && HasUpdates;
 
     /// <summary>Gets the accessible name of the Health Connect row: the name and the state.</summary>
     public string HealthConnectName => Context.Formatter.Format(TextKey.HEALTH_CONNECT_ROW_NAME, HealthConnect.Text);

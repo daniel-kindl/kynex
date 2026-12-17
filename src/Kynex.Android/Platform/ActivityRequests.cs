@@ -6,8 +6,7 @@ using Kynex.App;
 namespace Kynex.Android.Platform;
 
 /// <summary>
-/// The requests that reach the activity from outside the app: the Finish action of the workout notification, a tap on
-/// an update notification, the privacy screen that Health Connect opens, and the return of the user to the app.
+/// The requests that reach the activity from outside the app: the Finish action of the workout notification, the privacy screen that Health Connect opens, and the return of the user to the app.
 /// </summary>
 internal static class ActivityRequests
 {
@@ -38,7 +37,7 @@ internal static class ActivityRequests
     }
 
     /// <summary>
-    /// Shows the finish question or the update screen when a notification opened the app, and the privacy screen when
+    /// Shows the finish question when a notification opened the app, and the privacy screen when
     /// Health Connect opened the main instance that shows.
     /// </summary>
     /// <param name="intent">The intent that opened the activity.</param>
@@ -56,12 +55,6 @@ internal static class ActivityRequests
             app.RequestFinish();
         }
 
-        if (intent.GetBooleanExtra(UpdateNotifier.UPDATES_EXTRA, defaultValue: false))
-        {
-            intent.RemoveExtra(UpdateNotifier.UPDATES_EXTRA);
-            app.RequestUpdates();
-        }
-
         if (IsHealthPrivacy(intent))
         {
             app.RequestHealthPrivacy();
@@ -69,7 +62,7 @@ internal static class ActivityRequests
     }
 
     /// <summary>
-    /// Checks the reminders, runs the update check that is due, and ends a Health Connect request that got no answer,
+    /// Checks the reminders and ends a Health Connect request that got no answer,
     /// when the user returns to the app.
     /// </summary>
     /// <param name="app">The workout app, or null when the activity shows no app.</param>
@@ -79,7 +72,6 @@ internal static class ActivityRequests
         {
             HealthConnectHost.Access.Returned();
             app.CheckReminders();
-            UpdateHost.OnResumed();
         }
     }
 }
