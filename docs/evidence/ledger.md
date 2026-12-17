@@ -4,7 +4,8 @@ This ledger traces each requirement R1 to R19 of the [Kynex specification](../sp
 
 - Date: 2026-12-17.
 - Tests: the full portable test run on commit `3124c9c` passed: 1,703 tests passed, 1 was skipped and none failed. A pull request must pass the `Verify` check, which runs the tests again.
-- Device: the SM-A146P on Android 15 (API 35) is the reference device. Its two runs are in [Device runs](#device-runs). Each other device result is NOT RUN, because no run covers the current build.
+- Device: the SM-A146P on Android 15 (API 35) is the reference device. Its two runs are in [Device runs](#device-runs). A row says NONE where its acceptance criterion needs only tests. Each other device check is NOT RUN, because no run covers the current build.
+- Journeys: the device checks of the journeys J1 to J10 in section 4 of the specification have not run on the current build. A PASS row means that its tests pass and its own acceptance criterion is met, not that a journey was timed on a device.
 - The evidence pages are dated records of device runs on earlier builds, mostly on the Pixel 9a, under the earlier specification. They use the criterion numbers of that specification, such as AC-001. They are not device results for the current build. A page that records a removed feature was deleted or cut.
 - Sections 8 to 10 of the specification (UI, privacy, constraints) have no row. `ReleaseAuditTests`, `TargetAudit` and `TokenContrastTests` check parts of them.
 

@@ -148,7 +148,7 @@
       "kind": "nav",
       "refersTo": "navigation-bar",
       "description": "Four top-level screens. Hidden during an active workout.",
-      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Home</a><a>Workouts</a><a>Progress</a><a>History</a></nav>",
+      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\">Train</a><a>History</a><a>Settings</a></nav>",
       "css": ".ds-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #171C22; } .ds-nav a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; color: #AEB8C4; font: 400 14px Inter, sans-serif; } .ds-nav a::before { content: \"\"; width: 64px; height: 32px; border-radius: 16px; } .ds-nav a[aria-current] { color: #6FA8FF; font-weight: 600; } .ds-nav a[aria-current]::before { background: #2F3945; }"
     },
     {
@@ -162,7 +162,7 @@
   ],
   "narrative": {
     "northStar": "The Training Log",
-    "overview": "Kynex looks like a plain, exact record that you keep between sets. The screens are dark, calm and structured. They show what was measured and nothing more. A gap or an unknown value stays visible as text, and it is never filled with a decorative number. The system is a hybrid. Normal screens, such as History, Progress and Settings, have restrained data density with grouped rows on a dark canvas. Workout screens have large, full-width controls that you can touch with one hand. One blue accent marks the action and the selection. Status colors show status only.",
+    "overview": "Kynex looks like a plain, exact record that you keep between sets. The screens are dark, calm and structured. They show what was measured and nothing more. A gap or an unknown value stays visible as text, and it is never filled with a decorative number. The system is a hybrid. Normal screens, such as History and Settings, have restrained data density with grouped rows on a dark canvas. Workout screens have large, full-width controls that you can touch with one hand. One blue accent marks the action and the selection. Status colors show status only.",
     "keyCharacteristics": [
       "Dark first, with three tonal surface steps on a near-black canvas.",
       "One accent color for actions, selection and focus.",

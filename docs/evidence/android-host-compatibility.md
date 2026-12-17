@@ -12,7 +12,7 @@ This record gives the evidence for issue #6, "Prove the Android host on device".
 | Item | Result |
 | --- | --- |
 | Selected host `net11.0-android` on the reference device | PASS, 12 of 12 checks |
-| Fallback host `net10.0-android` on the reference device | PASS, 11 of 11 checks |
+| Fallback host `net10.0-android` on the reference device | PASS, 12 of 12 checks |
 | Physical Android 16 (API 36) ARM64 device | NOT RUN |
 | Android 16 (API 36) emulator | NOT RUN |
 | Core build and tests without the Android SDK | PASS |

@@ -134,7 +134,7 @@ _Avoid_: goal, planned set
 
 ### Backup
 
-**Backup file**: A file with the complete local history of Kynex. It has the completed workout sessions with their heart rate ledgers and derived zone views, and the tombstones. It also has the routines, the custom exercises, the favorites, the rest defaults and the display units and the zone settings. It has no device state, such as an open session or the preferred sensor. The user saves it and picks its place. It can have a password.
+**Backup file**: A file with the complete local history of Kynex. It has the completed workout sessions with their heart rate ledgers and derived zone views, and the tombstones. It also has the routines, the custom exercises, the favorites, the rest defaults, the display units and the zone settings. It has no device state, such as an open session or the preferred sensor. The user saves it and picks its place. It can have a password.
 _Avoid_: export, archive
 
 **Restore preview**: What a restore changes, shown before any change. It has the date and the counts of the backup file, and the additions, identical records, conflicts and deletions. The user can cancel with no change.

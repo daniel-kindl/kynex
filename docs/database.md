@@ -125,8 +125,8 @@ recover the original zone.
 
 - **restore_marker** (id, restore_id, mode, restored_utc). Last installed
   restore, used to recover from interruption.
-- **store_installation** (id, installation_id). Identifies the installation
-  that adopted the file.
+- **store_installation** (id, installation_id). Legacy. Kynex no longer
+  writes or reads it. It can hold the identifier of an earlier installation.
 - **health_import** (origin_package, record_kind, record_id, app_label?,
   start_utc, end_utc, utc_offset_minutes?, exercise_type, last_modified_utc).
   External records with source identity, separate from local workouts.
