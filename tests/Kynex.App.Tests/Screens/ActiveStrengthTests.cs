@@ -296,7 +296,7 @@ public sealed class ActiveStrengthTests : IDisposable
     }
 
     [Fact]
-    public async Task DiscardNeedsANamedConfirmationAndThenGoesHome()
+    public async Task DiscardNeedsANamedConfirmationAndThenGoesToTrain()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
         Navigator navigator = _navigator!;

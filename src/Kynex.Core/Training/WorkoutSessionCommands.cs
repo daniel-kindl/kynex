@@ -491,7 +491,7 @@ public sealed class WorkoutSessionCommands
         return _repository.ReadAsync(LIST_SUMMARIES, static unit => unit.ListCompletedSummaries(), cancellationToken);
     }
 
-    /// <summary>Reads the completed session with the newest start, for the repeat on Workouts.</summary>
+    /// <summary>Reads the completed session with the newest start, for the repeat on Train.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The session, or null when no session is completed.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>

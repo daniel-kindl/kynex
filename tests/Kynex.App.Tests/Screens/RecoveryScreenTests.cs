@@ -26,7 +26,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task AfterTheProcessEndedHomeOffersResumeFinishAndDiscardAndNamesWhenRecordingStopped()
+    public async Task AfterTheProcessEndedTrainOffersResumeFinishAndDiscardAndNamesWhenRecordingStopped()
     {
         _ = await RecordThenEndTheProcessAsync();
 
@@ -42,7 +42,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeReadsTheZoneOfTheDeviceEachTimeItShows()
+    public async Task TrainReadsTheZoneOfTheDeviceEachTimeItShows()
     {
         _ = await RecordThenEndTheProcessAsync();
         (TrainViewModel _, Navigator navigator) = await LaunchAsync();
@@ -69,7 +69,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeDuringARecordingShowsTheOpenWorkoutWithNoRecovery()
+    public async Task TrainDuringARecordingShowsTheOpenWorkoutWithNoRecovery()
     {
         (ActiveWorkoutViewModel _, Navigator navigator) = await StartFreeAsync();
 
@@ -81,7 +81,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task FinishOnHomeOpensTheWorkoutWithTheFinishQuestionAndOnlyTheConfirmationFinishes()
+    public async Task FinishOnTrainOpensTheWorkoutWithTheFinishQuestionAndOnlyTheConfirmationFinishes()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (TrainViewModel home, Navigator navigator) = await LaunchAsync();
@@ -104,7 +104,7 @@ public sealed class RecoveryScreenTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheQuestionFromHomeRecordsNothingBeforeTheAnswer(bool finish)
+    public async Task TheQuestionFromTrainRecordsNothingBeforeTheAnswer(bool finish)
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         int before = (await LedgerAsync(sessionId)).Count;
@@ -121,7 +121,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task DiscardOnHomeOpensTheWorkoutWithTheDiscardQuestion()
+    public async Task DiscardOnTrainOpensTheWorkoutWithTheDiscardQuestion()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (TrainViewModel home, Navigator navigator) = await LaunchAsync();
@@ -136,7 +136,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task CancelOnTheQuestionFromHomeRecordsTheWorkoutAgainAndShowsTheGap()
+    public async Task CancelOnTheQuestionFromTrainRecordsTheWorkoutAgainAndShowsTheGap()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (TrainViewModel home, Navigator navigator) = await LaunchAsync();
@@ -153,7 +153,7 @@ public sealed class RecoveryScreenTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AnEndFromHomeThatTheStoreRefusesShowsTheGapAtOnce(bool finish)
+    public async Task AnEndFromTrainThatTheStoreRefusesShowsTheGapAtOnce(bool finish)
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (TrainViewModel home, Navigator navigator) = await LaunchAsync();
@@ -170,7 +170,7 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task BackOnTheQuestionFromHomeRecordsTheWorkoutAgain()
+    public async Task BackOnTheQuestionFromTrainRecordsTheWorkoutAgain()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         (TrainViewModel home, Navigator navigator) = await LaunchAsync();
@@ -274,7 +274,7 @@ public sealed class RecoveryScreenTests : IDisposable
         return active.SessionId;
     }
 
-    private async Task<(TrainViewModel Home, Navigator Navigator)> LaunchAsync()
+    private async Task<(TrainViewModel Train, Navigator Navigator)> LaunchAsync()
     {
         Navigator navigator = new();
         await navigator.StartAsync(Context(navigator)).ConfigureAwait(false);

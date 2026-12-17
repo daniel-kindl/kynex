@@ -20,7 +20,7 @@ namespace Kynex.Android;
 /// Hosts the workout app. In a smoke build (application ID suffix ".smoke") with the intent extra "smoke", it shows the
 /// smoke harness and runs the smoke checks once per process in place of the app (scripts/android-smoke.sh). Another
 /// app cannot start the harness in the real app. A launch from the launcher clears the task down to the root activity, so
-/// it always shows Home.
+/// it always shows Train.
 /// </summary>
 [Activity(
     Name = "dev.danielkindl.kynex.MainActivity",
@@ -165,7 +165,7 @@ public sealed class MainActivity : AvaloniaMainActivity
     }
 
     /// <summary>
-    /// Reports the app as fully drawn when Home has its data: the end of the PERF-001 cold start. In the navigation mode
+    /// Reports the app as fully drawn when Train has its data: the end of the PERF-001 cold start. In the navigation mode
     /// of a smoke build, it then starts the navigation benchmark.
     /// </summary>
     /// <param name="app">The app.</param>

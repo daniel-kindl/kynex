@@ -28,7 +28,7 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
-    public Task LaunchShowsHomeAtOnceAndTheViewShowsIt()
+    public Task LaunchShowsTrainAtOnceAndTheViewShowsIt()
     {
         return Ui.RunAsync(async () =>
         {
@@ -87,7 +87,7 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
-    public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsHome()
+    public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsTrain()
     {
         return Ui.RunAsync(async () =>
         {

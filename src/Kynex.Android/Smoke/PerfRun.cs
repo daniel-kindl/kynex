@@ -52,7 +52,7 @@ internal static class PerfRun
         }
     }
 
-    /// <summary>Starts the navigation mode on the shown app, after Home has its data.</summary>
+    /// <summary>Starts the navigation mode on the shown app, after Train has its data.</summary>
     /// <param name="app">The shown app.</param>
     public static void StartNavigation(WorkoutApp app)
     {

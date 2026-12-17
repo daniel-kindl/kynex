@@ -77,7 +77,7 @@ public sealed partial class TextScaleTests : IDisposable
             }
 
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, "Home-320-text200");
+            UiTree.Capture(window, "Train-320-text200");
         });
     }
 

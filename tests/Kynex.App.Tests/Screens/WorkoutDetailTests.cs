@@ -10,7 +10,7 @@ namespace Kynex.App.Tests.Screens;
 
 /// <summary>
 /// R2 (full flow): Finish shows a complete summary in the display unit, Done goes
-/// Home, and History opens a read-only detail. Back from the detail returns to the same History row.
+/// Train, and History opens a read-only detail. Back from the detail returns to the same History row.
 /// </summary>
 public sealed class WorkoutDetailTests : IDisposable
 {
@@ -123,7 +123,7 @@ public sealed class WorkoutDetailTests : IDisposable
     }
 
     [Fact]
-    public async Task DoneGoesHomeWithNoOpenWorkout()
+    public async Task DoneGoesToTrainWithNoOpenWorkout()
     {
         ActiveWorkoutViewModel active = await StartFreeAsync();
         await active.AddExerciseAsync(TestWorkspace.Squat);
