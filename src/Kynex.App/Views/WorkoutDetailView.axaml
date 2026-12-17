@@ -72,9 +72,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- The heart rate of the workout (HR-001). No coverage shows Unavailable and no number (AC-021). An empty
+                <!-- The heart rate of the workout (HR-001). A workout with no heart rate ledger has no section. No coverage shows Unavailable and no number (AC-021). An empty
                      list takes no space, so the texts keep the 8 dp step. -->
-                <StackPanel Spacing="{StaticResource Space2}">
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HeartRate.HasLedger}">
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />

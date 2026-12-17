@@ -80,11 +80,11 @@ public sealed class HeartRateZonesViewTests : IDisposable
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public Task AWorkoutWithoutHeartRateShowsUnavailableInTheDetail(double textScale)
+    public Task AWorkoutWithASensorButNoValidReadingShowsUnavailableInTheDetail(double textScale)
     {
         return Ui.RunAsync(async () =>
         {
-            Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
+            Guid sessionId = await _workspace.FinishedWithSensorOnlyAsync().ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
             await navigator.ShowDetailAsync(sessionId).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
@@ -95,6 +95,32 @@ public sealed class HeartRateZonesViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-heart-rate-unavailable-{textScale * 100:F0}"));
         });
+    }
+
+    [Fact]
+    public Task AWorkoutThatNeverHadASensorHasNoHeartRateSectionInTheDetailAndTheSummary()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+
+            await navigator.ShowDetailAsync(sessionId).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            AssertNoHeartRate(window);
+
+            await navigator.ShowSummaryAsync(sessionId).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            AssertNoHeartRate(window);
+        });
+    }
+
+    private static void AssertNoHeartRate(Window window)
+    {
+        Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("HeartRateLabel")));
+        Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("HeartRateNoCoverage")));
+        Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("ZonesNoneAtStart")));
+        Assert.False(UiTree.Has<Button>(window, UiTree.Text("RecalculateZones")));
     }
 
     [Theory]

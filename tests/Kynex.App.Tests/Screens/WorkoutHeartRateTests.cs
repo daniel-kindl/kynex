@@ -40,6 +40,7 @@ public sealed class WorkoutHeartRateTests : IDisposable
 
         WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
 
+        Assert.False(detail.HeartRate.HasLedger);
         Assert.True(detail.HeartRate.IsUnavailable);
         Assert.Equal("[HeartRateNoCoverage]", detail.HeartRate.AvailabilityText);
         Assert.Empty(detail.HeartRate.Lines);
@@ -55,6 +56,7 @@ public sealed class WorkoutHeartRateTests : IDisposable
 
         WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
 
+        Assert.True(detail.HeartRate.HasLedger);
         Assert.False(detail.HeartRate.IsUnavailable);
         Assert.Equal(
             [("[DetailCoverage]", "0:07 of 0:10 (70%)"), ("[DetailHeartRate]", "161 bpm"), ("[DetailPeakHeartRate]", "165 bpm")],

@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
 using Kynex.Core.Training;
 
@@ -35,6 +38,16 @@ internal sealed class WorkoutHeartRate : ObservableObject
 
     /// <summary>Gets a value indicating whether the screen offers the recalculation and the zone settings.</summary>
     public bool CanRecalculate { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the heart rate section shows: an entry of the heart rate ledger of the workout names
+    /// a sensor, so a sensor was involved. Each workout has a Stopped entry without a sensor, which does not count. A workout that never had a sensor has no section, not a text about missing data.
+    /// </summary>
+    public bool HasLedger
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>Gets the coverage, the average and the peak. The list is empty without coverage.</summary>
     public ObservableCollection<DetailLine> Lines { get; } = [];
@@ -88,10 +101,21 @@ internal sealed class WorkoutHeartRate : ObservableObject
     /// <summary>Gets the command that opens the zone settings.</summary>
     public AsyncCommand EditZonesCommand { get; }
 
+    /// <summary>Finds out whether a sensor was involved in the workout: an entry of its heart rate ledger names one.</summary>
+    /// <returns>True when a sensor was involved.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read the ledger.</exception>
+    public async Task<bool> HadSensorAsync()
+    {
+        IReadOnlyList<HeartRateEntry> ledger = await _context.Services.HeartRate.ReadLedgerAsync(_sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
+        return ledger.Any(static entry => entry.Sensor is not null);
+    }
+
     /// <summary>Shows the heart rate of the workout.</summary>
     /// <param name="progress">The workout with its heart rate.</param>
-    public void Show(WorkoutProgress progress)
+    /// <param name="hasLedger">True when an entry of the heart rate ledger names a sensor.</param>
+    public void Show(WorkoutProgress progress, bool hasLedger)
     {
+        HasLedger = hasLedger;
         HeartRateSummary heartRate = progress.HeartRate;
         ValueFormatter formatter = _context.Formatter;
         IsUnavailable = !heartRate.IsAvailable;
@@ -165,7 +189,7 @@ internal sealed class WorkoutHeartRate : ObservableObject
             return;
         }
 
-        Show(progress);
+        Show(progress, HasLedger);
         Status = _context.Formatter.Format(TextKey.STATUS_ZONES_RECALCULATED);
     }
 }

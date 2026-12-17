@@ -136,7 +136,8 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("PickerTitle"));
             Assert.True(UiTree.Has<Button>(window, "Add Bench press"));
             Assert.Empty(TargetAudit.Run(window));
-            Assert.Same(UiTree.Find<TextBox>(window, UiTree.Text("SearchExercises")), window.FocusManager?.GetFocusedElement());
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("ClosePicker")), window.FocusManager?.GetFocusedElement());
+            Assert.IsNotType<TextBox>(window.FocusManager?.GetFocusedElement());
             UiTree.Capture(window, "Active-picker");
         });
     }

@@ -135,7 +135,7 @@ public sealed class RoutineViewTests : IDisposable
     }
 
     [Fact]
-    public Task ThePickerTakesTheFocusAndAnAddGivesItBackToAddExercise()
+    public Task ThePickerKeepsTheKeyboardClosedAndAnAddGivesItBackToAddExercise()
     {
         return Ui.RunAsync(async () =>
         {
@@ -146,7 +146,8 @@ public sealed class RoutineViewTests : IDisposable
             await UiTree.ClickAsync(add).ConfigureAwait(true);
 
             Assert.True(editor.IsPickerOpen);
-            Assert.Same(UiTree.Find<TextBox>(window, UiTree.Text("SearchExercises")), window.FocusManager?.GetFocusedElement());
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("ClosePicker")), window.FocusManager?.GetFocusedElement());
+            Assert.IsNotType<TextBox>(window.FocusManager?.GetFocusedElement());
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Routine-picker-320");
 

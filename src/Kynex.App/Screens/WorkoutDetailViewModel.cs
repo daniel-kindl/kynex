@@ -155,11 +155,13 @@ internal sealed class WorkoutDetailViewModel : Screen
     public override async Task ActivateAsync()
     {
         WorkoutProgress? progress;
+        bool hasLedger;
         DisplayUnits units;
         try
         {
             units = await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             progress = await Context.Services.Sessions.Progress.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);
+            hasLedger = await HeartRate.HadSensorAsync().ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -174,7 +176,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         }
 
         Show(progress.Session, units);
-        HeartRate.Show(progress);
+        HeartRate.Show(progress, hasLedger);
     }
 
     /// <inheritdoc/>

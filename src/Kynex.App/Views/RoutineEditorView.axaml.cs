@@ -135,7 +135,7 @@ public sealed partial class RoutineEditorView : UserControl
                 NameSheetView.FocusName();
                 return;
             case { IsPickerOpen: true }:
-                _ = PickerView.SearchField.Focus(NavigationMethod.Unspecified);
+                _ = PickerView.InitialFocus.Focus(NavigationMethod.Unspecified);
                 return;
             default:
                 Control target = _lastFocused is { IsEffectivelyVisible: true } && _lastFocused.GetVisualAncestors().Contains(Editor) ? _lastFocused : InitialFocus;
