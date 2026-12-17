@@ -1,4 +1,4 @@
--- Heart rate capture (R-014 to R-017, HR-001 step 1). The address identifies a sensor so that Kynex can connect to it
+-- Heart rate capture (R13 to R15, HR-001 step 1). The address identifies a sensor so that Kynex can connect to it
 -- again. The name is the advertised name, for the user only.
 CREATE TABLE heart_rate_sensor (
     address TEXT NOT NULL PRIMARY KEY CHECK (length(address) BETWEEN 1 AND 64),

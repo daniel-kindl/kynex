@@ -18,6 +18,9 @@ internal sealed class FakeBackupFiles : IBackupFiles
     /// <summary>Gets the name that the save picker suggested.</summary>
     public string? SuggestedName { get; private set; }
 
+    /// <summary>Gets the MIME type that the save picker got, or null.</summary>
+    public string? MimeType { get; private set; }
+
     /// <summary>Gets the bytes of the last saved file after the screen closed it.</summary>
     public byte[] Saved => _saved ?? [];
 
@@ -33,6 +36,12 @@ internal sealed class FakeBackupFiles : IBackupFiles
 
         SuggestedName = suggestedName;
         return Task.FromResult<Stream?>(new SavedFile(this));
+    }
+
+    public Task<Stream?> CreateAsync(string suggestedName, string mimeType, CancellationToken cancellationToken)
+    {
+        MimeType = mimeType;
+        return CreateAsync(suggestedName, cancellationToken);
     }
 
     public Task<Stream?> OpenAsync(CancellationToken cancellationToken)

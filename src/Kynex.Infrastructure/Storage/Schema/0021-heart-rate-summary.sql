@@ -1,4 +1,4 @@
--- The stored heart rate summary of a completed workout (#101, AC-039). Progress reads it in place of the samples.
+-- The stored heart rate summary of a completed workout (#101). The workout detail reads it in place of the samples.
 -- The summary is derived data. A row counts only while the workout has session_revision and its newest zone view has
 -- zone_revision (-1 when the workout has no zone view). Else a read calculates the summary from the samples again and
 -- saves it. A delete of the workout removes its row. A restore removes each row. A backup has no row.

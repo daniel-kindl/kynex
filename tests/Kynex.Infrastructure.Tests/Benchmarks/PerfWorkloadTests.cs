@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Benchmarks;
 
-/// <summary>The PERF-001 data set (AC-039): its size, its fixed seed and its write into the store.</summary>
+/// <summary>The PERF-001 data set: its size, its fixed seed and its write into the store.</summary>
 public sealed class PerfWorkloadTests : IDisposable
 {
     private static readonly DateOnly s_seedDate = new(2026, 12, 8);

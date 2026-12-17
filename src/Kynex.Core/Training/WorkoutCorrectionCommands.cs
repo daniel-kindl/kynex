@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The commands that correct a completed workout from History (R-011). Each command is one correction: it commits
+/// The commands that correct a completed workout from History (R9). Each command is one correction: it commits
 /// atomically and adds one to the local revision of the workout. A command on a workout that is not completed gives
 /// <see cref="SessionCommandOutcome.InvalidState"/> and changes nothing. A correction never changes the heart rate
 /// ledger (invariant 3).

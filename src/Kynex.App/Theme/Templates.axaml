@@ -12,9 +12,4 @@
             <TextBlock Classes="tabular" Text="{Binding Value}" FontWeight="Medium" TextWrapping="Wrap" VerticalAlignment="Top" />
         </views:LabelValuePanel>
     </DataTemplate>
-
-    <!-- A row of choices that wraps to the next line when it is full. -->
-    <ItemsPanelTemplate x:Key="ChipPanel">
-        <WrapPanel />
-    </ItemsPanelTemplate>
 </ResourceDictionary>

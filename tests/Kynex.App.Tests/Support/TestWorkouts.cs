@@ -74,6 +74,17 @@ internal static class TestWorkouts
         return sessionId;
     }
 
+    /// <summary>A finished workout whose ledger has a sensor but no valid reading: the sensor connected and then disconnected.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedWithSensorOnlyAsync(this TestWorkspace workspace)
+    {
+        Guid sessionId = await workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(false);
+        DateTimeOffset start = workspace.Clock.GetUtcNow();
+        await workspace.HeartRateStore.AppendAsync(sessionId, HeartRateEntry.Event(HeartRateEntryKind.Disconnected, s_strap, Receipt(start, 0)), TestWorkspace.Cancel).ConfigureAwait(false);
+        return sessionId;
+    }
+
     private static HeartRateReceipt Receipt(DateTimeOffset start, int seconds)
     {
         return new HeartRateReceipt(start.AddSeconds(seconds), TimeSpan.FromSeconds(1000 + seconds));

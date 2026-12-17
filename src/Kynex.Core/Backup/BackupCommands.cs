@@ -19,9 +19,6 @@ public sealed class BackupCommands(IBackupStore store, IBackupListener listener,
     private readonly IBackupListener _listener = listener ?? throw new ArgumentNullException(nameof(listener));
     private readonly TimeProvider _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
-    /// <summary>Occurs after a restore put the restored data in place. The app then asks for a sync and checks the reminders.</summary>
-    public event EventHandler? Restored;
-
     /// <summary>Writes the complete local history to a backup file.</summary>
     /// <param name="output">The output.</param>
     /// <param name="password">The password that encrypts the file, or null for a file that is not encrypted.</param>
@@ -46,6 +43,25 @@ public sealed class BackupCommands(IBackupStore store, IBackupListener listener,
         {
             _listener.OnExportFailed(exception.Failure);
             return new BackupResult<BackupSummary>(Value: null, exception.Failure);
+        }
+    }
+
+    /// <summary>Writes a plain, not encrypted SQLite copy of the whole database, with the heart rate, to an output.</summary>
+    /// <param name="output">The output.</param>
+    /// <param name="cancellationToken">Cancels the start of the export.</param>
+    /// <returns><see cref="BackupFailure.None"/>, or the category of the failure.</returns>
+    public async Task<BackupFailure> ExportDatabaseAsync(Stream output, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        try
+        {
+            await _store.ExportDatabaseAsync(output, cancellationToken).ConfigureAwait(false);
+            return BackupFailure.None;
+        }
+        catch (BackupException exception)
+        {
+            _listener.OnExportFailed(exception.Failure);
+            return exception.Failure;
         }
     }
 
@@ -141,7 +157,6 @@ public sealed class BackupCommands(IBackupStore store, IBackupListener listener,
         _store.Discard(staged);
         int deleted = plan.Steps.Count(static step => step.Kind is RestoreStepKind.Delete or RestoreStepKind.MoveThenDelete or RestoreStepKind.InsertTombstone);
         _listener.OnRestored(plan.Mode, plan.Steps.Count - deleted, deleted);
-        Restored?.Invoke(this, EventArgs.Empty);
         return BackupFailure.None;
     }
 

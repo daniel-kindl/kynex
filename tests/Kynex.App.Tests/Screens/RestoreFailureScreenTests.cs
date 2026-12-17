@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Screens;
 
-/// <summary>AC-034 (UI): each failure category shows its text with what the user can do, and the local data does not change.</summary>
+/// <summary>R17 (UI): each failure category shows its text with what the user can do, and the local data does not change.</summary>
 public sealed class RestoreFailureScreenTests : IDisposable
 {
     private static readonly Guid s_fromFile = new(0x5e5e5e5e, 0, 0x4000, 0x80, 0, 0, 0, 0, 0, 0, 1);

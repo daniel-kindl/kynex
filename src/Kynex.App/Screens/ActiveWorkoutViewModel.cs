@@ -10,7 +10,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The active workout (R-007, R-056, R-057, R-063). The current exercise, its inputs, its sets and Complete Set come
+/// The active workout. The current exercise, its inputs, its sets and Complete Set come
 /// first. The rest, the elapsed time and the other activities come after them. After each command the screen reads
 /// the session again from the store, so it shows only what the store keeps.
 /// </summary>
@@ -36,6 +36,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
         Recording = new RecordingPanel(context);
+        LastTime = new LastTimePanel(context);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
@@ -47,8 +48,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         DiscardCommand = new AsyncCommand(AskDiscardAsync);
         Picker = ExercisePicker.ForCatalog(
             Context,
-            ToChoice,
-            CardioOptions,
+            AddExerciseAsync,
+            AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnPickerOpenChanged);
         OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
@@ -57,6 +58,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     /// <summary>Gets the session.</summary>
     public Guid SessionId { get; }
+
+    /// <summary>Gets the line with the sets of the last completed workout that has the current exercise.</summary>
+    public LastTimePanel LastTime { get; }
 
     /// <summary>Gets the activities in order.</summary>
     public ObservableCollection<ActivityItem> Activities { get; } = [];
@@ -136,7 +140,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public bool IsCorrecting => EditingSet is not null;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the next set is a warm-up set (AC-008). A warm-up set adds no volume and no
+    /// Gets or sets a value indicating whether the next set is a warm-up set (R4). A warm-up set adds no volume and no
     /// record. The value turns off after each recorded set, so that a working set is never a warm-up by mistake.
     /// </summary>
     public bool IsWarmup
@@ -226,7 +230,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets the command that asks to discard the workout.</summary>
     public AsyncCommand DiscardCommand { get; }
 
-    /// <summary>Gets the command that goes back to Home. The workout stays open (AC-058).</summary>
+    /// <summary>Gets the command that goes back to Train. The workout stays open.</summary>
     public AsyncCommand BackCommand { get; }
 
     /// <summary>Gets the command that opens the exercise picker.</summary>
@@ -320,17 +324,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
     }
 
-    private ExerciseChoice ToChoice(ExerciseDefinition exercise)
-    {
-        Guid exerciseId = exercise.Id;
-        string name = Context.Formatter.ExerciseName(exercise);
-        return new ExerciseChoice(
-            name,
-            Context.Formatter.Format(FormKey(exercise.Form)),
-            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-            new AsyncCommand(() => AddExerciseAsync(exerciseId)));
-    }
-
     private void OnPickerOpenChanged()
     {
         OnPropertyChanged(nameof(IsPickerOpen));
@@ -416,7 +409,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             {
                 if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
-                    await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
+                    await Context.Navigator.ShowTrainAsync().ConfigureAwait(true);
                 }
                 else
                 {
@@ -517,6 +510,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         _selectedId = selected?.ActivityId;
         Selected = selected;
+        await LastTime.ShowAsync(_session.Activities.FirstOrDefault(activity => activity.Id == selected?.ActivityId), _units.Weight).ConfigureAwait(true);
         ReloadCardio(prefill);
         OnStateChanged();
         if (prefill)
@@ -658,22 +652,5 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         _selectedId = activityId;
         EditingSet = null;
         await ReloadAsync(prefill: true).ConfigureAwait(true);
-    }
-
-    /// <summary>Gets the text key of what a measurement form records.</summary>
-    /// <param name="form">The measurement form.</param>
-    /// <returns>The text key.</returns>
-    internal static string FormKey(MeasurementForm form)
-    {
-        return form switch
-        {
-            MeasurementForm.WeightAndReps => TextKey.FORM_WEIGHT_REPS,
-            MeasurementForm.Reps => TextKey.FORM_REPS,
-            MeasurementForm.AssistedReps => TextKey.FORM_ASSISTED,
-            MeasurementForm.Duration => TextKey.FORM_DURATION,
-            MeasurementForm.WeightAndDuration => TextKey.FORM_WEIGHT_DURATION,
-            MeasurementForm.Bodyweight => TextKey.FORM_BODYWEIGHT,
-            _ => TextKey.VALUE_ABSENT,
-        };
     }
 }

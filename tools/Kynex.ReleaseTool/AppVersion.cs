@@ -7,7 +7,7 @@ namespace Kynex.ReleaseTool;
 /// <summary>
 /// A strict X.Y.Z release version and its Android version code. The version code is major * 10000 + minor * 100 + patch,
 /// so a higher version always has a higher version code. The minor and patch parts are at most 99, and the major part is
-/// at most 209999, so that the version code stays below the limit of the updater.
+/// at most 209999, so that the version code stays below the Android limit of 2100000000.
 /// </summary>
 internal sealed class AppVersion : IEquatable<AppVersion>
 {

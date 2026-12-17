@@ -6,7 +6,7 @@ using Xunit;
 namespace Kynex.App.Tests.Theme;
 
 /// <summary>
-/// AC-060: text contrast at least 4.5:1, and non-text state and focus at least 3:1 (WCAG 2.2 AA).
+/// Text contrast at least 4.5:1, and non-text state and focus at least 3:1 (WCAG 2.2 AA).
 /// Each pair is a foreground and a background that a Kynex style uses.
 /// </summary>
 public sealed class TokenContrastTests

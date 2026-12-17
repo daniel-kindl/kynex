@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Backup;
 
-/// <summary>AC-034: a restore removes each stored heart rate summary, because a summary is derived data (#101).</summary>
+/// <summary>R17: a restore removes each stored heart rate summary, because a summary is derived data (#101).</summary>
 public sealed class RestoreHeartRateSummaryTests : IDisposable
 {
     private static readonly Guid s_local = BackupHistory.Fixed(0x77777777, 1);

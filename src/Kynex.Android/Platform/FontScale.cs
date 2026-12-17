@@ -4,7 +4,7 @@ using Android.Util;
 
 namespace Kynex.Android.Platform;
 
-/// <summary>Converts a font token to the size for the OS font setting (AC-060).</summary>
+/// <summary>Converts a font token to the size for the OS font setting.</summary>
 internal static class FontScale
 {
     /// <summary>

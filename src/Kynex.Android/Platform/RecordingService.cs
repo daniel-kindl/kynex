@@ -10,11 +10,11 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// The foreground service of type connectedDevice that keeps the process, the Bluetooth link and so the recording alive
-/// while the screen is off (R-018, C-001). It shows the workout notification with Pause or Resume and Finish. Pause and
+/// while the screen is off (R16, C-001). It shows the workout notification with Pause or Resume and Finish. Pause and
 /// Resume run the session commands that the UI uses. Finish opens the app at the finish question, so a finish always
-/// needs a confirmation (AC-019). The recording follows the open session: <see cref="RecordingNotification"/> starts
+/// needs a confirmation (R16). The recording follows the open session: <see cref="RecordingNotification"/> starts
 /// and stops this service. The service does not restart on its own after the process ended. The next launch offers
-/// recovery (AC-020).
+/// recovery (R14).
 /// </summary>
 [Service(Name = "dev.danielkindl.kynex.RecordingService", Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice)]
 public sealed class RecordingService : Service

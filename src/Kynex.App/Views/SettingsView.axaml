@@ -9,39 +9,50 @@
             <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,*">
-        <!-- The header has only Back. The title is in the body, so a long title wraps there with the largest font
-             setting (AC-060). -->
-        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
-            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
-                <Path Classes="icon" Data="{StaticResource IconBack}" />
-            </Button>
-        </Grid>
-
-        <!-- Each group is one surface with its rows and a line between rows, as in the exercise picker. Sections are 32 dp
-             apart, with a hairline above each heading but the first. In landscape the content centers at ContentMaxWidth. -->
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
-                <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+    <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
+         first. In landscape the content centers at ContentMaxWidth. -->
+    <Grid>
+    <ScrollViewer IsVisible="{Binding ShowsScreen}">
+        <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+            <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+            <!-- A success shows the check in the success color. A problem shows the alert. -->
+            <Panel IsVisible="{Binding HasStatus}">
+                <Border Classes="surface" IsVisible="{Binding StatusIsSuccess}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                </Border>
+                <Border Classes="surface" IsVisible="{Binding !StatusIsSuccess}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
                 </Border>
+            </Panel>
 
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <StackPanel>
-                        <Button Classes="row entry" Command="{Binding OpenScheduleCommand}" AutomationProperties.Name="{StaticResource OpenSchedule}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconCalendar}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{StaticResource OpenSchedule}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                        <Border Classes="divider" Margin="56,0,0,0" />
+            <StackPanel Spacing="{StaticResource Space3}">
+                <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <!-- The rest default: the name above, then Take away, the value and Add, so the largest font fits. -->
+                        <Border Padding="{StaticResource RowPadding}">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RestLabel" Grid.Column="1" Text="{StaticResource SettingsRestTimer}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                    <Button Classes="icon stepper" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
+                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
+                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
+                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />
@@ -49,57 +60,59 @@
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
-                <!-- Health Connect is one row: its state under the name, with a tone icon (AC-033, AC-059). The row opens the
-                     Health Connect screen with the state, its action and how Kynex uses it. -->
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HealthConnect.IsShown}">
-                    <Border Classes="divider" Margin="0,0,0,8" />
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsConnectionsTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <Button Classes="row entry" Command="{Binding HealthConnect.PrivacyCommand}" AutomationProperties.Name="{Binding HealthConnectName}">
+                        <Button Classes="row entry" Command="{Binding OpenZonesCommand}" AutomationProperties.Name="{StaticResource OpenZones}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Panel VerticalAlignment="Center">
-                                    <Path Classes="icon" Data="{StaticResource IconCheck}" Stroke="{StaticResource SuccessBrush}" IsVisible="{Binding HealthConnect.IsGood}" />
-                                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" IsVisible="{Binding HealthConnect.IsAttention}" />
-                                    <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" IsVisible="{Binding HealthConnect.IsNeutral}" />
-                                </Panel>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{StaticResource HealthConnectTitle}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="label hint" Text="{Binding HealthConnect.Text}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                                </StackPanel>
+                                <Path Classes="icon" Data="{StaticResource IconSettings}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{StaticResource OpenZones}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasDataEntries}">
-                    <Border Classes="divider" Margin="0,0,0,8" />
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <StackPanel>
-                        <Button Classes="row entry" Command="{Binding OpenBackupCommand}" IsVisible="{Binding HasBackup}" AutomationProperties.Name="{StaticResource OpenBackup}">
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasBackup}">
+                <Border Classes="divider" Margin="0,0,0,8" />
+                <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Button Classes="row entry" Command="{Binding OpenBackupCommand}" AutomationProperties.Name="{StaticResource OpenBackup}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource OpenBackup}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                        <Border Classes="divider" Margin="56,0,0,0" IsVisible="{Binding HasBothDataEntries}" />
-                        <Button Classes="row entry" Command="{Binding OpenUpdatesCommand}" IsVisible="{Binding HasUpdates}" AutomationProperties.Name="{StaticResource OpenUpdates}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconDownload}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{StaticResource OpenUpdates}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                        <Button Classes="row entry" Command="{Binding ExportDatabaseCommand}" AutomationProperties.Name="{StaticResource ExportDatabase}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                <Path Classes="icon" Data="{StaticResource IconDatabase}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{StaticResource ExportDatabase}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
+
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasVersion}">
+                <Border Classes="divider" Margin="0,0,0,8" />
+                <TextBlock Classes="heading" Text="{StaticResource SettingsAboutTitle}" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Classes="secondary tabular" Text="{Binding VersionText}" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+        <!-- The question before an export: the file is not encrypted. It scrolls with the largest font. -->
+        <ScrollViewer IsVisible="{Binding HasConfirmation}">
+            <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
+                <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="{StaticResource Space2}">
+                        <Button HorizontalAlignment="Stretch" Classes="primary" Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </ScrollViewer>
     </Grid>
 </UserControl>

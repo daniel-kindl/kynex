@@ -1,4 +1,4 @@
--- The weekly schedule (UC-08, R-022, R-023). It is separate from the workout records: no workout table changes, and
+-- The weekly schedule (UC-08). It is separate from the workout records: no workout table changes, and
 -- no workout row refers to an assignment. An assignment refers to a routine and nothing else refers to an assignment
 -- except the rows below, so a move or a skip changes no routine and no workout.
 -- weekday is the DayOfWeek value: 0 is Sunday and 6 is Saturday.

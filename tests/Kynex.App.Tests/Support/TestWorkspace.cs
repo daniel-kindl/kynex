@@ -24,13 +24,11 @@ internal sealed class TestWorkspace : IDisposable
 
     private HeartRateCapture? _capture;
     private WorkoutRecording? _recording;
-    private HealthConnectServices? _healthConnect;
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "kynex-app-tests", Guid.NewGuid().ToString("N"));
 
-    public TestWorkspace(bool updates = false)
+    public TestWorkspace()
     {
-        Updates = updates ? new FakeUpdateCenter() : null;
         _ = Directory.CreateDirectory(_directory);
         HeartRateSource = new FakeHeartRateSource(Clock);
         BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
@@ -45,11 +43,7 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakePermission Permission { get; } = new();
 
-    public FakeUpdateCenter? Updates { get; }
-
     public FakeNotificationController Notifications { get; } = new();
-
-    public ReminderFakes Reminders { get; } = new();
 
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
@@ -61,6 +55,9 @@ internal sealed class TestWorkspace : IDisposable
 
     public TestBackup BackupKit { get; }
 
+    /// <summary>Gets or sets the version that the services report after the next <see cref="Restart"/>.</summary>
+    public string Version { get; set; } = string.Empty;
+
     public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public static Guid Squat => BuiltInIds.Of("back-squat");
@@ -69,20 +66,19 @@ internal sealed class TestWorkspace : IDisposable
 
     public static Guid PullUp => BuiltInIds.Of("pull-up");
 
-    /// <summary>Opens the services again with Health Connect, as the app does on a phone that has it.</summary>
-    /// <param name="healthConnect">The Health Connect services.</param>
-    public void UseHealthConnect(HealthConnectServices healthConnect)
-    {
-        _healthConnect = healthConnect;
-        Restart();
-    }
-
     public void Restart()
     {
-        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
+    }
+
+    /// <summary>Shows the Settings tab, as a tap on its item of the bottom navigation does.</summary>
+    /// <param name="navigator">The navigation.</param>
+    /// <returns>A task that completes when Settings has its data.</returns>
+    public static System.Threading.Tasks.Task ShowSettingsTabAsync(Navigator navigator)
+    {
+        return navigator.ShowTabAsync(Tab.Settings);
     }
 
     public ScreenContext Context(Navigator navigator, ITextSource? text = null)
@@ -91,12 +87,11 @@ internal sealed class TestWorkspace : IDisposable
     }
 
     /// <summary>
-    /// Waits for the reminder checks and the recording syncs that a change started in the background, so that none opens
+    /// Waits for the recording syncs that a change started in the background, so that none opens
     /// the store while the folder goes.
     /// </summary>
     public void Dispose()
     {
-        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.Dispose();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -113,7 +108,6 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.Dispose();
         WorkoutSessionCommands sessions = new(Sessions, Clock);
         _recording = new WorkoutRecording(sessions, _capture, Notifications);
-        ReminderServices reminders = Reminders.Create(Sessions, Clock);
         return new AppServices(
             sessions,
             new RoutineCommands(Sessions),
@@ -121,15 +115,11 @@ internal sealed class TestWorkspace : IDisposable
             new TrainingSettingsCommands(store),
             _capture,
             _recording,
-            reminders.Schedule,
-            reminders.Coordinator,
-            Reminders.Access,
             Permission,
             Clock)
         {
-            Updates = Updates,
-            HealthConnect = _healthConnect,
             Backup = BackupKit.Create(store, Clock),
+            Version = Version,
         };
     }
 }

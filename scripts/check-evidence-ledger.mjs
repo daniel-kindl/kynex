@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Check the release evidence ledger, docs/evidence/ledger.md (issue #25).
-// The specification asks for an "R -> AC -> test ID -> result -> version/device"
-// mapping for all 66 criteria. The check keeps that mapping true:
-// - Each criterion AC-001 to AC-066 has exactly one row, in order, and traces
-//   to the requirement with the same number.
+// Check the evidence ledger, docs/evidence/ledger.md.
+// The ledger traces each requirement R1 to R19 of docs/specifications/kynex.md
+// to its tests, its evidence and its device result. The check keeps that
+// mapping true:
+// - Each requirement R1 to R19 has exactly one row, in order.
 // - Each listed test class exists in tests/.
-// - Each test class that cites a criterion (the text "AC-0NN" in its file)
-//   is listed in the row of that criterion.
+// - Each test class that cites a requirement (the text "R1" to "R19" in its
+//   file) is listed in the row of that requirement.
 // - Each linked evidence page exists in docs/evidence/.
 // - The device result starts with PASS, PARTIAL, NOT RUN, FAIL or NONE (no
 //   device check needed). A PASS or PARTIAL device result names the build
@@ -25,36 +25,36 @@ import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const LEDGER = "docs/evidence/ledger.md";
-const COUNT = 66;
+const COUNT = 19;
 const RESULTS = new Set(["PASS", "PORTABLE PASS", "NOT RUN", "FAIL"]);
 const DEVICE = /^(PASS|PARTIAL|NOT RUN|FAIL|NONE)\b/;
 const BUILD = /#\d+\b|`[0-9a-f]{7,40}`/;
 const BUILDS = new RegExp(BUILD.source, "g");
-const ROW = /^\|\s*(AC-\d{3})\s*\|(.*)\|\s*$/;
+const ROW = /^\|\s*(R\d{1,2})\s*\|(.*)\|\s*$/;
 
-const id = (n) => `AC-${String(n).padStart(3, "0")}`;
+const id = (n) => `R${n}`;
 
-// Map each class or record declared in the C# files to the criteria that its
-// file cites. A file's citations belong to the class named like the file, or
-// to its first class when no class has the file name.
+// Map each class or record declared in the C# files to the requirements that
+// its file cites. A file's citations belong to the class named like the file,
+// or to its first class when no class has the file name.
 export function testClasses(files) {
   const map = new Map();
   for (const [path, text] of files) {
     const declared = [...text.matchAll(/\b(?:class|record)\s+([A-Za-z_]\w*)/g)].map((m) => m[1]);
     if (declared.length === 0) continue;
-    const cited = new Set(text.match(/\bAC-\d{3}\b/g) ?? []);
+    const cited = new Set(text.match(/\bR(?:1[0-9]|[1-9])\b/g) ?? []);
     const name = basename(path, ".cs");
     const owner = declared.includes(name) ? name : declared[0];
     for (const cls of declared) {
       if (!map.has(cls)) map.set(cls, new Set());
-      if (cls === owner) for (const ac of cited) map.get(cls).add(ac);
+      if (cls === owner) for (const r of cited) map.get(cls).add(r);
     }
   }
   return map;
 }
 
 // Return the problems of the ledger text. context.classes maps each test class
-// to the criteria that it cites. context.pages holds the evidence page names.
+// to the requirements that it cites. context.pages holds the evidence page names.
 export function checkLedger(text, { classes, pages }) {
   const errors = [];
   const rows = [];
@@ -62,12 +62,12 @@ export function checkLedger(text, { classes, pages }) {
     const match = ROW.exec(line);
     if (!match) return;
     const cells = match[2].split("|").map((c) => c.trim());
-    if (cells.length !== 5) {
-      errors.push(`${LEDGER}:${index + 1}: a row needs six cells`);
+    if (cells.length !== 4) {
+      errors.push(`${LEDGER}:${index + 1}: a row needs five cells`);
       return;
     }
-    const [r, tests, evidence, device, result] = cells;
-    rows.push({ ac: match[1], r, tests, evidence, device, result, line: index + 1 });
+    const [tests, evidence, device, result] = cells;
+    rows.push({ r: match[1], tests, evidence, device, result, line: index + 1 });
   });
 
   // The builds in the first column of the "Device runs" table.
@@ -82,21 +82,21 @@ export function checkLedger(text, { classes, pages }) {
     }
   }
 
-  const seen = new Map(rows.map((row) => [row.ac, row]));
+  const seen = new Map(rows.map((row) => [row.r, row]));
   for (let n = 1; n <= COUNT; n++) {
     if (!seen.has(id(n))) errors.push(`${LEDGER}: ${id(n)} has no row`);
   }
   rows.forEach((row, index) => {
     const where = `${LEDGER}:${row.line}`;
-    if (row.ac !== id(index + 1)) errors.push(`${where}: ${row.ac} is out of order or repeated`);
-    if (row.r !== row.ac.replace("AC", "R")) errors.push(`${where}: ${row.ac} must trace to ${row.ac.replace("AC", "R")}`);
+    if (index >= COUNT) errors.push(`${where}: ${row.r} is past R${COUNT}`);
+    if (row.r !== id(index + 1)) errors.push(`${where}: ${row.r} is out of order or repeated`);
 
     const listed = [...row.tests.matchAll(/`([A-Za-z_]\w*)`/g)].map((m) => m[1]);
     for (const name of listed) {
       if (!classes.has(name)) errors.push(`${where}: the test class ${name} does not exist`);
     }
     for (const [name, cited] of classes) {
-      if (cited.has(row.ac) && !listed.includes(name)) errors.push(`${where}: ${name} cites ${row.ac}, so list it in this row`);
+      if (cited.has(row.r) && !listed.includes(name)) errors.push(`${where}: ${name} cites ${row.r}, so list it in this row`);
     }
 
     const links = [...row.evidence.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)].map((m) => m[1]);
@@ -164,7 +164,7 @@ async function main() {
   const errors = checkLedger(text, { classes, pages });
   for (const message of errors) console.error(message);
   if (errors.length > 0) return 1;
-  console.log(`The evidence ledger traces all ${COUNT} criteria.`);
+  console.log(`The evidence ledger traces all ${COUNT} requirements.`);
   return 0;
 }
 

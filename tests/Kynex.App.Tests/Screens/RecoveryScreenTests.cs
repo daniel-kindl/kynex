@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-019 and AC-020: after the process ended, the next launch offers Resume, Finish and Discard for the unfinished
+/// J6 and R14: after the process ended, the next launch offers Resume, Finish and Discard for the unfinished
 /// workout, keeps the recorded samples and shows the missing interval as a gap. A pause from the notification shows in
 /// the app, and finish always needs a confirmation in the app.
 /// </summary>
@@ -26,11 +26,11 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task AfterTheProcessEndedHomeOffersResumeFinishAndDiscardAndNamesWhenRecordingStopped()
+    public async Task AfterTheProcessEndedTrainOffersResumeFinishAndDiscardAndNamesWhenRecordingStopped()
     {
         _ = await RecordThenEndTheProcessAsync();
 
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
 
         Assert.True(home.HasOpenWorkout);
         Assert.True(home.IsRecovering);
@@ -42,15 +42,15 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeReadsTheZoneOfTheDeviceEachTimeItShows()
+    public async Task TrainReadsTheZoneOfTheDeviceEachTimeItShows()
     {
         _ = await RecordThenEndTheProcessAsync();
-        (HomeViewModel _, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel _, Navigator navigator) = await LaunchAsync();
 
         _workspace.Clock.Zone = TestZones.Bratislava;
-        await navigator.ShowTabAsync(Tab.Home);
+        await navigator.ShowTabAsync(Tab.Train);
 
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
         string stoppedAt = Context(navigator).Formatter.TimeOfDay(TestWorkspace.T0.AddSeconds(1), TestZones.Bratislava);
         Assert.Equal("19:00", stoppedAt);
         Assert.Equal($"Kynex stopped recording at {stoppedAt}.", home.RecoveryText);
@@ -62,29 +62,29 @@ public sealed class RecoveryScreenTests : IDisposable
         (ActiveWorkoutViewModel _, Navigator _) = await StartFreeAsync();
         _workspace.Restart();
 
-        (HomeViewModel home, Navigator _) = await LaunchAsync();
+        (TrainViewModel home, Navigator _) = await LaunchAsync();
 
         Assert.True(home.IsRecovering);
         Assert.Equal("[RecoveryStopped]", home.RecoveryText);
     }
 
     [Fact]
-    public async Task HomeDuringARecordingShowsTheOpenWorkoutWithNoRecovery()
+    public async Task TrainDuringARecordingShowsTheOpenWorkoutWithNoRecovery()
     {
         (ActiveWorkoutViewModel _, Navigator navigator) = await StartFreeAsync();
 
         Assert.True(await navigator.GoBackAsync());
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
 
         Assert.True(home.HasOpenWorkout);
         Assert.False(home.IsRecovering);
     }
 
     [Fact]
-    public async Task FinishOnHomeOpensTheWorkoutWithTheFinishQuestionAndOnlyTheConfirmationFinishes()
+    public async Task FinishOnTrainOpensTheWorkoutWithTheFinishQuestionAndOnlyTheConfirmationFinishes()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
 
         await home.FinishCommand.ExecuteAsync();
 
@@ -104,12 +104,12 @@ public sealed class RecoveryScreenTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheQuestionFromHomeRecordsNothingBeforeTheAnswer(bool finish)
+    public async Task TheQuestionFromTrainRecordsNothingBeforeTheAnswer(bool finish)
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
         int before = (await LedgerAsync(sessionId)).Count;
         int shownBefore = _workspace.Notifications.Shown.Count;
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
 
         await (finish ? home.FinishCommand : home.DiscardCommand).ExecuteAsync();
 
@@ -121,10 +121,10 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task DiscardOnHomeOpensTheWorkoutWithTheDiscardQuestion()
+    public async Task DiscardOnTrainOpensTheWorkoutWithTheDiscardQuestion()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
 
         await home.DiscardCommand.ExecuteAsync();
 
@@ -136,10 +136,10 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task CancelOnTheQuestionFromHomeRecordsTheWorkoutAgainAndShowsTheGap()
+    public async Task CancelOnTheQuestionFromTrainRecordsTheWorkoutAgainAndShowsTheGap()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
         await home.DiscardCommand.ExecuteAsync();
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
 
@@ -153,10 +153,10 @@ public sealed class RecoveryScreenTests : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AnEndFromHomeThatTheStoreRefusesShowsTheGapAtOnce(bool finish)
+    public async Task AnEndFromTrainThatTheStoreRefusesShowsTheGapAtOnce(bool finish)
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
         await (finish ? home.FinishCommand : home.DiscardCommand).ExecuteAsync();
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
         Assert.Empty(active.Recording.Gaps);
@@ -170,10 +170,10 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task BackOnTheQuestionFromHomeRecordsTheWorkoutAgain()
+    public async Task BackOnTheQuestionFromTrainRecordsTheWorkoutAgain()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
         await home.FinishCommand.ExecuteAsync();
 
         Assert.True(await navigator.GoBackAsync());
@@ -188,7 +188,7 @@ public sealed class RecoveryScreenTests : IDisposable
     public async Task ResumeKeepsTheSamplesAndShowsTheGapFromTheLastEntryToTheResume()
     {
         Guid sessionId = await RecordThenEndTheProcessAsync();
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync();
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync();
 
         await home.ResumeCommand.ExecuteAsync();
 
@@ -274,16 +274,16 @@ public sealed class RecoveryScreenTests : IDisposable
         return active.SessionId;
     }
 
-    private async Task<(HomeViewModel Home, Navigator Navigator)> LaunchAsync()
+    private async Task<(TrainViewModel Train, Navigator Navigator)> LaunchAsync()
     {
         Navigator navigator = new();
         await navigator.StartAsync(Context(navigator)).ConfigureAwait(false);
-        return (Assert.IsType<HomeViewModel>(navigator.Current), navigator);
+        return (Assert.IsType<TrainViewModel>(navigator.Current), navigator);
     }
 
     private async Task<(ActiveWorkoutViewModel Active, Navigator Navigator)> StartFreeAsync()
     {
-        (HomeViewModel home, Navigator navigator) = await LaunchAsync().ConfigureAwait(false);
+        (TrainViewModel home, Navigator navigator) = await LaunchAsync().ConfigureAwait(false);
         await home.StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return (Assert.IsType<ActiveWorkoutViewModel>(navigator.Current), navigator);
     }

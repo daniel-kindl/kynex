@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007, UC-01 and AC-006 (`UI`): the routine editor adds, removes and reorders the activities of a routine, and changes
+/// R12, UC-01 (`UI`): the routine editor adds, removes and reorders the activities of a routine, and changes
 /// their targets and their rest. Each change is in the store after a restart. A workout from the routine gets the new
 /// order and targets, and an edit never changes an earlier workout.
 /// </summary>
@@ -248,8 +248,8 @@ public sealed class RoutineEditorTests : IDisposable
 
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await navigator.ShowTabAsync(Tab.Workouts);
-        await Assert.Single(Assert.IsType<WorkoutsViewModel>(navigator.Current).Routines).StartCommand.ExecuteAsync();
+        await navigator.ShowTabAsync(Tab.Train);
+        await Assert.Single(Assert.IsType<TrainViewModel>(navigator.Current).Routines).StartCommand.ExecuteAsync();
 
         WorkoutSession started = (await _workspace.Services.Sessions.FindOpenAsync(TestWorkspace.Cancel))!;
         Assert.Equal(["Bench press", "Back squat"], started.Activities.Select(static activity => activity.ExerciseName), StringComparer.Ordinal);

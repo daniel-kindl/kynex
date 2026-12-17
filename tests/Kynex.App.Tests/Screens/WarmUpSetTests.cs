@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-008 (UI): the active workout records a warm-up set when the warm-up toggle is on. The toggle turns off after each
+/// R4 (UI): the active workout records a warm-up set when the warm-up toggle is on. The toggle turns off after each
 /// set. The set lists and the detail mark a warm-up set, and a correction keeps the mark.
 /// </summary>
 public sealed class WarmUpSetTests : IDisposable
@@ -78,7 +78,7 @@ public sealed class WarmUpSetTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartWithSquatAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
         await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(false);
         return active;

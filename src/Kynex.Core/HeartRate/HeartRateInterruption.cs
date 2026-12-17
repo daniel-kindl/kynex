@@ -5,7 +5,7 @@ namespace Kynex.Core.HeartRate;
 
 /// <summary>
 /// A gap in which Kynex did not record because the recording ended with no stop, for example because the process
-/// ended (AC-020, invariant 5). Kynex cannot know when the process ended, so the gap starts at the last stored entry.
+/// ended (R14, invariant 5). Kynex cannot know when the process ended, so the gap starts at the last stored entry.
 /// </summary>
 /// <param name="From">The receipt time of the last entry before the interruption.</param>
 /// <param name="To">The time at which the recording started again.</param>

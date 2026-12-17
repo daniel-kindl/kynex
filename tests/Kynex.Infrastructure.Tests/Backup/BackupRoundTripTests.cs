@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.Core.Backup;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Backup;
 using Kynex.Infrastructure.Storage;
@@ -20,7 +19,7 @@ public sealed class BackupRoundTripTests
         using BackupReader reader = BackupReader.Open(new MemoryStream(await BackupFiles.ExportFixtureAsync()), BackupLimits.Default);
         HistoryDigest digest = reader.Validate();
 
-        Assert.Equal(new BackupCounts(2, 8, 1, 1, 2, 1), reader.Summary.Counts);
+        Assert.Equal(new BackupCounts(2, 8, 1, 1, 2), reader.Summary.Counts);
         Assert.Equal(BackupFormat.CurrentSchemaVersion, reader.Summary.SchemaVersion);
         Assert.Equal(BackupFiles.Now, reader.Summary.CreatedAt);
         Assert.Equal([BackupHistory.StrengthId, BackupHistory.CardioId], digest.Workouts.Select(static workout => workout.Id));
@@ -38,9 +37,6 @@ public sealed class BackupRoundTripTests
         Assert.Equal(CardioType.IndoorCycling, pushDay.Activities[1].CardioType);
         Assert.Equal(TimeSpan.FromSeconds(180), pushDay.Activities[0].Rest);
         Assert.Equal(2, pushDay.Activities[0].Targets.Count);
-        Assert.True(library.Schedule.RemindersEnabled);
-        Assert.Equal(new ScheduleAssignment(BackupHistory.AssignmentId, BackupHistory.PushDayId, DayOfWeek.Monday, new TimeOnly(7, 30)), Assert.Single(library.Schedule.Assignments));
-        Assert.True(library.Schedule.IsSkipped(BackupHistory.AssignmentId, new DateOnly(2026, 3, 9)));
         Assert.Equal([BackupHistory.Arm, BackupHistory.Chest], library.Sensors);
         Assert.Equal(new WorkoutTombstone(BackupHistory.DeletedId, 2, BackupHistory.Start.AddDays(3)), Assert.Single(library.Tombstones));
     }
@@ -69,7 +65,6 @@ public sealed class BackupRoundTripTests
         Assert.Equal(first.Routines, second.Routines);
         Assert.Equal(first.Exercises, second.Exercises);
         Assert.Equal(first.Settings, second.Settings);
-        Assert.Equal(first.Schedule, second.Schedule);
     }
 
     [Fact]

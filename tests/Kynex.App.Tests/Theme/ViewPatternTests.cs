@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Theme;
 
 /// <summary>
-/// AC-059 and AC-061: an input error shows its text next to the warning icon on each screen, never as plain text
+/// An input error shows its text next to the warning icon on each screen, never as plain text
 /// (issue #127). Each sub-screen title next to a Back button uses the same title style (issue #129).
 /// </summary>
 public sealed class ViewPatternTests

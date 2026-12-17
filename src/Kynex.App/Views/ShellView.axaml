@@ -6,20 +6,11 @@
              x:DataType="screens:ShellViewModel"
              Background="{StaticResource CanvasBrush}">
     <UserControl.DataTemplates>
-        <DataTemplate DataType="screens:HomeViewModel">
-            <views:HomeView />
-        </DataTemplate>
-        <DataTemplate DataType="screens:WorkoutsViewModel">
-            <views:WorkoutsView />
-        </DataTemplate>
-        <DataTemplate DataType="screens:ProgressViewModel">
-            <views:ProgressView />
+        <DataTemplate DataType="screens:TrainViewModel">
+            <views:TrainView />
         </DataTemplate>
         <DataTemplate DataType="screens:HistoryViewModel">
             <views:HistoryView />
-        </DataTemplate>
-        <DataTemplate DataType="screens:HealthPrivacyViewModel">
-            <views:HealthPrivacyView />
         </DataTemplate>
         <DataTemplate DataType="screens:WorkoutDetailViewModel">
             <views:WorkoutDetailView />
@@ -36,12 +27,6 @@
         <DataTemplate DataType="screens:SensorsViewModel">
             <views:SensorsView />
         </DataTemplate>
-        <DataTemplate DataType="screens:UpdateViewModel">
-            <views:UpdateView />
-        </DataTemplate>
-        <DataTemplate DataType="screens:ScheduleViewModel">
-            <views:ScheduleView />
-        </DataTemplate>
         <DataTemplate DataType="screens:RoutineEditorViewModel">
             <views:RoutineEditorView />
         </DataTemplate>
@@ -53,7 +38,7 @@
         </DataTemplate>
     </UserControl.DataTemplates>
     <!-- Android draws the app edge to edge, so soft input AdjustResize does not resize the view. The space makes the
-         screen shorter while the keyboard shows, so the bottom action stays above it (AC-056). -->
+         screen shorter while the keyboard shows, so the bottom action stays above it. -->
     <views:KeyboardSpace>
     <DockPanel>
         <TabStrip DockPanel.Dock="Bottom" Grid.IsSharedSizeScope="True"
@@ -66,23 +51,7 @@
                     <UniformGrid Rows="1" />
                 </ItemsPanelTemplate>
             </TabStrip.ItemsPanel>
-            <TabStripItem AutomationProperties.Name="{StaticResource TabHome}">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Border Classes="indicator">
-                        <Path Classes="icon" Data="{StaticResource IconHome}" HorizontalAlignment="Center" />
-                    </Border>
-                    <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
-                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition SharedSizeGroup="NavigationLabel" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabHome}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
-                        </Grid>
-                    </Viewbox>
-                </StackPanel>
-            </TabStripItem>
-            <TabStripItem AutomationProperties.Name="{StaticResource TabWorkouts}">
+            <TabStripItem AutomationProperties.Name="{StaticResource TabTrain}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <Border Classes="indicator">
                         <Path Classes="icon" Data="{StaticResource IconWorkouts}" HorizontalAlignment="Center" />
@@ -93,23 +62,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
-                        </Grid>
-                    </Viewbox>
-                </StackPanel>
-            </TabStripItem>
-            <TabStripItem AutomationProperties.Name="{StaticResource TabProgress}">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Border Classes="indicator">
-                        <Path Classes="icon" Data="{StaticResource IconProgress}" HorizontalAlignment="Center" />
-                    </Border>
-                    <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
-                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition SharedSizeGroup="NavigationLabel" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabProgress}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
+                            <TextBlock Text="{StaticResource TabTrain}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>
@@ -126,6 +79,22 @@
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{StaticResource TabHistory}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
+                        </Grid>
+                    </Viewbox>
+                </StackPanel>
+            </TabStripItem>
+            <TabStripItem AutomationProperties.Name="{StaticResource TabSettings}">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                    <Border Classes="indicator">
+                        <Path Classes="icon" Data="{StaticResource IconGear}" HorizontalAlignment="Center" />
+                    </Border>
+                    <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="NavigationLabel" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{StaticResource TabSettings}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>

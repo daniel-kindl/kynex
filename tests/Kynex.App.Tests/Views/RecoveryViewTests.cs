@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-020, AC-027 and AC-060 in a headless window: the recovery card on Home, the gap on the active workout and the
+/// R14 in a headless window: the recovery card on Train, the gap on the active workout and the
 /// blocked notification line meet the target rules, have names and fit with the largest font.
 /// </summary>
 public sealed class RecoveryViewTests : IDisposable
@@ -37,7 +37,7 @@ public sealed class RecoveryViewTests : IDisposable
 
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
 
-            HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+            TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RecoveryTitle"));
@@ -46,12 +46,12 @@ public sealed class RecoveryViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("ResumeWorkout"));
             _ = UiTree.Find<Button>(window, UiTree.Text("Finish"));
             _ = UiTree.Find<Button>(window, UiTree.Text("Discard"));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-Recovery-{width}x{height}-{textScale * 100}"));
+            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Train-Recovery-{width}x{height}-{textScale * 100}"));
         });
     }
 
     [Fact]
-    public Task HomeDuringARecordingShowsNoFinishAndNoDiscard()
+    public Task TrainDuringARecordingShowsNoFinishAndNoDiscard()
     {
         return Ui.RunAsync(async () =>
         {

@@ -8,7 +8,7 @@ using Kynex.Core.Training;
 namespace Kynex.Infrastructure.Benchmarks;
 
 /// <summary>
-/// The PERF-001 set save (AC-039). Each trial changes a working set with the command that the active workout uses, and
+/// The PERF-001 set save. Each trial changes a working set with the command that the active workout uses, and
 /// stops the time when the store acknowledges the durable commit. The benchmark starts its own workout and discards it
 /// at the end.
 /// </summary>

@@ -24,9 +24,8 @@ function check(file, from, to) {
 const SIGN_NEEDS = "    needs: [verify, prepare, build]\n    if: github.ref == 'refs/heads/main'\n";
 const RELEASE_IF = "    if: github.ref == 'refs/heads/main' && !inputs.dry_run\n";
 const PUSH = 'git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"';
-const METADATA_KEY = "METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY }}";
 const KEY_ALIAS = "KEY_ALIAS: ${{ secrets.KYNEX_APK_KEY_ALIAS }}";
-const READ_LAST = "      - name: Read the last stable release\n        env:\n";
+const READ_LAST = "      - name: Check that the release does not exist\n        env:\n";
 const PUSH_IF = "        if: ${{ !inputs.dry_run }}\n        env:\n          DEPLOY_KEY:";
 const DEPLOY_KEY = "DEPLOY_KEY: ${{ secrets.KYNEX_RELEASE_DEPLOY_KEY }}";
 
@@ -74,24 +73,9 @@ test("a secret in the release job fails", () => {
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
-test("the metadata key in the sign job passes", () => {
-  assert.ok(real.get("release.yml").includes(METADATA_KEY));
-  assert.deepEqual(checkWorkflows(real), []);
-});
-
-test("another metadata key name in the sign job fails", () => {
-  const errors = check("release.yml", METADATA_KEY, "METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY_OLD }}");
-  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
-});
-
-test("an Ed25519 key name in the sign job fails", () => {
-  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets.KYNEX_ED25519_KEY }}");
-  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
-});
-
-test("the metadata key in another job fails", () => {
-  const errors = check("release.yml", READ_LAST, `${READ_LAST}          KEY: \${{ secrets.KYNEX_METADATA_KEY }}\n`);
-  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
+test("a signing key of the update metadata in the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets.KYNEX_METADATA_KEY }}");
+  assert.match(errors.join("\n"), /the sign job can read only the release secrets/);
 });
 
 test("a sign job with no environment fails", () => {
@@ -194,19 +178,14 @@ test("a secret by index in another job fails", () => {
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
-test("a metadata key by index in the sign job fails", () => {
-  const errors = check("release.yml", METADATA_KEY, "METADATA_KEY: ${{ secrets['KYNEX_METADATA_KEY'] }}");
+test("a secret by index in the sign job fails", () => {
+  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ secrets['KYNEX_APK_KEY_ALIAS'] }}");
   assert.match(errors.join("\n"), /name each secret/);
 });
 
 test("a secret in another case in another job fails", () => {
   const errors = check("release.yml", READ_LAST, `${READ_LAST}          ALL: \${{ toJSON(SECRETS) }}\n`);
   assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
-});
-
-test("another metadata key name in another case in the sign job fails", () => {
-  const errors = check("release.yml", KEY_ALIAS, "KEY_ALIAS: ${{ Secrets.KYNEX_METADATA_SIGNER }}");
-  assert.match(errors.join("\n"), /only the metadata key KYNEX_METADATA_KEY/);
 });
 
 test("an environment that can be empty fails", () => {

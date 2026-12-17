@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-024 and invariant 11 for a typed time correction. The correction reads the typed date and times in the zone of
+/// invariant 11 for a typed time correction. The correction reads the typed date and times in the zone of
 /// the device when the device is in the zone of the workout, so a new date takes its own UTC offset and the daylight
 /// saving changes follow a defined rule. In another zone, the correction reads them in the stored offset. A value that
 /// the user did not change keeps its instant, also its seconds.

@@ -54,6 +54,53 @@ public static class BuiltInExercises
     /// <summary>The built-in exercises by identifier. It comes after <see cref="All"/>, so that All is set when this initializer runs.</summary>
     private static readonly Dictionary<Guid, ExerciseDefinition> ById = All.ToDictionary(static exercise => exercise.Id);
 
+    /// <summary>Returns the primary muscle groups for a built-in exercise key.</summary>
+    /// <param name="key">The stable catalog key.</param>
+    /// <returns>The primary groups, empty for an unknown key.</returns>
+    public static IReadOnlyList<string> PrimaryMuscles(string key)
+    {
+        return key switch
+        {
+            "back-squat" => ["Quadriceps", "Glutes"],
+            "front-squat" => ["Quadriceps"],
+            "goblet-squat" => ["Quadriceps", "Glutes"],
+            "bench-press" => ["Chest", "Triceps"],
+            "incline-dumbbell-press" => ["Chest", "Shoulders"],
+            "dumbbell-bench-press" => ["Chest", "Triceps"],
+            "overhead-press" => ["Shoulders", "Triceps"],
+            "dumbbell-shoulder-press" => ["Shoulders", "Triceps"],
+            "deadlift" => ["Hamstrings", "Glutes", "Back"],
+            "romanian-deadlift" => ["Hamstrings", "Glutes"],
+            "hip-thrust" => ["Glutes"],
+            "barbell-row" => ["Back"],
+            "dumbbell-row" => ["Back"],
+            "lat-pulldown" => ["Back"],
+            "seated-cable-row" => ["Back"],
+            "leg-press" => ["Quadriceps", "Glutes"],
+            "leg-extension" => ["Quadriceps"],
+            "leg-curl" => ["Hamstrings"],
+            "calf-raise" => ["Calves"],
+            "dumbbell-lunge" => ["Quadriceps", "Glutes"],
+            "lateral-raise" => ["Shoulders"],
+            "barbell-curl" => ["Biceps"],
+            "dumbbell-curl" => ["Biceps"],
+            "triceps-pushdown" => ["Triceps"],
+            "pull-up" => ["Back"],
+            "chin-up" => ["Back", "Biceps"],
+            "push-up" => ["Chest", "Triceps"],
+            "dip" => ["Chest", "Triceps"],
+            "inverted-row" => ["Back"],
+            "assisted-pull-up" => ["Back"],
+            "assisted-dip" => ["Chest", "Triceps"],
+            "hanging-leg-raise" => ["Core"],
+            "crunch" => ["Core"],
+            "plank" => ["Core"],
+            "dead-hang" => ["Forearms"],
+            "farmers-carry" => ["Forearms"],
+            _ => [],
+        };
+    }
+
     /// <summary>Finds a built-in exercise.</summary>
     /// <param name="exerciseId">The exercise identifier.</param>
     /// <returns>The built-in exercise, or null when no built-in exercise has the identifier.</returns>

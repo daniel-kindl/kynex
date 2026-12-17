@@ -23,7 +23,7 @@
     <Grid RowDefinitions="Auto,Auto,*" MaxWidth="{StaticResource ContentMaxWidth}">
         <Grid ColumnDefinitions="*,Auto" Margin="16,4,4,4">
             <TextBlock Classes="heading" Text="{StaticResource PickerTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
-            <Button Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
+            <Button x:Name="CloseButton" Grid.Column="1" Classes="icon" Command="{Binding CloseCommand}" AutomationProperties.Name="{StaticResource ClosePicker}">
                 <Path Classes="icon" Data="{StaticResource IconClose}" />
             </Button>
         </Grid>

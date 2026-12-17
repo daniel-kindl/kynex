@@ -9,7 +9,7 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// The place of the workout store and of its recovery snapshot, and the recovery view for a store that does not open
-/// (R-050, UPD-001 step 8). The snapshot is in the no-backup folder, so Android system backup does not copy it.
+/// (UPD-001 step 8). The snapshot is in the no-backup folder, so Android system backup does not copy it.
 /// </summary>
 internal static class StoreRecoveryHost
 {

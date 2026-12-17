@@ -57,7 +57,7 @@
     <!-- The workout. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}">
         <!-- Header: the route back and the workout actions on one line. The exercise name below is the title, so the
-             header fits on one line with the largest font setting (AC-060, AC-061). Finish asks before it ends the
+             header fits on one line with the largest font setting. Finish asks before it ends the
              workout. -->
         <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,4,4,0" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
@@ -79,7 +79,7 @@
 
         <ScrollViewer Grid.Row="1" Container.Name="workout" Container.Sizing="Width">
             <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space6}">
-                <!-- The paused state, in words and with an icon, so it does not depend on the header icon (AC-059). -->
+                <!-- The paused state, in words and with an icon, so it does not depend on the header icon. -->
                 <Border Classes="surface" IsVisible="{Binding IsPaused}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
                         <Path Classes="icon" Data="{StaticResource IconPause}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
@@ -88,7 +88,7 @@
                 </Border>
 
                 <!-- The warnings in one group: a failed action, each interval in which Kynex did not record, and blocked
-                     notifications (AC-020, invariant 5). -->
+                     notifications (R14, invariant 5). -->
                 <Border Classes="surface">
                     <Border.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.Or}">
@@ -130,10 +130,11 @@
                      show without a scroll in landscape. -->
                 <Grid x:Name="Panes" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Classes.empty="{Binding IsEmpty}">
                     <StackPanel x:Name="MainPane">
-                        <!-- The current strength exercise and its inputs. Its sets follow in the side pane (AC-057). -->
+                        <!-- The current strength exercise and its inputs. Its sets follow in the side pane. -->
                         <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding IsStrengthSelected}">
                             <StackPanel Spacing="{StaticResource Space1}">
                                 <TextBlock Classes="title" Text="{Binding Selected.Name, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                                <TextBlock Classes="secondary tabular" Text="{Binding LastTime.Text}" IsVisible="{Binding LastTime.HasText}" TextWrapping="Wrap" />
                                 <TextBlock Classes="label" Text="{Binding EntryTitle}" TextWrapping="Wrap" />
                             </StackPanel>
 
@@ -179,7 +180,7 @@
                                 </StackPanel>
                                 </StackPanel>
 
-                                <!-- A warm-up set adds no volume and no record (AC-008). The check box turns off after each set. Its
+                                <!-- A warm-up set adds no volume and no record (R4). The check box turns off after each set. Its
                                      check mark shows the on state, so the state does not depend on color only. -->
                                 <CheckBox IsChecked="{Binding IsWarmup}" IsVisible="{Binding !IsCorrecting}" AutomationProperties.Name="{StaticResource WarmUpSet}">
                                     <TextBlock Text="{StaticResource WarmUpSet}" TextWrapping="Wrap" />
@@ -204,7 +205,7 @@
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
-                            <!-- Only a live value shows a number. Each other state shows Unavailable and why (AC-017). -->
+                            <!-- Only a live value shows a number. Each other state shows Unavailable and why (R15). -->
                             <Border Classes="surface">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}">
                                     <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" />
@@ -287,8 +288,8 @@
                         </StackPanel>
 
                         <!-- The status, as quiet rows of one structure with no card: the heart rate and the active time. The
-                             heart rate of a strength workout is a secondary value, after the sets (AC-057). Only a live value
-                             shows a number, and each other state says why (AC-017). -->
+                             heart rate of a strength workout is a secondary value, after the sets. Only a live value
+                             shows a number, and each other state says why (R15). -->
                         <StackPanel>
                             <Grid Classes="status" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}" IsVisible="{Binding IsStrengthSelected}">
                                 <!-- The icon and the action stay on the first line when the status text wraps. -->
@@ -327,7 +328,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="screens:ActivityItem">
                                         <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                            <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                            <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
                                             <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
                                                 <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                                     <StackPanel>
@@ -383,7 +384,7 @@
             </Panel>
         </Border>
 
-        <!-- An empty workout: Add exercise is the primary action at the bottom, in reach of one thumb (AC-056). -->
+        <!-- An empty workout: Add exercise is the primary action at the bottom, in reach of one thumb. -->
         <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsEmpty}">
             <Button x:Name="InitialFocus" Classes="primary" Command="{Binding OpenPickerCommand}" AutomationProperties.Name="{StaticResource AddExercise}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
@@ -393,7 +394,7 @@
             </Button>
         </Border>
 
-        <!-- The primary workout action stays at the bottom, in reach of one thumb (AC-056). While a rest runs, it sits above
+        <!-- The primary workout action stays at the bottom, in reach of one thumb. While a rest runs, it sits above
              Complete set, so the time shows without a scroll. The rest counts down without a store write. -->
         <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsStrengthSelected}">
             <StackPanel Spacing="{StaticResource Space2}">
@@ -430,7 +431,7 @@
         <!-- The exercise picker. -->
         <views:ExercisePickerView x:Name="PickerView" DataContext="{Binding Picker}" IsVisible="{Binding IsOpen}" x:DataType="screens:ExercisePicker" />
 
-        <!-- A question before an action that ends or removes something (AC-063). -->
+        <!-- A question before an action that ends or removes something. -->
         <Grid IsVisible="{Binding HasConfirmation}">
             <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
                 <StackPanel Spacing="{StaticResource Space4}">

@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (UI) and AC-057: the active cardio block. Its times come from the session times, a value that the user did not
+/// R7 (UI): the active cardio block. Its times come from the session times, a value that the user did not
 /// record shows as absent and never as 0, and without a sensor the heart rate shows as unavailable with no number.
 /// </summary>
 public sealed class ActiveCardioTests : IDisposable
@@ -243,7 +243,7 @@ public sealed class ActiveCardioTests : IDisposable
         _workspace.Restart();
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).ResumeCommand.ExecuteAsync();
+        await Assert.IsType<TrainViewModel>(navigator.Current).ResumeCommand.ExecuteAsync();
         ActiveWorkoutViewModel resumed = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
 
         Assert.True(resumed.IsCardioSelected);
@@ -257,7 +257,7 @@ public sealed class ActiveCardioTests : IDisposable
     {
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
     }
 

@@ -13,7 +13,7 @@ namespace Kynex.App.Tests.Support;
 internal static class TargetAudit
 {
     /// <summary>
-    /// AC-027 and AC-056: each visible control that takes input is at least 48 x 48 dp and has an accessible name.
+    /// Each visible control that takes input is at least 48 x 48 dp and has an accessible name.
     /// </summary>
     /// <param name="root">The window or the control to audit.</param>
     /// <returns>One finding per control that fails.</returns>
@@ -70,7 +70,7 @@ internal static class TargetAudit
         return findings;
     }
 
-    /// <summary>AC-060: finds each visible text that is wider than its box, so part of it is cut off.</summary>
+    /// <summary>Finds each visible text that is wider than its box, so part of it is cut off.</summary>
     /// <param name="root">The window or the control to check.</param>
     /// <returns>One finding per text that is cut off.</returns>
     public static IReadOnlyList<string> ClippedText(Visual root)

@@ -1,4 +1,3 @@
-using Kynex.Core.Progress;
 
 namespace Kynex.App.Text;
 
@@ -26,7 +25,7 @@ internal static class TextKey
     /// <summary>The number of exercises of a routine. {0} is the number.</summary>
     internal const string ROUTINE_SIZE = "RoutineSize";
 
-    /// <summary>The open workout on Home. {0} is the start time, {1} is the size.</summary>
+    /// <summary>The open workout on Train. {0} is the start time, {1} is the size.</summary>
     internal const string OPEN_WORKOUT = "OpenWorkout";
 
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
@@ -40,84 +39,6 @@ internal static class TextKey
 
     /// <summary>The text between two names in a list of names.</summary>
     internal const string NAME_SEPARATOR = "NameSeparator";
-
-    /// <summary>The source of a session of another app in History. {0} is the name of the app.</summary>
-    internal const string HISTORY_IMPORTED_FROM = "HistoryImportedFrom";
-
-    /// <summary>The source of a session of another app whose name the phone does not know.</summary>
-    internal const string HISTORY_IMPORTED_FROM_UNKNOWN = "HistoryImportedFromUnknown";
-
-    /// <summary>The accessible text of a session of another app. {0} date, {1} times, {2} type, {3} duration, {4} source.</summary>
-    internal const string HISTORY_IMPORTED_ROW = "HistoryImportedRow";
-
-    /// <summary>The Health Connect line before the first check.</summary>
-    internal const string HEALTH_CHECKING = "HealthChecking";
-
-    /// <summary>The Health Connect line when the phone has no Health Connect.</summary>
-    internal const string HEALTH_UNAVAILABLE = "HealthUnavailable";
-
-    /// <summary>The Health Connect line when the user never connected it.</summary>
-    internal const string HEALTH_OFF = "HealthOff";
-
-    /// <summary>The Health Connect line when a write permission is missing.</summary>
-    internal const string HEALTH_PERMISSION_NEEDED = "HealthPermissionNeeded";
-
-    /// <summary>The Health Connect line while changes wait with no failure.</summary>
-    internal const string HEALTH_WAITING = "HealthWaiting";
-
-    /// <summary>The Health Connect line after a failed attempt. {0} is the time of the next attempt.</summary>
-    internal const string HEALTH_RETRYING = "HealthRetrying";
-
-    /// <summary>The Health Connect line when Health Connect refused changes. {0} is the number of changes.</summary>
-    internal const string HEALTH_FAILED = "HealthFailed";
-
-    /// <summary>The Health Connect line when Health Connect has each workout.</summary>
-    internal const string HEALTH_UP_TO_DATE = "HealthUpToDate";
-
-    /// <summary>The number of workout changes that wait for Health Connect. {0} is the number.</summary>
-    internal const string HEALTH_PENDING = "HealthPending";
-
-    /// <summary>The detail when the read permission is missing and imported sessions stay.</summary>
-    internal const string HEALTH_IMPORT_STALE = "HealthImportStale";
-
-    /// <summary>The detail after a failed read of the sessions of other apps. {0} is the time of the next read.</summary>
-    internal const string HEALTH_IMPORT_RETRYING = "HealthImportRetrying";
-
-    /// <summary>The detail after an expired change token: older sessions of other apps can be missing or out of date.</summary>
-    internal const string HEALTH_HISTORY_LIMITED = "HealthHistoryLimited";
-
-    /// <summary>The detail when Android shows no permission request and no Health Connect screen opens: where to allow the access.</summary>
-    internal const string HEALTH_ACCESS_HINT = "HealthAccessHint";
-
-    /// <summary>The action that asks for the Health Connect permissions for the first time.</summary>
-    internal const string HEALTH_CONNECT_ACTION = "HealthConnectAction";
-
-    /// <summary>The action that asks again for a missing Health Connect permission.</summary>
-    internal const string HEALTH_ALLOW_ACTION = "HealthAllowAction";
-
-    /// <summary>The action that tries the Health Connect sync again now.</summary>
-    internal const string HEALTH_RETRY_ACTION = "HealthRetryAction";
-
-    /// <summary>The name of the strength training type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_STRENGTH = "HealthTypeStrength";
-
-    /// <summary>The name of the stationary biking type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_STATIONARY_BIKING = "HealthTypeStationaryBiking";
-
-    /// <summary>The name of the treadmill running type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_TREADMILL = "HealthTypeTreadmill";
-
-    /// <summary>The name of the walking type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_WALKING = "HealthTypeWalking";
-
-    /// <summary>The name of a Health Connect type that Kynex does not show by name.</summary>
-    internal const string HEALTH_TYPE_OTHER = "HealthTypeOther";
-
-    /// <summary>The name of the biking type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_BIKING = "HealthTypeBiking";
-
-    /// <summary>The name of the running type of Health Connect.</summary>
-    internal const string HEALTH_TYPE_RUNNING = "HealthTypeRunning";
 
     /// <summary>The status when the store could not read.</summary>
     internal const string STATUS_READ_FAILED = "StatusReadFailed";
@@ -425,186 +346,14 @@ internal static class TextKey
     /// <summary>The status when the store did not save or forget the sensor.</summary>
     internal const string STATUS_SENSOR_SAVE_FAILED = "StatusSensorSaveFailed";
 
-    /// <summary>The unfinished workout on Home after the process ended. {0} is the time of the last stored entry.</summary>
+    /// <summary>The unfinished workout on Train after the process ended. {0} is the time of the last stored entry.</summary>
     internal const string RECOVERY_STOPPED_AT = "RecoveryStoppedAt";
 
-    /// <summary>The unfinished workout on Home after the process ended, when no entry gives the time.</summary>
+    /// <summary>The unfinished workout on Train after the process ended, when no entry gives the time.</summary>
     internal const string RECOVERY_STOPPED = "RecoveryStopped";
 
-    /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
+    /// <summary>A gap in which Kynex did not record (R14). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
-
-    /// <summary>A newer version that Kynex can offer. {0} is the version.</summary>
-    internal const string UPDATE_AVAILABLE = "UpdateAvailable";
-
-    /// <summary>The update status before the first check.</summary>
-    internal const string UPDATE_NOT_CHECKED = "UpdateNotChecked";
-
-    /// <summary>The update status while a check runs.</summary>
-    internal const string UPDATE_CHECKING = "UpdateChecking";
-
-    /// <summary>The update status when no newer version is available.</summary>
-    internal const string UPDATE_CURRENT = "UpdateCurrent";
-
-    /// <summary>The update status when the check failed.</summary>
-    internal const string UPDATE_CHECK_FAILED = "UpdateCheckFailed";
-
-    /// <summary>The update status when GitHub limits the checks for a short time.</summary>
-    internal const string UPDATE_CHECK_LIMITED = "UpdateCheckLimited";
-
-    /// <summary>The update status when the signed revocation list withdraws the installed version (R-053).</summary>
-    internal const string UPDATE_INSTALLED_REVOKED = "UpdateInstalledRevoked";
-
-    /// <summary>The update status when the installed version is withdrawn and a newer version is offered (AC-053).</summary>
-    internal const string UPDATE_INSTALLED_REVOKED_OFFER = "UpdateInstalledRevokedOffer";
-
-    /// <summary>The update status of a build that has no update key.</summary>
-    internal const string UPDATE_NOT_CONFIGURED = "UpdateNotConfigured";
-
-    /// <summary>The text when a release has no notes.</summary>
-    internal const string UPDATE_NO_NOTES = "UpdateNoNotes";
-
-    /// <summary>The download action. {0} is the size in megabytes.</summary>
-    internal const string UPDATE_DOWNLOAD = "UpdateDownload";
-
-    /// <summary>The download progress. {0} is the downloaded size, {1} is the full size, both in megabytes.</summary>
-    internal const string UPDATE_PROGRESS = "UpdateProgress";
-
-    /// <summary>The download failed because the free space is too low.</summary>
-    internal const string UPDATE_FAILED_STORAGE = "UpdateFailedStorage";
-
-    /// <summary>The download failed because of the connection or the server.</summary>
-    internal const string UPDATE_FAILED_NETWORK = "UpdateFailedNetwork";
-
-    /// <summary>The download failed because GitHub limits the requests.</summary>
-    internal const string UPDATE_FAILED_RATE = "UpdateFailedRate";
-
-    /// <summary>The download failed because GitHub did not give the file.</summary>
-    internal const string UPDATE_FAILED_SOURCE = "UpdateFailedSource";
-
-    /// <summary>The downloaded file did not match the signed size or SHA-256.</summary>
-    internal const string UPDATE_FAILED_MISMATCH = "UpdateFailedMismatch";
-
-    /// <summary>The download failed because Kynex could not write the file.</summary>
-    internal const string UPDATE_FAILED_SAVE = "UpdateFailedSave";
-
-    /// <summary>The action that installs the pending APK.</summary>
-    internal const string UPDATE_INSTALL = "UpdateInstall";
-
-    /// <summary>A workout is open, so the pending APK waits.</summary>
-    internal const string UPDATE_INSTALL_BLOCKED = "UpdateInstallBlocked";
-
-    /// <summary>Kynex runs the checks before the installation.</summary>
-    internal const string UPDATE_INSTALL_CHECKING = "UpdateInstallChecking";
-
-    /// <summary>The Android installer asks the user to confirm.</summary>
-    internal const string UPDATE_INSTALL_HANDED_OFF = "UpdateInstallHandedOff";
-
-    /// <summary>Android does not allow Kynex to install apps, and how to allow it.</summary>
-    internal const string UPDATE_INSTALL_PERMISSION = "UpdateInstallPermission";
-
-    /// <summary>The action that opens the Android setting for installs.</summary>
-    internal const string UPDATE_INSTALL_SETTINGS = "UpdateInstallSettings";
-
-    /// <summary>The user cancelled the Android installer.</summary>
-    internal const string UPDATE_INSTALL_CANCELLED = "UpdateInstallCancelled";
-
-    /// <summary>The Android installer failed.</summary>
-    internal const string UPDATE_INSTALL_FAILED = "UpdateInstallFailed";
-
-    /// <summary>The free space is too small for the installation and the first start of the new version.</summary>
-    internal const string UPDATE_INSTALL_STORAGE = "UpdateInstallStorage";
-
-    /// <summary>The APK does not agree with the signed release data. Kynex deleted it.</summary>
-    internal const string UPDATE_INSTALL_REJECTED = "UpdateInstallRejected";
-
-    /// <summary>Kynex cannot install the update now.</summary>
-    internal const string UPDATE_INSTALL_UNAVAILABLE = "UpdateInstallUnavailable";
-
-    /// <summary>The release is not offered now, for example because it is revoked.</summary>
-    internal const string UPDATE_FAILED_GONE = "UpdateFailedGone";
-
-    /// <summary>The check before the download did not confirm the release.</summary>
-    internal const string UPDATE_FAILED_UNCONFIRMED = "UpdateFailedUnconfirmed";
-
-    /// <summary>The check before the download offered a different release.</summary>
-    internal const string UPDATE_FAILED_CHANGED = "UpdateFailedChanged";
-
-    /// <summary>Android did not accept the download job.</summary>
-    internal const string UPDATE_FAILED_NOT_STARTED = "UpdateFailedNotStarted";
-
-    /// <summary>The reminder of a planned routine. {0} is the time of day.</summary>
-    internal const string SCHEDULE_REMINDER_AT = "ScheduleReminderAt";
-
-    /// <summary>A planned routine with no reminder time.</summary>
-    internal const string SCHEDULE_NO_REMINDER = "ScheduleNoReminder";
-
-    /// <summary>The next date of a planned routine. {0} is the date.</summary>
-    internal const string SCHEDULE_NEXT = "ScheduleNext";
-
-    /// <summary>A planned routine whose next date the user skipped. {0} is the date.</summary>
-    internal const string SCHEDULE_SKIPPED = "ScheduleSkipped";
-
-    /// <summary>A planned routine that the user already trained on its next date. {0} is the date.</summary>
-    internal const string SCHEDULE_DONE = "ScheduleDone";
-
-    /// <summary>The label of the button that skips the next date of a planned routine.</summary>
-    internal const string SCHEDULE_SKIP = "ScheduleSkip";
-
-    /// <summary>The label of the button that takes back the skip of the next date.</summary>
-    internal const string SCHEDULE_UNSKIP = "ScheduleUnskip";
-
-    /// <summary>The accessible name of the button that adds a routine to a weekday. {0} is the weekday.</summary>
-    internal const string SCHEDULE_ADD_NAME = "ScheduleAddName";
-
-    /// <summary>The accessible name of the button that moves a planned routine. {0} is the routine.</summary>
-    internal const string SCHEDULE_MOVE_NAME = "ScheduleMoveName";
-
-    /// <summary>The accessible name of the button that sets the reminder time. {0} is the routine.</summary>
-    internal const string SCHEDULE_TIME_NAME = "ScheduleTimeName";
-
-    /// <summary>The accessible name of the button that skips a date. {0} is the routine, {1} is the date.</summary>
-    internal const string SCHEDULE_SKIP_NAME = "ScheduleSkipName";
-
-    /// <summary>The accessible name of the button that takes back a skip. {0} is the routine, {1} is the date.</summary>
-    internal const string SCHEDULE_UNSKIP_NAME = "ScheduleUnskipName";
-
-    /// <summary>The accessible name of the button that removes a planned routine. {0} is the routine, {1} is the weekday.</summary>
-    internal const string SCHEDULE_REMOVE_NAME = "ScheduleRemoveName";
-
-    /// <summary>The title of the list of routines to add to a weekday. {0} is the weekday.</summary>
-    internal const string SCHEDULE_CHOOSE_ROUTINE = "ScheduleChooseRoutine";
-
-    /// <summary>The title of the list of weekdays to move a routine to. {0} is the routine.</summary>
-    internal const string SCHEDULE_CHOOSE_DAY = "ScheduleChooseDay";
-
-    /// <summary>The title of the reminder time entry. {0} is the routine.</summary>
-    internal const string SCHEDULE_SET_TIME = "ScheduleSetTime";
-
-    /// <summary>The error for a typed reminder time that is not a time of the day.</summary>
-    internal const string SCHEDULE_TIME_INVALID = "ScheduleTimeInvalid";
-
-    /// <summary>The status when a routine is already planned on a weekday.</summary>
-    internal const string SCHEDULE_DUPLICATE = "ScheduleDuplicate";
-
-    /// <summary>The question before a planned routine goes. {0} is the routine.</summary>
-    internal const string SCHEDULE_REMOVE_TITLE = "ScheduleRemoveTitle";
-
-    /// <summary>What removing a planned routine does and does not do.</summary>
-    internal const string SCHEDULE_REMOVE_MESSAGE = "ScheduleRemoveMessage";
-
-    /// <summary>The name of the action that removes a planned routine.</summary>
-    internal const string SCHEDULE_CONFIRM_REMOVE = "ScheduleConfirmRemove";
-
-
-
-
-
-    /// <summary>The text when reminders are on and the notifications of Kynex are blocked.</summary>
-    internal const string REMINDERS_BLOCKED = "RemindersBlocked";
-
-    /// <summary>The text when reminders are on and the platform did not set the alarm for the next reminder.</summary>
-    internal const string REMINDERS_ALARM_REJECTED = "RemindersAlarmRejected";
 
     /// <summary>The position of a warm-up set. {0} is the number.</summary>
     internal const string SET_NUMBER_WARM_UP = "SetNumberWarmUp";
@@ -666,131 +415,6 @@ internal static class TextKey
     /// <summary>The status after a recalculation.</summary>
     internal const string STATUS_ZONES_RECALCULATED = "StatusZonesRecalculated";
 
-    /// <summary>The period choice of the last 4 weeks.</summary>
-    internal const string PERIOD_FOUR_WEEKS = "PeriodFourWeeks";
-
-    /// <summary>The period choice of the last 12 weeks.</summary>
-    internal const string PERIOD_TWELVE_WEEKS = "PeriodTwelveWeeks";
-
-    /// <summary>The period choice of all workouts.</summary>
-    internal const string PERIOD_ALL = "PeriodAll";
-
-    /// <summary>The summary of a period. {0} is the number of workouts, {1} is the volume.</summary>
-    internal const string PROGRESS_SUMMARY = "ProgressSummary";
-
-    /// <summary>A lifted volume in kilograms. {0} is the number.</summary>
-    internal const string VOLUME_KILOGRAMS = "VolumeKilograms";
-
-    /// <summary>A lifted volume in pounds. {0} is the number.</summary>
-    internal const string VOLUME_POUNDS = "VolumePounds";
-
-    /// <summary>The title of a volume chart in kilograms.</summary>
-    internal const string CHART_VOLUME_KILOGRAMS = "ChartVolumeKilograms";
-
-    /// <summary>The title of a volume chart in pounds.</summary>
-    internal const string CHART_VOLUME_POUNDS = "ChartVolumePounds";
-
-    /// <summary>The title of an assistance chart in kilograms.</summary>
-    internal const string CHART_ASSISTANCE_KILOGRAMS = "ChartAssistanceKilograms";
-
-    /// <summary>The title of an assistance chart in pounds.</summary>
-    internal const string CHART_ASSISTANCE_POUNDS = "ChartAssistancePounds";
-
-    /// <summary>The title of a repetitions chart.</summary>
-    internal const string CHART_REPETITIONS = "ChartRepetitions";
-
-    /// <summary>The title of a time chart with values below one hour, as m:ss.</summary>
-    internal const string CHART_TIME = "ChartTime";
-
-    /// <summary>The title of a time chart with a value of one hour or more, as h:mm:ss.</summary>
-    internal const string CHART_TIME_HOURS = "ChartTimeHours";
-
-    /// <summary>The title of the volume chart of a muscle group in kilograms. {0} is the muscle group.</summary>
-    internal const string CHART_MUSCLE_KILOGRAMS = "ChartMuscleKilograms";
-
-    /// <summary>The title of the volume chart of a muscle group in pounds. {0} is the muscle group.</summary>
-    internal const string CHART_MUSCLE_POUNDS = "ChartMusclePounds";
-
-    /// <summary>The label of the muscle group choices of the muscle trend.</summary>
-    internal const string MUSCLE_GROUP_TITLE = "MuscleGroupTitle";
-
-    /// <summary>The title of a distance chart in kilometres.</summary>
-    internal const string CHART_DISTANCE_KILOMETRES = "ChartDistanceKilometres";
-
-    /// <summary>The title of a distance chart in miles.</summary>
-    internal const string CHART_DISTANCE_MILES = "ChartDistanceMiles";
-
-    /// <summary>The title of an average heart rate chart.</summary>
-    internal const string CHART_HEART_RATE = "ChartHeartRate";
-
-    /// <summary>The text alternative of a chart. {0} title, {1} workouts, {2} and {3} lowest value and date, {4} and {5} highest value and date, {6} newest value.</summary>
-    internal const string CHART_SUMMARY = "ChartSummary";
-
-    /// <summary>The text alternative of a chart with no value.</summary>
-    internal const string CHART_NO_VALUES = "ChartNoValues";
-
-    /// <summary>The value of a workout that has no value.</summary>
-    internal const string CHART_NO_VALUE = "ChartNoValue";
-
-    /// <summary>The cue for missing values. {0} is the number of workouts.</summary>
-    internal const string CHART_MISSING = "ChartMissing";
-
-    /// <summary>The accessible name of a bar. {0} is the date, {1} is the value.</summary>
-    internal const string CHART_BAR_NAME = "ChartBarName";
-
-    /// <summary>The cardio series choice of time.</summary>
-    internal const string SERIES_TIME = "SeriesTime";
-
-    /// <summary>The cardio series choice of distance.</summary>
-    internal const string SERIES_DISTANCE = "SeriesDistance";
-
-    /// <summary>The cardio series choice of the average heart rate.</summary>
-    internal const string SERIES_AVERAGE_HEART_RATE = "SeriesAverageHeartRate";
-
-    /// <summary>The label of a personal record with its date. {0} is the kind of record, {1} is the date.</summary>
-    internal const string RECORD_LABEL = "RecordLabel";
-
-    /// <summary>The heaviest load for a rep count. {0} is the reps.</summary>
-    internal const string RECORD_HEAVIEST_FOR_REPETITIONS = "RecordHeaviestForRepetitions";
-
-    /// <summary>The heaviest load for one repetition. {0} is the reps.</summary>
-    internal const string RECORD_HEAVIEST_FOR_REPETITIONS_ONE = "RecordHeaviestForRepetitionsOne";
-
-    /// <summary>The least assistance for a rep count. {0} is the reps.</summary>
-    internal const string RECORD_LEAST_ASSISTANCE = "RecordLeastAssistance";
-
-    /// <summary>The least assistance for one repetition. {0} is the reps.</summary>
-    internal const string RECORD_LEAST_ASSISTANCE_ONE = "RecordLeastAssistanceOne";
-
-    /// <summary>The record of the most reps.</summary>
-    internal const string RECORD_MOST_REPETITIONS = "RecordMostRepetitions";
-
-    /// <summary>The record of the longest time.</summary>
-    internal const string RECORD_LONGEST_DURATION = "RecordLongestDuration";
-
-    /// <summary>The record of the heaviest weight.</summary>
-    internal const string RECORD_HEAVIEST_LOAD = "RecordHeaviestLoad";
-
-    /// <summary>The volume share of a muscle group. {0} is the volume, {1} is the percent.</summary>
-    internal const string MUSCLE_SHARE = "MuscleShare";
-
-    /// <summary>The volume of exercises with no muscle group.</summary>
-    internal const string MUSCLE_UNASSIGNED = "MuscleUnassigned";
-
-    /// <summary>The newest value and the value before it. {0} is the newest, {1} is the one before.</summary>
-    internal const string PROGRESS_COMPARISON = "ProgressComparison";
-
-    /// <summary>The workouts with zone times. {0} is the number with zone times, {1} is all workouts.</summary>
-    internal const string PROGRESS_ZONE_COVERAGE = "ProgressZoneCoverage";
-
-    /// <summary>Gets the key of the name of a muscle group.</summary>
-    /// <param name="group">The muscle group.</param>
-    /// <returns>For example "Muscle.Chest".</returns>
-    internal static string Muscle(MuscleGroup group)
-    {
-        return "Muscle." + group.ToString();
-    }
-
     /// <summary>Gets the key of the string resource that has the name of a built-in exercise.</summary>
     /// <param name="builtInKey">The stable key of the built-in exercise.</param>
     /// <returns>For example "ExerciseName.back-squat".</returns>
@@ -799,8 +423,6 @@ internal static class TextKey
         return "ExerciseName." + builtInKey;
     }
 
-    /// <summary>The action that starts a new workout from a finished one.</summary>
-    internal const string REPEAT_WORKOUT = "RepeatWorkout";
 
     /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
     internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
@@ -814,13 +436,10 @@ internal static class TextKey
     /// <summary>The text after Kynex saved a workout as a routine. {0} is the name.</summary>
     internal const string ROUTINE_SAVED = "RoutineSaved";
 
-    /// <summary>The status when the weekly schedule plans a routine that the user deletes.</summary>
-    internal const string ROUTINE_SCHEDULED = "RoutineScheduled";
-
     /// <summary>The status when a routine command did not apply.</summary>
     internal const string STATUS_ROUTINE_NOT_APPLIED = "StatusRoutineNotApplied";
 
-    /// <summary>The newest finished workout on Workouts. {0} is the date, {1} is the size.</summary>
+    /// <summary>The newest finished workout on Train. {0} is the date, {1} is the size.</summary>
     internal const string LAST_WORKOUT = "LastWorkout";
 
     /// <summary>The accessible name of the repeat of the newest finished workout. {0} is the date.</summary>
@@ -898,6 +517,25 @@ internal static class TextKey
     /// <summary>The suggested name of a new backup file. {0} is the date as yyyy-MM-dd.</summary>
     internal const string BACKUP_FILE_NAME = "BackupFileName";
 
+
+    /// <summary>The title of the question before a database export.</summary>
+    internal const string EXPORT_DATABASE_TITLE = "ExportDatabaseTitle";
+
+    /// <summary>The text of the question: the file is plain and not encrypted.</summary>
+    internal const string EXPORT_DATABASE_MESSAGE = "ExportDatabaseMessage";
+
+    /// <summary>The confirm button of the question.</summary>
+    internal const string EXPORT_DATABASE_CONFIRM = "ExportDatabaseConfirm";
+
+    /// <summary>The suggested name of a database export. {0} is the date as yyyy-MM-dd.</summary>
+    internal const string EXPORT_DATABASE_FILE_NAME = "ExportDatabaseFileName";
+
+    /// <summary>The status after a database export.</summary>
+    internal const string EXPORT_DATABASE_DONE = "ExportDatabaseDone";
+
+    /// <summary>The status after a database export that failed.</summary>
+    internal const string EXPORT_DATABASE_FAILED = "ExportDatabaseFailed";
+
     /// <summary>The outcome of an export with a password. {0} is the number of workouts.</summary>
     internal const string BACKUP_SAVED = "BackupSaved";
 
@@ -919,8 +557,6 @@ internal static class TextKey
     /// <summary>The summary of a picked backup file. {0} date, {1} workouts, {2} routines, {3} custom exercises.</summary>
     internal const string RESTORE_SUMMARY = "RestoreSummary";
 
-    /// <summary>The preview text when the backup changes nothing.</summary>
-    internal const string RESTORE_NO_CHANGE = "RestoreNoChange";
 
     /// <summary>The preview label of the items that the backup adds.</summary>
     internal const string RESTORE_COUNT_ADD = "RestoreCountAdd";
@@ -970,9 +606,6 @@ internal static class TextKey
     /// <summary>The title of the settings with two versions.</summary>
     internal const string CONFLICT_SETTINGS = "ConflictSettings";
 
-    /// <summary>The title of the weekly schedule with two versions.</summary>
-    internal const string CONFLICT_SCHEDULE = "ConflictSchedule";
-
     /// <summary>The detail of an item that the backup deleted and the phone changed.</summary>
     internal const string CONFLICT_BACKUP_DELETES = "ConflictBackupDeletes";
 
@@ -988,8 +621,6 @@ internal static class TextKey
     /// <summary>The accessible name of a choice. {0} is the item, {1} is the choice.</summary>
     internal const string CHOICE_NAME = "ChoiceName";
 
-    /// <summary>The hint when an item has no chosen version.</summary>
-    internal const string RESTORE_CHOICES_MISSING = "RestoreChoicesMissing";
 
     /// <summary>The title of the question before a replace.</summary>
     internal const string RESTORE_REPLACE_TITLE = "RestoreReplaceTitle";
@@ -1033,6 +664,15 @@ internal static class TextKey
     /// <summary>The failure when the store could not complete the operation.</summary>
     internal const string BACKUP_STORE_FAILED = "BackupStoreFailed";
 
-    /// <summary>The accessible name of the Health Connect row on Settings. {0} is the state.</summary>
-    internal const string HEALTH_CONNECT_ROW_NAME = "HealthConnectRowName";
+    /// <summary>The version of the app on Settings. {0} is the version.</summary>
+    internal const string ABOUT_VERSION = "AboutVersion";
+
+    /// <summary>The sets of the last completed workout, under the name of an exercise. {0} is the sets.</summary>
+    internal const string LAST_TIME = "LastTime";
+
+    /// <summary>The text between two sets in the last time line.</summary>
+    internal const string LAST_TIME_SEPARATOR = "LastTimeSeparator";
+
+    /// <summary>The sets of the last time that the line does not show. {0} is their number.</summary>
+    internal const string LAST_TIME_MORE = "LastTimeMore";
 }

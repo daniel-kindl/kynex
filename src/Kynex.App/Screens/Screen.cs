@@ -89,7 +89,7 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
     protected AsyncCommand CreateStartFreeCommand(Func<bool>? canExecute = null)
     {
         return new AsyncCommand(
-            async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true),
+            async () => Status = await TrainViewModel.StartAsync(() => Context.Services.Sessions.StartAsync(ScreenContext.NoCancel), Context).ConfigureAwait(true),
             canExecute);
     }
 

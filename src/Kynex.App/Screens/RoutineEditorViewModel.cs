@@ -10,10 +10,10 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The routine editor (R-006, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
+/// The routine editor (R12, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
 /// strength and cardio activities, and changes the targets and the rest of a strength activity. A routine is separate
 /// from each workout, so no change here changes a workout. Each change goes to the store first. The screen then reads the routine again, so it shows only what the
-/// store keeps. A remove and a delete ask first. Back returns to Workouts.
+/// store keeps. A remove and a delete ask first. Back returns to Train.
 /// </summary>
 internal sealed class RoutineEditorViewModel : Screen
 {
@@ -32,8 +32,8 @@ internal sealed class RoutineEditorViewModel : Screen
         NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
         Picker = ExercisePicker.ForCatalog(
             context,
-            ToChoice,
-            CardioOptions,
+            AddExerciseAsync,
+            AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnOverlayChanged);
         BackCommand = CreateBackCommand();
@@ -221,7 +221,7 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <inheritdoc/>
     public override bool HasOverlay => Confirmation is not null || NameSheet.IsOpen || Picker.IsOpen;
 
-    /// <summary>Gets the command that goes back to Workouts.</summary>
+    /// <summary>Gets the command that goes back to Train.</summary>
     public AsyncCommand BackCommand { get; }
 
     /// <summary>Gets the command that asks for a new name.</summary>
@@ -334,7 +334,7 @@ internal sealed class RoutineEditorViewModel : Screen
 
     /// <summary>
     /// Shows a message next to the control that caused it, and hides each other message. The status at the top of the
-    /// screen can be out of view, so only the activity list and the reads use it (AC-062).
+    /// screen can be out of view, so only the activity list and the reads use it.
     /// </summary>
     /// <param name="place">Where the message shows.</param>
     /// <param name="message">The message, or null to hide each message.</param>
@@ -597,30 +597,6 @@ internal sealed class RoutineEditorViewModel : Screen
             Context.Formatter.Format(TextKey.CANCEL),
             () => Confirmation = null,
             action);
-    }
-
-    private ExerciseChoice ToChoice(ExerciseDefinition exercise)
-    {
-        Guid exerciseId = exercise.Id;
-        string name = Context.Formatter.ExerciseName(exercise);
-        return new ExerciseChoice(
-            name,
-            Context.Formatter.Format(ActiveWorkoutViewModel.FormKey(exercise.Form)),
-            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-            new AsyncCommand(() => AddExerciseAsync(exerciseId)));
-    }
-
-    private IEnumerable<ExerciseChoice> CardioOptions()
-    {
-        return Enum.GetValues<CardioType>().Select(type =>
-        {
-            string name = CardioNames.Of(Context.Formatter, type);
-            return new ExerciseChoice(
-                name,
-                string.Empty,
-                Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-                new AsyncCommand(() => AddCardioAsync(type)));
-        });
     }
 
     private Task AskNameAsync()

@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// The History rows (AC-024, AC-039): one read gives each finished workout with the same start, end, active time, offset
+/// The History rows: one read gives each finished workout with the same start, end, active time, offset
 /// and size as the full workout, in the same order.
 /// </summary>
 public sealed class WorkoutSummaryStoreTests : IDisposable

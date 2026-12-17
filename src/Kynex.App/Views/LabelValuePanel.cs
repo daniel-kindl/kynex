@@ -8,7 +8,7 @@ namespace Kynex.App.Views;
 /// <summary>
 /// A line of a label and its value. When both fit on one line, the label is on the left and the value ends on the right
 /// edge, so the values of a list share one edge. When they do not fit, as with large text on a narrow screen, the value
-/// goes under the label and each has the full width, so no text wraps one letter to a line (AC-060). The first child is
+/// goes under the label and each has the full width, so no text wraps one letter to a line. The first child is
 /// the label, the second the value.
 /// </summary>
 [SuppressMessage(

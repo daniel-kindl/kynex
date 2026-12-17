@@ -9,8 +9,8 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (full flow), AC-011 (the summary) and AC-058: Finish shows a complete summary in the display unit, Done goes
-/// Home, and History opens a read-only detail. Back from the detail returns to the same History row.
+/// R2 (full flow): Finish shows a complete summary in the display unit, Done goes
+/// Train, and History opens a read-only detail. Back from the detail returns to the same History row.
 /// </summary>
 public sealed class WorkoutDetailTests : IDisposable
 {
@@ -123,7 +123,7 @@ public sealed class WorkoutDetailTests : IDisposable
     }
 
     [Fact]
-    public async Task DoneGoesHomeWithNoOpenWorkout()
+    public async Task DoneGoesToTrainWithNoOpenWorkout()
     {
         ActiveWorkoutViewModel active = await StartFreeAsync();
         await active.AddExerciseAsync(TestWorkspace.Squat);
@@ -131,7 +131,7 @@ public sealed class WorkoutDetailTests : IDisposable
 
         await summary.DoneCommand.ExecuteAsync();
 
-        HomeViewModel home = Assert.IsType<HomeViewModel>(_navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(_navigator.Current);
         Assert.False(home.HasOpenWorkout);
         Assert.False(await _navigator.GoBackAsync());
     }
@@ -172,7 +172,7 @@ public sealed class WorkoutDetailTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
     }
 

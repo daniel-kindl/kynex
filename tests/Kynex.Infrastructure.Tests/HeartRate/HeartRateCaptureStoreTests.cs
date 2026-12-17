@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.HeartRate;
 
-/// <summary>AC-016: a controlled signal and loss scenario gives ordered samples, an explicit gap and the correct source.</summary>
+/// <summary>R14: a controlled signal and loss scenario gives ordered samples, an explicit gap and the correct source.</summary>
 public sealed class HeartRateCaptureStoreTests : IDisposable
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);

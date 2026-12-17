@@ -8,7 +8,7 @@ using Kynex.Core.HeartRate;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The heart rate of the workout (AC-017, invariant 4). Only a live value shows a number. Each other state shows
+/// The heart rate of the workout (R15, invariant 4). Only a live value shows a number. Each other state shows
 /// "Unavailable" and names why, so an old value never shows as live.
 /// </summary>
 internal sealed class HeartRatePanel : ObservableObject

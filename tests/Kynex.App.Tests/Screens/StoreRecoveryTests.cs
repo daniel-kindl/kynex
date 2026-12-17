@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-050 and UPD-001 step 8: when the store does not open after an update, the app tells why, keeps the data, offers to
+/// UPD-001 step 8: when the store does not open after an update, the app tells why, keeps the data, offers to
 /// save the recovery copy and lets the user try again.
 /// </summary>
 public sealed class StoreRecoveryTests : IDisposable

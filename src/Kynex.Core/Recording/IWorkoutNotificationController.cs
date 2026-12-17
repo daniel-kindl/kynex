@@ -3,7 +3,7 @@ using Kynex.Core.Training;
 namespace Kynex.Core.Recording;
 
 /// <summary>
-/// The workout notification of the platform (R-018, R-019). On Android, it is the notification of the foreground
+/// The workout notification of the platform (R16). On Android, it is the notification of the foreground
 /// recording service: showing it keeps the service, and so the recording, alive while the screen is off.
 /// </summary>
 public interface IWorkoutNotificationController

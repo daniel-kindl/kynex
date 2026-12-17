@@ -1,6 +1,6 @@
 namespace Kynex.Core.Training;
 
-/// <summary>The lifecycle state of a workout session (R-002).</summary>
+/// <summary>The lifecycle state of a workout session (R2).</summary>
 public enum WorkoutSessionState
 {
     /// <summary>The session is prepared and has not started.</summary>

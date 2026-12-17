@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Formatting;
 
-/// <summary>R-040 and P-001: values show in the display unit with the number format of the locale.</summary>
+/// <summary>P-001: values show in the display unit with the number format of the locale.</summary>
 public sealed class ValueFormatterTests
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
@@ -138,21 +138,12 @@ public sealed class ValueFormatterTests
     }
 
     [Fact]
-    public void ATimeOfTheDayAndADateOfTheScheduleUseTheLocale()
+    public void ATimeOfTheDayAndADateUseTheLocale()
     {
         Assert.Equal("07:05", Formatter(English).TimeOfDay(new TimeOnly(7, 5)));
         Assert.Equal("18:30", Formatter(Czech).TimeOfDay(new TimeOnly(18, 30)));
         Assert.Equal("12/7/2026", Formatter(English).Date(new DateOnly(2026, 12, 7)));
         Assert.Equal("07.12.2026", Formatter(Czech).Date(new DateOnly(2026, 12, 7)));
-    }
-
-    [Fact]
-    public void AWeekdayShowsItsNameInTheLocaleAndTheWeekStartsOnTheFirstDayOfTheLocale()
-    {
-        Assert.Equal("Monday", Formatter(English).DayName(DayOfWeek.Monday));
-        Assert.Equal("pondělí", Formatter(Czech).DayName(DayOfWeek.Monday));
-        Assert.Equal(DayOfWeek.Sunday, Formatter(English).FirstDayOfWeek);
-        Assert.Equal(DayOfWeek.Monday, Formatter(Czech).FirstDayOfWeek);
     }
 
     [Theory]
@@ -178,29 +169,6 @@ public sealed class ValueFormatterTests
     public void ATypedTimeOfTheDayThatIsNotAWholeMinuteOfTheDayIsRefused(string text)
     {
         Assert.False(ValueFormatter.TryParseTimeOfDay(text, out _));
-    }
-
-    [Theory]
-    [InlineData("18:30", 18, 30)]
-    [InlineData("7:05", 7, 5)]
-    [InlineData("00:00", 0, 0)]
-    [InlineData("23:59", 23, 59)]
-    public void ATypedReminderTimeIsAClockTimeFrom0000To2359(string text, int hour, int minute)
-    {
-        Assert.True(ValueFormatter.TryParseReminderTime(text, out TimeOnly time));
-
-        Assert.Equal(new TimeOnly(hour, minute), time);
-    }
-
-    [Theory]
-    [InlineData("24:00")]
-    [InlineData("24:30")]
-    [InlineData("")]
-    [InlineData("18:60")]
-    [InlineData("six")]
-    public void ATypedReminderTimeOf24HoursOrNotATimeIsRefused(string text)
-    {
-        Assert.False(ValueFormatter.TryParseReminderTime(text, out _));
     }
 
     [Theory]

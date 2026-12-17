@@ -8,7 +8,7 @@ using Kynex.Core.Training;
 namespace Kynex.Android.Smoke;
 
 /// <summary>
-/// Checks the clock of the composition root (AC-012): the timestamp of <see cref="AppHost.Clock"/> is CLOCK_BOOTTIME,
+/// Checks the clock of the composition root (R14): the timestamp of <see cref="AppHost.Clock"/> is CLOCK_BOOTTIME,
 /// and it is ahead of CLOCK_MONOTONIC by the time that the device slept since boot. The two clocks differ only after
 /// the device slept, so the detail "distinguishes=false" tells that this run could not tell them apart.
 /// </summary>

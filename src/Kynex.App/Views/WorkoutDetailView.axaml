@@ -8,7 +8,7 @@
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
         <!-- The detail from History has a route back and an edit action. The summary ends with Done. The title is in the
-             body, so a long date wraps there with the largest font setting (AC-060). -->
+             body, so a long date wraps there with the largest font setting. -->
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}" ColumnSpacing="{StaticResource Space2}">
             <Button Classes="icon" Command="{Binding BackCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
@@ -18,7 +18,7 @@
             </Button>
         </Grid>
 
-        <ScrollViewer Grid.Row="1">
+        <ScrollViewer x:Name="DetailScroll" Grid.Row="1">
             <!-- The content keeps a readable width in landscape, so a value stays near its label. -->
             <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
                 <TextBlock Classes="title" Text="{Binding TitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
@@ -72,9 +72,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- The heart rate of the workout (HR-001). No coverage shows Unavailable and no number (AC-021). An empty
+                <!-- The heart rate of the workout (HR-001). A workout with no heart rate ledger has no section. No coverage shows Unavailable and no number (R15). An empty
                      list takes no space, so the texts keep the 8 dp step. -->
-                <StackPanel Spacing="{StaticResource Space2}">
+                <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HeartRate.HasLedger}">
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
@@ -88,7 +88,7 @@
                 </StackPanel>
 
                 <!-- Keep this workout as a routine (UC-02). The summary also offers Repeat here, because Done holds the
-                     bottom bar. Delete is quiet and asks first (AC-013). -->
+                     bottom bar. Delete is quiet and asks first (R10). -->
                 <StackPanel Spacing="{StaticResource Space2}">
                     <Button HorizontalAlignment="Stretch" Command="{Binding RepeatCommand}" IsVisible="{Binding IsSummary}" AutomationProperties.Name="{StaticResource RepeatWorkout}">
                         <DockPanel HorizontalAlignment="Center">
@@ -107,8 +107,8 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- The primary action at the bottom, in reach of one thumb (AC-056): Done ends the summary, and Repeat starts this
-             workout again from History (AC-006). -->
+        <!-- The primary action at the bottom, in reach of one thumb: Done ends the summary, and Repeat starts this
+             workout again from History. -->
         <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
             <Panel MaxWidth="{StaticResource ContentMaxWidth}">
                 <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" IsVisible="{Binding IsSummary}" Content="{StaticResource Done}" />
@@ -125,7 +125,7 @@
         <!-- The name of the new routine. -->
         <views:RoutineNameSheetView x:Name="NameSheetView" DataContext="{Binding NameSheet}" IsVisible="{Binding IsOpen}" x:DataType="screens:RoutineNameSheet" />
 
-        <!-- The question before the deletion (AC-013, AC-063). -->
+        <!-- The question before the deletion (R10). -->
         <!-- The question scrolls when the largest font makes it taller than the screen. -->
         <ScrollViewer IsVisible="{Binding HasConfirmation}">
             <Border Classes="dialog" VerticalAlignment="Center" Margin="16">

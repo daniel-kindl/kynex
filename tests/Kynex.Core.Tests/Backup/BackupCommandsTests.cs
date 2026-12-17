@@ -17,12 +17,10 @@ public sealed class BackupCommandsTests
     private readonly FakeBackupStore _store = new();
     private readonly RecordingBackupListener _listener = new();
     private readonly BackupCommands _commands;
-    private int _restored;
 
     public BackupCommandsTests()
     {
         _commands = new BackupCommands(_store, _listener, new ManualTimeProvider(s_now));
-        _commands.Restored += (_, _) => _restored++;
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -106,7 +104,7 @@ public sealed class BackupCommandsTests
     }
 
     [Fact]
-    public async Task ARestoreDeletesTheStagedFileAndAsksForASync()
+    public async Task ARestoreDeletesTheStagedFile()
     {
         (StagedBackup staged, RestorePreview preview) = await PreviewAsync(RestoreMode.Replace);
 
@@ -114,7 +112,6 @@ public sealed class BackupCommandsTests
 
         Assert.Equal(BackupFailure.None, failure);
         Assert.Empty(_store.Staged);
-        Assert.Equal(1, _restored);
         Assert.Equal(["restored Replace written=1 deleted=1"], _listener.Events);
     }
 
@@ -123,7 +120,7 @@ public sealed class BackupCommandsTests
     [InlineData(BackupFailure.Changed)]
     [InlineData(BackupFailure.StorageFull)]
     [InlineData(BackupFailure.StoreFailed)]
-    public async Task ARestoreFailureKeepsTheStagedFileAndAsksForNoSync(BackupFailure failure)
+    public async Task ARestoreFailureKeepsTheStagedFile(BackupFailure failure)
     {
         (StagedBackup staged, RestorePreview preview) = await PreviewAsync(RestoreMode.Merge);
         _store.RestoreFailure = failure;
@@ -132,7 +129,6 @@ public sealed class BackupCommandsTests
 
         Assert.Equal(failure, result);
         Assert.Contains(staged.Id, _store.Staged);
-        Assert.Equal(0, _restored);
         Assert.Equal(["restore failed " + failure], _listener.Events);
     }
 

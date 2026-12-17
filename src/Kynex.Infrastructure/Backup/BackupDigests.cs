@@ -1,6 +1,5 @@
 using System;
 using Kynex.Core.Backup;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 
 namespace Kynex.Infrastructure.Backup;
@@ -44,14 +43,5 @@ internal static class BackupDigests
     {
         bool empty = settings is { Units: null, GlobalRest: null, Zones: null, ExerciseRests.Count: 0, Favorites.Count: 0 };
         return empty ? null : BackupFormat.Hash(writer => SettingsJson.WriteSettings(writer, settings));
-    }
-
-    /// <summary>Gives the checksum of the weekly schedule.</summary>
-    /// <param name="schedule">The schedule.</param>
-    /// <returns>The SHA-256, or null when the schedule has no assignment and no skip.</returns>
-    public static string? Schedule(WeeklySchedule schedule)
-    {
-        bool empty = schedule.Assignments.Count == 0 && schedule.Skips.Count == 0;
-        return empty ? null : BackupFormat.Hash(writer => SettingsJson.WriteSchedule(writer, schedule));
     }
 }

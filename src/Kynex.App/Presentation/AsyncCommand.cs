@@ -10,11 +10,7 @@ namespace Kynex.App.Presentation;
 /// </summary>
 /// <param name="execute">The work.</param>
 /// <param name="canExecute">Tells if the command can run, apart from a run that is in progress.</param>
-/// <param name="blocksWhileRunning">
-/// False for work that only reads and that shows only its newest result, such as a choice on Progress. The command can
-/// then run again while it runs, and its control stays enabled, so the control keeps the keyboard focus (AC-060).
-/// </param>
-internal sealed class AsyncCommand(Func<Task> execute, Func<bool>? canExecute = null, bool blocksWhileRunning = true) : ICommand
+internal sealed class AsyncCommand(Func<Task> execute, Func<bool>? canExecute = null) : ICommand
 {
     private bool _isRunning;
 
@@ -24,7 +20,7 @@ internal sealed class AsyncCommand(Func<Task> execute, Func<bool>? canExecute = 
     /// <inheritdoc/>
     public bool CanExecute(object? parameter)
     {
-        return !(blocksWhileRunning && _isRunning) && (canExecute?.Invoke() ?? true);
+        return !_isRunning && (canExecute?.Invoke() ?? true);
     }
 
     /// <inheritdoc/>
@@ -39,12 +35,6 @@ internal sealed class AsyncCommand(Func<Task> execute, Func<bool>? canExecute = 
     {
         if (!CanExecute(parameter: null))
         {
-            return;
-        }
-
-        if (!blocksWhileRunning)
-        {
-            await execute().ConfigureAwait(true);
             return;
         }
 

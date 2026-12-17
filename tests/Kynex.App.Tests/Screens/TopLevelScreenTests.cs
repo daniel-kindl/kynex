@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Screens;
 
-/// <summary>AC-058 and R-062: Home, Workouts and History show their data, their empty states and a next action.</summary>
+/// <summary>Train, History and Settings show their data, their empty states and a next action.</summary>
 public sealed class TopLevelScreenTests : IDisposable
 {
     private readonly TestWorkspace _workspace = new();
@@ -18,20 +18,20 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeOffersAFreeWorkoutWhenNoWorkoutIsOpen()
+    public async Task TrainOffersAFreeWorkoutWhenNoWorkoutIsOpen()
     {
         Navigator navigator = await StartAsync();
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
 
         Assert.False(home.HasOpenWorkout);
         Assert.True(home.StartFreeCommand.CanExecute(parameter: null));
     }
 
     [Fact]
-    public async Task HomeStartsAFreeWorkoutAndOpensTheActiveWorkout()
+    public async Task TrainStartsAFreeWorkoutAndOpensTheActiveWorkout()
     {
         Navigator navigator = await StartAsync();
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
 
         await home.StartFreeCommand.ExecuteAsync();
 
@@ -42,15 +42,15 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task BackFromTheActiveWorkoutGoesHomeAndKeepsTheWorkoutOpen()
+    public async Task BackFromTheActiveWorkoutGoesToTrainAndKeepsTheWorkoutOpen()
     {
         Navigator navigator = await StartAsync();
-        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync();
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync();
         Guid sessionId = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current).SessionId;
 
         Assert.True(await navigator.GoBackAsync());
 
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
         Assert.True(home.HasOpenWorkout);
         WorkoutSession? open = await _workspace.Services.Sessions.FindOpenAsync(TestWorkspace.Cancel);
         Assert.Equal(sessionId, open!.Id);
@@ -58,12 +58,12 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HomeResumesTheOpenWorkoutAfterARestart()
+    public async Task TrainResumesTheOpenWorkoutAfterARestart()
     {
         Guid sessionId = (await _workspace.Services.Sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
         _workspace.Restart();
         Navigator navigator = await StartAsync();
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
         Assert.True(home.HasOpenWorkout);
 
         await home.ResumeCommand.ExecuteAsync();
@@ -72,29 +72,28 @@ public sealed class TopLevelScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task WorkoutsShowsTheEmptyStateWithAFreeWorkoutAction()
+    public async Task TrainShowsTheEmptyStateWithAFreeWorkoutAndANewRoutineAction()
     {
         Navigator navigator = await StartAsync();
-        await navigator.ShowTabAsync(Tab.Workouts);
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(navigator.Current);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(navigator.Current);
 
-        Assert.True(workouts.IsEmpty);
-        Assert.Empty(workouts.Routines);
-        Assert.True(workouts.StartFreeCommand.CanExecute(parameter: null));
+        Assert.True(train.IsEmpty);
+        Assert.Empty(train.Routines);
+        Assert.True(train.StartFreeCommand.CanExecute(parameter: null));
+        Assert.True(train.NewRoutineCommand.CanExecute(parameter: null));
     }
 
     [Fact]
-    public async Task WorkoutsStartsARoutine()
+    public async Task OneStartOnARoutineOfTheLaunchScreenRunsTheWorkout()
     {
         Guid routineId = Guid.NewGuid();
         _ = await _workspace.Services.Routines.CreateAsync(routineId, "Legs", TestWorkspace.Cancel);
         _ = await _workspace.Services.Routines.AddActivityAsync(routineId, Guid.NewGuid(), TestWorkspace.Squat, TestWorkspace.Cancel);
         Navigator navigator = await StartAsync();
-        await navigator.ShowTabAsync(Tab.Workouts);
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(navigator.Current);
-        RoutineItem legs = Assert.Single(workouts.Routines);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(navigator.Current);
+        RoutineItem legs = Assert.Single(train.Routines);
         Assert.Equal("Legs", legs.Name);
-        Assert.False(workouts.IsEmpty);
+        Assert.False(train.IsEmpty);
 
         await legs.StartCommand.ExecuteAsync();
 
@@ -102,6 +101,39 @@ public sealed class TopLevelScreenTests : IDisposable
         WorkoutSession? open = await _workspace.Services.Sessions.FindOpenAsync(TestWorkspace.Cancel);
         Assert.Equal(open!.Id, active.SessionId);
         _ = Assert.Single(open.Activities);
+    }
+
+    [Fact]
+    public async Task ARoutineRowOffersEditAndTheEditorOpensFromTrain()
+    {
+        Guid routineId = Guid.NewGuid();
+        _ = await _workspace.Services.Routines.CreateAsync(routineId, "Legs", TestWorkspace.Cancel);
+        Navigator navigator = await StartAsync();
+        RoutineItem legs = Assert.Single(Assert.IsType<TrainViewModel>(navigator.Current).Routines);
+
+        await legs.EditCommand!.ExecuteAsync();
+
+        Assert.Equal(routineId, Assert.IsType<RoutineEditorViewModel>(navigator.Current).RoutineId);
+    }
+
+    [Fact]
+    public async Task WhileAWorkoutIsOpenTrainOffersOnlyResumeAndKeepsTheRoutinesEditable()
+    {
+        Guid routineId = Guid.NewGuid();
+        _ = await _workspace.Services.Routines.CreateAsync(routineId, "Legs", TestWorkspace.Cancel);
+        Guid openId = (await _workspace.Services.Sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
+        Navigator navigator = await StartAsync();
+        TrainViewModel train = Assert.IsType<TrainViewModel>(navigator.Current);
+        RoutineItem legs = Assert.Single(train.Routines);
+
+        Assert.True(train.HasOpenWorkout);
+        Assert.False(train.CanStart);
+        Assert.False(train.StartFreeCommand.CanExecute(parameter: null));
+        Assert.False(legs.StartCommand.CanExecute(parameter: null));
+        Assert.True(legs.EditCommand!.CanExecute(parameter: null));
+        Assert.True(train.NewRoutineCommand.CanExecute(parameter: null));
+        await train.ResumeCommand.ExecuteAsync();
+        Assert.Equal(openId, Assert.IsType<ActiveWorkoutViewModel>(navigator.Current).SessionId);
     }
 
     [Fact]

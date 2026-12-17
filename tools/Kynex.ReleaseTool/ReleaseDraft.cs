@@ -1,7 +1,8 @@
 namespace Kynex.ReleaseTool;
 
-/// <summary>A downloaded draft release.</summary>
-/// <param name="Folder">The folder with each asset of the draft and no other file.</param>
-/// <param name="Tag">The tag of the draft.</param>
+/// <summary>A signed release before the workflow publishes it.</summary>
+/// <param name="Folder">The folder with the signed APK and no other file.</param>
+/// <param name="Version">The version, with no "v".</param>
+/// <param name="VersionCode">The Android version code.</param>
 /// <param name="Notes">The release notes.</param>
-internal sealed record ReleaseDraft(string Folder, string Tag, string Notes);
+internal sealed record ReleaseDraft(string Folder, string Version, long VersionCode, string Notes);

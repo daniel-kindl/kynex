@@ -1,0 +1,289 @@
+# Kynex specification
+
+This is the only current specification of Kynex. It replaces v0.5 and the
+v0.6 planning baseline in issue #5. Their full text stays in Git history.
+Column-level facts of the database are in [the database guide](../database.md).
+
+## 1. Purpose
+
+Kynex is the workout logger that you barely notice using. It is a personal,
+local-first Android app for strength and cardio training.
+
+- Logging is the product. The user trains, records each set in a second or
+  two and puts the phone away.
+- The data is the long-term asset. Years later, the owner opens the database
+  with ordinary tools and answers questions that nobody planned for.
+- Visualization comes later and reads the same data.
+
+The primary user is the owner. Kynex has no account, no server and no
+subscription, and it works without a network for as long as Android runs it.
+
+## 2. Principles
+
+1. Fewer features, each one exceptional. A feature, screen, dependency or
+   abstraction must serve logging or the data.
+2. One hand, little typing, little navigation. Defaults come from the last
+   time, from the routine or from the settings. Kynex never records a value
+   that the user did not confirm.
+3. A confirmed action is durable. Kynex tells the user that a set is saved
+   only after the database commit.
+4. Raw observations stay raw. Kynex stores what it observed or what the user
+   entered, and says which one it is. It derives the rest when it needs it.
+   It never fabricates a measurement or fills a gap.
+5. Boring technology, direct code, small modules. Delete before reorganizing.
+
+## 3. Scope
+
+### In scope
+
+- Strength, cardio and mixed workouts.
+- Built-in and custom exercises. Saved routines. Free workouts. Repeat of a
+  completed workout.
+- Starting values from the previous workout or the routine targets.
+- Automatic rest timer after each set, adjustable while it runs.
+- One preferred standard Bluetooth LE heart rate sensor, automatic
+  reconnection and a continuous heart rate ledger, also with the screen off.
+- A workout notification with pause, resume and the route back to the app.
+- History, workout detail, simple per-workout summaries and correction of
+  completed workouts.
+- Crash and process-death recovery of the open workout.
+- Manual backup and restore, with optional password encryption.
+- A database snapshot that the user saves outside the app.
+- Dark-mode-first Android UI.
+
+### Removed
+
+These features were built and are now removed, with their code, tests,
+permissions and docs:
+
+- Weekly schedule and workout reminders. Migration 22 drops their tables.
+- The in-app updater: update checks, signed update manifests, revocation
+  ledger, download and install. Until it returns (see Deferred), the user
+  installs a newer signed APK from GitHub Releases, and Kynex has no network
+  permission.
+- Health Connect export and import. The `health_*` tables stay untouched in
+  existing databases, so imported records are not lost. Kynex no longer
+  writes or shows them.
+- The Progress screen: charts, personal records, muscle volume, cardio
+  comparisons. The SQL examples in [docs/sql](../sql/) answer these
+  questions from the database.
+
+### Deferred
+
+Not now, and no code is kept for them:
+
+- An in-app updater. The owner plans to bring it back in a later version,
+  with a new design and its own specification. The removed code stays in
+  the Git history before this specification.
+- Analytics screens and charts. Health Connect. Cloud sync. An API server.
+- Other platforms. Translations. Extensive customization.
+- Merge of divergent backups beyond the current restore.
+- RPE or RIR entry. Set types beyond warm-up.
+
+### Non-goals
+
+GPS and routes, a watch app, social features, coaching, gamification,
+calorie or readiness estimates, accounts, ads and telemetry.
+
+## 4. Core journeys
+
+Each journey states its target. The verification section says how each is
+proved.
+
+| ID | Journey | Target |
+| --- | --- | --- |
+| J1 | Start a saved routine | The app opens on Train. Start on the routine: 1 tap. |
+| J2 | Start a free workout and add an exercise | Start free workout, Add exercise, a recent exercise: 3 taps. No keyboard. |
+| J3 | Log a set with the offered values | 1 tap on Complete set. The rest timer starts. The next set offers the same values. |
+| J4 | Log a set with a changed weight or reps | Steppers next to the values, no extra screen, no keyboard needed. |
+| J5 | Cardio | Start, then Stop. Distance, resistance and heart rate values are optional. |
+| J6 | Resume after the app or phone stopped | The next launch offers Resume, Finish or Discard of the open workout. |
+| J7 | Finish | Finish, then confirm. No questionnaire. |
+| J8 | Correct an old workout | History, workout, Edit. |
+| J9 | Back up and restore | Settings, Backup. Restore shows a preview first. |
+| J10 | Take the data out | Settings, Export database, Export, Save: a SQLite file in a folder the user picks. |
+
+## 5. Functional requirements
+
+Required behavior. Each requirement has acceptance criteria that a test or a
+device check can prove.
+
+### Workouts
+
+- **R1. One open workout.** At most one workout is active or paused. A start
+  while one is open goes to the open one.
+  AC: a second start does not create a session (database test).
+- **R2. Lifecycle.** A workout is active, paused, completed or discarded.
+  Pause and resume close and open active periods. Active time excludes paused
+  time.
+  AC: invalid transitions are refused. Active time equals the sum of the
+  periods (unit test).
+- **R3. Durable sets.** A completed set is committed in one transaction before
+  the UI shows it as saved.
+  AC: after the process is killed, every set the UI showed as saved is in
+  the database (integration test, device check).
+- **R4. Measurement forms.** A set records the values of its exercise form.
+  The forms are weight and reps, reps, assisted reps, duration, weight and
+  duration, and bodyweight with optional added load. A warm-up mark excludes
+  the set from working volume.
+  AC: each form accepts its valid values and refuses the others (unit test).
+- **R5. Starting values.** The set inputs start from the routine targets.
+  An exercise added without targets gets targets from the last completed
+  workout with that exercise: its working sets. Kynex matches by exercise
+  id, else built-in key, else name and form. Warm-ups are not copied. The active
+  workout shows them as "Last time". The next set offers the values of the
+  set before. A starting value is not a recorded value.
+  AC: an unconfirmed starting value is never stored as a set. The targets
+  come from the newest completed workout (view-model and store tests).
+- **R6. Rest timer.** A completed set starts a rest timer: the routine
+  override, else the exercise override, else the global default (90 s).
+  The user adds or removes time or skips. Pause freezes it. It survives a
+  restart. Kynex writes it only at these changes, never per second. Each set
+  stores the initial duration of the timer it started.
+  AC: remaining time is correct after pause, resume and restart (unit and
+  integration tests).
+- **R7. Cardio.** A cardio activity has a type: indoor cycling, running,
+  walking or generic. It has its own start and stop. The user can enter a
+  distance, a resistance, and an average and peak heart rate. An absent
+  value stays absent, never zero.
+  AC: a cardio activity completes with no optional value and no sensor
+  (integration test).
+- **R8. Edits during the workout.** The user adds, removes, reorders and
+  corrects activities and sets. The heart rate ledger does not change.
+  AC: each edit persists and the ledger is unchanged (integration test).
+- **R9. Corrections.** A completed workout can be corrected: times, notes,
+  activities, sets, cardio values. Each correction is one transaction and
+  increases the revision. A correction never changes a heart rate entry.
+  AC: a corrected time changes the active periods, not the ledger
+  (integration test).
+- **R10. Delete.** Deleting a completed workout needs confirmation and
+  leaves a tombstone. A deleted identifier is never used again.
+  AC: delete and restore tests.
+
+### Library
+
+- **R11. Exercises.** The built-in catalog has stable keys, names, forms and
+  primary muscle groups. It is also stored in the database. A custom
+  exercise has a name and a form. Archiving hides it from new activities
+  and keeps history.
+  AC: the stored catalog equals the code catalog (drift test).
+- **R12. Routines.** A routine has ordered strength and cardio activities
+  with targets and optional rest overrides. A workout copies the routine.
+  Changing one never changes the other.
+  AC: integration tests.
+
+### Heart rate
+
+- **R13. Sensor.** Kynex uses the standard Heart Rate Service (0x180D,
+  measurement 0x2A37) of one preferred sensor. It connects when a workout
+  starts and reconnects after a loss, with the first attempt within 5 s.
+- **R14. Ledger.** Kynex appends each sample to the ledger of the workout:
+  bpm, contact, sensor and phone receipt time. It also appends each sensor
+  event: connected, disconnected, reconnecting, stale, permission denied,
+  Bluetooth off, source changed, stopped and interrupted. Entries are never
+  changed. Receipt time is the phone clock, anchored to wall time at process
+  start and advanced by a monotonic clock that counts sleep.
+  AC: the database refuses an update of an entry. A gap always has an event
+  (integration test).
+- **R15. No sensor is no problem.** A missing, denied or lost sensor never
+  stops logging. A value older than 5 s is shown as no value.
+  AC: a workout completes with Bluetooth permission denied (device check).
+- **R16. Screen off.** A foreground service keeps the open workout recording
+  while the screen is off. The notification pauses and resumes. Finish
+  happens in the app.
+  AC: a 30-minute screen-off workout on the reference device records samples
+  with only explained gaps (device check).
+
+### Data ownership
+
+- **R17. Backup.** A backup file holds every completed workout with its
+  heart rate ledger, the routines, the custom exercises and the settings.
+  A password encrypts it (PBKDF2-SHA256, AES-GCM). Restore validates the
+  whole file, shows a preview, and then merges or replaces in one step with
+  a rollback copy. Backups from older versions restore.
+  AC: round trip, wrong password, corrupt file, interrupted restore and
+  old-backup fixtures (integration tests).
+- **R18. Database snapshot.** Settings, Export database writes a consistent
+  copy of the database (VACUUM INTO, integrity check) to a file that the user
+  chooses. The app says that the file is not encrypted before it writes.
+  AC: the snapshot opens in a plain SQLite client and answers the example
+  queries (integration test, device check).
+- **R19. Queryable.** The schema follows section 6. The SQL examples in
+  [docs/sql](../sql/) answer the questions in their headers and are tested
+  against a realistic generated history.
+  AC: each example equals an independent computation (integration test).
+
+## 6. Data model and semantics
+
+SQLite is the only store. [The database guide](../database.md) documents each
+table. These rules hold for every table:
+
+- Stable text GUID identifiers. Explicit foreign keys. STRICT tables.
+- Canonical units: kilograms, metres, whole seconds, bpm. The display unit
+  never changes the stored value.
+- Instants are UTC ISO 8601 text. A workout keeps the UTC offset at its
+  start, which sets its local date.
+- NULL means not recorded. Zero is a recorded zero.
+- Entered and observed values are separate. Cardio average and peak heart
+  rate are entered. The ledger is observed. `heart_rate_summary` is a
+  derived cache. The time between two set completions is not rest.
+- A built-in exercise joins through `builtin_key` to `builtin_exercise`.
+  An activity keeps a snapshot of the exercise name and form.
+- Schema changes are numbered, transactional migrations. Kynex makes a
+  verified copy of the database before the first migration step and keeps it
+  when a step fails. A migration never deletes workout data.
+
+## 7. Persistence and recovery
+
+- Every command is one `BEGIN IMMEDIATE` transaction with WAL and
+  `synchronous = FULL`.
+- The UI does not own the recording. The foreground service and the store
+  do. After process death the next launch finds the open workout and offers
+  Resume, Finish or Discard. Resume writes an interruption to the ledger.
+- A failed store open shows a recovery screen and never resets the
+  database.
+
+## 8. UX and visual direction
+
+- Three destinations: **Train**, **History**, **Settings**. Train starts a
+  routine, a free workout or a repeat, resumes the open workout and manages
+  routines and exercises. The active workout is its own focused screen.
+- The active workout shows the current exercise, the set inputs and Complete
+  set first. Complete set is at least 56 dp tall and in thumb reach. Each
+  touch target is at least 48 x 48 dp.
+- Dark first, one accent color, high contrast, tabular numerals for values,
+  few borders and no decoration. The visual tokens are in
+  [DESIGN.md](../../DESIGN.md).
+- No onboarding, no dashboard, no motivational text.
+
+## 9. Privacy
+
+- Kynex has no network permission and sends nothing anywhere.
+- Logs carry no health values.
+- A backup can be encrypted. A database snapshot is plain and the UI says
+  so.
+- Kynex never deletes workouts or heart rate entries on its own.
+
+## 10. Technical constraints
+
+Implementation decisions, changeable with evidence:
+
+- C# on .NET 11, Avalonia UI with compiled AXAML bindings, SQLite through
+  Microsoft.Data.Sqlite.
+- Android 15 (API 35) minimum, so the Galaxy A14 5G can be the reference
+  device. Phone layout only.
+- Projects: Core (domain, no platform types), Infrastructure (SQLite,
+  backup), App (screens), Android host.
+- Distribution: signed APKs on GitHub Releases. The release workflow needs
+  the owner's approval to sign and publish.
+- Strict analyzers, warnings as errors, a locked restore.
+
+## 11. Verification
+
+- Unit tests for domain rules, integration tests on a real SQLite file for
+  persistence, migrations, backup and the SQL examples.
+- Migration tests start from a database at an older schema with real rows.
+- Device checks on the Galaxy A14 5G: an upgrade with data, the
+  journeys, a killed process mid-workout, and screen off with a sensor.
+- Each report says which checks ran, on which build and device, and which
+  did not run.

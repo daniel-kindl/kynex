@@ -6,7 +6,7 @@ using Xunit;
 namespace Kynex.Core.Tests.Training;
 
 /// <summary>
-/// AC-024 and invariant 11: History places each workout on the local date of its start, in the UTC offset of its start.
+/// invariant 11: History places each workout on the local date of its start, in the UTC offset of its start.
 /// Several workouts on one day, a workout across midnight and a later time zone change give consistent dates.
 /// </summary>
 public sealed class WorkoutCalendarTests

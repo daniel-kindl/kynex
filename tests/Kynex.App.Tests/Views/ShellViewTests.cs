@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -9,7 +10,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>AC-058: the bottom navigation is the same on each top-level screen and absent while a workout records.</summary>
+/// <summary>The bottom navigation is the same on each top-level screen and absent while a workout records.</summary>
 public sealed class ShellViewTests : System.IDisposable
 {
     private readonly TestWorkspace _workspace = new();
@@ -25,17 +26,17 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            foreach (Tab tab in new[] { Tab.Home, Tab.Workouts, Tab.Progress, Tab.History })
+            foreach (Tab tab in new[] { Tab.Train, Tab.History, Tab.Settings })
             {
                 await navigator.ShowTabAsync(tab).ConfigureAwait(true);
                 UiTree.Settle();
 
                 TabStrip navigation = UiTree.Find<TabStrip>(window, UiTree.Text("NavigationLabel"));
                 Assert.Equal((int)tab, navigation.SelectedIndex);
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHome"));
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabWorkouts"));
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabProgress"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabTrain"));
                 _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHistory"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabSettings"));
+                Assert.Equal(3, UiTree.All<TabStripItem>(window).Count());
             }
         });
     }
@@ -59,7 +60,7 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             UiTree.Settle();
 
             foreach (TabStripItem item in UiTree.All<TabStripItem>(window))
@@ -98,7 +99,7 @@ public sealed class ShellViewTests : System.IDisposable
     }
 
     [Fact]
-    public Task HomeFocusesItsFirstAction()
+    public Task TrainFocusesItsFirstAction()
     {
         return Ui.RunAsync(async () =>
         {

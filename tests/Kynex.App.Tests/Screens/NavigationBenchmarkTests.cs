@@ -9,14 +9,14 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// The PERF-001 navigation timing (AC-039): each transition between Home, History, the detail, Progress and Workouts
+/// The PERF-001 navigation timing: each transition between Train, History, the detail and Settings
 /// runs the same number of times, a trial ends when the screen has its data and the UI settled, and a trial that does
 /// not end in time is a failure.
 /// </summary>
 public sealed class NavigationBenchmarkTests : IDisposable
 {
     private static readonly string[] Transitions =
-        ["home-history", "history-detail", "detail-history", "history-progress", "progress-workouts", "workouts-home"];
+        ["train-history", "history-detail", "detail-history", "history-settings", "settings-train"];
 
     private readonly TestWorkspace _workspace = new();
 
@@ -35,7 +35,7 @@ public sealed class NavigationBenchmarkTests : IDisposable
 
         Assert.Equal(Transitions.SelectMany(static transition => Enumerable.Repeat(transition, 3)).Order(StringComparer.Ordinal), trials.Select(static trial => trial.Transition).Order(StringComparer.Ordinal));
         Assert.All(trials, static trial => Assert.NotNull(trial.Duration));
-        _ = Assert.IsType<HomeViewModel>(navigator.Current);
+        _ = Assert.IsType<TrainViewModel>(navigator.Current);
     }
 
     [Fact]
@@ -78,15 +78,15 @@ public sealed class NavigationBenchmarkTests : IDisposable
     }
 
     [Fact]
-    public async Task TheRunStartsOnHome()
+    public async Task TheRunStartsOnTrain()
     {
         Guid workout = await _workspace.FinishedWorkoutAsync(sets: 1);
         Navigator navigator = await StartAsync();
-        await navigator.ShowTabAsync(Tab.Progress);
+        await navigator.ShowTabAsync(Tab.Settings);
 
         IReadOnlyList<NavigationTrial> trials = await NavigationBenchmark.RunAsync(navigator, workout, 1, Settled, TimeSpan.FromSeconds(30), TestWorkspace.Cancel);
 
-        Assert.Equal("home-history", trials[0].Transition);
+        Assert.Equal("train-history", trials[0].Transition);
         _ = Assert.NotNull(trials[0].Duration);
     }
 

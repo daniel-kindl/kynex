@@ -8,7 +8,7 @@ namespace Kynex.App.Formatting;
 
 /// <summary>
 /// Shows values in the display units with the number format of the locale, and reads typed values back to the
-/// canonical units (R-040, P-001). The store keeps the canonical value, so a unit change never changes data.
+/// canonical units (P-001). The store keeps the canonical value, so a unit change never changes data.
 /// </summary>
 /// <param name="text">The visible text.</param>
 /// <param name="culture">The locale for numbers and times.</param>
@@ -109,15 +109,6 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
             : string.Create(culture, $"{value.Minutes}:{value.Seconds:00}");
     }
 
-    /// <summary>Shows a duration as h:mm:ss, also below one hour. A negative duration shows as zero.</summary>
-    /// <param name="duration">The duration.</param>
-    /// <returns>For example "0:20:00" or "1:05:00".</returns>
-    public string DurationWithHours(TimeSpan duration)
-    {
-        TimeSpan value = duration < TimeSpan.Zero ? TimeSpan.Zero : duration;
-        return string.Create(culture, $"{(int)value.TotalHours}:{value.Minutes:00}:{value.Seconds:00}");
-    }
-
     /// <summary>Reads a typed duration: whole seconds, m:ss or h:mm:ss.</summary>
     /// <param name="typed">The typed text.</param>
     /// <param name="duration">The duration.</param>
@@ -162,27 +153,6 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     public static bool TryParseTimeOfDay(string? typed, out TimeOnly time)
     {
         return TimeOnly.TryParseExact(typed?.Trim(), s_timeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out time);
-    }
-
-    /// <summary>
-    /// Reads a typed time for a reminder: a clock time from 00:00 to 23:59, such as "18:30" or "7:05". Unlike
-    /// <see cref="TryParseTimeOfDay(string?, out TimeOnly)"/>, it refuses an hour of 24, because the reminder would save 00:00 and
-    /// the text of the field says 23:59 at most.
-    /// </summary>
-    /// <param name="typed">The typed text.</param>
-    /// <param name="time">The time of day.</param>
-    /// <returns>True when the text is a clock time from 00:00 to 23:59.</returns>
-    public static bool TryParseReminderTime(string? typed, out TimeOnly time)
-    {
-        if (TryParseTimeOfDay(typed, out time)
-            && int.TryParse(typed?.Trim().Split(':')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int hour)
-            && hour <= 23)
-        {
-            return true;
-        }
-
-        time = TimeOnly.MinValue;
-        return false;
     }
 
     /// <summary>Reads a typed decimal number of zero or more.</summary>
@@ -272,7 +242,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     }
 
     /// <summary>
-    /// Shows a date as day and abbreviated month, for a chart or a record. The year shows only when it is not the year of
+    /// Shows a date as day and abbreviated month. The year shows only when it is not the year of
     /// today, so the date stays short and still has no doubt.
     /// </summary>
     /// <param name="date">The date.</param>
@@ -300,23 +270,12 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return TimeZoneInfo.ConvertTime(instant, zone).ToString("d", culture);
     }
 
-    /// <summary>Shows a time of the day in 24-hour time (P-001), for example the time of a reminder.</summary>
+    /// <summary>Shows a time of the day in 24-hour time (P-001), for example the start of a workout.</summary>
     /// <param name="time">The time of the day.</param>
     /// <returns>For example "07:05".</returns>
     public string TimeOfDay(TimeOnly time)
     {
         return time.ToString("HH:mm", culture);
-    }
-
-    /// <summary>Gets the first day of the week in the locale. The weekly schedule starts on it.</summary>
-    public DayOfWeek FirstDayOfWeek => culture.DateTimeFormat.FirstDayOfWeek;
-
-    /// <summary>Shows the name of a weekday in the locale.</summary>
-    /// <param name="day">The weekday.</param>
-    /// <returns>For example "Monday".</returns>
-    public string DayName(DayOfWeek day)
-    {
-        return culture.DateTimeFormat.GetDayName(day);
     }
 
     /// <summary>Formats the text of a key with values in the locale.</summary>
@@ -328,7 +287,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return string.Format(culture, text.Get(key), values);
     }
 
-    /// <summary>Gets the name that the UI shows for a catalog exercise (AC-040).</summary>
+    /// <summary>Gets the name that the UI shows for a catalog exercise (R11).</summary>
     /// <param name="exercise">The exercise.</param>
     /// <returns>The name from the string resource of its built-in key, else the name of the exercise.</returns>
     public string ExerciseName(ExerciseDefinition exercise)

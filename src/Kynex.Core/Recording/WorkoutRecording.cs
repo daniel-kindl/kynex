@@ -7,7 +7,7 @@ using Kynex.Core.Training;
 namespace Kynex.Core.Recording;
 
 /// <summary>
-/// The recording of the open session (R-018 to R-020). The UI and the Android recording service share one instance
+/// The recording of the open session (R16). The UI and the Android recording service share one instance
 /// per process. It keeps the heart rate capture and the workout notification in step with the open session: after
 /// each committed session change it reads the open session again, so a change from either surface shows on both.
 /// Finish and discard stop the capture first, so the heart rate ledger ends inside the workout.
@@ -70,7 +70,7 @@ public sealed class WorkoutRecording : IDisposable
 
     /// <summary>
     /// Syncs again after the work before it, and returns at once, but only while a session records. An unfinished
-    /// workout that the user did not resume stays as it is (AC-020). A store failure leaves the state as it is. The
+    /// workout that the user did not resume stays as it is (R14). A store failure leaves the state as it is. The
     /// platform calls it after a permission change, for example a Bluetooth grant that lets the recording service start.
     /// </summary>
     public void SyncLater()
@@ -81,7 +81,7 @@ public sealed class WorkoutRecording : IDisposable
     /// <summary>
     /// Completes a session. The capture stops first, or ends the ledger of a session that does not record. When the
     /// session does not complete, the open session records again. Only the UI calls it, after the user confirmed
-    /// (AC-019).
+    /// (R16).
     /// </summary>
     /// <param name="sessionId">The session.</param>
     /// <param name="cancellationToken">Stops the wait.</param>
@@ -104,7 +104,7 @@ public sealed class WorkoutRecording : IDisposable
     }
 
     /// <summary>
-    /// Pauses the session that records, for the Pause action of the workout notification (AC-019). It runs after each
+    /// Pauses the session that records, for the Pause action of the workout notification (R16). It runs after each
     /// change before it, so an action that comes during a finish or a discard changes nothing.
     /// </summary>
     /// <param name="cancellationToken">Stops the wait.</param>
@@ -115,7 +115,7 @@ public sealed class WorkoutRecording : IDisposable
     }
 
     /// <summary>
-    /// Resumes the session that records, for the Resume action of the workout notification (AC-019). It runs after
+    /// Resumes the session that records, for the Resume action of the workout notification (R16). It runs after
     /// each change before it, so an action that comes during a finish or a discard changes nothing.
     /// </summary>
     /// <param name="cancellationToken">Stops the wait.</param>

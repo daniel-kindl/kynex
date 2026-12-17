@@ -14,12 +14,12 @@ using Xunit;
 namespace Kynex.App.Tests.Theme;
 
 /// <summary>
-/// AC-060: the text follows the largest OS font setting, and no critical content is clipped. Avalonia does not apply
+/// The text follows the largest OS font setting, and no critical content is clipped. Avalonia does not apply
 /// the Android font scale, so the app scales its font tokens.
 /// </summary>
 public sealed partial class TextScaleTests : IDisposable
 {
-    private static readonly string[] s_tabs = ["TabHome", "TabWorkouts", "TabProgress", "TabHistory"];
+    private static readonly string[] s_tabs = ["TabTrain", "TabHistory", "TabSettings"];
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -77,7 +77,7 @@ public sealed partial class TextScaleTests : IDisposable
             }
 
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, "Home-320-text200");
+            UiTree.Capture(window, "Train-320-text200");
         });
     }
 
@@ -114,7 +114,7 @@ public sealed partial class TextScaleTests : IDisposable
             window.Show();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            TextBlock title = UiTree.All<TextBlock>(window).First(block => string.Equals(block.Text, UiTree.Text("HomeTitle"), StringComparison.Ordinal));
+            TextBlock title = UiTree.Title(window, "TrainTitle");
             Assert.Equal(42, title.FontSize);
 
             app.SetTextScale(static size => size);

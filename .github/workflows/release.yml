@@ -4,15 +4,16 @@ name: Release
 # One run makes one release, as in Folium:
 # - verify: the Verify checks on the commit to release.
 # - prepare (no secret): the next version from the commit titles, the version
-#   code, the changelog, the notes, and the check against the last release.
+#   code, the changelog and the notes.
 # - build (no secret): the universal APK with the new version.
 # - sign: waits for the owner's approval in the protected environment, signs
-#   the APK, the manifest and a fresh revocation ledger, and checks the assets.
+#   the APK, and checks the signed APK against the version and the pinned
+#   signing certificate.
 #   Not in a dry run, it then pushes one chore(release) commit and the tag to
 #   main with the deploy key, over SSH with a pinned host key. It never
 #   force-pushes. The push is in this job, so one approval is enough.
 # - release (not in a dry run): publishes the release from the pushed tag with
-#   the four assets. It reads no secret and never pushes.
+#   the signed APK. It reads no secret and never pushes.
 # A dry run stops after sign, pushes nothing and keeps the assets as an artifact.
 on:
   workflow_dispatch:
@@ -23,7 +24,7 @@ on:
         options: [auto, patch, minor, major]
         default: auto
       dry_run:
-        description: "Use the release-dryrun environment and the dry-run pins (repository variables), and publish nothing."
+        description: "Use the release-dryrun environment and the dry-run certificate pin (repository variable), and publish nothing."
         type: boolean
         default: false
 
@@ -44,8 +45,7 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
   BUMP: ${{ inputs.bump }}
   DRY_RUN: ${{ inputs.dry_run }}
-  # Public pins of a dry run. Empty values mean the production pins in UpdateTrust.Production.
-  DRYRUN_PUBLIC_KEY: ${{ vars.KYNEX_DRYRUN_METADATA_PUBLIC_KEY }}
+  # Public certificate pin of a dry run. It is empty outside a dry run, and then the tool uses the production pin.
   DRYRUN_CERTIFICATE: ${{ vars.KYNEX_DRYRUN_CERTIFICATE_SHA256 }}
 
 jobs:
@@ -65,7 +65,6 @@ jobs:
       version: ${{ steps.prepare.outputs.version }}
       version_code: ${{ steps.prepare.outputs.version_code }}
       sha: ${{ steps.prepare.outputs.sha }}
-      sequence: ${{ steps.next.outputs.sequence }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,7 +84,7 @@ jobs:
           grep -E '^(version|version_code)=' "$RUNNER_TEMP/prepare.txt" >> "$GITHUB_OUTPUT"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           cp src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md "$RUNNER_TEMP/meta/"
-      - name: Read the last stable release
+      - name: Check that the release does not exist
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.prepare.outputs.version }}
@@ -94,31 +93,6 @@ jobs:
             echo "::error::A release or a draft for v$VERSION exists. Releases are never replaced."
             exit 1
           fi
-          mkdir -p "$RUNNER_TEMP/previous"
-          if [[ "$DRY_RUN" == true ]]; then
-            # The dry-run key cannot verify a production manifest, so a dry run does not compare with the last release.
-            exit 0
-          fi
-          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
-          if [[ -n "$tag" ]]; then
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/previous" \
-              --pattern kynex-manifest.json --pattern kynex-manifest.json.sig
-          fi
-      - name: Check the version against the last release
-        id: next
-        env:
-          VERSION: ${{ steps.prepare.outputs.version }}
-          VERSION_CODE: ${{ steps.prepare.outputs.version_code }}
-        run: |
-          args=(next --version "$VERSION" --version-code "$VERSION_CODE")
-          if [[ -f "$RUNNER_TEMP/previous/kynex-manifest.json" ]]; then
-            args+=(--previous-manifest "$RUNNER_TEMP/previous/kynex-manifest.json" --previous-signature "$RUNNER_TEMP/previous/kynex-manifest.json.sig")
-          fi
-          if [[ "$DRY_RUN" == true ]]; then
-            args+=(--public-key "$DRYRUN_PUBLIC_KEY" --certificate "$DRYRUN_CERTIFICATE")
-          fi
-          dotnet run --project tools/Kynex.ReleaseTool --configuration Release --no-build -- "${args[@]}" | tee "$RUNNER_TEMP/next.txt"
-          grep '^sequence=' "$RUNNER_TEMP/next.txt" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-meta
@@ -176,7 +150,6 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
-      SEQUENCE: ${{ needs.prepare.outputs.sequence }}
       BASE_SHA: ${{ needs.prepare.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,51 +190,15 @@ jobs:
           apk="$RUNNER_TEMP/assets/kynex-$VERSION.apk"
           "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/signers.txt"
           "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-      - name: Write the manifest source and the ledger
+      - name: Check the release
         run: |
-          pins=()
+          pin=()
           if [[ "$DRY_RUN" == true ]]; then
-            pins=(--public-key "$DRYRUN_PUBLIC_KEY" --certificate "$DRYRUN_CERTIFICATE")
+            pin=(--certificate "$DRYRUN_CERTIFICATE")
           fi
-          mkdir -p "$RUNNER_TEMP/metadata"
-          dotnet run --project tools/Kynex.ReleaseTool --configuration Release -- manifest \
-            --apk "$RUNNER_TEMP/assets/kynex-$VERSION.apk" --badging "$RUNNER_TEMP/badging.txt" --signers "$RUNNER_TEMP/signers.txt" \
-            --version "$VERSION" --version-code "$VERSION_CODE" --sequence "$SEQUENCE" \
-            --out "$RUNNER_TEMP/metadata/manifest-source.json" "${pins[@]}"
-          jq -cSj . "$RUNNER_TEMP/metadata/manifest-source.json" > "$RUNNER_TEMP/assets/kynex-manifest.json"
-          ledger=(ledger --revocations release/revocations.json --out "$RUNNER_TEMP/metadata/ledger.json")
-          # The live ledger on main gives the last sequence. The tool trusts it only when it verifies with the pins. The
-          # dry-run key cannot verify the production ledger, so a dry run starts at sequence 1.
-          if [[ -f release/kynex-revocations.json && "$DRY_RUN" != true ]]; then
-            ledger+=(--previous release/kynex-revocations.json)
-          fi
-          dotnet run --project tools/Kynex.ReleaseTool --configuration Release --no-build -- "${ledger[@]}" "${pins[@]}"
-      - name: Sign the manifest and the ledger
-        env:
-          METADATA_KEY: ${{ secrets.KYNEX_METADATA_KEY }}
-        run: |
-          umask 077
-          key=$(mktemp "$RUNNER_TEMP/metadata-key.XXXXXX")
-          trap 'rm -f "$key"' EXIT
-          chmod 600 "$key"
-          printf '%s\n' "$METADATA_KEY" > "$key"
-          openssl pkeyutl -sign -inkey "$key" -rawin \
-            -in "$RUNNER_TEMP/assets/kynex-manifest.json" -out "$RUNNER_TEMP/assets/kynex-manifest.json.sig"
-          openssl pkeyutl -sign -inkey "$key" -rawin \
-            -in "$RUNNER_TEMP/metadata/ledger.json" -out "$RUNNER_TEMP/metadata/ledger.sig"
-          test "$(wc -c < "$RUNNER_TEMP/assets/kynex-manifest.json.sig")" -eq 64
-          test "$(wc -c < "$RUNNER_TEMP/metadata/ledger.sig")" -eq 64
-      - name: Write the ledger envelope and check the release
-        run: |
-          pins=()
-          if [[ "$DRY_RUN" == true ]]; then
-            pins=(--public-key "$DRYRUN_PUBLIC_KEY" --certificate "$DRYRUN_CERTIFICATE")
-          fi
-          tool=(dotnet run --project tools/Kynex.ReleaseTool --configuration Release --no-build --)
-          "${tool[@]}" envelope --ledger "$RUNNER_TEMP/metadata/ledger.json" --signature "$RUNNER_TEMP/metadata/ledger.sig" \
-            --out "$RUNNER_TEMP/assets/kynex-revocations.json" "${pins[@]}"
-          "${tool[@]}" check --folder "$RUNNER_TEMP/assets" --tag "v$VERSION" --notes "$RUNNER_TEMP/meta/release-notes.md" \
-            --badging "$RUNNER_TEMP/badging.txt" --signers "$RUNNER_TEMP/signers.txt" "${pins[@]}"
+          dotnet run --project tools/Kynex.ReleaseTool --configuration Release -- check \
+            --folder "$RUNNER_TEMP/assets" --version "$VERSION" --version-code "$VERSION_CODE" --notes "$RUNNER_TEMP/meta/release-notes.md" \
+            --badging "$RUNNER_TEMP/badging.txt" --signers "$RUNNER_TEMP/signers.txt" "${pin[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
@@ -293,10 +230,9 @@ jobs:
           fi
           cp "$RUNNER_TEMP/meta/Kynex.Android.csproj" src/Kynex.Android/Kynex.Android.csproj
           cp "$RUNNER_TEMP/meta/CHANGELOG.md" CHANGELOG.md
-          cp "$RUNNER_TEMP/assets/kynex-revocations.json" release/kynex-revocations.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md release/kynex-revocations.json
+          git add -- src/Kynex.Android/Kynex.Android.csproj CHANGELOG.md
           git commit -m "chore(release): $VERSION"
           git tag "v$VERSION"
           git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/v$VERSION"
@@ -307,7 +243,6 @@ jobs:
             echo "## Signed release v$VERSION"
             echo
             echo "- Version code: $VERSION_CODE"
-            echo "- Manifest sequence: $SEQUENCE"
             echo "- APK SHA-256: $(sha256sum "$apk" | cut -d' ' -f1)"
             echo "- $(grep 'certificate SHA-256 digest' "$RUNNER_TEMP/signers.txt")"
             echo "- Dry run: $DRY_RUN"
@@ -340,4 +275,4 @@ jobs:
           assets="$RUNNER_TEMP/assets"
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Kynex $VERSION" --notes-file "$RUNNER_TEMP/meta/release-notes.md" \
-            "$assets/kynex-$VERSION.apk" "$assets/kynex-manifest.json" "$assets/kynex-manifest.json.sig" "$assets/kynex-revocations.json"
+            "$assets/kynex-$VERSION.apk"

@@ -5,13 +5,12 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using Kynex.App.Tests.Support;
 using Kynex.App.Text;
-using Kynex.Core.Progress;
 using Kynex.Core.Training;
 using Xunit;
 
 namespace Kynex.App.Tests.Text;
 
-/// <summary>AC-040: the name of each built-in exercise is a string resource that its key selects.</summary>
+/// <summary>R11: the name of each built-in exercise is a string resource that its key selects.</summary>
 public sealed class ExerciseNameResourceTests
 {
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -22,17 +21,6 @@ public sealed class ExerciseNameResourceTests
         string[] keys = ResourceKeys();
         string[] missing = [.. BuiltInExercises.All
             .Select(static exercise => TextKey.ExerciseName(exercise.BuiltInKey!))
-            .Where(key => !keys.Contains(key, StringComparer.Ordinal))];
-
-        Assert.Empty(missing);
-    }
-
-    [Fact]
-    public void EachMuscleGroupHasAStringResource()
-    {
-        string[] keys = ResourceKeys();
-        string[] missing = [.. Enum.GetValues<MuscleGroup>()
-            .Select(static group => TextKey.Muscle(group))
             .Where(key => !keys.Contains(key, StringComparer.Ordinal))];
 
         Assert.Empty(missing);

@@ -12,7 +12,7 @@ using Kynex.Infrastructure.Benchmarks;
 namespace Kynex.Android.Smoke;
 
 /// <summary>
-/// The PERF-001 modes of the smoke build (AC-039, scripts/perf-001.sh). Each mode runs once per process and writes its
+/// The PERF-001 modes of the smoke build (scripts/perf-001.sh). Each mode runs once per process and writes its
 /// samples to logcat (tag KynexPerf): "SAMPLE operation trial milliseconds" or "SAMPLE operation trial FAIL", then
 /// "DONE mode" or "ERROR mode type". The smoke build has its own app ID, so the data set never enters a real install.
 /// </summary>
@@ -52,7 +52,7 @@ internal static class PerfRun
         }
     }
 
-    /// <summary>Starts the navigation mode on the shown app, after Home has its data.</summary>
+    /// <summary>Starts the navigation mode on the shown app, after Train has its data.</summary>
     /// <param name="app">The shown app.</param>
     public static void StartNavigation(WorkoutApp app)
     {

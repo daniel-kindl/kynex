@@ -35,6 +35,7 @@ public sealed class WorkoutSessionCommands
     private const string LIST_COMPLETED = "list-completed";
     private const string LIST_SUMMARIES = "list-summaries";
     private const string FIND_NEWEST_COMPLETED = "find-newest-completed";
+    private const string FIND_LAST_TIME = "find-last-time";
     private const string DELETE = "delete";
 
     private readonly IWorkoutSessionRepository _repository;
@@ -200,7 +201,8 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Adds a strength activity to a draft or active session. The command reads the exercise from the catalog
-    /// in the same transaction, and the activity keeps a snapshot of it.
+    /// in the same transaction, and the activity keeps a snapshot of it. The activity gets the working sets of the exercise
+    /// in the newest completed session as targets (R5), and no set: only the user records a set.
     /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The stable identifier of the new activity.</param>
@@ -211,8 +213,26 @@ public sealed class WorkoutSessionCommands
     {
         return RunAsync(
             ADD_ACTIVITY,
-            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) => SessionResults.Save(unit, session, session.AddActivity(activityId, exercise))),
+            unit => SessionResults.OnExercise(unit, sessionId, exerciseId, (session, exercise) =>
+            {
+                ExerciseSnapshot snapshot = ExerciseSnapshot.Of(exercise);
+                return SessionResults.Save(unit, session, session.AddActivity(activityId, snapshot, unit.FindLastTimeSets(snapshot)));
+            }),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the working sets of an exercise in the newest completed workout that has them, as the values that an added
+    /// exercise starts with (R5). A warm-up set is left out, as in a repeat.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The values in set order, or an empty list when no completed workout has a working set of the exercise.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<SetMeasurement>> FindLastTimeAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return _repository.ReadAsync(FIND_LAST_TIME, unit => unit.FindLastTimeSets(exercise), cancellationToken);
     }
 
     /// <summary>Adds a cardio activity at the end of a draft or active session. All its values start absent.</summary>
@@ -381,7 +401,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Records a working set or a warm-up set in an active session and starts the rest after it. A warm-up set adds no
-    /// volume and no record (AC-008).
+    /// volume and no record (R4).
     /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
@@ -406,7 +426,7 @@ public sealed class WorkoutSessionCommands
     }
 
     /// <summary>
-    /// Deletes a completed workout after the user confirmed it (R-013). The command removes the workout, its activities,
+    /// Deletes a completed workout after the user confirmed it (R10). The command removes the workout, its activities,
     /// its sets and its heart rate ledger, and keeps a tombstone with the next revision. It cannot be undone.
     /// </summary>
     /// <param name="sessionId">The workout.</param>
@@ -471,7 +491,7 @@ public sealed class WorkoutSessionCommands
         return _repository.ReadAsync(LIST_SUMMARIES, static unit => unit.ListCompletedSummaries(), cancellationToken);
     }
 
-    /// <summary>Reads the completed session with the newest start, for the repeat on Workouts.</summary>
+    /// <summary>Reads the completed session with the newest start, for the repeat on Train.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The session, or null when no session is completed.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
@@ -502,7 +522,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
-    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (AC-008). A
+    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (R4). A
     /// cardio activity gets the same cardio type and no values.
     /// </summary>
     /// <param name="unit">The store unit.</param>
@@ -544,6 +564,7 @@ public sealed class WorkoutSessionCommands
                 ?? unit.FindGlobalRest()
                 ?? TrainingSettingsCommands.ShippedRestDefault;
             RequireApplied(session.StartRest(activityId, set.CompletedAt, rest));
+            activity.RecordInitialRest(rest);
         }
 
         return change;

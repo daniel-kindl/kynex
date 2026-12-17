@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.App.Tests;
 
 /// <summary>
-/// PERF-001 (AC-039) on the app: it tells the host when Home has its data, so the host can report it as fully drawn,
+/// PERF-001 on the app: it tells the host when Train has its data, so the host can report it as fully drawn,
 /// and it times the screen transitions on the UI thread.
 /// </summary>
 public sealed class WorkoutAppReadyTests : IDisposable
@@ -21,7 +21,7 @@ public sealed class WorkoutAppReadyTests : IDisposable
     }
 
     [Fact]
-    public async Task ReadyOccursOnceAfterHomeHasItsData()
+    public async Task ReadyOccursOnceAfterTrainHasItsData()
     {
         int count = 0;
 
@@ -47,7 +47,7 @@ public sealed class WorkoutAppReadyTests : IDisposable
             trials = await app.MeasureNavigationAsync(workout, 2, TestWorkspace.Cancel).ConfigureAwait(true);
         });
 
-        Assert.Equal(12, trials.Count);
+        Assert.Equal(10, trials.Count);
         Assert.All(trials, static trial => Assert.NotNull(trial.Duration));
     }
 

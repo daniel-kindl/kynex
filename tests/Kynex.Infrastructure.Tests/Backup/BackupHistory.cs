@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 using Xunit;
@@ -24,7 +23,6 @@ internal static class BackupHistory
     public static readonly Guid LandmineId = Fixed(0x0b9a2c1e, 0x10);
     public static readonly Guid OldCurlId = Fixed(0x0b9a2c1e, 0x11);
     public static readonly Guid PushDayId = Fixed(0x0b9a2c1e, 0x20);
-    public static readonly Guid AssignmentId = Fixed(0x0b9a2c1e, 0x30);
 
     public static readonly HeartRateSensor Chest = new("A0:B1:C2:D3:E4:F5", "Chest strap");
     public static readonly HeartRateSensor Arm = new("10:20:30:40:50:60", "Arm band");
@@ -59,10 +57,6 @@ internal static class BackupHistory
             Assert.True(ZoneSettings.TryCreate(35, maximumBpm: null, ZoneSettings.DefaultPercents, out ZoneSettings? zones));
             unit.SaveZoneSettings(zones);
             unit.SaveRoutine(PushDay());
-            unit.SaveSchedule(WeeklySchedule.Restore(
-                remindersEnabled: true,
-                [new ScheduleAssignment(AssignmentId, PushDayId, DayOfWeek.Monday, new TimeOnly(7, 30))],
-                [new SkippedOccurrence(AssignmentId, new DateOnly(2026, 3, 9))]));
             unit.Save(FixtureWorkouts.Strength(StrengthId, revision: 3));
             unit.Save(FixtureWorkouts.Cardio());
             foreach (HeartRateEntry entry in FixtureWorkouts.Ledger())

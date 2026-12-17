@@ -5,7 +5,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the exercise picker. The active workout, the correction and the routine editor share it. The code gives
-/// the search box only, so that each screen can put the focus in it.
+/// the control that takes the focus, so that each screen can put the focus there.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -19,6 +19,9 @@ public sealed partial class ExercisePickerView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Gets the search box, which takes the focus when the picker opens.</summary>
-    internal TextBox SearchField => SearchBox;
+    /// <summary>
+    /// Gets the control that takes the focus when the picker opens: the close button. The search box does not take it,
+    /// so the keyboard opens only when the user taps the search box.
+    /// </summary>
+    internal Button InitialFocus => CloseButton;
 }

@@ -21,16 +21,6 @@ public sealed class RestorePlannerTests
     }
 
     [Fact]
-    public void ANewWorkoutThatTheSyncKnowsGetsAHigherRevision()
-    {
-        HistoryDigest local = Digests.Empty with { KnownRevisions = new Dictionary<Guid, long> { [s_workout] = 6 } };
-
-        RestorePlan plan = Resolve(RestorePlanner.Preview(Digests.With(Workout(4, "a")), local, RestoreMode.Merge));
-
-        Assert.Equal(7, Assert.Single(plan.Steps).Revision);
-    }
-
-    [Fact]
     public void TheSameWorkoutIsIdenticalAlsoWithAnotherRevision()
     {
         RestorePreview preview = RestorePlanner.Preview(Digests.With(Workout(4, "a")), Digests.With(Workout(2, "a")), RestoreMode.Merge);

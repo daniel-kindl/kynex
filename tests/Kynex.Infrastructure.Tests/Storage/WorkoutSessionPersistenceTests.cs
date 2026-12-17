@@ -422,7 +422,7 @@ public sealed class WorkoutSessionPersistenceTests : IDisposable
         Guid setId = Guid.NewGuid();
         SessionCommandResult result = await commands.RecordSetAsync(sessionId, activityId, setId, Measurements.Lift(weight, repetitions), Cancel).ConfigureAwait(false);
         Assert.Equal(SessionCommandOutcome.Applied, result.Outcome);
-        return new WorkingSet(setId, Measurements.Lift(weight, repetitions), _clock.GetUtcNow());
+        return new WorkingSet(setId, Measurements.Lift(weight, repetitions), _clock.GetUtcNow()) { InitialRest = TrainingSettingsCommands.ShippedRestDefault };
     }
 
     private async Task<Guid> AddActivityAsync(WorkoutSessionCommands commands, Guid sessionId, string exerciseName)

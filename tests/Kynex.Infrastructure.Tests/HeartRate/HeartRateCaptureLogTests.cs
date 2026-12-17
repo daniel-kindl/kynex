@@ -12,7 +12,7 @@ namespace Kynex.Infrastructure.Tests.HeartRate;
 
 /// <summary>
 /// The log of the heart rate capture: connection outcomes, state changes and aggregate counts. No event holds a heart
-/// rate value, a sensor address, a sensor name or a payload (C-004, R-036).
+/// rate value, a sensor address, a sensor name or a payload (C-004).
 /// </summary>
 public sealed class HeartRateCaptureLogTests
 {

@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-041 (UI): a backup file has a password that the user types twice, or no password after an explicit choice. A
+/// R17 (UI): a backup file has a password that the user types twice, or no password after an explicit choice. A
 /// cancelled picker saves nothing, and a failed export tells the user to delete the file.
 /// </summary>
 public sealed class BackupExportScreenTests : IDisposable

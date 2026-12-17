@@ -66,7 +66,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
                                     <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
                                         <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
                                              starts on the same edge as a set row. -->
@@ -116,7 +116,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:SetItem">
                                     <Border Classes="surface" Padding="16,0,4,0">
-                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
                                         <views:LabelValuePanel Spacing="{StaticResource Space2}">
                                             <StackPanel VerticalAlignment="Center" Margin="0,12">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
@@ -219,7 +219,7 @@
         <!-- The exercise picker. -->
         <views:ExercisePickerView x:Name="PickerView" DataContext="{Binding Picker}" IsVisible="{Binding IsOpen}" x:DataType="screens:ExercisePicker" />
 
-        <!-- A question before a remove (AC-013, AC-063). -->
+        <!-- A question before a remove (R9). -->
         <!-- The question scrolls when the largest font makes it taller than the screen. -->
         <ScrollViewer IsVisible="{Binding HasConfirmation}">
             <Border Classes="dialog" VerticalAlignment="Center" Margin="16">

@@ -7,7 +7,7 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The recovery view (AC-050, UPD-001 step 8): it tells why the store does not open, offers to save the recovery copy
+/// The recovery view (UPD-001 step 8): it tells why the store does not open, offers to save the recovery copy
 /// from before the update to a file that the user picks, and lets the user try again. It never changes or deletes the
 /// store or the recovery copy.
 /// </summary>

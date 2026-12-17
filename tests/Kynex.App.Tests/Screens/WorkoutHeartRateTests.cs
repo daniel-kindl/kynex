@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-021 and HR-001 (UI): the detail of a workout shows the heart rate coverage, the average, the peak and the time in
+/// R15 and HR-001 (UI): the detail of a workout shows the heart rate coverage, the average, the peak and the time in
 /// each zone. No coverage shows Unavailable and no number. "Recalculate using current zones" adds a derived view and
 /// keeps the readings and the zones from the start.
 /// </summary>
@@ -40,6 +40,7 @@ public sealed class WorkoutHeartRateTests : IDisposable
 
         WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
 
+        Assert.False(detail.HeartRate.HasLedger);
         Assert.True(detail.HeartRate.IsUnavailable);
         Assert.Equal("[HeartRateNoCoverage]", detail.HeartRate.AvailabilityText);
         Assert.Empty(detail.HeartRate.Lines);
@@ -55,6 +56,7 @@ public sealed class WorkoutHeartRateTests : IDisposable
 
         WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
 
+        Assert.True(detail.HeartRate.HasLedger);
         Assert.False(detail.HeartRate.IsUnavailable);
         Assert.Equal(
             [("[DetailCoverage]", "0:07 of 0:10 (70%)"), ("[DetailHeartRate]", "161 bpm"), ("[DetailPeakHeartRate]", "165 bpm")],

@@ -104,6 +104,10 @@ internal static class WorkoutJson
             WriteId(writer, "id", set.Id);
             WriteInstant(writer, "completed", set.CompletedAt);
             writer.WriteBoolean("warmup", set.IsWarmup);
+            if (set.InitialRest is { } rest)
+            {
+                WriteOptionalSeconds(writer, "restSeconds", rest);
+            }
             WriteMeasurement(writer, set.Measurement);
             writer.WriteEndObject();
         }
@@ -129,6 +133,7 @@ internal static class WorkoutJson
         ExerciseSnapshot exercise = ReadSnapshot(element);
         List<WorkingSet> sets = Array(element, "sets").ConvertAll(set => new WorkingSet(Id(set, "id"), ReadMeasurement(set, exercise.Form), Instant(set, "completed"))
         {
+            InitialRest = set.TryGetProperty("restSeconds", out _) ? OptionalRest(set, "restSeconds") : null,
             IsWarmup = Bool(set, "warmup"),
         });
         return new SessionActivity(id, exercise, sets, ReadTargets(element, exercise.Form), OptionalRest(element, "rest"));

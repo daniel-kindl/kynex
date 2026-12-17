@@ -13,7 +13,7 @@ namespace Kynex.App.Screens;
 /// <summary>
 /// The detail of a finished workout, or its summary right after Finish. Values show in the display unit. A value that
 /// was not recorded shows as absent, and the heart rate shows no number without sensor data. The detail from History
-/// opens the correction, and it deletes the workout after a question (R-013).
+/// opens the correction, and it deletes the workout after a question (R10).
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
@@ -28,12 +28,12 @@ internal sealed class WorkoutDetailViewModel : Screen
     {
         SessionId = sessionId;
         IsSummary = isSummary;
-        DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
+        DoneCommand = new AsyncCommand(Context.Navigator.ShowTrainAsync);
         BackCommand = CreateBackCommand();
         EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
         DeleteCommand = new AsyncCommand(AskDeleteAsync);
         HeartRate = new WorkoutHeartRate(context, sessionId, canRecalculate: !isSummary);
-        RepeatCommand = new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.RepeatAsync(SessionId, ScreenContext.NoCancel), Context).ConfigureAwait(true));
+        RepeatCommand = new AsyncCommand(async () => Status = await TrainViewModel.StartAsync(() => Context.Services.Sessions.RepeatAsync(SessionId, ScreenContext.NoCancel), Context).ConfigureAwait(true));
         NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
         SaveAsRoutineCommand = new AsyncCommand(AskRoutineNameAsync);
     }
@@ -91,7 +91,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the activities in order.</summary>
     public ObservableCollection<DetailActivity> Activities { get; } = [];
 
-    /// <summary>Gets the command that goes Home after the summary.</summary>
+    /// <summary>Gets the command that goes to Train after the summary.</summary>
     public AsyncCommand DoneCommand { get; }
 
     /// <summary>Gets the command that goes back to History.</summary>
@@ -103,7 +103,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the command that asks to delete the workout.</summary>
     public AsyncCommand DeleteCommand { get; }
 
-    /// <summary>Gets the command that starts a new workout that repeats this one (AC-006).</summary>
+    /// <summary>Gets the command that starts a new workout that repeats this one.</summary>
     public AsyncCommand RepeatCommand { get; }
 
     /// <summary>Gets the command that asks for a name and saves the workout as a new routine (UC-02).</summary>
@@ -155,11 +155,13 @@ internal sealed class WorkoutDetailViewModel : Screen
     public override async Task ActivateAsync()
     {
         WorkoutProgress? progress;
+        bool hasLedger;
         DisplayUnits units;
         try
         {
             units = await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             progress = await Context.Services.Sessions.Progress.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);
+            hasLedger = await HeartRate.HadSensorAsync().ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -174,7 +176,7 @@ internal sealed class WorkoutDetailViewModel : Screen
         }
 
         Show(progress.Session, units);
-        HeartRate.Show(progress);
+        HeartRate.Show(progress, hasLedger);
     }
 
     /// <inheritdoc/>

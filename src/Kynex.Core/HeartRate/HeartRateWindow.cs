@@ -6,7 +6,7 @@ using Kynex.Core.Training;
 namespace Kynex.Core.HeartRate;
 
 /// <summary>
-/// The analytic inclusion window of a workout (AC-012): the heart rate samples whose receipt time is inside an active
+/// The analytic inclusion window of a workout (R14): the heart rate samples whose receipt time is inside an active
 /// period, from its start up to but not at its end. A paused interval is outside. A correction of the workout time
 /// moves the window. It never changes a ledger entry (invariant 3).
 /// </summary>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the explicit headless PERF-001 stage measurement (AC-039) on this machine and prints its table.
+# Runs the explicit headless PERF-001 stage measurement on this machine and prints its table.
 # It seeds the full data set into a temporary store, so it takes about a minute. The times are for the workstation,
 # not the phone: use them to compare before and after a change. scripts/perf-001.sh measures the phone.
 set -euo pipefail

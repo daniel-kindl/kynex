@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Benchmarks;
 
-/// <summary>The PERF-001 statistics (AC-039): nearest-rank p95, with each failed or timed-out trial counted as a failure.</summary>
+/// <summary>The PERF-001 statistics: nearest-rank p95, with each failed or timed-out trial counted as a failure.</summary>
 public sealed class TrialSummaryTests
 {
     private static readonly TimeSpan?[] Twenty = [.. Enumerable.Range(1, 20).Select(static ms => (TimeSpan?)TimeSpan.FromMilliseconds(ms))];

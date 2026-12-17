@@ -73,7 +73,6 @@ internal static class BackupFormat
         writer.WriteNumber("tombstones", summary.Counts.Tombstones);
         writer.WriteNumber("routines", summary.Counts.Routines);
         writer.WriteNumber("customExercises", summary.Counts.CustomExercises);
-        writer.WriteNumber("scheduleAssignments", summary.Counts.ScheduleAssignments);
         writer.WriteEndObject();
         writer.WriteStartArray(ENTRIES);
         foreach (ManifestEntry entry in entries)
@@ -124,8 +123,7 @@ internal static class BackupFormat
                 counts.GetProperty("heartRateEntries").GetInt64(),
                 counts.GetProperty("tombstones").GetInt32(),
                 counts.GetProperty("routines").GetInt32(),
-                counts.GetProperty("customExercises").GetInt32(),
-                counts.GetProperty("scheduleAssignments").GetInt32());
+                counts.GetProperty("customExercises").GetInt32());
             Dictionary<string, ManifestEntry> entries = [with(StringComparer.Ordinal)];
             foreach (JsonElement entry in root.GetProperty(ENTRIES).EnumerateArray())
             {

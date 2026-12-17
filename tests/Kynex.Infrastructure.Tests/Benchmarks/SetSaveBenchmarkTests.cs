@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Benchmarks;
 
-/// <summary>The PERF-001 set save (AC-039): each trial changes a working set and waits for the durable commit.</summary>
+/// <summary>The PERF-001 set save: each trial changes a working set and waits for the durable commit.</summary>
 public sealed class SetSaveBenchmarkTests : IDisposable
 {
     private readonly TemporaryDatabase _database = new();

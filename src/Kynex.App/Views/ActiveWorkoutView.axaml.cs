@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the active workout. The code moves the focus only: into a question or the picker when it opens, and
-/// back to the workout when it closes (AC-060).
+/// back to the workout when it closes.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -50,7 +50,7 @@ public sealed partial class ActiveWorkoutView : UserControl
         Control? target = _screen switch
         {
             { HasConfirmation: true } => CancelQuestion,
-            { IsPickerOpen: true } => PickerView.SearchField,
+            { IsPickerOpen: true } => PickerView.InitialFocus,
             _ => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
         };
         _ = target?.Focus(NavigationMethod.Unspecified);

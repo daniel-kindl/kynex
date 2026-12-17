@@ -15,7 +15,7 @@ internal sealed record ScreenContext(AppServices Services, Navigator Navigator, 
 
     /// <summary>
     /// Gets the time zone of the device now. Each read asks the clock again, so a zone change while the app runs shows
-    /// at the next read (AC-024).
+    /// at the next read.
     /// </summary>
     public TimeZoneInfo TimeZone => Services.Clock.LocalTimeZone;
 }

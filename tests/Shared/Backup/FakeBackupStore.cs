@@ -12,11 +12,11 @@ internal sealed class FakeBackupStore : IBackupStore
 {
     public static readonly DateTimeOffset CreatedAt = new(2026, 3, 1, 8, 0, 0, TimeSpan.Zero);
 
-    public static BackupSummary Summary { get; } = new(CreatedAt, 1, 20, new BackupCounts(2, 8, 1, 1, 2, 1), IsEncrypted: false);
+    public static BackupSummary Summary { get; } = new(CreatedAt, 1, 20, new BackupCounts(2, 8, 1, 1, 2), IsEncrypted: false);
 
-    public BackupContents Contents { get; set; } = new(Summary, new HistoryDigest([], [], [], [], Settings: null, Schedule: null));
+    public BackupContents Contents { get; set; } = new(Summary, new HistoryDigest([], [], [], [], Settings: null));
 
-    public HistoryDigest Local { get; set; } = new([], [], [], [], Settings: null, Schedule: null);
+    public HistoryDigest Local { get; set; } = new([], [], [], [], Settings: null);
 
     public bool IsEncrypted { get; set; }
 
@@ -48,6 +48,14 @@ internal sealed class FakeBackupStore : IBackupStore
         Fail(ExportFailure);
         output.WriteByte(1);
         return Task.FromResult(Summary with { CreatedAt = createdAt, IsEncrypted = password is not null });
+    }
+
+    public Task ExportDatabaseAsync(Stream output, CancellationToken cancellationToken)
+    {
+        Calls.Add("export database");
+        Fail(ExportFailure);
+        output.WriteByte(1);
+        return Task.CompletedTask;
     }
 
     public Task<StagedBackup> StageAsync(Stream file, CancellationToken cancellationToken)

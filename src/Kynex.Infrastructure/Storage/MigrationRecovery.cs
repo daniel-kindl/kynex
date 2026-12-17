@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// The recovery snapshot of the workout store before a schema change (R-050, UPD-001 step 8). When an update finds a store
+/// The recovery snapshot of the workout store before a schema change (UPD-001 step 8). When an update finds a store
 /// with an older schema, the open copies the store to the recovery folder and verifies the copy before the first schema
 /// step. A marker file with the target schema version stays until the last step completes. While the store is below
 /// that version, a later open keeps the snapshot and makes no new one, so a repeated failed launch never replaces the

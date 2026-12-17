@@ -28,6 +28,8 @@ public sealed class BackupWorkoutRoundTripTests
         Assert.Equal(BackupHistory.Bench.BuiltInKey, bench.Exercise!.BuiltInKey);
         Assert.Equal(BackupHistory.Bench.Id, bench.Exercise.ExerciseId);
         Assert.Equal([true, false, false], bench.Sets.Select(static set => set.IsWarmup));
+        Assert.Null(bench.Sets[0].InitialRest);
+        Assert.Equal(TimeSpan.FromSeconds(150), bench.Sets[1].InitialRest);
         Assert.Equal(82.5m, bench.Sets[1].Measurement.Weight!.Kilograms);
         Assert.Equal(BackupHistory.Start.AddMinutes(9), bench.Sets[1].CompletedAt);
         Assert.Equal(2, bench.Targets.Count);

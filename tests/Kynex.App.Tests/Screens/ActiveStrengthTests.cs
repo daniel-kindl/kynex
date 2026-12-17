@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (UI), AC-056, AC-057 and AC-063: the active strength workout records, corrects and removes sets, edits
+/// R8 (UI): the active strength workout records, corrects and removes sets, edits
 /// activities, and keeps each change after a restart. Destructive actions need a named confirmation.
 /// </summary>
 public sealed class ActiveStrengthTests : IDisposable
@@ -296,7 +296,7 @@ public sealed class ActiveStrengthTests : IDisposable
     }
 
     [Fact]
-    public async Task DiscardNeedsANamedConfirmationAndThenGoesHome()
+    public async Task DiscardNeedsANamedConfirmationAndThenGoesToTrain()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
         Navigator navigator = _navigator!;
@@ -306,7 +306,7 @@ public sealed class ActiveStrengthTests : IDisposable
         Assert.Equal("[ConfirmDiscard]", active.Confirmation.ConfirmLabel);
         await active.Confirmation.ConfirmCommand.ExecuteAsync();
 
-        HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
         Assert.False(home.HasOpenWorkout);
         Assert.Equal(WorkoutSessionState.Discarded, (await SessionAsync(active)).State);
     }
@@ -342,9 +342,9 @@ public sealed class ActiveStrengthTests : IDisposable
         _ = await _workspace.Services.Routines.SetTargetsAsync(routineId, activityId, [target], TestWorkspace.Cancel);
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await navigator.ShowTabAsync(Tab.Workouts);
+        await navigator.ShowTabAsync(Tab.Train);
 
-        await Assert.IsType<WorkoutsViewModel>(navigator.Current).Routines[0].StartCommand.ExecuteAsync();
+        await Assert.IsType<TrainViewModel>(navigator.Current).Routines[0].StartCommand.ExecuteAsync();
 
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
         Assert.Equal("80", active.Entry.WeightText);
@@ -371,7 +371,7 @@ public sealed class ActiveStrengthTests : IDisposable
         _workspace.Restart();
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).ResumeCommand.ExecuteAsync();
+        await Assert.IsType<TrainViewModel>(navigator.Current).ResumeCommand.ExecuteAsync();
         ActiveWorkoutViewModel resumed = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
 
         Assert.Equal(["Pull-up", "Back squat"], resumed.Activities.Select(static activity => activity.Name), StringComparer.Ordinal);
@@ -455,7 +455,7 @@ public sealed class ActiveStrengthTests : IDisposable
         _workspace.Restart();
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(navigator.Current).ResumeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(navigator.Current).ResumeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
     }
 
@@ -477,7 +477,7 @@ public sealed class ActiveStrengthTests : IDisposable
         Navigator navigator = new();
         _navigator = navigator;
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
     }
 

@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// HR-001 step 6 and AC-026 (UI): the zone settings have defaults and a not configured state. A saved change shows each
+/// HR-001 step 6 (UI): the zone settings have defaults and a not configured state. A saved change shows each
 /// zone in bpm and applies only to workouts that start after it. A value that is not valid changes nothing.
 /// </summary>
 public sealed class HeartRateZonesScreenTests : IDisposable
@@ -181,7 +181,21 @@ public sealed class HeartRateZonesScreenTests : IDisposable
 
         await zones.BackCommand.ExecuteAsync();
 
-        _ = Assert.IsType<HomeViewModel>(_navigator.Current);
+        _ = Assert.IsType<TrainViewModel>(_navigator.Current);
+    }
+
+    [Fact]
+    public async Task SettingsOpensTheZoneSettingsAndBackReturnsToSettings()
+    {
+        await _navigator.StartAsync(_workspace.Context(_navigator));
+        await _navigator.ShowTabAsync(Tab.Settings);
+        SettingsViewModel settings = Assert.IsType<SettingsViewModel>(_navigator.Current);
+
+        await settings.OpenZonesCommand.ExecuteAsync();
+        HeartRateZonesViewModel zones = Assert.IsType<HeartRateZonesViewModel>(_navigator.Current);
+        await zones.BackCommand.ExecuteAsync();
+
+        Assert.Same(settings, _navigator.Current);
     }
 
     private async Task<HeartRateZonesViewModel> OpenAsync()

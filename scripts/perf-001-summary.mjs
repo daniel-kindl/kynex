@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Summarize the PERF-001 samples of scripts/perf-001.sh (AC-039, D-022).
+// Summarize the PERF-001 samples of scripts/perf-001.sh (D-022).
 // Each sample line is "operation<TAB>trial<TAB>milliseconds", or FAIL for a
 // failed or timed-out trial. A failure stays in the count and ranks after each
 // time, so it is never discarded. The percentiles use the nearest rank.
 // An operation passes when it has at least the PERF-001 trial count and its
-// p95 is at or under its limit. The navigation result covers the six screen
+// p95 is at or under its limit. The navigation result covers the five screen
 // transitions together. The rows for each transition are for information.
 // A line "operation<TAB>-<TAB>ABORTED" marks a mode that stopped with an error
 // or a timeout. Each trial that it did not report then counts as a failure.
@@ -21,7 +21,7 @@ const OPERATIONS = [
   { name: "navigation", limit: 150, trials: 100 },
   { name: "reconnect", limit: 5000, trials: 30 },
 ];
-const TRANSITIONS = ["home-history", "history-detail", "detail-history", "history-progress", "progress-workouts", "workouts-home"];
+const TRANSITIONS = ["train-history", "history-detail", "detail-history", "history-settings", "settings-train"];
 const SAMPLE = /^([a-z-]+)\t(\d+)\t(FAIL|\d+(?:\.\d+)?)$/;
 const ABORTED = /^(setsave|navigation|reconnect)\t-\tABORTED$/;
 const REQUIRED = { setsave: 100, reconnect: 30 };

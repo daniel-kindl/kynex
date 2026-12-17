@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Brand;
 
-/// <summary>AC-065: the notification small icon is one color, because Android reads only its alpha, and it stays legible at 24 px.</summary>
+/// <summary>The notification small icon is one color, because Android reads only its alpha, and it stays legible at 24 px.</summary>
 public sealed class NotificationIconTests
 {
     private const int SMALL_ICON_SIZE = 24;

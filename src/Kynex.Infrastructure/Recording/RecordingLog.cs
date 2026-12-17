@@ -8,7 +8,7 @@ namespace Kynex.Infrastructure.Recording;
 /// <summary>
 /// Writes the diagnostics of the recording service (REC-001 step 1): the service state, the receive counts and the
 /// monotonic time of each event. A REC-001 run compares them with the trace of the transmitter. No event holds a heart
-/// rate value, a sensor address, a sensor name or a payload (C-004, R-036).
+/// rate value, a sensor address, a sensor name or a payload (C-004).
 /// </summary>
 /// <param name="logger">The logger.</param>
 public sealed partial class RecordingLog(ILogger<RecordingLog> logger)

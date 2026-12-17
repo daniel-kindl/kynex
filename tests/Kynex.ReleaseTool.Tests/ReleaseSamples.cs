@@ -14,7 +14,6 @@ internal static class ReleaseSamples
         return package + " platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'\n"
             + sdk + "\n"
             + "targetSdkVersion:'37'\n"
-            + "uses-permission: name='android.permission.INTERNET'\n"
             + "application-label:'Kynex'\n"
             + "native-code: " + abis + "\n";
     }

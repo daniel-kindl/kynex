@@ -17,41 +17,6 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
-    public Task TheUpdateNotificationOpensTheUpdateScreenOnce()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            using TestWorkspace workspace = new(updates: true);
-            WorkoutApp app = new(workspace.Services);
-            await app.StartAsync().ConfigureAwait(true);
-            Control view = app.CreateView();
-            Navigator navigator = ((ShellViewModel)view.DataContext!).Navigator;
-
-            await app.ShowUpdatesAsync().ConfigureAwait(true);
-            await app.ShowUpdatesAsync().ConfigureAwait(true);
-
-            _ = Assert.IsType<UpdateViewModel>(navigator.Current);
-            Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
-            _ = Assert.IsType<HomeViewModel>(navigator.Current);
-        });
-    }
-
-    [Fact]
-    public Task WithNoUpdaterTheUpdateRequestKeepsHome()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            WorkoutApp app = new(_workspace.Services);
-            await app.StartAsync().ConfigureAwait(true);
-            Control view = app.CreateView();
-
-            await app.ShowUpdatesAsync().ConfigureAwait(true);
-
-            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
-        });
-    }
-
-    [Fact]
     public Task AViewBeforeTheStartIsRefused()
     {
         return Ui.RunAsync(() =>
@@ -63,7 +28,7 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
-    public Task LaunchShowsHomeAtOnceAndTheViewShowsIt()
+    public Task LaunchShowsTrainAtOnceAndTheViewShowsIt()
     {
         return Ui.RunAsync(async () =>
         {
@@ -75,7 +40,7 @@ public sealed class WorkoutAppTests : IDisposable
             window.Show();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+            _ = Assert.IsType<TrainViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
         });
     }
@@ -122,7 +87,7 @@ public sealed class WorkoutAppTests : IDisposable
     }
 
     [Fact]
-    public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsHome()
+    public Task TheFinishOfTheNotificationWithNoOpenWorkoutShowsTrain()
     {
         return Ui.RunAsync(async () =>
         {
@@ -132,7 +97,7 @@ public sealed class WorkoutAppTests : IDisposable
 
             await app.ShowFinishAsync().ConfigureAwait(true);
 
-            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+            _ = Assert.IsType<TrainViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
         });
     }
 }

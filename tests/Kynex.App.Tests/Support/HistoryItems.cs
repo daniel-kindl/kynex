@@ -17,7 +17,7 @@ internal static class HistoryItems
 
     /// <summary>Groups the rows of History by their date heading, as the list shows them.</summary>
     /// <param name="history">The History screen.</param>
-    /// <returns>Each date with its workouts and its sessions of other apps, the newest date first.</returns>
+    /// <returns>Each date with its workouts, the newest date first.</returns>
     public static IReadOnlyList<HistoryDayRows> Days(this HistoryViewModel history)
     {
         List<HistoryDayRows> days = [];
@@ -29,7 +29,7 @@ internal static class HistoryItems
             }
 
             IEnumerable<object> under = history.Rows.Skip(index + 1).TakeWhile(static row => row is not HistoryHeading);
-            days.Add(new HistoryDayRows(heading.Text, [.. under.OfType<HistoryItem>()], [.. under.OfType<ImportedHistoryItem>()]));
+            days.Add(new HistoryDayRows(heading.Text, [.. under.OfType<HistoryItem>()]));
         }
 
         return days;

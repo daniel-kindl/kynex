@@ -12,10 +12,75 @@ using Microsoft.Extensions.Logging;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// The SQLite store of workout sessions. SQLite is the local authority for Kynex-owned data (R-029).
+/// The SQLite store of workout sessions. SQLite is the local authority for Kynex-owned data.
 /// </summary>
 public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 {
+    /// <summary>Writes a verified, unencrypted copy to a new file.</summary>
+    /// <param name="path">Destination file.</param>
+    /// <returns>True when the verified copy was saved.</returns>
+    internal bool TrySnapshot(string path)
+    {
+        string temporary = path + "." + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+        try
+        {
+            CopyInto(temporary);
+            if (!VerifySnapshot(temporary))
+            {
+                return false;
+            }
+
+            File.Move(temporary, path);
+            return true;
+        }
+        catch (Exception exception) when (exception is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
+    }
+
+    /// <summary>Copies the database into a new file while no restore runs.</summary>
+    /// <param name="path">The new file.</param>
+    private void CopyInto(string path)
+    {
+        _gate.EnterShared();
+        try
+        {
+            using SqliteConnection source = OpenConnection();
+            using SqliteCommand vacuum = source.CreateCommand();
+            vacuum.CommandText = "VACUUM INTO $path;";
+            _ = vacuum.Parameters.AddWithValue("$path", path);
+            _ = vacuum.ExecuteNonQuery();
+        }
+        finally
+        {
+            _gate.ExitShared();
+        }
+    }
+
+    private static bool VerifySnapshot(string path)
+    {
+        using SqliteConnection copy = new(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        copy.Open();
+        using SqliteCommand integrity = copy.CreateCommand();
+        integrity.CommandText = "PRAGMA integrity_check;";
+        using SqliteCommand version = copy.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        return string.Equals(integrity.ExecuteScalar() as string, "ok", StringComparison.Ordinal) && version.ExecuteScalar() is long current && current == StoreSchema.Migrations[^1].Version;
+    }
+
     private const string MIGRATE = "migrate";
     private const string READ = "read";
 
@@ -49,7 +114,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 
     /// <summary>
     /// Opens the store and moves its schema to the current version. Before the first schema step of an update, the open
-    /// makes a verified recovery snapshot of the store (R-050).
+    /// makes a verified recovery snapshot of the store.
     /// </summary>
     /// <param name="databasePath">The path of the database file. The open creates the file when it does not exist.</param>
     /// <param name="recovery">The recovery snapshot.</param>

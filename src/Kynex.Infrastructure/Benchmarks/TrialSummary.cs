@@ -5,7 +5,7 @@ using System.Linq;
 namespace Kynex.Infrastructure.Benchmarks;
 
 /// <summary>
-/// The statistics of one PERF-001 operation (AC-039). A failed or timed-out trial is a failure. It stays in the count
+/// The statistics of one PERF-001 operation. A failed or timed-out trial is a failure. It stays in the count
 /// and ranks after each time, so it is never discarded. The percentiles use the nearest rank.
 /// </summary>
 public sealed class TrialSummary

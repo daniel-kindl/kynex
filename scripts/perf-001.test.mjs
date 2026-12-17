@@ -1,4 +1,4 @@
-// Tests for perf-001.sh: the device checks and the run options (AC-039).
+// Tests for perf-001.sh: the device checks and the run options.
 // The tests replace adb, dotnet, aapt2 and sleep with small fakes, so no
 // device and no Android SDK is needed.
 // Usage: node --test scripts/perf-001.test.mjs
@@ -45,7 +45,7 @@ case "$*" in
       navigation)
         i=0
         for round in $(seq 1 20); do
-          for name in home-history history-detail detail-history history-progress progress-workouts workouts-home; do
+          for name in train-history history-detail detail-history history-settings settings-train; do
             echo "I KynexPerf: SAMPLE $name $i 20"; i=$((i + 1))
           done
         done ;;
@@ -142,7 +142,7 @@ test("an unlocked device runs each operation, and the reconnect is NOT RUN witho
   assert.match(run1.summary, /^reconnect\t0\t.*\tNOT RUN$/m);
   assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
   assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
-  assert.match(run1.summary, /^navigation\t120\t0\t.*\tPASS$/m);
+  assert.match(run1.summary, /^navigation\t100\t0\t.*\tPASS$/m);
 });
 
 test("--only cold-start times only the cold starts", () => {

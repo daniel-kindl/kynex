@@ -15,9 +15,6 @@ internal static class SmokeChecks
     /// <summary>The Bluetooth scan and connect permissions are granted.</summary>
     public const string PERMISSION_BLUETOOTH = "permission.bluetooth";
 
-    /// <summary>The heart rate read and write permissions are granted.</summary>
-    public const string PERMISSION_HEALTH = "permission.health";
-
     /// <summary>The connectedDevice foreground service starts.</summary>
     public const string SERVICE_FOREGROUND = "service.foreground";
 
@@ -38,21 +35,6 @@ internal static class SmokeChecks
 
     /// <summary>Core decodes enough measurements.</summary>
     public const string BLE_MEASUREMENT = "ble.measurement";
-
-    /// <summary>The framework Health Connect manager is available.</summary>
-    public const string HEALTH_CONNECT_AVAILABLE = "healthconnect.available";
-
-    /// <summary>The app removes the synthetic records that earlier runs left.</summary>
-    public const string HEALTH_CONNECT_CLEANUP = "healthconnect.cleanup";
-
-    /// <summary>The app writes one synthetic record.</summary>
-    public const string HEALTH_CONNECT_INSERT = "healthconnect.insert";
-
-    /// <summary>The app reads its record back.</summary>
-    public const string HEALTH_CONNECT_READ = "healthconnect.read";
-
-    /// <summary>The app deletes its record.</summary>
-    public const string HEALTH_CONNECT_DELETE = "healthconnect.delete";
 
     /// <summary>The service stops and removes its notification.</summary>
     public const string SERVICE_STOP = "service.stop";

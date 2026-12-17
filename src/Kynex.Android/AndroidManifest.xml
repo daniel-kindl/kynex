@@ -2,48 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
 
-  <uses-permission android:name="android.permission.INTERNET" />
-  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-  <!-- The update download runs as a user-initiated data transfer job after the user taps Download. -->
-  <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
-  <!-- Install update hands the verified APK to the Android installer. Android asks the user to allow it and to confirm each installation. -->
-  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-  <!-- Reminders: the alarms of the platform are gone after a restart, so the receiver sets the next one again. -->
-  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-  <!-- Android 14 and newer deny this access until the user allows it. Without it, the reminder uses an inexact alarm. -->
-  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-  <!-- Health Connect (HC-001): Kynex writes its own workouts and their heart rate, and reads the exercise sessions of
-       other apps. The smoke check also reads its own synthetic heart rate record back. -->
-  <uses-permission android:name="android.permission.health.READ_EXERCISE" />
-  <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
-  <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
-  <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
-
-  <!-- History names the app of an imported session. Android shows Kynex the apps that offer a Health Connect rationale. -->
-  <queries>
-    <intent>
-      <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-      <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
-    </intent>
-  </queries>
-
-  <!-- Android system backup copies only the workout store (AC-035). The rules list what goes. -->
-  <application android:label="@string/app_name" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
-    <!-- Health Connect shows the permission rationale through this alias. -->
-    <activity-alias
-        android:name="ViewPermissionUsageActivity"
-        android:exported="true"
-        android:targetActivity="dev.danielkindl.kynex.MainActivity"
-        android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
-      <intent-filter>
-        <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-        <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
-      </intent-filter>
-    </activity-alias>
-  </application>
+  <!-- Android system backup copies only the workout store. The rules list what goes. -->
+  <application android:label="@string/app_name" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" />
 </manifest>

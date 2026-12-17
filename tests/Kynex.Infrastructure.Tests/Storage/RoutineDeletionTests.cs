@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 using Xunit;
@@ -11,8 +10,7 @@ namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
 /// The delete of a routine: it removes the routine with its activities and targets in one transaction. A workout that
-/// started from the routine does not change. The weekly schedule is separate, so a planned routine stays until the user
-/// removes it from the schedule.
+/// started from the routine does not change.
 /// </summary>
 public sealed class RoutineDeletionTests : IDisposable
 {
@@ -85,20 +83,6 @@ public sealed class RoutineDeletionTests : IDisposable
         Assert.All(changes, static change => Assert.Contains(" routine", change, StringComparison.Ordinal));
         WorkoutSession? stored = await _store.Sessions().FindAsync(started.Id, Cancel);
         Assert.Equal([Measurements.Lift(80m, 8)], stored!.Activities[0].Targets);
-    }
-
-    [Fact]
-    public async Task APlannedRoutineIsNotDeleted()
-    {
-        Guid routineId = await RoutineWithTargetsAsync("Push day");
-        ScheduleCommands schedule = _store.Schedule();
-        Assert.Equal(ScheduleCommandOutcome.Applied, await schedule.AssignAsync(Guid.NewGuid(), routineId, DayOfWeek.Monday, Cancel));
-        SortedDictionary<string, string[]> before = StoreRows.Read(_database);
-
-        RoutineCommandResult result = await _store.Routines().DeleteAsync(routineId, Cancel);
-
-        Assert.Equal(RoutineCommandOutcome.Scheduled, result.Outcome);
-        Assert.Empty(StoreRows.Changes(before, StoreRows.Read(_database)));
     }
 
     [Fact]

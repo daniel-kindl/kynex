@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -233,8 +232,7 @@ public sealed class RoutineCommands
     }
 
     /// <summary>
-    /// Deletes a routine with its activities and targets. A workout that started from the routine does not change. The
-    /// weekly schedule is separate from the routines, so the command refuses a routine that the schedule plans.
+    /// Deletes a routine with its activities and targets. A workout that started from the routine does not change.
     /// </summary>
     /// <param name="routineId">The routine identifier.</param>
     /// <param name="cancellationToken">Cancels the command before it starts.</param>
@@ -249,11 +247,6 @@ public sealed class RoutineCommands
                 if (routine is null)
                 {
                     return new RoutineCommandResult(RoutineCommandOutcome.NotFound, Routine: null);
-                }
-
-                if (unit.ReadSchedule().Assignments.Any(assignment => assignment.RoutineId == routineId))
-                {
-                    return new RoutineCommandResult(RoutineCommandOutcome.Scheduled, routine);
                 }
 
                 unit.DeleteRoutine(routineId);

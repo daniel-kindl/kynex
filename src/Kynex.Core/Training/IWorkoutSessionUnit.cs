@@ -2,15 +2,14 @@ using System;
 using System.Collections.Generic;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
-using Kynex.Core.Schedule;
 
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The workout sessions, the routines, the custom exercises and the weekly schedule inside one store transaction. One
+/// The workout sessions, the routines, and the custom exercises inside one store transaction. One
 /// transaction can read an exercise and record it in a session, or start a session from a routine.
 /// </summary>
-public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IWorkoutTombstoneUnit, IScheduleUnit, IZoneUnit, IHeartRateSummaryUnit
+public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRestDefaultsUnit, IDisplaySettingsUnit, IHeartRateUnit, IWorkoutTombstoneUnit, IZoneUnit, IHeartRateSummaryUnit
 {
     /// <summary>Finds a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
@@ -29,22 +28,18 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The summaries.</returns>
     IReadOnlyList<WorkoutSummary> ListCompletedSummaries();
 
-    /// <summary>Reads each completed session that starts at or after an instant, the newest start first.</summary>
-    /// <param name="since">The earliest start.</param>
-    /// <returns>The sessions.</returns>
-    IReadOnlyList<WorkoutSession> ListCompletedSince(DateTimeOffset since);
-
-    /// <summary>
-    /// Reads each set of the activities of an exercise in the completed sessions, the warm-up sets too. It reads only those
-    /// sets, so the personal records of an exercise do not read each of its workouts (AC-008, AC-039).
-    /// </summary>
-    /// <param name="exercise">The exercise. It matches as its <see cref="ExerciseKey"/> does.</param>
-    /// <returns>The sets, in no fixed order.</returns>
-    IReadOnlyList<ExerciseSet> ListCompletedSetsOf(ExerciseSnapshot exercise);
-
     /// <summary>Finds the completed session with the newest start: the first session of <see cref="ListCompleted"/>.</summary>
     /// <returns>The session, or null when no session is completed.</returns>
     WorkoutSession? FindNewestCompleted();
+
+    /// <summary>
+    /// Reads the values of the working sets of an exercise in the newest completed session that has a working set of it
+    /// (R5). A warm-up set is left out. An activity is the same exercise when it has the identifier of the snapshot, else
+    /// the built-in key, else the same name and measurement form. A discarded or open session does not count.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The values in set order, or an empty list when no completed session has a working set of the exercise.</returns>
+    IReadOnlyList<SetMeasurement> FindLastTimeSets(ExerciseSnapshot exercise);
 
     /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The

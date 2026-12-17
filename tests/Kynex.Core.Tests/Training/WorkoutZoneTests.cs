@@ -5,7 +5,7 @@ using Xunit;
 namespace Kynex.Core.Tests.Training;
 
 /// <summary>
-/// AC-024 and invariant 11 at the daylight saving changes: a workout shows in the zone of the device when the device is
+/// invariant 11 at the daylight saving changes: a workout shows in the zone of the device when the device is
 /// in the zone of the workout, else in its stored offset. A typed local time is read in that zone with a defined rule
 /// for the hour that the clock skips and the hour that the clock shows twice.
 /// </summary>

@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.Core.Tests.HeartRate;
 
 /// <summary>
-/// R-014 to R-017: Kynex records heart rate from one standard HRS sensor. It stores each observation with the phone
+/// R13 to R15: Kynex records heart rate from one standard HRS sensor. It stores each observation with the phone
 /// receipt time and the source, marks each gap, and never shows an old value as live.
 /// </summary>
 public sealed class HeartRateCaptureTests : IAsyncDisposable
@@ -229,7 +229,7 @@ public sealed class HeartRateCaptureTests : IAsyncDisposable
             _store.Ledger(s_session).TakeLast(2).Select(static entry => entry.Kind));
     }
 
-    /// <summary>PERF-001 (AC-039): the reconnect time runs from the moment the capture handles the lost link to the issued attempt.</summary>
+    /// <summary>PERF-001: the reconnect time runs from the moment the capture handles the lost link to the issued attempt.</summary>
     [Fact]
     public async Task TheFirstReconnectAttemptReportsTheTimeFromTheLostLink()
     {

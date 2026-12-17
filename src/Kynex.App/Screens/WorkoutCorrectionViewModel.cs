@@ -10,7 +10,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The correction of a finished workout (R-011): its date and times, its notes, its exercises, its sets and its cardio
+/// The correction of a finished workout (R9): its date and times, its notes, its exercises, its sets and its cardio
 /// values. Each save is one correction: the store commits it and adds one to the revision of the workout. The screen
 /// then reads the workout again, so it shows only what the store keeps. A remove asks first. Back returns to the
 /// detail, which reads the workout again.
@@ -44,8 +44,8 @@ internal sealed class WorkoutCorrectionViewModel : Screen
         SaveCardioCommand = new AsyncCommand(SaveCardioAsync, () => IsCardioSelected);
         Picker = ExercisePicker.ForCatalog(
             Context,
-            ToChoice,
-            CardioOptions,
+            AddExerciseAsync,
+            AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnPickerOpenChanged);
         OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
@@ -548,30 +548,6 @@ internal sealed class WorkoutCorrectionViewModel : Screen
         _selectedId = activityId;
         EditingSet = null;
         _ = await ReloadAsync(prefill: true).ConfigureAwait(true);
-    }
-
-    private ExerciseChoice ToChoice(ExerciseDefinition exercise)
-    {
-        Guid exerciseId = exercise.Id;
-        string name = Context.Formatter.ExerciseName(exercise);
-        return new ExerciseChoice(
-            name,
-            Context.Formatter.Format(ActiveWorkoutViewModel.FormKey(exercise.Form)),
-            Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-            new AsyncCommand(() => AddExerciseAsync(exerciseId)));
-    }
-
-    private IEnumerable<ExerciseChoice> CardioOptions()
-    {
-        return Enum.GetValues<CardioType>().Select(type =>
-        {
-            string name = CardioNames.Of(Context.Formatter, type);
-            return new ExerciseChoice(
-                name,
-                string.Empty,
-                Context.Formatter.Format(TextKey.ADD_ACTIVITY_NAME, name),
-                new AsyncCommand(() => AddCardioAsync(type)));
-        });
     }
 
     private void OnPickerOpenChanged()

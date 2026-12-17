@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-011 (`IT`) for each kind of correction: before and after fixtures of each table show that a correction changes
+/// R9 (`IT`) for each kind of correction: before and after fixtures of each table show that a correction changes
 /// only rows of the corrected workout, only in the tables that the kind names, and never the heart rate ledger or the
 /// other workout of the same day.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class WorkoutCorrectionRowTests : IDisposable
     [InlineData("times", "session_active_period,session_cardio,working_set,workout_session")]
     [InlineData("add-activity", "session_activity,workout_session")]
     [InlineData("add-cardio-activity", "session_cardio,workout_session")]
-    [InlineData("remove-activity", "session_activity,session_cardio,working_set,workout_session")]
+    [InlineData("remove-activity", "session_activity,session_cardio,session_target,working_set,workout_session")]
     [InlineData("move-activity", "session_activity,session_cardio,workout_session")]
     [InlineData("add-set", "working_set,workout_session")]
     [InlineData("set-values", "working_set,workout_session")]

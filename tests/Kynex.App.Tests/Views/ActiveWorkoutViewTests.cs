@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>AC-027, AC-056, AC-057 and AC-063: the active workout screen in a headless window.</summary>
+/// <summary>The active workout screen in a headless window.</summary>
 public sealed class ActiveWorkoutViewTests : System.IDisposable
 {
     private const double PRIMARY = 56;
@@ -136,7 +136,8 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("PickerTitle"));
             Assert.True(UiTree.Has<Button>(window, "Add Bench press"));
             Assert.Empty(TargetAudit.Run(window));
-            Assert.Same(UiTree.Find<TextBox>(window, UiTree.Text("SearchExercises")), window.FocusManager?.GetFocusedElement());
+            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("ClosePicker")), window.FocusManager?.GetFocusedElement());
+            Assert.IsNotType<TextBox>(window.FocusManager?.GetFocusedElement());
             UiTree.Capture(window, "Active-picker");
         });
     }

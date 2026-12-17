@@ -1,4 +1,4 @@
--- Corrections of a completed workout (R-011, invariants 9 and 11).
+-- Corrections of a completed workout (R9, invariants 9 and 11).
 -- revision is the local revision of the workout: 1 for a new workout, and one more after each committed correction.
 -- notes are the notes of the workout. NULL means no notes.
 -- utc_offset_minutes is the UTC offset of the local time at the start. History shows the workout in this offset.

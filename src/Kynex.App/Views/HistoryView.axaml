@@ -32,7 +32,7 @@
             </StackPanel>
 
             <!-- One heading for each local date, then the workouts of that date, the newest first, then the sessions of other
-                 apps. One flat list, so that the panel builds only the rows on the screen (AC-039). -->
+                 apps. One flat list, so that the panel builds only the rows on the screen. -->
             <!-- The list builds only the rows on the screen. VirtualTabNavigation keeps Tab and Shift+Tab on each row in order. -->
             <ItemsControl Name="RowList" ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemsPanel>
@@ -59,20 +59,6 @@
                                 <Path Grid.Column="2" Grid.RowSpan="2" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                    </DataTemplate>
-                    <!-- The sessions of other apps: text with the origin, not a button, because Kynex cannot change them. Same
-                         lines as a workout, with no chevron. -->
-                    <DataTemplate DataType="screens:ImportedHistoryItem" x:DataType="screens:ImportedHistoryItem">
-                        <Border Classes="surface history" AutomationProperties.Name="{Binding AccessibleName}">
-                            <!-- The same columns as a workout row, with the chevron column empty, so each duration ends on one edge. -->
-                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
-                                <Border Grid.Column="2" Width="{StaticResource IconSize}" />
-                                <TextBlock Text="{Binding Kind}" FontWeight="Medium" TextWrapping="Wrap" />
-                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" />
-                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="secondary" Text="{Binding Source}" TextWrapping="Wrap" />
-                            </Grid>
-                        </Border>
                     </DataTemplate>
                 </ItemsControl.DataTemplates>
             </ItemsControl>

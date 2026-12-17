@@ -1,4 +1,4 @@
--- Workout progress (#15): warm-up sets, heart rate zone settings and the zone snapshot of each workout (AC-008, P-002,
+-- Workout progress (#15): warm-up sets, heart rate zone settings and the zone snapshot of each workout (R4, P-002,
 -- HR-001 step 6).
 
 -- warmup is 1 for a warm-up set and 0 for a working set. Progress leaves a warm-up set out. The column has no CHECK. See

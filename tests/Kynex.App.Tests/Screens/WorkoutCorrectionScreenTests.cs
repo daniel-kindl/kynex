@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-011 (`UI`) and the remove questions of AC-013: Edit on the detail opens the correction of a finished workout.
+/// R9 (`UI`): Edit on the detail opens the correction of a finished workout.
 /// Each saved correction changes the store, and the detail shows the new values after back. A remove asks first, and
 /// Cancel or back changes nothing. A value that is not valid shows a status and changes nothing.
 /// </summary>

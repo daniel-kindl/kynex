@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Brand;
 
-/// <summary>AC-065: the adaptive launcher icon has a background, a foreground and a monochrome layer, and it stays legible at small sizes.</summary>
+/// <summary>The adaptive launcher icon has a background, a foreground and a monochrome layer, and it stays legible at small sizes.</summary>
 public sealed class LauncherIconTests
 {
     private const float SAFE_ZONE_RADIUS = 33;

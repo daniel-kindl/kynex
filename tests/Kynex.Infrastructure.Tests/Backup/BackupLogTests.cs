@@ -23,7 +23,7 @@ public sealed class BackupLogTests
     [Fact]
     public void AnExportIsInformationWithItsCounts()
     {
-        _log.OnExported(new BackupSummary(BackupFiles.Now, 1, 20, new BackupCounts(2, 8, 1, 1, 2, 1), IsEncrypted: true));
+        _log.OnExported(new BackupSummary(BackupFiles.Now, 1, 20, new BackupCounts(2, 8, 1, 1, 2), IsEncrypted: true));
 
         LogEntry entry = Assert.Single(_logger.Entries);
         Assert.Equal(80, entry.EventId.Id);

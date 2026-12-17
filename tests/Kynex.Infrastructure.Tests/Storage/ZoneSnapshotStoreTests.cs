@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Progress;
@@ -104,17 +102,17 @@ public sealed class ZoneSnapshotStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task TheListHasEachCompletedWorkoutWithItsHeartRateTheNewestFirst()
+    public async Task EachCompletedWorkoutReadsWithItsHeartRate()
     {
         Guid first = await _workouts.FinishedAsync();
         Guid second = await _workouts.FinishedWithSamplesAsync();
         _ = (await _store.Sessions().StartAsync(Cancel)).Session!.Id;
 
-        IReadOnlyList<WorkoutProgress> list = await _store.Sessions().Progress.ListAsync(Cancel);
+        WorkoutProgress withSamples = (await _store.Sessions().Progress.FindAsync(second, Cancel))!;
+        WorkoutProgress withoutSamples = (await _store.Sessions().Progress.FindAsync(first, Cancel))!;
 
-        Assert.Equal([second, first], list.Select(static progress => progress.Session.Id));
-        Assert.Equal(TimeSpan.FromSeconds(7), list[0].HeartRate.Covered);
-        Assert.False(list[1].HeartRate.IsAvailable);
+        Assert.Equal(TimeSpan.FromSeconds(7), withSamples.HeartRate.Covered);
+        Assert.False(withoutSamples.HeartRate.IsAvailable);
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;

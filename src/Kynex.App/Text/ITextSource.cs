@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Kynex.App.Text;
 
-/// <summary>Gives the visible text for a resource key (R-040). The Android app reads the Avalonia string resources.</summary>
+/// <summary>Gives the visible text for a resource key. The Android app reads the Avalonia string resources.</summary>
 internal interface ITextSource
 {
     /// <summary>Gets the text of a key.</summary>

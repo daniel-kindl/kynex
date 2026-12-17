@@ -9,8 +9,8 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-034 (UI): the restore shows a preview, holds back the restore until each difference has a chosen version, asks
-/// before a replace, and changes nothing on a cancel. After a restore the app asks for a Health Connect sync.
+/// R17 (UI): the restore shows a preview, holds back the restore until each difference has a chosen version, asks
+/// before a replace, and changes nothing on a cancel.
 /// </summary>
 public sealed class RestoreScreenTests : IDisposable
 {
@@ -26,12 +26,10 @@ public sealed class RestoreScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task ARestoreOnANewPhoneAddsTheWorkoutsAndAsksForASync()
+    public async Task ARestoreOnANewPhoneAddsTheWorkouts()
     {
         Guid workout = await _oldPhone.FinishedWorkoutAsync(sets: 2);
         _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
-        HealthConnectKit kit = new(_workspace);
-        _ = new WorkoutApp(_workspace.Services);
         RestorePanel restore = (await OpenAsync()).Restore;
 
         await restore.ChooseCommand.ExecuteAsync();
@@ -43,12 +41,10 @@ public sealed class RestoreScreenTests : IDisposable
         // An added workout has a count only, so a restore on a new phone does not list each workout.
         Assert.False(restore.HasNamed);
         await restore.RestoreCommand.ExecuteAsync();
-        await kit.Sync.WhenIdleAsync();
 
         Assert.Equal("[RestoreDone]", restore.Done);
         Assert.False(restore.HasPreview);
         Assert.NotNull(await _workspace.Services.Sessions.FindAsync(workout, TestWorkspace.Cancel));
-        Assert.Contains(kit.Platform.Calls, static call => call.StartsWith("upsert", StringComparison.Ordinal));
         Assert.Empty(Directory.EnumerateFiles(_workspace.BackupKit.Folder));
     }
 

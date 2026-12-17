@@ -1,4 +1,4 @@
--- Routines: reusable workout definitions (R-006). A routine is separate from each workout session, so a
+-- Routines: reusable workout definitions (R12). A routine is separate from each workout session, so a
 -- change to one never changes the other.
 -- A routine activity keeps a snapshot of its exercise, as a session activity does (step 4).
 -- No foreign key to an exercise: built-in exercises are in the app code, not in the store.

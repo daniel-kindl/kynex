@@ -1,5 +1,4 @@
 using System;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 
@@ -24,11 +23,6 @@ internal sealed class TestStore(TemporaryDatabase database, CollectingLogger<Sql
     public RoutineCommands Routines()
     {
         return new RoutineCommands(Open());
-    }
-
-    public ScheduleCommands Schedule()
-    {
-        return new ScheduleCommands(Open(), clock);
     }
 
     public TrainingSettingsCommands Settings()

@@ -88,7 +88,6 @@ internal static class BackupText
             RestoreKind.Routine => formatter.Format(TextKey.CONFLICT_ROUTINE, item.Name ?? string.Empty),
             RestoreKind.Exercise => formatter.Format(TextKey.CONFLICT_EXERCISE, item.Name ?? string.Empty),
             RestoreKind.Settings => formatter.Format(TextKey.CONFLICT_SETTINGS),
-            RestoreKind.Schedule => formatter.Format(TextKey.CONFLICT_SCHEDULE),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Key.Kind, message: null),
         };
     }

@@ -6,27 +6,12 @@ using Microsoft.Data.Sqlite;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// Reads the completed sessions for History and Progress in the transaction of a session unit (AC-039): the History
-/// summaries with three statements for all sessions, and the identifiers of the sessions of a period or of an exercise,
-/// so that Progress reads in full only the sessions that it shows.
+/// Reads the completed sessions for History in the transaction of a session unit: the History summaries with
+/// three statements for all sessions.
 /// </summary>
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>
 internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
 {
-    /// <summary>Reads the identifiers of the completed sessions that start at or after an instant, the newest start first.</summary>
-    /// <param name="since">The earliest start.</param>
-    /// <returns>The identifiers.</returns>
-    public IReadOnlyList<Guid> ListIdsSince(DateTimeOffset since)
-    {
-        using SqliteCommand command = createCommand();
-        command.CommandText =
-            "SELECT s.id FROM workout_session AS s JOIN session_active_period AS p ON p.session_id = s.id "
-            + "WHERE s.state = 'completed' GROUP BY s.id HAVING min(p.started_utc) >= $since "
-            + "ORDER BY min(p.started_utc) DESC, s.id;";
-        _ = command.Parameters.AddWithValue("$since", StoredValue.ToText(since));
-        return ReadIds(command);
-    }
-
     /// <summary>Reads the summary of each completed session, in the order of the full list: the newest start first, then by identifier.</summary>
     /// <returns>The summaries.</returns>
     public IReadOnlyList<WorkoutSummary> ListCompleted()
@@ -78,18 +63,6 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
 
         (int count, int sets) = sizes.GetValueOrDefault(id);
         summaries.Add(new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, count, sets, activities.GetValueOrDefault(id) ?? []));
-    }
-
-    private static List<Guid> ReadIds(SqliteCommand command)
-    {
-        using SqliteDataReader reader = command.ExecuteReader();
-        List<Guid> ids = [];
-        while (reader.Read())
-        {
-            ids.Add(Guid.Parse(reader.GetString(0)));
-        }
-
-        return ids;
     }
 
     private Dictionary<string, List<SummaryActivity>> ReadCompletedActivities()

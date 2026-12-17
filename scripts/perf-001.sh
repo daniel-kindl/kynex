@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Runs the PERF-001 benchmark of Kynex on a connected Android device (AC-039, issue #25).
+# Runs the PERF-001 benchmark of Kynex on a connected Android device (issue #25).
 #
 # Usage: scripts/perf-001.sh [--serial SERIAL] [--out DIR] [--only OPERATION] [--reconnect] [--keep]
 #
-# The device must run Android 16 (API 36) or later on ARM64. On another device
+# The device must run Android 15 (API 35) or later on ARM64. On another device
 # the script changes nothing, writes the device record and reports NOT RUN.
 #
 # The script builds a clean Release APK with the smoke app ID, so it never
 # touches a real Kynex install. It seeds the PERF-001 data set (1,000 workouts,
 # 20,000 sets, 250,000 heart rate samples, all synthetic) into the smoke app,
 # then times:
-#   cold-start  30 trials: force-stop, launch, end at "Fully drawn" (Home has its data)
+#   cold-start  30 trials: force-stop, launch, end at "Fully drawn" (Train has its data)
 #   setsave     100 trials: change a working set, end at the durable commit
-#   navigation  20 rounds of six screen transitions (120 trials)
+#   navigation  20 rounds of five screen transitions (100 trials)
 #   reconnect   30 trials, only with --reconnect: from the lost link to the
 #               issued connect attempt. It needs a standard heart rate sensor
 #               that a person or a script turns off and on 30 times.
@@ -124,8 +124,8 @@ abi=$(prop ro.product.cpu.abi)
   echo "commit=$(git rev-parse HEAD)"
 } | tee "$OUT_DIR/device.txt"
 
-if [[ ! "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 36 )) || [[ "$abi" != arm64-v8a ]]; then
-  echo "NOT RUN: PERF-001 needs Android 16 (API 36) or later on ARM64. This device has API ${sdk:-unknown} and ABI ${abi:-unknown}." | tee "$OUT_DIR/not-run.txt"
+if [[ ! "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 35 )) || [[ "$abi" != arm64-v8a ]]; then
+  echo "NOT RUN: PERF-001 needs Android 15 (API 35) or later on ARM64. This device has API ${sdk:-unknown} and ABI ${abi:-unknown}." | tee "$OUT_DIR/not-run.txt"
   summarize || exit $?
   exit 0
 fi
@@ -249,7 +249,7 @@ if runs setsave; then
 fi
 
 if runs navigation; then
-  echo "== Navigation: 20 rounds of six transitions"
+  echo "== Navigation: 20 rounds of five transitions"
   require_unlocked
   samples_of_run navigation 900
 

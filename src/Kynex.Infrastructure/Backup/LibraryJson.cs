@@ -11,7 +11,7 @@ using static Kynex.Infrastructure.Backup.JsonValues;
 
 namespace Kynex.Infrastructure.Backup;
 
-/// <summary>The JSON of the library entry: exercises, routines, schedule, settings, sensors and tombstones.</summary>
+/// <summary>The JSON of the library entry: exercises, routines, settings, sensors and tombstones.</summary>
 internal static class LibraryJson
 {
     /// <summary>Writes the library entry as one JSON object.</summary>
@@ -34,8 +34,6 @@ internal static class LibraryJson
         }
 
         writer.WriteEndArray();
-        writer.WritePropertyName("schedule");
-        SettingsJson.WriteSchedule(writer, library.Schedule);
         writer.WritePropertyName("settings");
         SettingsJson.WriteSettings(writer, library.Settings);
         writer.WriteStartArray("sensors");
@@ -73,7 +71,6 @@ internal static class LibraryJson
             ? new BackupLibrary(
                 Array(element, "customExercises").ConvertAll(ReadExercise),
                 Array(element, "routines").ConvertAll(ReadRoutine),
-                SettingsJson.ReadSchedule(Property(element, "schedule")),
                 SettingsJson.ReadSettings(Property(element, "settings")),
                 Array(element, "sensors").ConvertAll(static sensor => new HeartRateSensor(Text(sensor, "address"), Text(sensor, "name"))),
                 tombstones)

@@ -19,7 +19,7 @@ public interface IHeartRateCaptureListener
     void OnConnectAttempt(HeartRateConnectOutcome outcome);
 
     /// <summary>
-    /// Reports the first connect attempt after a lost link: the PERF-001 reconnect time (AC-039). A retry after a
+    /// Reports the first connect attempt after a lost link: the PERF-001 reconnect time. A retry after a
     /// failed attempt does not report it again.
     /// </summary>
     /// <param name="delay">The monotonic time from the disconnect callback, or the tick that found the lost link, to the issued attempt.</param>

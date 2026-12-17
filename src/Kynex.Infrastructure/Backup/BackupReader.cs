@@ -108,8 +108,7 @@ internal sealed class BackupReader : IDisposable
         HashSet<Guid> exercises = Unique(library.CustomExercises.Select(static exercise => exercise.Id));
         HashSet<Guid> routines = Unique(library.Routines.Select(static routine => routine.Id));
         _ = Unique(library.Routines.SelectMany(static routine => routine.Activities).Select(static activity => activity.Id));
-        bool known = library.Schedule.Assignments.All(assignment => routines.Contains(assignment.RoutineId))
-            && library.Settings.Favorites.Concat(library.Settings.ExerciseRests.Keys).All(id => exercises.Contains(id) || BuiltInExercises.Find(id) is not null);
+        bool known = library.Settings.Favorites.Concat(library.Settings.ExerciseRests.Keys).All(id => exercises.Contains(id) || BuiltInExercises.Find(id) is not null);
         if (!known)
         {
             throw new BackupException(BackupFailure.InvalidContent, "The backup file has a reference to a record that it does not have.");
@@ -139,15 +138,14 @@ internal sealed class BackupReader : IDisposable
             workouts.Add(BackupDigests.Workout(workout));
         }
 
-        BackupCounts counts = new(workouts.Count, entries, library.Tombstones.Count, library.Routines.Count, library.CustomExercises.Count, library.Schedule.Assignments.Count);
+        BackupCounts counts = new(workouts.Count, entries, library.Tombstones.Count, library.Routines.Count, library.CustomExercises.Count);
         return counts == Summary.Counts
             ? new HistoryDigest(
                 workouts,
                 library.Tombstones,
                 [.. library.Routines.Select(BackupDigests.Routine)],
                 [.. library.CustomExercises.Select(BackupDigests.Exercise)],
-                BackupDigests.Settings(library.Settings),
-                BackupDigests.Schedule(library.Schedule))
+                BackupDigests.Settings(library.Settings))
             : throw new BackupException(BackupFailure.Damaged, "The record counts do not match the manifest.");
     }
 

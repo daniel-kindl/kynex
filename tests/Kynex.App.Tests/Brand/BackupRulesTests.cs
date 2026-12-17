@@ -7,9 +7,9 @@ using Xunit;
 namespace Kynex.App.Tests.Brand;
 
 /// <summary>
-/// AC-035 on the Android host without a device: the system backup and the device transfer copy only the workout store
-/// and its write-ahead log, the cloud backup needs end-to-end encryption, and the work files and the installation
-/// identifier stay in the no-backup folder. The device check of a system restore is a separate record.
+/// On the Android host without a device: the system backup and the device transfer copy only the workout store
+/// and its write-ahead log, the cloud backup needs end-to-end encryption, and the work files stay in the
+/// no-backup folder. The device check of a system restore is a separate record.
 /// </summary>
 public sealed class BackupRulesTests
 {
@@ -54,31 +54,28 @@ public sealed class BackupRulesTests
     }
 
     [Fact]
-    public void TheLaunchRecoversAnInterruptedRestoreThenChecksTheInstallationBeforeTheAppUsesTheStore()
+    public void TheLaunchRecoversAnInterruptedRestoreBeforeTheAppUsesTheStore()
     {
         string app = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "AppHost.cs"));
         string backup = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "BackupHost.cs"));
 
-        // Without the call, a restore that stopped stays half done, and a store from another install keeps its sync state.
+        // Without the call, a restore that stopped stays half done.
         int open = app.IndexOf("SqliteWorkoutStore.Open(", StringComparison.Ordinal);
         int check = app.IndexOf("BackupHost.CheckAtLaunch(store);", StringComparison.Ordinal);
         int returned = app.IndexOf("return store;", StringComparison.Ordinal);
         Assert.True(open >= 0 && check > open && returned > check, "AppHost must call BackupHost.CheckAtLaunch(store) after it opens the store and before it returns it.");
 
-        int recover = backup.IndexOf("RecoverAsync(", StringComparison.Ordinal);
-        int installation = backup.IndexOf("StoreInstallation.Check(", StringComparison.Ordinal);
-        Assert.True(recover >= 0 && installation > recover, "CheckAtLaunch must recover an interrupted restore before the installation check.");
+        Assert.Contains("RecoverAsync(", backup, StringComparison.Ordinal);
         Assert.Equal(1, backup.Split("RecoverAsync(", StringSplitOptions.None).Length - 1);
     }
 
     [Fact]
-    public void TheWorkFilesAndTheInstallationIdentifierAreInTheNoBackupFolder()
+    public void TheWorkFilesAreInTheNoBackupFolder()
     {
         string host = File.ReadAllText(Path.Combine(BrandFiles.Host, "Platform", "BackupHost.cs"));
 
         Assert.Contains("NoBackupFilesDir?.AbsolutePath", host, StringComparison.Ordinal);
         Assert.Contains("Path.Combine(NoBackupFolder(), WORK_FOLDER)", host, StringComparison.Ordinal);
-        Assert.Contains("Path.Combine(NoBackupFolder(), INSTALLATION_FILE)", host, StringComparison.Ordinal);
         Assert.DoesNotContain("FilesDir?.AbsolutePath", host.Replace("NoBackupFilesDir?.AbsolutePath", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
     }
 

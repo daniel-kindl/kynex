@@ -1,79 +1,188 @@
 using System;
+using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.Core.Backup;
+using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// Settings: the weekly schedule, the heart rate sensor, Health Connect, backup and app updates. Home opens it, so Home
-/// keeps only the workout actions. Kynex shows metric units only, so Settings has no unit choice.
+/// Settings, the third tab: the heart rate sensor and heart rate zones, the data, and the version. Kynex shows metric
+/// units only, so Settings has no unit choice.
 /// </summary>
 internal sealed class SettingsViewModel : Screen
 {
+    private const string DATABASE_MIME_TYPE = "application/vnd.sqlite3";
+    private static readonly TimeSpan s_restStep = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_restLongest = TimeSpan.FromMinutes(10);
+
+    private TimeSpan _rest = TrainingSettingsCommands.ShippedRestDefault;
+
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public SettingsViewModel(ScreenContext context)
         : base(context)
     {
-        BackCommand = CreateBackCommand();
+        IncreaseRestCommand = new AsyncCommand(() => StepRestAsync(s_restStep), () => _rest < s_restLongest);
+        DecreaseRestCommand = new AsyncCommand(() => StepRestAsync(-s_restStep), () => _rest > TimeSpan.Zero);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
-        OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
+        OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
-        OpenUpdatesCommand = new AsyncCommand(Context.Navigator.ShowUpdatesAsync, () => HasUpdates);
-        HealthConnect = new HealthConnectPanel(context);
-        HealthConnect.PropertyChanged += (_, e) =>
-        {
-            if (string.Equals(e.PropertyName, nameof(HealthConnectPanel.Text), StringComparison.Ordinal))
-            {
-                OnPropertyChanged(nameof(HealthConnectName));
-            }
-        };
+        ExportDatabaseCommand = new AsyncCommand(AskExportDatabase, () => HasBackup);
     }
 
-    /// <summary>Gets the command that goes back to Home.</summary>
-    public AsyncCommand BackCommand { get; }
+    /// <inheritdoc/>
+    public override bool IsTopLevel => true;
+
+    /// <summary>Gets the global rest default after a set, as m:ss.</summary>
+    public string RestText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the status reports a success, so it shows with the success icon.</summary>
+    public bool StatusIsSuccess
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the command that adds 15 seconds to the rest default.</summary>
+    public AsyncCommand IncreaseRestCommand { get; }
+
+    /// <summary>Gets the command that takes 15 seconds from the rest default.</summary>
+    public AsyncCommand DecreaseRestCommand { get; }
 
     /// <summary>Gets the command that opens the sensor screen.</summary>
     public AsyncCommand OpenSensorsCommand { get; }
 
-    /// <summary>Gets the command that opens the weekly schedule.</summary>
-    public AsyncCommand OpenScheduleCommand { get; }
+    /// <summary>Gets the command that opens the heart rate zone settings.</summary>
+    public AsyncCommand OpenZonesCommand { get; }
 
     /// <summary>Gets the command that opens the backup screen.</summary>
     public AsyncCommand OpenBackupCommand { get; }
 
-    /// <summary>Gets the command that opens the update screen.</summary>
-    public AsyncCommand OpenUpdatesCommand { get; }
+    /// <summary>Gets the command that asks before it exports the database.</summary>
+    public AsyncCommand ExportDatabaseCommand { get; }
+
+    /// <summary>Gets the question that waits for an answer, or null.</summary>
+    public Confirmation? Confirmation
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasConfirmation));
+                OnPropertyChanged(nameof(HasOverlay));
+                OnPropertyChanged(nameof(ShowsScreen));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a question shows.</summary>
+    public bool HasConfirmation => Confirmation is not null;
+
+    /// <summary>Gets a value indicating whether the settings show: no question covers them.</summary>
+    public bool ShowsScreen => !HasOverlay;
+
+    /// <inheritdoc/>
+    public override bool HasOverlay => Confirmation is not null;
 
     /// <summary>Gets a value indicating whether the host has a backup, so Settings shows its entry.</summary>
     public bool HasBackup => Context.Services.Backup is not null;
 
-    /// <summary>Gets a value indicating whether the app has an updater, so Settings shows its entry.</summary>
-    public bool HasUpdates => Context.Services.Updates is not null;
+    /// <summary>Gets a value indicating whether the app knows its version, so Settings shows it.</summary>
+    public bool HasVersion => Context.Services.Version.Length > 0;
 
-    /// <summary>Gets a value indicating whether the data group has an entry.</summary>
-    public bool HasDataEntries => HasBackup || HasUpdates;
-
-    /// <summary>Gets a value indicating whether the data group has both entries, so a line separates them.</summary>
-    public bool HasBothDataEntries => HasBackup && HasUpdates;
-
-    /// <summary>Gets the accessible name of the Health Connect row: the name and the state.</summary>
-    public string HealthConnectName => Context.Formatter.Format(TextKey.HEALTH_CONNECT_ROW_NAME, HealthConnect.Text);
-
-    /// <summary>Gets the Health Connect state.</summary>
-    public HealthConnectPanel HealthConnect { get; }
+    /// <summary>Gets the version of the app, as text.</summary>
+    public string VersionText => Context.Formatter.Format(TextKey.ABOUT_VERSION, Context.Services.Version);
 
     /// <inheritdoc/>
-    public override void Tick()
+    public override async Task ActivateAsync()
     {
-        HealthConnect.Refresh();
+        try
+        {
+            ShowRest(await Context.Services.Settings.GetRestDefaultAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
+        }
     }
 
     /// <inheritdoc/>
-    public override Task ActivateAsync()
+    public override bool TryCloseOverlay()
     {
-        HealthConnect.Refresh();
+        if (Confirmation is null)
+        {
+            return false;
+        }
+
+        Confirmation = null;
+        return true;
+    }
+
+    private void ShowRest(TimeSpan rest)
+    {
+        _rest = rest;
+        RestText = Context.Formatter.Duration(rest);
+        IncreaseRestCommand.RaiseCanExecuteChanged();
+        DecreaseRestCommand.RaiseCanExecuteChanged();
+    }
+
+    private async Task StepRestAsync(TimeSpan change)
+    {
+        TimeSpan next = TimeSpan.FromTicks(Math.Clamp((_rest + change).Ticks, 0, s_restLongest.Ticks));
+        try
+        {
+            await Context.Services.Settings.SetRestDefaultAsync(next, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
+            return;
+        }
+
+        Status = null;
+        ShowRest(next);
+    }
+
+    private Task AskExportDatabase()
+    {
+        Status = null;
+        StatusIsSuccess = false;
+        Confirmation = Confirmation.Plain(
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_TITLE),
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_MESSAGE),
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_CONFIRM),
+            Context.Formatter.Format(TextKey.CANCEL),
+            () => Confirmation = null,
+            ExportDatabaseAsync);
         return Task.CompletedTask;
+    }
+
+    private async Task ExportDatabaseAsync()
+    {
+        BackupServices backup = Context.Services.Backup!;
+        string name = Context.Formatter.Format(TextKey.EXPORT_DATABASE_FILE_NAME, Context.Services.Clock.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Stream? output = await backup.Files.CreateAsync(name, DATABASE_MIME_TYPE, ScreenContext.NoCancel).ConfigureAwait(true);
+        if (output is null)
+        {
+            return;
+        }
+
+        BackupFailure failure;
+        await using (output.ConfigureAwait(true))
+        {
+            failure = await backup.Commands.ExportDatabaseAsync(output, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+
+        Status = Context.Formatter.Format(failure == BackupFailure.None ? TextKey.EXPORT_DATABASE_DONE : TextKey.EXPORT_DATABASE_FAILED);
+        StatusIsSuccess = failure == BackupFailure.None;
     }
 }

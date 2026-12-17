@@ -26,7 +26,6 @@ public sealed class RestoreReplaceTests : IDisposable
         Assert.Equal(backup.Routines, restored.Routines);
         Assert.Equal(backup.Exercises, restored.Exercises);
         Assert.Equal(backup.Settings, restored.Settings);
-        Assert.Equal(backup.Schedule, restored.Schedule);
     }
 
     [Fact]
@@ -41,7 +40,7 @@ public sealed class RestoreReplaceTests : IDisposable
     }
 
     [Fact]
-    public async Task AReplaceWithAnEmptyFileResetsTheSettingsAndTheSchedule()
+    public async Task AReplaceWithAnEmptyFileResetsTheSettings()
     {
         using TemporaryDatabase empty = new();
         byte[] file = await BackupFiles.ExportAsync(BackupFiles.Open(empty));

@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- English UI text (C-010, R-040). Add a dictionary per locale to translate it. Code reads keys from TextKey. -->
+    <!-- English UI text (C-010). Add a dictionary per locale to translate it. Code reads keys from TextKey. -->
 
     <!-- Values -->
     <x:String x:Key="WeightKilograms">{0} kg</x:String>
@@ -33,16 +33,14 @@
     <x:String x:Key="StatusSaveFailed">Kynex could not save this change. Your values are still here. Try again.</x:String>
 
     <!-- Navigation -->
-    <x:String x:Key="TabHome">Home</x:String>
-    <x:String x:Key="TabWorkouts">Workouts</x:String>
-    <x:String x:Key="TabProgress">Progress</x:String>
+    <x:String x:Key="TabTrain">Train</x:String>
     <x:String x:Key="TabHistory">History</x:String>
+    <x:String x:Key="TabSettings">Settings</x:String>
     <x:String x:Key="NavigationLabel">Main navigation</x:String>
     <x:String x:Key="Back">Back</x:String>
 
-    <!-- Home -->
-    <x:String x:Key="HomeTitle">Today</x:String>
-    <x:String x:Key="OpenSettings">Settings</x:String>
+    <!-- Train -->
+    <x:String x:Key="TrainTitle">Train</x:String>
     <x:String x:Key="OpenWorkoutTitle">Workout in progress</x:String>
     <x:String x:Key="OpenWorkout">Started at {0}. {1}</x:String>
     <x:String x:Key="RecoveryTitle">Unfinished workout</x:String>
@@ -50,21 +48,19 @@
     <x:String x:Key="RecoveryStopped">Kynex stopped recording this workout.</x:String>
     <x:String x:Key="ResumeWorkout">Resume workout</x:String>
     <x:String x:Key="StartFreeWorkout">Start free workout</x:String>
-    <x:String x:Key="StartRoutine">Start a routine</x:String>
 
     <!-- Settings -->
     <x:String x:Key="SettingsTitle">Settings</x:String>
     <x:String x:Key="SettingsTrainingTitle">Training</x:String>
-    <x:String x:Key="SettingsConnectionsTitle">Connections</x:String>
-    <x:String x:Key="SettingsDataTitle">Data and app</x:String>
+    <x:String x:Key="SettingsRestTimer">Rest timer</x:String>
+    <x:String x:Key="SettingsDataTitle">Data</x:String>
+    <x:String x:Key="SettingsAboutTitle">About</x:String>
+    <x:String x:Key="AboutVersion">Version {0}</x:String>
 
-    <!-- Workouts -->
-    <x:String x:Key="WorkoutsTitle">Workouts</x:String>
+    <!-- Routines on Train -->
     <x:String x:Key="RoutinesTitle">Routines</x:String>
     <x:String x:Key="RoutinesEmpty">No routines yet. Create one, or save a finished workout as a routine.</x:String>
-    <x:String x:Key="StartRoutineButton">Start</x:String>
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
-    <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
     <x:String x:Key="LastWorkout">Last workout: {0} · {1}</x:String>
     <x:String x:Key="RepeatLastName">Repeat workout, {0}</x:String>
 
@@ -73,8 +69,7 @@
     <x:String x:Key="RoutineNameRequired">Type a name for the routine.</x:String>
     <x:String x:Key="SaveRoutine">Save routine</x:String>
     <x:String x:Key="CloseSheet">Close</x:String>
-    <x:String x:Key="RoutineSaved">Kynex saved the routine {0}. You can start it from Workouts.</x:String>
-    <x:String x:Key="RoutineScheduled">The weekly schedule has this routine. Remove it from the schedule first. Then delete the routine.</x:String>
+    <x:String x:Key="RoutineSaved">Kynex saved the routine {0}. You can start it from Train.</x:String>
     <x:String x:Key="StatusRoutineNotApplied">Kynex could not apply this change. Your routine did not change.</x:String>
     <x:String x:Key="NewRoutine">New routine</x:String>
     <x:String x:Key="CreateRoutine">Create routine</x:String>
@@ -104,8 +99,6 @@
     <x:String x:Key="RestLabel">Rest after each set (seconds or m:ss)</x:String>
     <x:String x:Key="RestIs">Rest: {0}</x:String>
     <x:String x:Key="RestUsesDefault">Rest: the default of the exercise or the app.</x:String>
-    <x:String x:Key="SaveRest">Save rest</x:String>
-    <x:String x:Key="UseDefaultRest">Use the default rest</x:String>
     <x:String x:Key="RestPlaceholder">Default</x:String>
     <x:String x:Key="StatusInvalidRest">Type the rest as seconds or m:ss, up to one day.</x:String>
 
@@ -116,44 +109,6 @@
     <x:String x:Key="HistoryRowDetail">{0} · Sets:&#160;{1}</x:String>
     <x:String x:Key="HistoryNoExercises">No exercises</x:String>
     <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
-    <x:String x:Key="HistoryImportedFrom">From {0}</x:String>
-    <x:String x:Key="HistoryImportedFromUnknown">From another app</x:String>
-    <x:String x:Key="HistoryImportedRow">{0}, {1}. {2}. Duration {3}. {4}. Kynex cannot change this session.</x:String>
-    <x:String x:Key="HealthConnectTitle">Health Connect</x:String>
-    <x:String x:Key="HealthChecking">Kynex is checking Health Connect.</x:String>
-    <x:String x:Key="HealthUnavailable">Health Connect is not available on this phone. Your workouts stay in Kynex.</x:String>
-    <x:String x:Key="HealthOff">Health Connect is off. Your workouts stay only in Kynex.</x:String>
-    <x:String x:Key="HealthPermissionNeeded">Kynex needs your permission to write workouts to Health Connect.</x:String>
-    <x:String x:Key="HealthWaiting">Kynex is sending your workouts to Health Connect.</x:String>
-    <x:String x:Key="HealthRetrying">Kynex could not send your workouts to Health Connect. It tries again at {0}.</x:String>
-    <x:String x:Key="HealthFailed">Health Connect did not accept some workout changes. Number of changes: {0}.</x:String>
-    <x:String x:Key="HealthUpToDate">Health Connect has all your workouts.</x:String>
-    <x:String x:Key="HealthPending">Workout changes that wait: {0}.</x:String>
-    <x:String x:Key="HealthImportStale">Kynex cannot read sessions from other apps now. Those sessions in History can be out of date.</x:String>
-    <x:String x:Key="HealthImportRetrying">Kynex could not read sessions from other apps. It tries again at {0}.</x:String>
-    <x:String x:Key="HealthHistoryLimited">Some older sessions from other apps can be missing or out of date in History.</x:String>
-    <x:String x:Key="HealthAccessHint">To allow access, open Health Connect in the phone settings, select App permissions, then select Kynex.</x:String>
-    <x:String x:Key="HealthConnectAction">Connect</x:String>
-    <x:String x:Key="HealthAllowAction">Allow access</x:String>
-    <x:String x:Key="HealthRetryAction">Try again</x:String>
-    <x:String x:Key="HealthPrivacyOpen">How Kynex uses Health Connect</x:String>
-    <x:String x:Key="HealthPrivacyTitle">Kynex and Health Connect</x:String>
-    <x:String x:Key="HealthPrivacyWritesTitle">What Kynex writes</x:String>
-    <x:String x:Key="HealthPrivacyReadsTitle">What Kynex reads</x:String>
-    <x:String x:Key="HealthPrivacyControlTitle">Your control</x:String>
-    <x:String x:Key="HealthConnectRowName">Health Connect: {0}</x:String>
-    <x:String x:Key="HealthPrivacyWrite">Kynex writes each workout that you finish to Health Connect. It writes the start, the end, the pauses, the exercise type and the heart rate.</x:String>
-    <x:String x:Key="HealthPrivacyRead">Kynex reads the exercise sessions of other apps from the last 30 days. History shows them with the name of the app. Kynex never changes or deletes them.</x:String>
-    <x:String x:Key="HealthPrivacyChanges">When you correct or delete a workout in Kynex, Kynex changes or deletes only its own records in Health Connect.</x:String>
-    <x:String x:Key="HealthPrivacyLocal">Kynex sends no data to a server. Your data stays on this phone and in Health Connect.</x:String>
-    <x:String x:Key="HealthPrivacyRevoke">You can remove the access in Health Connect at any time. Your workouts then stay in Kynex.</x:String>
-    <x:String x:Key="HealthTypeStrength">Strength training</x:String>
-    <x:String x:Key="HealthTypeStationaryBiking">Stationary biking</x:String>
-    <x:String x:Key="HealthTypeTreadmill">Treadmill running</x:String>
-    <x:String x:Key="HealthTypeWalking">Walking</x:String>
-    <x:String x:Key="HealthTypeOther">Other workout</x:String>
-    <x:String x:Key="HealthTypeBiking">Biking</x:String>
-    <x:String x:Key="HealthTypeRunning">Running</x:String>
     <!-- Sets -->
     <x:String x:Key="SetWeightReps">{0} × {1}</x:String>
     <x:String x:Key="SetAssisted">{0} assistance × {1}</x:String>
@@ -200,6 +155,9 @@
     <x:String x:Key="NoSetsYet">No sets yet.</x:String>
     <x:String x:Key="ActivitiesTitle">Exercises</x:String>
     <x:String x:Key="ActivitySets">Sets: {0}</x:String>
+    <x:String x:Key="LastTime">Last time {0}</x:String>
+    <x:String x:Key="LastTimeSeparator" xml:space="preserve"> · </x:String>
+    <x:String x:Key="LastTimeMore">+{0}</x:String>
     <x:String x:Key="ActiveEmpty">Add the first exercise of this workout.</x:String>
     <x:String x:Key="AddExercise">Add exercise</x:String>
     <x:String x:Key="Finish">Finish workout</x:String>
@@ -314,11 +272,9 @@
     <x:String x:Key="SensorUnnamed">Unnamed sensor</x:String>
     <x:String x:Key="SensorNone">None</x:String>
     <x:String x:Key="SensorUse">Use {0}</x:String>
-    <x:String x:Key="SensorPreferredMark">Preferred</x:String>
     <x:String x:Key="SensorPreferredAway">Preferred sensor: {0}. It is not nearby now.</x:String>
     <x:String x:Key="SensorsTitle">Heart rate sensor</x:String>
     <x:String x:Key="SensorsHint">Kynex supports sensors with the standard Bluetooth Heart Rate Service. A workout works without a sensor.</x:String>
-    <x:String x:Key="SensorsPreferred">Preferred sensor</x:String>
     <x:String x:Key="SensorsFound">Sensors nearby</x:String>
     <x:String x:Key="SensorsSearching">Searching for sensors.</x:String>
     <x:String x:Key="SensorsNoneFound">No sensor found. Turn on the sensor, then search again.</x:String>
@@ -326,49 +282,8 @@
     <x:String x:Key="SensorsForget">Forget sensor</x:String>
     <x:String x:Key="SensorsAllow">Allow Bluetooth</x:String>
     <x:String x:Key="OpenSensors">Heart rate sensor</x:String>
+    <x:String x:Key="OpenZones">Heart rate zones</x:String>
 
-    <!-- Weekly schedule and reminders (UC-08) -->
-    <x:String x:Key="OpenSchedule">Weekly schedule</x:String>
-    <x:String x:Key="PlannedTodayTitle">Scheduled for today</x:String>
-    <x:String x:Key="ScheduleTitle">Weekly schedule</x:String>
-    <x:String x:Key="ScheduleHint">Put a routine on a weekday. It does not change your routines.</x:String>
-    <x:String x:Key="ScheduleDayEmpty">Nothing scheduled</x:String>
-    <x:String x:Key="ScheduleAdd">Add routine</x:String>
-    <x:String x:Key="ScheduleMove">Move</x:String>
-    <x:String x:Key="ScheduleTime">Time</x:String>
-    <x:String x:Key="ScheduleRemove">Remove</x:String>
-    <x:String x:Key="ScheduleClose">Close</x:String>
-    <x:String x:Key="ScheduleNoRoutines">You have no routine to schedule yet.</x:String>
-    <x:String x:Key="ScheduleTimeLabel">Reminder time (24-hour)</x:String>
-    <x:String x:Key="ScheduleTimeHint">HH:mm</x:String>
-    <x:String x:Key="ScheduleSave">Save time</x:String>
-    <x:String x:Key="ScheduleClearTime">No reminder</x:String>
-    <x:String x:Key="ScheduleReminderAt">Reminder at {0}</x:String>
-    <x:String x:Key="ScheduleNoReminder">No reminder</x:String>
-    <x:String x:Key="ScheduleNext">Next: {0}</x:String>
-    <x:String x:Key="ScheduleSkipped">Skipped on {0}</x:String>
-    <x:String x:Key="ScheduleDone">Done on {0}</x:String>
-    <x:String x:Key="ScheduleSkip">Skip next</x:String>
-    <x:String x:Key="ScheduleUnskip">Undo skip</x:String>
-    <x:String x:Key="ScheduleAddName">Add routine on {0}</x:String>
-    <x:String x:Key="ScheduleMoveName">Move {0}</x:String>
-    <x:String x:Key="ScheduleTimeName">Time of the reminder for {0}</x:String>
-    <x:String x:Key="ScheduleSkipName">Skip next {0} on {1}</x:String>
-    <x:String x:Key="ScheduleUnskipName">Undo skip of {0} on {1}</x:String>
-    <x:String x:Key="ScheduleRemoveName">Remove {0} from {1}</x:String>
-    <x:String x:Key="ScheduleChooseRoutine">Choose a routine for {0}</x:String>
-    <x:String x:Key="ScheduleChooseDay">Move {0} to</x:String>
-    <x:String x:Key="ScheduleSetTime">Reminder time of {0}</x:String>
-    <x:String x:Key="ScheduleTimeInvalid">Type a time from 00:00 to 23:59, for example 18:30.</x:String>
-    <x:String x:Key="ScheduleDuplicate">This routine is already on this weekday.</x:String>
-    <x:String x:Key="ScheduleRemoveTitle">Remove {0} from the schedule?</x:String>
-    <x:String x:Key="ScheduleRemoveMessage">Kynex keeps the routine and your workouts. Only its place on this weekday goes.</x:String>
-    <x:String x:Key="ScheduleConfirmRemove">Remove</x:String>
-    <x:String x:Key="RemindersTitle">Reminders</x:String>
-    <x:String x:Key="RemindersHint">No reminder shows during a workout or after you trained that day.</x:String>
-    <x:String x:Key="RemindersCheck">Remind me on scheduled days</x:String>
-    <x:String x:Key="RemindersBlocked">Notifications are off for Kynex. Allow them in the Android settings to get a reminder.</x:String>
-    <x:String x:Key="RemindersAlarmRejected">Android did not set the alarm for your next reminder. Kynex tries again when you open it.</x:String>
     <x:String x:Key="StatusSensorSaveFailed">Kynex could not save the sensor. Try again.</x:String>
     <x:String x:Key="UnitSymbolKilometres">km</x:String>
     <x:String x:Key="UnitSymbolMiles">mi</x:String>
@@ -425,58 +340,8 @@
     <x:String x:Key="LabelPeakHeartRate">Peak heart rate (bpm), optional</x:String>
     <x:String x:Key="StatusInvalidCardioCorrection">Check the values. Distance is a number of zero or more. Resistance is a whole number. Heart rate is a whole number from 20 to 300.</x:String>
     <x:String x:Key="HeartRateBpm">{0} bpm</x:String>
-    <x:String x:Key="UpdateAvailable">Kynex {0} is available.</x:String>
-    <x:String x:Key="UpdateNotChecked">Kynex has not checked for updates yet.</x:String>
-    <x:String x:Key="UpdateChecking">Kynex is checking for updates.</x:String>
-    <x:String x:Key="UpdateCurrent">Kynex is up to date.</x:String>
-    <x:String x:Key="UpdateCheckFailed">Kynex could not check for updates. Check the connection, then try again.</x:String>
-    <x:String x:Key="UpdateInstalledRevoked">This version of Kynex was withdrawn because of a problem. Install a newer version when one is available. Kynex does not remove this version.</x:String>
-    <x:String x:Key="UpdateInstalledRevokedOffer">This version of Kynex was withdrawn because of a problem. Download Kynex {0} to replace it.</x:String>
-    <x:String x:Key="UpdateCheckLimited">GitHub limits update checks for a short time. Kynex tries again later.</x:String>
-    <x:String x:Key="UpdateNotConfigured">This build of Kynex cannot check for or download updates.</x:String>
-    <x:String x:Key="UpdateNoNotes">This release has no notes.</x:String>
-    <x:String x:Key="UpdateDownload">Download ({0} MB)</x:String>
-    <x:String x:Key="UpdateProgress">{0} MB of {1} MB downloaded</x:String>
-    <x:String x:Key="UpdateFailedStorage">There is not enough free space for the update. Free some space, then try again.</x:String>
-    <x:String x:Key="UpdateFailedNetwork">The download did not complete. Check the connection, then try again.</x:String>
-    <x:String x:Key="UpdateFailedRate">GitHub limits the requests now. Try again later.</x:String>
-    <x:String x:Key="UpdateFailedSource">GitHub did not give the update file. Try again later.</x:String>
-    <x:String x:Key="UpdateFailedMismatch">The file did not match the signed release data. Kynex deleted it.</x:String>
-    <x:String x:Key="UpdateFailedSave">Kynex could not save the update file. Try again.</x:String>
-    <x:String x:Key="UpdateFailedGone">This release is not available now.</x:String>
-    <x:String x:Key="UpdateFailedUnconfirmed">Kynex could not confirm that this release is safe. Check the connection, then try again.</x:String>
-    <x:String x:Key="UpdateFailedChanged">A different release is available now. Read its notes, then download it.</x:String>
-    <x:String x:Key="UpdateFailedNotStarted">Android did not start the download. Try again.</x:String>
-    <x:String x:Key="OpenUpdates">App updates</x:String>
-    <x:String x:Key="UpdateTitle">App updates</x:String>
-    <x:String x:Key="UpdateBannerOpen">View update</x:String>
-    <x:String x:Key="UpdateBannerDismiss">Not now</x:String>
-    <x:String x:Key="UpdateHint">Kynex downloads an update only when you tap Download, and your workouts stay usable.</x:String>
-    <x:String x:Key="UpdateNotesTitle">What is new</x:String>
-    <x:String x:Key="UpdateNotesSource">The notes come from GitHub. They are not part of the signed release data.</x:String>
-    <x:String x:Key="UpdateCheck">Check for updates</x:String>
-    <x:String x:Key="UpdateWaiting">The download waits for Android to start it.</x:String>
-    <x:String x:Key="UpdateInterrupted">The download stopped. Tap Download to continue it.</x:String>
-    <x:String x:Key="UpdateReady">The update is downloaded and verified.</x:String>
-    <x:String x:Key="UpdateInstall">Install update</x:String>
-    <x:String x:Key="UpdateInstallBlocked">Finish or discard your workout first. Kynex never installs an update during a workout. The download stays.</x:String>
-    <x:String x:Key="UpdateInstallChecking">Kynex checks the update again before it installs it.</x:String>
-    <x:String x:Key="UpdateInstallHandedOff">Android asks you to confirm the installation.</x:String>
-    <x:String x:Key="UpdateInstallPermission">Android does not allow Kynex to install apps. Open the settings and allow Kynex to install unknown apps. Then come back and select Install update.</x:String>
-    <x:String x:Key="UpdateInstallSettings">Open settings</x:String>
-    <x:String x:Key="UpdateInstallCancelled">You cancelled the installation. Your app and your data did not change.</x:String>
-    <x:String x:Key="UpdateInstallFailed">Android did not install the update. Your app and your data did not change. Try again.</x:String>
-    <x:String x:Key="UpdateInstallStorage">There is not enough free space to install the update safely. Free some space, then try again.</x:String>
-    <x:String x:Key="UpdateInstallRejected">The update file did not match the signed release data. Kynex deleted it and did not install it.</x:String>
-    <x:String x:Key="UpdateInstallUnavailable">Kynex cannot install the update now. Download it again.</x:String>
-    <x:String x:Key="UpdateCancel">Cancel download</x:String>
-    <x:String x:Key="UpdateDelete">Delete download</x:String>
-    <x:String x:Key="UpdateNotifyTitle">New version notification</x:String>
-    <x:String x:Key="UpdateNotifyHint">A notification only tells you about a new version. It never downloads it.</x:String>
-    <x:String x:Key="UpdateNotifyOn">Show a notification</x:String>
-    <x:String x:Key="UpdateNotifyOff">No notification</x:String>
 
-    <!-- Heart rate zones and progress -->
+    <!-- Heart rate zones -->
     <x:String x:Key="ZonesTitle">Heart rate zones</x:String>
     <x:String x:Key="ZonesEstimate">Zones are a rough estimate, not a medical threshold.</x:String>
     <x:String x:Key="ZonesFutureOnly">A change applies to workouts that start after it. Each earlier workout keeps its zones.</x:String>
@@ -514,79 +379,11 @@
     <x:String x:Key="StatusZonesNotConfigured">Set your heart rate zones first. Then recalculate.</x:String>
     <x:String x:Key="StatusZonesRecalculated">Kynex calculated the zone times again with your current zones.</x:String>
 
-    <!-- Progress -->
-    <x:String x:Key="ProgressTitle">Progress</x:String>
-    <x:String x:Key="PeriodTitle">Period</x:String>
-    <x:String x:Key="StrengthTitle">Strength</x:String>
-    <x:String x:Key="ExerciseTitle">Exercise</x:String>
-    <x:String x:Key="RecordsTitle">Personal records</x:String>
-    <x:String x:Key="MusclesTitle">Volume by muscle group</x:String>
-    <x:String x:Key="CardioTypeTitle">Type</x:String>
-    <x:String x:Key="SeriesTitle">Value</x:String>
-    <x:String x:Key="ZoneTotalsTitle">Time in heart rate zones</x:String>
-    <x:String x:Key="ShowTable">Show as a table</x:String>
-    <x:String x:Key="ProgressWorkouts">Workouts</x:String>
-    <x:String x:Key="ProgressVolume">Volume</x:String>
-    <x:String x:Key="ProgressEmpty">No finished workouts in this period. Finish a workout to see your progress.</x:String>
-    <x:String x:Key="WarmUpNote">Warm-up sets add no volume and no record.</x:String>
-    <x:String x:Key="NoStrength">No strength sets in this period.</x:String>
-    <x:String x:Key="NoCardio">No cardio in this period.</x:String>
-    <x:String x:Key="MoreExercises">More exercises</x:String>
-    <x:String x:Key="PeriodFourWeeks">4 weeks</x:String>
-    <x:String x:Key="PeriodTwelveWeeks">12 weeks</x:String>
-    <x:String x:Key="PeriodAll">All</x:String>
-    <x:String x:Key="ProgressSummary">Workouts: {0}. Volume: {1}.</x:String>
-    <x:String x:Key="VolumeKilograms">{0} kg</x:String>
-    <x:String x:Key="VolumePounds">{0} lb</x:String>
-    <x:String x:Key="ChartVolumeKilograms">Volume per workout (kg)</x:String>
-    <x:String x:Key="ChartVolumePounds">Volume per workout (lb)</x:String>
-    <x:String x:Key="ChartAssistanceKilograms">Least assistance per workout (kg)</x:String>
-    <x:String x:Key="ChartAssistancePounds">Least assistance per workout (lb)</x:String>
-    <x:String x:Key="ChartRepetitions">Reps per workout</x:String>
-    <x:String x:Key="ChartTime">Time per workout (m:ss)</x:String>
-    <x:String x:Key="ChartTimeHours">Time per workout (h:mm:ss)</x:String>
-    <x:String x:Key="ChartMuscleKilograms">{0}: volume per workout (kg)</x:String>
-    <x:String x:Key="ChartMusclePounds">{0}: volume per workout (lb)</x:String>
-    <x:String x:Key="MuscleGroupTitle">Muscle group</x:String>
-    <x:String x:Key="ChartDistanceKilometres">Distance per workout (km)</x:String>
-    <x:String x:Key="ChartDistanceMiles">Distance per workout (mi)</x:String>
-    <x:String x:Key="ChartHeartRate">Measured average heart rate per workout (bpm)</x:String>
-    <x:String x:Key="ChartSummary">{0}. Workouts: {1}. Lowest: {2} on {3}. Highest: {4} on {5}. Newest: {6}.</x:String>
-    <x:String x:Key="ChartNoValues">No workout in this period has this value.</x:String>
-    <x:String x:Key="ChartNoValue">No value</x:String>
-    <x:String x:Key="ChartMissing">Workouts with no value: {0}. Each shows as an empty outline marked No value.</x:String>
-    <x:String x:Key="ChartBarName">{0}: {1}</x:String>
-    <x:String x:Key="SeriesTime">Time</x:String>
-    <x:String x:Key="SeriesDistance">Distance</x:String>
-    <x:String x:Key="SeriesAverageHeartRate">Average heart rate</x:String>
-    <x:String x:Key="RecordLabel">{0}, {1}</x:String>
-    <x:String x:Key="RecordHeaviestForRepetitions">Heaviest for {0} reps</x:String>
-    <x:String x:Key="RecordHeaviestForRepetitionsOne">Heaviest for {0} rep</x:String>
-    <x:String x:Key="RecordLeastAssistance">Least assistance for {0} reps</x:String>
-    <x:String x:Key="RecordLeastAssistanceOne">Least assistance for {0} rep</x:String>
-    <x:String x:Key="RecordMostRepetitions">Most reps</x:String>
-    <x:String x:Key="RecordLongestDuration">Longest time</x:String>
-    <x:String x:Key="RecordHeaviestLoad">Heaviest weight</x:String>
-    <x:String x:Key="MuscleShare">{0} ({1}%)</x:String>
-    <x:String x:Key="MuscleUnassigned">No muscle group</x:String>
-    <x:String x:Key="ProgressComparison">Newest workout: {0}. The workout before: {1}.</x:String>
-    <x:String x:Key="ProgressZoneCoverage">Workouts with zone times: {0} of {1}.</x:String>
-    <x:String x:Key="Muscle.Chest">Chest</x:String>
-    <x:String x:Key="Muscle.Back">Back</x:String>
-    <x:String x:Key="Muscle.Shoulders">Shoulders</x:String>
-    <x:String x:Key="Muscle.Biceps">Biceps</x:String>
-    <x:String x:Key="Muscle.Triceps">Triceps</x:String>
-    <x:String x:Key="Muscle.Forearms">Forearms</x:String>
-    <x:String x:Key="Muscle.Core">Core</x:String>
-    <x:String x:Key="Muscle.Quadriceps">Quadriceps</x:String>
-    <x:String x:Key="Muscle.Hamstrings">Hamstrings</x:String>
-    <x:String x:Key="Muscle.Glutes">Glutes</x:String>
-    <x:String x:Key="Muscle.Calves">Calves</x:String>
-    <!-- Backup and restore (BK-001, AC-034, AC-035, AC-041). -->
+    <!-- Backup and restore (BK-001, R17). -->
     <x:String x:Key="OpenBackup">Backup and restore</x:String>
     <x:String x:Key="BackupTitle">Backup and restore</x:String>
     <x:String x:Key="BackupExportTitle">Save a backup file</x:String>
-    <x:String x:Key="BackupExportHint">The backup file has all your workouts with their heart rate data, your routines, your exercises, the weekly schedule and the settings.</x:String>
+    <x:String x:Key="BackupExportHint">The backup file has all your workouts with their heart rate data, your routines, your exercises and the settings.</x:String>
     <x:String x:Key="LabelBackupPassword">Password</x:String>
     <x:String x:Key="LabelBackupPasswordRepeat">Type the password again</x:String>
     <x:String x:Key="BackupPasswordHint">The password must have at least 8 characters. Kynex cannot open the file without the password, and cannot recover a lost password.</x:String>
@@ -600,6 +397,13 @@
     <x:String x:Key="BackupPasswordDifferent">The two passwords are not the same.</x:String>
     <x:String x:Key="BackupPasswordNeeded">Type a password, or select Save without a password.</x:String>
     <x:String x:Key="BackupExportFailed">Kynex could not write the complete backup file. Delete the file and try again.</x:String>
+    <x:String x:Key="ExportDatabase">Export database</x:String>
+    <x:String x:Key="ExportDatabaseTitle">Export the database?</x:String>
+    <x:String x:Key="ExportDatabaseMessage">The file is a plain SQLite copy of your whole history, including heart rate. It is not encrypted. Any SQLite tool can read it, so keep it in a safe place.</x:String>
+    <x:String x:Key="ExportDatabaseConfirm">Export</x:String>
+    <x:String x:Key="ExportDatabaseFileName">kynex-{0}.sqlite</x:String>
+    <x:String x:Key="ExportDatabaseDone">Database exported.</x:String>
+    <x:String x:Key="ExportDatabaseFailed">Kynex could not export the database. Delete the file and try again.</x:String>
     <x:String x:Key="RestoreTitle">Restore a backup file</x:String>
     <x:String x:Key="RestoreHint">Kynex shows what the backup changes before it changes data. Nothing changes until you select Restore.</x:String>
     <x:String x:Key="ChooseBackupFile">Choose backup file</x:String>
@@ -630,7 +434,6 @@
     <x:String x:Key="ConflictRoutine">Routine: {0}</x:String>
     <x:String x:Key="ConflictExercise">Exercise: {0}</x:String>
     <x:String x:Key="ConflictSettings">Settings</x:String>
-    <x:String x:Key="ConflictSchedule">Weekly schedule</x:String>
     <x:String x:Key="ConflictBackupDeletes">The backup deleted this item.</x:String>
     <x:String x:Key="ChoiceKeepLocal">Keep the version on this phone</x:String>
     <x:String x:Key="ChoiceUseBackup">Use the version in the backup</x:String>
@@ -639,7 +442,7 @@
     <x:String x:Key="RestoreChoicesMissing">Choose a version for each item, then select Restore.</x:String>
     <x:String x:Key="RestoreRun">Restore</x:String>
     <x:String x:Key="RestoreReplaceTitle">Replace the data on this phone?</x:String>
-    <x:String x:Key="RestoreReplaceMessage">Kynex deletes each workout, routine and custom exercise that is not in the backup. Health Connect then also deletes the workouts that Kynex wrote there. Data of other apps does not change.</x:String>
+    <x:String x:Key="RestoreReplaceMessage">Kynex deletes each workout, routine and custom exercise that is not in the backup.</x:String>
     <x:String x:Key="RestoreConfirmReplace">Replace</x:String>
     <x:String x:Key="RestoreDone">Kynex restored the backup.</x:String>
     <x:String x:Key="BackupNotABackup">This file is not a Kynex backup file. Nothing changed.</x:String>

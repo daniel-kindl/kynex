@@ -5,7 +5,7 @@ using System.Linq;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The values of a finished workout that a History row shows (R-024): its start, its end, its active time, its stored
+/// The values of a finished workout that a History row shows: its start, its end, its active time, its stored
 /// UTC offset and its size. The store reads them for all workouts at once, with no sets and no heart rate.
 /// </summary>
 /// <param name="Id">The workout.</param>

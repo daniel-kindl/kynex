@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Kynex.Core.Tests.HeartRate;
 
-/// <summary>AC-020 and invariant 5: a recording that ended with no stop shows as a gap. Kynex never fills it.</summary>
+/// <summary>R14 and invariant 5: a recording that ended with no stop shows as a gap. Kynex never fills it.</summary>
 public sealed class HeartRateInterruptionTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
