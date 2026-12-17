@@ -19,6 +19,15 @@ public interface IBackupStore
     /// <returns>The summary of the file.</returns>
     Task<BackupSummary> ExportAsync(Stream output, DateTimeOffset createdAt, string? password, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Writes a plain copy of the whole SQLite database to the output: a verified snapshot, not encrypted, with the heart
+    /// rate included. The copy goes through a temporary file in the work folder, which the store always deletes.
+    /// </summary>
+    /// <param name="output">The output.</param>
+    /// <param name="cancellationToken">Cancels the start of the export.</param>
+    /// <returns>A task that completes when the output has the whole copy.</returns>
+    Task ExportDatabaseAsync(Stream output, CancellationToken cancellationToken);
+
     /// <summary>Copies a picked file into the work folder, so the restore does not depend on the picker after this step.</summary>
     /// <param name="file">The picked file.</param>
     /// <param name="cancellationToken">Cancels the copy.</param>

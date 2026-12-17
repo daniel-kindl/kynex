@@ -400,6 +400,13 @@
     <x:String x:Key="BackupPasswordDifferent">The two passwords are not the same.</x:String>
     <x:String x:Key="BackupPasswordNeeded">Type a password, or select Save without a password.</x:String>
     <x:String x:Key="BackupExportFailed">Kynex could not write the complete backup file. Delete the file and try again.</x:String>
+    <x:String x:Key="ExportDatabase">Export database</x:String>
+    <x:String x:Key="ExportDatabaseTitle">Export the database?</x:String>
+    <x:String x:Key="ExportDatabaseMessage">The file is a plain SQLite copy of your whole history, including heart rate. It is not encrypted. Any SQLite tool can read it, so keep it in a safe place.</x:String>
+    <x:String x:Key="ExportDatabaseConfirm">Export</x:String>
+    <x:String x:Key="ExportDatabaseFileName">kynex-{0}.sqlite</x:String>
+    <x:String x:Key="ExportDatabaseDone">Database exported.</x:String>
+    <x:String x:Key="ExportDatabaseFailed">Kynex could not export the database. Delete the file and try again.</x:String>
     <x:String x:Key="RestoreTitle">Restore a backup file</x:String>
     <x:String x:Key="RestoreHint">Kynex shows what the backup changes before it changes data. Nothing changes until you select Restore.</x:String>
     <x:String x:Key="ChooseBackupFile">Choose backup file</x:String>

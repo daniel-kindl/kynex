@@ -1,6 +1,9 @@
+using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.Core.Backup;
 
 namespace Kynex.App.Screens;
 
@@ -10,6 +13,8 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class SettingsViewModel : Screen
 {
+    private const string DATABASE_MIME_TYPE = "application/vnd.sqlite3";
+
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public SettingsViewModel(ScreenContext context)
@@ -18,6 +23,7 @@ internal sealed class SettingsViewModel : Screen
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
+        ExportDatabaseCommand = new AsyncCommand(AskExportDatabase, () => HasBackup);
     }
 
     /// <inheritdoc/>
@@ -32,6 +38,33 @@ internal sealed class SettingsViewModel : Screen
     /// <summary>Gets the command that opens the backup screen.</summary>
     public AsyncCommand OpenBackupCommand { get; }
 
+    /// <summary>Gets the command that asks before it exports the database.</summary>
+    public AsyncCommand ExportDatabaseCommand { get; }
+
+    /// <summary>Gets the question that waits for an answer, or null.</summary>
+    public Confirmation? Confirmation
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasConfirmation));
+                OnPropertyChanged(nameof(HasOverlay));
+                OnPropertyChanged(nameof(ShowsScreen));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a question shows.</summary>
+    public bool HasConfirmation => Confirmation is not null;
+
+    /// <summary>Gets a value indicating whether the settings show: no question covers them.</summary>
+    public bool ShowsScreen => !HasOverlay;
+
+    /// <inheritdoc/>
+    public override bool HasOverlay => Confirmation is not null;
+
     /// <summary>Gets a value indicating whether the host has a backup, so Settings shows its entry.</summary>
     public bool HasBackup => Context.Services.Backup is not null;
 
@@ -45,5 +78,50 @@ internal sealed class SettingsViewModel : Screen
     public override Task ActivateAsync()
     {
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override bool TryCloseOverlay()
+    {
+        if (Confirmation is null)
+        {
+            return false;
+        }
+
+        Confirmation = null;
+        return true;
+    }
+
+    private Task AskExportDatabase()
+    {
+        Status = null;
+        Confirmation = Confirmation.Plain(
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_TITLE),
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_MESSAGE),
+            Context.Formatter.Format(TextKey.EXPORT_DATABASE_CONFIRM),
+            Context.Formatter.Format(TextKey.CANCEL),
+            () => Confirmation = null,
+            ExportDatabaseAsync);
+        return Task.CompletedTask;
+    }
+
+    private async Task ExportDatabaseAsync()
+    {
+        BackupServices backup = Context.Services.Backup!;
+        string name = Context.Formatter.Format(TextKey.EXPORT_DATABASE_FILE_NAME, Context.Services.Clock.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Stream? output = await backup.Files.CreateAsync(name, DATABASE_MIME_TYPE, ScreenContext.NoCancel).ConfigureAwait(true);
+        if (output is null)
+        {
+            return;
+        }
+
+        BackupFailure failure;
+        await using (output.ConfigureAwait(true))
+        {
+            failure = await backup.Commands.ExportDatabaseAsync(output, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+
+        string key = failure == BackupFailure.None ? TextKey.EXPORT_DATABASE_DONE : TextKey.EXPORT_DATABASE_FAILED;
+        Status = failure == BackupFailure.StorageFull ? BackupText.Failure(Context.Formatter, failure) : Context.Formatter.Format(key);
     }
 }

@@ -11,7 +11,8 @@
     </UserControl.Styles>
     <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
          first. In landscape the content centers at ContentMaxWidth. -->
-    <ScrollViewer>
+    <Grid>
+    <ScrollViewer IsVisible="{Binding ShowsScreen}">
         <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
             <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
@@ -55,6 +56,12 @@
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
+                        <Button Classes="row entry" Command="{Binding ExportDatabaseCommand}" AutomationProperties.Name="{StaticResource ExportDatabase}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{StaticResource ExportDatabase}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -66,4 +73,19 @@
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
+
+        <!-- The question before an export: the file is not encrypted. It scrolls with the largest font. -->
+        <ScrollViewer IsVisible="{Binding HasConfirmation}">
+            <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
+                <StackPanel Spacing="{StaticResource Space4}">
+                    <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                    <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+                    <StackPanel Spacing="{StaticResource Space2}">
+                        <Button HorizontalAlignment="Stretch" Classes="primary" Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

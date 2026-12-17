@@ -46,6 +46,25 @@ public sealed class BackupCommands(IBackupStore store, IBackupListener listener,
         }
     }
 
+    /// <summary>Writes a plain, not encrypted SQLite copy of the whole database, with the heart rate, to an output.</summary>
+    /// <param name="output">The output.</param>
+    /// <param name="cancellationToken">Cancels the start of the export.</param>
+    /// <returns><see cref="BackupFailure.None"/>, or the category of the failure.</returns>
+    public async Task<BackupFailure> ExportDatabaseAsync(Stream output, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        try
+        {
+            await _store.ExportDatabaseAsync(output, cancellationToken).ConfigureAwait(false);
+            return BackupFailure.None;
+        }
+        catch (BackupException exception)
+        {
+            _listener.OnExportFailed(exception.Failure);
+            return exception.Failure;
+        }
+    }
+
     /// <summary>Copies a picked file into the work folder.</summary>
     /// <param name="file">The picked file.</param>
     /// <param name="cancellationToken">Cancels the copy.</param>

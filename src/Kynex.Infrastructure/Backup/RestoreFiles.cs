@@ -35,6 +35,14 @@ internal sealed class RestoreFiles(string folder)
         return Path.Combine(folder, id.ToString("N") + ".zip");
     }
 
+    /// <summary>Gives the path of the temporary snapshot of a database export.</summary>
+    /// <param name="id">The export.</param>
+    /// <returns>The path.</returns>
+    public string Export(Guid id)
+    {
+        return Path.Combine(folder, id.ToString("N") + ".export");
+    }
+
     /// <summary>Creates the work folder when it does not exist.</summary>
     public void Prepare()
     {

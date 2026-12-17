@@ -17,20 +17,20 @@ public sealed class StorageBackupFiles : IBackupFiles
     private Visual? _view;
 
     /// <inheritdoc/>
-    public async Task<Stream?> CreateAsync(string suggestedName, CancellationToken cancellationToken)
+    public Task<Stream?> CreateAsync(string suggestedName, CancellationToken cancellationToken)
     {
-        IStorageProvider? storage = Storage();
-        if (storage is not { CanSave: true })
-        {
-            return null;
-        }
+        return SaveAsync(new FilePickerSaveOptions { SuggestedFileName = suggestedName, ShowOverwritePrompt = true });
+    }
 
-        IStorageFile? file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+    /// <inheritdoc/>
+    public Task<Stream?> CreateAsync(string suggestedName, string mimeType, CancellationToken cancellationToken)
+    {
+        return SaveAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = suggestedName,
             ShowOverwritePrompt = true,
-        }).ConfigureAwait(true);
-        return file is null ? null : await file.OpenWriteAsync().ConfigureAwait(true);
+            FileTypeChoices = [new FilePickerFileType(suggestedName) { MimeTypes = [mimeType] }],
+        });
     }
 
     /// <inheritdoc/>
@@ -52,6 +52,18 @@ public sealed class StorageBackupFiles : IBackupFiles
     internal void Attach(Visual view)
     {
         _view = view;
+    }
+
+    private async Task<Stream?> SaveAsync(FilePickerSaveOptions options)
+    {
+        IStorageProvider? storage = Storage();
+        if (storage is not { CanSave: true })
+        {
+            return null;
+        }
+
+        IStorageFile? file = await storage.SaveFilePickerAsync(options).ConfigureAwait(true);
+        return file is null ? null : await file.OpenWriteAsync().ConfigureAwait(true);
     }
 
     private IStorageProvider? Storage()

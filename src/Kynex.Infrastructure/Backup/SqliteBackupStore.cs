@@ -73,6 +73,33 @@ public sealed class SqliteBackupStore : IBackupStore
     }
 
     /// <inheritdoc/>
+    public Task ExportDatabaseAsync(Stream output, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        return Task.Run(() => Guard(() =>
+        {
+            _files.Prepare();
+            string path = _files.Export(Guid.NewGuid());
+            try
+            {
+                if (!_store.TrySnapshot(path))
+                {
+                    throw new BackupException(BackupFailure.StoreFailed, "The database could not be copied.");
+                }
+
+                using FileStream copy = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                copy.CopyTo(output, COPY_BUFFER);
+                output.Flush();
+                return true;
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }), cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public Task<StagedBackup> StageAsync(Stream file, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(file);

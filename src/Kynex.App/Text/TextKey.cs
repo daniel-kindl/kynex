@@ -519,6 +519,27 @@ internal static class TextKey
     /// <summary>The suggested name of a new backup file. {0} is the date as yyyy-MM-dd.</summary>
     internal const string BACKUP_FILE_NAME = "BackupFileName";
 
+    /// <summary>The Settings row that exports the database.</summary>
+    internal const string EXPORT_DATABASE = "ExportDatabase";
+
+    /// <summary>The title of the question before a database export.</summary>
+    internal const string EXPORT_DATABASE_TITLE = "ExportDatabaseTitle";
+
+    /// <summary>The text of the question: the file is plain and not encrypted.</summary>
+    internal const string EXPORT_DATABASE_MESSAGE = "ExportDatabaseMessage";
+
+    /// <summary>The confirm button of the question.</summary>
+    internal const string EXPORT_DATABASE_CONFIRM = "ExportDatabaseConfirm";
+
+    /// <summary>The suggested name of a database export. {0} is the date as yyyy-MM-dd.</summary>
+    internal const string EXPORT_DATABASE_FILE_NAME = "ExportDatabaseFileName";
+
+    /// <summary>The status after a database export.</summary>
+    internal const string EXPORT_DATABASE_DONE = "ExportDatabaseDone";
+
+    /// <summary>The status after a database export that failed.</summary>
+    internal const string EXPORT_DATABASE_FAILED = "ExportDatabaseFailed";
+
     /// <summary>The outcome of an export with a password. {0} is the number of workouts.</summary>
     internal const string BACKUP_SAVED = "BackupSaved";
 

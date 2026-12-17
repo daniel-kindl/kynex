@@ -55,6 +55,7 @@ public sealed class SettingsViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenZones"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenBackup"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("ExportDatabase"));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("Back")));
             Assert.Empty(UiTree.All<RadioButton>(window));
             Assert.Empty(TargetAudit.Run(window));

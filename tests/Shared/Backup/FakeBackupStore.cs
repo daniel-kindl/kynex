@@ -50,6 +50,14 @@ internal sealed class FakeBackupStore : IBackupStore
         return Task.FromResult(Summary with { CreatedAt = createdAt, IsEncrypted = password is not null });
     }
 
+    public Task ExportDatabaseAsync(Stream output, CancellationToken cancellationToken)
+    {
+        Calls.Add("export database");
+        Fail(ExportFailure);
+        output.WriteByte(1);
+        return Task.CompletedTask;
+    }
+
     public Task<StagedBackup> StageAsync(Stream file, CancellationToken cancellationToken)
     {
         Calls.Add("stage");
