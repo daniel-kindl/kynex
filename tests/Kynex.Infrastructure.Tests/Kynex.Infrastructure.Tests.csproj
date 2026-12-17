@@ -19,6 +19,10 @@
     <Compile Include="../Shared/TestZones.cs" Link="TestZones.cs" />
     <Using Include="Kynex.Tests" />
   </ItemGroup>
+  <!-- Backup files that an earlier build wrote. A test restores them to prove that old backups stay readable. -->
+  <ItemGroup>
+    <None Include="Fixtures/*.kynexbackup" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Kynex.Infrastructure/Kynex.Infrastructure.csproj" />
   </ItemGroup>
