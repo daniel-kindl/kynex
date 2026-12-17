@@ -41,6 +41,13 @@
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
+                        <Button Classes="row entry" Command="{Binding OpenZonesCommand}" AutomationProperties.Name="{StaticResource OpenZones}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
+                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{StaticResource OpenZones}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
                         </StackPanel>
                     </Border>
                 </StackPanel>

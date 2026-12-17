@@ -45,7 +45,7 @@ case "$*" in
       navigation)
         i=0
         for round in $(seq 1 20); do
-          for name in home-history history-detail detail-history history-progress progress-workouts workouts-home; do
+          for name in home-history history-detail detail-history history-workouts workouts-home; do
             echo "I KynexPerf: SAMPLE $name $i 20"; i=$((i + 1))
           done
         done ;;
@@ -142,7 +142,7 @@ test("an unlocked device runs each operation, and the reconnect is NOT RUN witho
   assert.match(run1.summary, /^reconnect\t0\t.*\tNOT RUN$/m);
   assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
   assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
-  assert.match(run1.summary, /^navigation\t120\t0\t.*\tPASS$/m);
+  assert.match(run1.summary, /^navigation\t100\t0\t.*\tPASS$/m);
 });
 
 test("--only cold-start times only the cold starts", () => {

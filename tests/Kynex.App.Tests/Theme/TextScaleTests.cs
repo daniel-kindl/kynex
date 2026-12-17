@@ -19,7 +19,7 @@ namespace Kynex.App.Tests.Theme;
 /// </summary>
 public sealed partial class TextScaleTests : IDisposable
 {
-    private static readonly string[] s_tabs = ["TabHome", "TabWorkouts", "TabProgress", "TabHistory"];
+    private static readonly string[] s_tabs = ["TabHome", "TabWorkouts", "TabHistory"];
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()

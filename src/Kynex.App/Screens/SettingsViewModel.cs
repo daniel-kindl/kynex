@@ -4,7 +4,7 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// Settings: the heart rate sensor and backup. Home opens it, so Home
+/// Settings: the heart rate sensor, heart rate zones and backup. Home opens it, so Home
 /// keeps only the workout actions. Kynex shows metric units only, so Settings has no unit choice.
 /// </summary>
 internal sealed class SettingsViewModel : Screen
@@ -16,6 +16,7 @@ internal sealed class SettingsViewModel : Screen
     {
         BackCommand = CreateBackCommand();
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
+        OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
     }
 
@@ -24,6 +25,9 @@ internal sealed class SettingsViewModel : Screen
 
     /// <summary>Gets the command that opens the sensor screen.</summary>
     public AsyncCommand OpenSensorsCommand { get; }
+
+    /// <summary>Gets the command that opens the heart rate zone settings.</summary>
+    public AsyncCommand OpenZonesCommand { get; }
 
     /// <summary>Gets the command that opens the backup screen.</summary>
     public AsyncCommand OpenBackupCommand { get; }

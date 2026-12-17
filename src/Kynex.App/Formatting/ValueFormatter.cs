@@ -109,15 +109,6 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
             : string.Create(culture, $"{value.Minutes}:{value.Seconds:00}");
     }
 
-    /// <summary>Shows a duration as h:mm:ss, also below one hour. A negative duration shows as zero.</summary>
-    /// <param name="duration">The duration.</param>
-    /// <returns>For example "0:20:00" or "1:05:00".</returns>
-    public string DurationWithHours(TimeSpan duration)
-    {
-        TimeSpan value = duration < TimeSpan.Zero ? TimeSpan.Zero : duration;
-        return string.Create(culture, $"{(int)value.TotalHours}:{value.Minutes:00}:{value.Seconds:00}");
-    }
-
     /// <summary>Reads a typed duration: whole seconds, m:ss or h:mm:ss.</summary>
     /// <param name="typed">The typed text.</param>
     /// <param name="duration">The duration.</param>
@@ -251,7 +242,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
     }
 
     /// <summary>
-    /// Shows a date as day and abbreviated month, for a chart or a record. The year shows only when it is not the year of
+    /// Shows a date as day and abbreviated month. The year shows only when it is not the year of
     /// today, so the date stays short and still has no doubt.
     /// </summary>
     /// <param name="date">The date.</param>

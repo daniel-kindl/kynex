@@ -59,6 +59,7 @@ public sealed class SettingsViewTests : IDisposable
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Back")), window.FocusManager?.GetFocusedElement());
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
+            _ = UiTree.Find<Button>(window, UiTree.Text("OpenZones"));
             Assert.Empty(UiTree.All<RadioButton>(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenBackup"));
             Assert.Empty(TargetAudit.Run(window));

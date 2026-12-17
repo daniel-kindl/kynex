@@ -46,35 +46,6 @@ internal sealed class SetRows(Func<SqliteCommand> createCommand)
         return sets;
     }
 
-    /// <summary>
-    /// Reads each set of the activities of an exercise in the completed sessions, the warm-up sets too. An exercise with an
-    /// identifier matches by the identifier, else by the name among the activities with no identifier, as
-    /// <see cref="Core.Progress.ExerciseKey"/> does. The places are the stored ordinals of the activity and the set.
-    /// </summary>
-    /// <param name="exercise">The exercise.</param>
-    /// <returns>The sets, in no fixed order.</returns>
-    /// <exception cref="InvalidDataException">A row has a value that the store does not write.</exception>
-    public IReadOnlyList<ExerciseSet> ListCompletedOf(ExerciseSnapshot exercise)
-    {
-        ArgumentNullException.ThrowIfNull(exercise);
-        using SqliteCommand command = createCommand();
-        command.CommandText =
-            "SELECT " + SET_COLUMNS + ", a.session_id, a.ordinal, s.ordinal "
-            + "FROM working_set AS s JOIN session_activity AS a ON a.id = s.activity_id JOIN workout_session AS w ON w.id = a.session_id "
-            + "WHERE w.state = 'completed' "
-            + "AND (a.exercise_id = $id OR ($id IS NULL AND a.exercise_id IS NULL AND a.exercise_name = $name));";
-        _ = command.Parameters.AddWithValue("$id", exercise.ExerciseId is { } id ? StoredValue.ToText(id) : DBNull.Value);
-        _ = command.Parameters.AddWithValue("$name", exercise.Name);
-        using SqliteDataReader reader = command.ExecuteReader();
-        List<ExerciseSet> sets = [];
-        while (reader.Read())
-        {
-            sets.Add(new ExerciseSet(Guid.Parse(reader.GetString(9)), reader.GetInt64(10), reader.GetInt64(11), ReadSet(reader)));
-        }
-
-        return sets;
-    }
-
     /// <summary>Saves a set of an activity, or updates it when the activity already has it.</summary>
     /// <param name="activityId">The activity.</param>
     /// <param name="ordinal">The place of the set in the activity.</param>

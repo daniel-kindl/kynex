@@ -7,7 +7,7 @@
     <Grid>
     <!-- The list. It hides while the name sheet shows, so a screen reader reads only the sheet. -->
     <ScrollViewer IsVisible="{Binding ShowsList}">
-        <!-- Sections are 32 dp apart, and a hairline sits above each section heading, as on Progress. In landscape the
+        <!-- Sections are 32 dp apart, and a hairline sits above each section heading. In landscape the
              content centers at ContentMaxWidth. -->
         <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
             <StackPanel Spacing="{StaticResource Space6}">

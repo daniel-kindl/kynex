@@ -184,6 +184,20 @@ public sealed class HeartRateZonesScreenTests : IDisposable
         _ = Assert.IsType<HomeViewModel>(_navigator.Current);
     }
 
+    [Fact]
+    public async Task SettingsOpensTheZoneSettingsAndBackReturnsToSettings()
+    {
+        await _navigator.StartAsync(_workspace.Context(_navigator));
+        await Assert.IsType<HomeViewModel>(_navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        SettingsViewModel settings = Assert.IsType<SettingsViewModel>(_navigator.Current);
+
+        await settings.OpenZonesCommand.ExecuteAsync();
+        HeartRateZonesViewModel zones = Assert.IsType<HeartRateZonesViewModel>(_navigator.Current);
+        await zones.BackCommand.ExecuteAsync();
+
+        Assert.Same(settings, _navigator.Current);
+    }
+
     private async Task<HeartRateZonesViewModel> OpenAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);

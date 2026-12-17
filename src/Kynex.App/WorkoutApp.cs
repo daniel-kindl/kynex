@@ -63,8 +63,8 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Home, History, the detail of a workout,
-    /// Progress and Workouts. A trial ends when the screen has its data and the UI thread finished its layout and render
+    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Home, History, the detail of a workout
+    /// and Workouts. A trial ends when the screen has its data and the UI thread finished its layout and render
     /// work. Only the smoke build of the Android host calls it.
     /// </summary>
     /// <param name="detailSessionId">A finished workout to open in the detail.</param>

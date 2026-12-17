@@ -28,19 +28,6 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The summaries.</returns>
     IReadOnlyList<WorkoutSummary> ListCompletedSummaries();
 
-    /// <summary>Reads each completed session that starts at or after an instant, the newest start first.</summary>
-    /// <param name="since">The earliest start.</param>
-    /// <returns>The sessions.</returns>
-    IReadOnlyList<WorkoutSession> ListCompletedSince(DateTimeOffset since);
-
-    /// <summary>
-    /// Reads each set of the activities of an exercise in the completed sessions, the warm-up sets too. It reads only those
-    /// sets, so the personal records of an exercise do not read each of its workouts (AC-008, AC-039).
-    /// </summary>
-    /// <param name="exercise">The exercise. It matches as its <see cref="ExerciseKey"/> does.</param>
-    /// <returns>The sets, in no fixed order.</returns>
-    IReadOnlyList<ExerciseSet> ListCompletedSetsOf(ExerciseSnapshot exercise);
-
     /// <summary>Finds the completed session with the newest start: the first session of <see cref="ListCompleted"/>.</summary>
     /// <returns>The session, or null when no session is completed.</returns>
     WorkoutSession? FindNewestCompleted();

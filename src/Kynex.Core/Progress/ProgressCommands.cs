@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -8,15 +7,12 @@ using Kynex.Core.Training;
 namespace Kynex.Core.Progress;
 
 /// <summary>
-/// Reads workout progress from the store and runs the explicit zone recalculation (HR-001 step 6). A read changes no
-/// observation: after the read, it only saves the derived heart rate summaries that it had to calculate (#101). A
+/// Reads a workout with its heart rate from the store and runs the explicit zone recalculation (HR-001 step 6). A read
+/// changes no observation: after the read, it only saves the derived heart rate summaries that it had to calculate (#101). A
 /// recalculation only adds a derived zone view: it changes no observation, no workout and no earlier view.
 /// </summary>
 public sealed class ProgressCommands
 {
-    private const string LIST_PROGRESS = "list-progress";
-    private const string LIST_PERIOD = "list-progress-period";
-    private const string LIST_EXERCISE = "list-progress-exercise";
     private const string FIND_PROGRESS = "find-progress";
     private const string RECALCULATE_ZONES = "recalculate-zones";
     private const string SAVE_SUMMARIES = "save-heart-rate-summaries";
@@ -34,53 +30,6 @@ public sealed class ProgressCommands
         ArgumentNullException.ThrowIfNull(timeProvider);
         _repository = repository;
         _timeProvider = timeProvider;
-    }
-
-    /// <summary>Reads each completed workout with its heart rate, the newest start first.</summary>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The workouts.</returns>
-    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
-    public async Task<IReadOnlyList<WorkoutProgress>> ListAsync(CancellationToken cancellationToken)
-    {
-        DateTimeOffset now = _timeProvider.GetUtcNow();
-        List<NewSummary> calculated = [];
-        IReadOnlyList<WorkoutProgress> workouts = await _repository.ReadAsync<IReadOnlyList<WorkoutProgress>>(
-            LIST_PROGRESS,
-            unit => [.. unit.ListCompleted().Select(session => Read(unit, session, now, calculated))],
-            cancellationToken).ConfigureAwait(false);
-        await SaveAsync(calculated, cancellationToken).ConfigureAwait(false);
-        return workouts;
-    }
-
-    /// <summary>Reads each completed workout that starts at or after an instant, with its heart rate, the newest start first.</summary>
-    /// <param name="since">The earliest start: the start of the period that Progress shows.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The workouts.</returns>
-    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
-    public async Task<IReadOnlyList<WorkoutProgress>> ListAsync(DateTimeOffset since, CancellationToken cancellationToken)
-    {
-        DateTimeOffset now = _timeProvider.GetUtcNow();
-        List<NewSummary> calculated = [];
-        IReadOnlyList<WorkoutProgress> workouts = await _repository.ReadAsync<IReadOnlyList<WorkoutProgress>>(
-            LIST_PERIOD,
-            unit => [.. unit.ListCompletedSince(since).Select(session => Read(unit, session, now, calculated))],
-            cancellationToken).ConfigureAwait(false);
-        await SaveAsync(calculated, cancellationToken).ConfigureAwait(false);
-        return workouts;
-    }
-
-    /// <summary>
-    /// Reads the personal records of an exercise from all its completed workouts (AC-008). It reads only the sets of the
-    /// exercise, not each workout.
-    /// </summary>
-    /// <param name="exercise">The exercise.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The records, as <see cref="StrengthMetrics.Records(IEnumerable{WorkoutSession}, ExerciseKey)"/> gives them.</returns>
-    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
-    public Task<IReadOnlyList<StrengthRecord>> ListRecordsAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(exercise);
-        return _repository.ReadAsync(LIST_EXERCISE, unit => StrengthMetrics.Records(unit.ListCompletedSetsOf(exercise)), cancellationToken);
     }
 
     /// <summary>Reads one workout with its heart rate and its zone views.</summary>

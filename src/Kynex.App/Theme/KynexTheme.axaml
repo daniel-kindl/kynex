@@ -280,20 +280,6 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
 
-    <!-- A quiet switch, such as the table of a chart. Checked shows its check mark, not the action color, so it stays quiet. -->
-    <Style Selector="ToggleButton.quiet">
-        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-    </Style>
-    <Style Selector="ToggleButton.quiet:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.quiet:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.quiet:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    </Style>
-    <Style Selector="ToggleButton.quiet:checked Path.icon">
-        <Setter Property="Stroke" Value="{StaticResource ActionBrush}" />
-    </Style>
-
     <!-- A stepper next to a numeric input. -->
     <Style Selector="Button.stepper">
         <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exitCode, summarize } from "./perf-001-summary.mjs";
 
-const NAVIGATION = ["home-history", "history-detail", "detail-history", "history-progress", "progress-workouts", "workouts-home"];
+const NAVIGATION = ["home-history", "history-detail", "detail-history", "history-workouts", "workouts-home"];
 
 function samples(operation, values) {
   return values.map((value, trial) => `${operation}\t${trial}\t${value}`);
@@ -65,7 +65,7 @@ test("fewer trials than PERF-001 asks fail", () => {
 
 test("the navigation result covers each transition together", () => {
   const rows = summarize(full());
-  assert.equal(row(rows, "navigation").trials, 120);
+  assert.equal(row(rows, "navigation").trials, 100);
   for (const name of NAVIGATION) assert.equal(row(rows, name).trials, 20);
   assert.equal(row(rows, "home-history").result, "INFO");
 });
@@ -115,7 +115,7 @@ test("an aborted mode keeps its samples and adds the missing trials as failures"
 
 test("an aborted navigation run fills each transition with failures", () => {
   const rows = summarize(["navigation\t-\tABORTED"]);
-  assert.equal(row(rows, "navigation").trials, 120);
+  assert.equal(row(rows, "navigation").trials, 100);
   assert.equal(row(rows, "navigation").result, "FAIL");
   for (const name of NAVIGATION) assert.equal(row(rows, name).failures, 20);
 });

@@ -25,7 +25,7 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            foreach (Tab tab in new[] { Tab.Home, Tab.Workouts, Tab.Progress, Tab.History })
+            foreach (Tab tab in new[] { Tab.Home, Tab.Workouts, Tab.History })
             {
                 await navigator.ShowTabAsync(tab).ConfigureAwait(true);
                 UiTree.Settle();
@@ -34,7 +34,6 @@ public sealed class ShellViewTests : System.IDisposable
                 Assert.Equal((int)tab, navigation.SelectedIndex);
                 _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHome"));
                 _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabWorkouts"));
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabProgress"));
                 _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHistory"));
             }
         });
@@ -59,7 +58,7 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Progress).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
             UiTree.Settle();
 
             foreach (TabStripItem item in UiTree.All<TabStripItem>(window))

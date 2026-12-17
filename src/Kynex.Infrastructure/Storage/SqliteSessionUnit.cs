@@ -72,16 +72,6 @@ internal sealed partial class SqliteSessionUnit(SqliteConnection connection, Sql
         return Completed.ListCompleted();
     }
 
-    public IReadOnlyList<WorkoutSession> ListCompletedSince(DateTimeOffset since)
-    {
-        return [.. Completed.ListIdsSince(since).Select(id => Find(id)!)];
-    }
-
-    public IReadOnlyList<ExerciseSet> ListCompletedSetsOf(ExerciseSnapshot exercise)
-    {
-        return Sets.ListCompletedOf(exercise);
-    }
-
     public WorkoutSession? FindNewestCompleted()
     {
         using SqliteCommand command = CreateCommand();

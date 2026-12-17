@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// The stored heart rate summary of a completed workout (AC-039, #101). Progress reads it in place of the samples. It
+/// The stored heart rate summary of a completed workout (AC-039, #101). A read uses it in place of the samples. It
 /// counts only for the workout revision and the zone revision that it was made for, so a correction, a recalculation
 /// and a delete never show an old value.
 /// </summary>
@@ -45,10 +45,10 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     {
         await SeedNewestAsync(3);
 
-        IReadOnlyList<WorkoutProgress> first = await _store.Sessions().Progress.ListAsync(Cancel);
+        IReadOnlyList<WorkoutProgress> first = await ListProgressAsync();
 
         Assert.Equal(3, _database.Scalar(COUNT));
-        IReadOnlyList<WorkoutProgress> second = await _store.Sessions().Progress.ListAsync(Cancel);
+        IReadOnlyList<WorkoutProgress> second = await ListProgressAsync();
         Assert.Equal(first.Select(static workout => Values(workout.HeartRate)), second.Select(static workout => Values(workout.HeartRate)), StringComparer.Ordinal);
         foreach (WorkoutProgress workout in second)
         {
@@ -63,11 +63,11 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     {
         await SeedNewestAsync(1);
         Guid id = PerfWorkload.SessionId(PerfWorkload.SessionCount - 1);
-        _ = await _store.Sessions().Progress.ListAsync(Cancel);
+        _ = await ListProgressAsync();
 
         // A stored summary that the samples cannot give shows that the read does not read the samples again.
         _database.Execute("UPDATE heart_rate_summary SET peak_bpm = 250;");
-        WorkoutProgress workout = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress workout = Assert.Single(await ListProgressAsync());
 
         Assert.Equal(id, workout.Session.Id);
         Assert.Equal(250, workout.HeartRate.PeakBpm);
@@ -77,11 +77,11 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     public async Task ACorrectionOfTheTimesMakesTheReadCalculateTheSummaryAgain()
     {
         await SeedNewestAsync(1);
-        WorkoutProgress before = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress before = Assert.Single(await ListProgressAsync());
         DateTimeOffset start = before.Session.StartedAt!.Value;
 
         Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().Corrections.MoveTimesAsync(before.Session.Id, start, start.AddMinutes(10), Cancel)).Outcome);
-        WorkoutProgress after = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress after = Assert.Single(await ListProgressAsync());
 
         Assert.Equal(TimeSpan.FromMinutes(10), after.HeartRate.Eligible);
         Assert.NotEqual(before.HeartRate.Eligible, after.HeartRate.Eligible);
@@ -94,7 +94,7 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     public async Task ARecalculationWithNewZonesMakesTheReadCalculateTheZoneTimesAgain()
     {
         await SeedNewestAsync(1);
-        WorkoutProgress before = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress before = Assert.Single(await ListProgressAsync());
         Assert.Equal(ZoneState.NotConfigured, before.HeartRate.Zones.State);
         Assert.True(ZoneSettings.TryCreate(age: null, maximumBpm: 190, [50, 60, 70, 80, 90, 100], out ZoneSettings? settings));
         _ = await _store.Open().UpdateAsync("fixture", unit =>
@@ -104,7 +104,7 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
         }, Cancel);
 
         Assert.Equal(ZoneRecalculation.Applied, await _store.Sessions().Progress.RecalculateAsync(before.Session.Id, Cancel));
-        WorkoutProgress after = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress after = Assert.Single(await ListProgressAsync());
 
         Assert.Equal(ZoneState.Calculated, after.HeartRate.Zones.State);
         Assert.Equal(await CalculatedAsync(after), Values(after.HeartRate));
@@ -115,13 +115,13 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     public async Task ADeleteRemovesTheSummaryOfTheWorkout()
     {
         await SeedNewestAsync(2);
-        _ = await _store.Sessions().Progress.ListAsync(Cancel);
+        _ = await ListProgressAsync();
         Guid id = PerfWorkload.SessionId(PerfWorkload.SessionCount - 1);
 
         Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().DeleteAsync(id, Cancel)).Outcome);
 
         Assert.Equal(1, _database.Scalar(COUNT));
-        _ = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        _ = Assert.Single(await ListProgressAsync());
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
 
         Assert.NotNull(detail);
         Assert.Equal(1, _database.Scalar(COUNT));
-        WorkoutProgress listed = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress listed = Assert.Single(await ListProgressAsync());
         Assert.Equal(Values(detail.HeartRate), Values(listed.HeartRate));
     }
 
@@ -142,10 +142,11 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     public async Task AFailedSaveOfTheSummaryKeepsTheValuesOfTheRead()
     {
         await SeedNewestAsync(1);
+        Guid id = PerfWorkload.SessionId(PerfWorkload.SessionCount - 1);
         CountingRepository repository = new(_store.Open()) { FailsUpdates = true };
         ProgressCommands progress = new(repository, _clock);
 
-        WorkoutProgress workout = Assert.Single(await progress.ListAsync(Cancel));
+        WorkoutProgress workout = (await progress.FindAsync(id, Cancel))!;
 
         Assert.Equal(1, repository.Updates);
         Assert.Equal(0, _database.Scalar(COUNT));
@@ -156,10 +157,10 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
     public async Task AReadOfStoredSummariesStartsNoWrite()
     {
         await SeedNewestAsync(2);
-        _ = await _store.Sessions().Progress.ListAsync(Cancel);
+        _ = await ListProgressAsync();
         CountingRepository repository = new(_store.Open());
 
-        _ = await new ProgressCommands(repository, _clock).ListAsync(Cancel);
+        _ = await new ProgressCommands(repository, _clock).FindAsync(PerfWorkload.SessionId(PerfWorkload.SessionCount - 1), Cancel);
 
         Assert.Equal(0, repository.Updates);
         Assert.Equal(1, repository.Reads);
@@ -177,7 +178,7 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
         Assert.Equal(0, _database.Scalar(COUNT));
         _clock.Advance(TimeSpan.FromMinutes(10));
         Assert.Equal(SessionCommandOutcome.Applied, (await _store.Sessions().CompleteAsync(id, Cancel)).Outcome);
-        WorkoutProgress completed = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress completed = Assert.Single(await ListProgressAsync());
         Assert.Equal(TimeSpan.FromMinutes(20), completed.HeartRate.Eligible);
         Assert.Equal(1, _database.Scalar(COUNT));
     }
@@ -214,12 +215,24 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
         _database.Execute("ALTER TABLE working_set DROP COLUMN rest_seconds;");
         Assert.Equal(20, _database.Scalar("PRAGMA user_version"));
 
-        WorkoutProgress workout = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
+        WorkoutProgress workout = Assert.Single(await ListProgressAsync());
 
         Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         Assert.Equal(PerfWorkload.SamplesPerSession, _database.Scalar("SELECT count(*) FROM heart_rate_entry WHERE kind = 'sample';"));
         Assert.Equal(1, _database.Scalar(COUNT));
         Assert.Equal(await CalculatedAsync(workout), Values(workout.HeartRate));
+    }
+
+    private async Task<IReadOnlyList<WorkoutProgress>> ListProgressAsync()
+    {
+        IReadOnlyList<WorkoutSession> completed = await _store.Sessions().ListCompletedAsync(Cancel).ConfigureAwait(false);
+        List<WorkoutProgress> workouts = [];
+        foreach (WorkoutSession session in completed)
+        {
+            workouts.Add((await _store.Sessions().Progress.FindAsync(session.Id, Cancel).ConfigureAwait(false))!);
+        }
+
+        return workouts;
     }
 
     private async Task<string> CalculatedAsync(WorkoutProgress workout)

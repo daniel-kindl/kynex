@@ -44,8 +44,7 @@ public sealed class NavigationStageMeasurement : IDisposable
                 ("home-history", ReadHistoryAsync, () => navigator.ShowTabAsync(Tab.History), () => navigator.Current is HistoryViewModel),
                 ("history-detail", () => _workspace.Services.Sessions.Progress.FindAsync(detail, TestWorkspace.Cancel), () => navigator.ShowDetailAsync(detail), () => navigator.Current is WorkoutDetailViewModel { Overview.Count: > 0 }),
                 ("detail-history", ReadHistoryAsync, navigator.GoBackAsync, () => navigator.Current is HistoryViewModel),
-                ("history-progress", () => _workspace.Services.Sessions.Progress.ListAsync(TestWorkspace.T0.AddDays(-28), TestWorkspace.Cancel), () => navigator.ShowTabAsync(Tab.Progress), () => navigator.Current is ProgressViewModel),
-                ("progress-workouts", () => Task.CompletedTask, () => navigator.ShowTabAsync(Tab.Workouts), () => navigator.Current is WorkoutsViewModel),
+                ("history-workouts", () => Task.CompletedTask, () => navigator.ShowTabAsync(Tab.Workouts), () => navigator.Current is WorkoutsViewModel),
                 ("workouts-home", () => Task.CompletedTask, navigator.ShowHomeAsync, () => navigator.Current is HomeViewModel),
             ];
             Dictionary<string, List<(double Read, double Activate, double Layout)>> results = steps.ToDictionary(static step => step.Name, static _ => new List<(double, double, double)>(), StringComparer.Ordinal);

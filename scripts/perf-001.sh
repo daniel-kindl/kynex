@@ -12,7 +12,7 @@
 # then times:
 #   cold-start  30 trials: force-stop, launch, end at "Fully drawn" (Home has its data)
 #   setsave     100 trials: change a working set, end at the durable commit
-#   navigation  20 rounds of six screen transitions (120 trials)
+#   navigation  20 rounds of five screen transitions (100 trials)
 #   reconnect   30 trials, only with --reconnect: from the lost link to the
 #               issued connect attempt. It needs a standard heart rate sensor
 #               that a person or a script turns off and on 30 times.
@@ -249,7 +249,7 @@ if runs setsave; then
 fi
 
 if runs navigation; then
-  echo "== Navigation: 20 rounds of six transitions"
+  echo "== Navigation: 20 rounds of five transitions"
   require_unlocked
   samples_of_run navigation 900
 

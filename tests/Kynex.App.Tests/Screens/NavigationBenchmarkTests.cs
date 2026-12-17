@@ -9,14 +9,14 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// The PERF-001 navigation timing (AC-039): each transition between Home, History, the detail, Progress and Workouts
+/// The PERF-001 navigation timing (AC-039): each transition between Home, History, the detail and Workouts
 /// runs the same number of times, a trial ends when the screen has its data and the UI settled, and a trial that does
 /// not end in time is a failure.
 /// </summary>
 public sealed class NavigationBenchmarkTests : IDisposable
 {
     private static readonly string[] Transitions =
-        ["home-history", "history-detail", "detail-history", "history-progress", "progress-workouts", "workouts-home"];
+        ["home-history", "history-detail", "detail-history", "history-workouts", "workouts-home"];
 
     private readonly TestWorkspace _workspace = new();
 
@@ -82,7 +82,7 @@ public sealed class NavigationBenchmarkTests : IDisposable
     {
         Guid workout = await _workspace.FinishedWorkoutAsync(sets: 1);
         Navigator navigator = await StartAsync();
-        await navigator.ShowTabAsync(Tab.Progress);
+        await navigator.ShowTabAsync(Tab.Workouts);
 
         IReadOnlyList<NavigationTrial> trials = await NavigationBenchmark.RunAsync(navigator, workout, 1, Settled, TimeSpan.FromSeconds(30), TestWorkspace.Cancel);
 

@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using Kynex.App.Tests.Support;
 using Kynex.App.Text;
-using Kynex.Core.Progress;
 using Kynex.Core.Training;
 using Xunit;
 
@@ -22,17 +21,6 @@ public sealed class ExerciseNameResourceTests
         string[] keys = ResourceKeys();
         string[] missing = [.. BuiltInExercises.All
             .Select(static exercise => TextKey.ExerciseName(exercise.BuiltInKey!))
-            .Where(key => !keys.Contains(key, StringComparer.Ordinal))];
-
-        Assert.Empty(missing);
-    }
-
-    [Fact]
-    public void EachMuscleGroupHasAStringResource()
-    {
-        string[] keys = ResourceKeys();
-        string[] missing = [.. Enum.GetValues<MuscleGroup>()
-            .Select(static group => TextKey.Muscle(group))
             .Where(key => !keys.Contains(key, StringComparer.Ordinal))];
 
         Assert.Empty(missing);

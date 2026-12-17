@@ -12,9 +12,6 @@
         <DataTemplate DataType="screens:WorkoutsViewModel">
             <views:WorkoutsView />
         </DataTemplate>
-        <DataTemplate DataType="screens:ProgressViewModel">
-            <views:ProgressView />
-        </DataTemplate>
         <DataTemplate DataType="screens:HistoryViewModel">
             <views:HistoryView />
         </DataTemplate>
@@ -85,22 +82,6 @@
                                 <ColumnDefinition SharedSizeGroup="NavigationLabel" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{StaticResource TabWorkouts}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
-                        </Grid>
-                    </Viewbox>
-                </StackPanel>
-            </TabStripItem>
-            <TabStripItem AutomationProperties.Name="{StaticResource TabProgress}">
-                <StackPanel Spacing="4" HorizontalAlignment="Center">
-                    <Border Classes="indicator">
-                        <Path Classes="icon" Data="{StaticResource IconProgress}" HorizontalAlignment="Center" />
-                    </Border>
-                    <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
-                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition SharedSizeGroup="NavigationLabel" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{StaticResource TabProgress}" HorizontalAlignment="Center" TextWrapping="NoWrap" Foreground="{Binding $parent[TabStripItem].Foreground}" FontWeight="{Binding $parent[TabStripItem].FontWeight}" FontSize="{DynamicResource LabelFontSize}" />
                         </Grid>
                     </Viewbox>
                 </StackPanel>

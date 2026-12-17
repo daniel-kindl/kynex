@@ -47,7 +47,7 @@ public sealed class WorkoutAppReadyTests : IDisposable
             trials = await app.MeasureNavigationAsync(workout, 2, TestWorkspace.Cancel).ConfigureAwait(true);
         });
 
-        Assert.Equal(12, trials.Count);
+        Assert.Equal(10, trials.Count);
         Assert.All(trials, static trial => Assert.NotNull(trial.Duration));
     }
 

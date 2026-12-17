@@ -9,9 +9,6 @@ internal enum Tab
     /// <summary>Workouts: routines and free logging.</summary>
     Workouts = 1,
 
-    /// <summary>Progress: trends, records and heart rate zones.</summary>
-    Progress = 2,
-
     /// <summary>History: finished workouts.</summary>
-    History = 3,
+    History = 2,
 }

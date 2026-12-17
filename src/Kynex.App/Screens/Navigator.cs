@@ -54,7 +54,6 @@ internal sealed class Navigator : ObservableObject
         {
             Tab.Home => new HomeViewModel(Context),
             Tab.Workouts => new WorkoutsViewModel(Context),
-            Tab.Progress => new ProgressViewModel(Context),
             Tab.History => new HistoryViewModel(Context),
             _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, message: null),
         };

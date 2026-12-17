@@ -8,7 +8,7 @@ namespace Kynex.App.Screens;
 
 /// <summary>
 /// The PERF-001 navigation benchmark (AC-039). Each round goes from Home to History, the detail of a workout, back to
-/// History, Progress, Workouts and Home. A trial starts at the request and ends when the screen has its data and the UI
+/// History, Workouts and Home. A trial starts at the request and ends when the screen has its data and the UI
 /// settled. A trial that does not end in time, or that does not show the right screen, is a failure.
 /// </summary>
 internal static class NavigationBenchmark
@@ -29,8 +29,7 @@ internal static class NavigationBenchmark
             ("home-history", () => navigator.ShowTabAsync(Tab.History), () => navigator.Current is HistoryViewModel),
             ("history-detail", () => navigator.ShowDetailAsync(detailSessionId), () => navigator.Current is WorkoutDetailViewModel { Overview.Count: > 0 }),
             ("detail-history", navigator.GoBackAsync, () => navigator.Current is HistoryViewModel),
-            ("history-progress", () => navigator.ShowTabAsync(Tab.Progress), () => navigator.Current is ProgressViewModel),
-            ("progress-workouts", () => navigator.ShowTabAsync(Tab.Workouts), () => navigator.Current is WorkoutsViewModel),
+            ("history-workouts", () => navigator.ShowTabAsync(Tab.Workouts), () => navigator.Current is WorkoutsViewModel),
             ("workouts-home", navigator.ShowHomeAsync, () => navigator.Current is HomeViewModel),
         ];
         List<NavigationTrial> trials = [with(rounds * steps.Length)];

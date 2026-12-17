@@ -12,8 +12,7 @@ namespace Kynex.Infrastructure.Benchmarks;
 /// <summary>
 /// The PERF-001 data set (AC-039): 1,000 completed strength workouts with 20 working sets and 250 heart rate samples
 /// each. Each value comes from the number of the workout and the seed date, so two runs on the same date write the same
-/// data. The newest workout is on the day before the seed date, one workout each day, so each period of Progress has
-/// workouts. The data is synthetic.
+/// data. The newest workout is on the day before the seed date, one workout each day. The data is synthetic.
 /// </summary>
 public static class PerfWorkload
 {

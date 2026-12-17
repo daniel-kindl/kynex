@@ -35,7 +35,6 @@
     <!-- Navigation -->
     <x:String x:Key="TabHome">Home</x:String>
     <x:String x:Key="TabWorkouts">Workouts</x:String>
-    <x:String x:Key="TabProgress">Progress</x:String>
     <x:String x:Key="TabHistory">History</x:String>
     <x:String x:Key="NavigationLabel">Main navigation</x:String>
     <x:String x:Key="Back">Back</x:String>
@@ -286,6 +285,7 @@
     <x:String x:Key="SensorsForget">Forget sensor</x:String>
     <x:String x:Key="SensorsAllow">Allow Bluetooth</x:String>
     <x:String x:Key="OpenSensors">Heart rate sensor</x:String>
+    <x:String x:Key="OpenZones">Heart rate zones</x:String>
 
     <x:String x:Key="StatusSensorSaveFailed">Kynex could not save the sensor. Try again.</x:String>
     <x:String x:Key="UnitSymbolKilometres">km</x:String>
@@ -344,7 +344,7 @@
     <x:String x:Key="StatusInvalidCardioCorrection">Check the values. Distance is a number of zero or more. Resistance is a whole number. Heart rate is a whole number from 20 to 300.</x:String>
     <x:String x:Key="HeartRateBpm">{0} bpm</x:String>
 
-    <!-- Heart rate zones and progress -->
+    <!-- Heart rate zones -->
     <x:String x:Key="ZonesTitle">Heart rate zones</x:String>
     <x:String x:Key="ZonesEstimate">Zones are a rough estimate, not a medical threshold.</x:String>
     <x:String x:Key="ZonesFutureOnly">A change applies to workouts that start after it. Each earlier workout keeps its zones.</x:String>
@@ -382,74 +382,6 @@
     <x:String x:Key="StatusZonesNotConfigured">Set your heart rate zones first. Then recalculate.</x:String>
     <x:String x:Key="StatusZonesRecalculated">Kynex calculated the zone times again with your current zones.</x:String>
 
-    <!-- Progress -->
-    <x:String x:Key="ProgressTitle">Progress</x:String>
-    <x:String x:Key="PeriodTitle">Period</x:String>
-    <x:String x:Key="StrengthTitle">Strength</x:String>
-    <x:String x:Key="ExerciseTitle">Exercise</x:String>
-    <x:String x:Key="RecordsTitle">Personal records</x:String>
-    <x:String x:Key="MusclesTitle">Volume by muscle group</x:String>
-    <x:String x:Key="CardioTypeTitle">Type</x:String>
-    <x:String x:Key="SeriesTitle">Value</x:String>
-    <x:String x:Key="ZoneTotalsTitle">Time in heart rate zones</x:String>
-    <x:String x:Key="ShowTable">Show as a table</x:String>
-    <x:String x:Key="ProgressWorkouts">Workouts</x:String>
-    <x:String x:Key="ProgressVolume">Volume</x:String>
-    <x:String x:Key="ProgressEmpty">No finished workouts in this period. Finish a workout to see your progress.</x:String>
-    <x:String x:Key="WarmUpNote">Warm-up sets add no volume and no record.</x:String>
-    <x:String x:Key="NoStrength">No strength sets in this period.</x:String>
-    <x:String x:Key="NoCardio">No cardio in this period.</x:String>
-    <x:String x:Key="MoreExercises">More exercises</x:String>
-    <x:String x:Key="PeriodFourWeeks">4 weeks</x:String>
-    <x:String x:Key="PeriodTwelveWeeks">12 weeks</x:String>
-    <x:String x:Key="PeriodAll">All</x:String>
-    <x:String x:Key="ProgressSummary">Workouts: {0}. Volume: {1}.</x:String>
-    <x:String x:Key="VolumeKilograms">{0} kg</x:String>
-    <x:String x:Key="VolumePounds">{0} lb</x:String>
-    <x:String x:Key="ChartVolumeKilograms">Volume per workout (kg)</x:String>
-    <x:String x:Key="ChartVolumePounds">Volume per workout (lb)</x:String>
-    <x:String x:Key="ChartAssistanceKilograms">Least assistance per workout (kg)</x:String>
-    <x:String x:Key="ChartAssistancePounds">Least assistance per workout (lb)</x:String>
-    <x:String x:Key="ChartRepetitions">Reps per workout</x:String>
-    <x:String x:Key="ChartTime">Time per workout (m:ss)</x:String>
-    <x:String x:Key="ChartTimeHours">Time per workout (h:mm:ss)</x:String>
-    <x:String x:Key="ChartMuscleKilograms">{0}: volume per workout (kg)</x:String>
-    <x:String x:Key="ChartMusclePounds">{0}: volume per workout (lb)</x:String>
-    <x:String x:Key="MuscleGroupTitle">Muscle group</x:String>
-    <x:String x:Key="ChartDistanceKilometres">Distance per workout (km)</x:String>
-    <x:String x:Key="ChartDistanceMiles">Distance per workout (mi)</x:String>
-    <x:String x:Key="ChartHeartRate">Measured average heart rate per workout (bpm)</x:String>
-    <x:String x:Key="ChartSummary">{0}. Workouts: {1}. Lowest: {2} on {3}. Highest: {4} on {5}. Newest: {6}.</x:String>
-    <x:String x:Key="ChartNoValues">No workout in this period has this value.</x:String>
-    <x:String x:Key="ChartNoValue">No value</x:String>
-    <x:String x:Key="ChartMissing">Workouts with no value: {0}. Each shows as an empty outline marked No value.</x:String>
-    <x:String x:Key="ChartBarName">{0}: {1}</x:String>
-    <x:String x:Key="SeriesTime">Time</x:String>
-    <x:String x:Key="SeriesDistance">Distance</x:String>
-    <x:String x:Key="SeriesAverageHeartRate">Average heart rate</x:String>
-    <x:String x:Key="RecordLabel">{0}, {1}</x:String>
-    <x:String x:Key="RecordHeaviestForRepetitions">Heaviest for {0} reps</x:String>
-    <x:String x:Key="RecordHeaviestForRepetitionsOne">Heaviest for {0} rep</x:String>
-    <x:String x:Key="RecordLeastAssistance">Least assistance for {0} reps</x:String>
-    <x:String x:Key="RecordLeastAssistanceOne">Least assistance for {0} rep</x:String>
-    <x:String x:Key="RecordMostRepetitions">Most reps</x:String>
-    <x:String x:Key="RecordLongestDuration">Longest time</x:String>
-    <x:String x:Key="RecordHeaviestLoad">Heaviest weight</x:String>
-    <x:String x:Key="MuscleShare">{0} ({1}%)</x:String>
-    <x:String x:Key="MuscleUnassigned">No muscle group</x:String>
-    <x:String x:Key="ProgressComparison">Newest workout: {0}. The workout before: {1}.</x:String>
-    <x:String x:Key="ProgressZoneCoverage">Workouts with zone times: {0} of {1}.</x:String>
-    <x:String x:Key="Muscle.Chest">Chest</x:String>
-    <x:String x:Key="Muscle.Back">Back</x:String>
-    <x:String x:Key="Muscle.Shoulders">Shoulders</x:String>
-    <x:String x:Key="Muscle.Biceps">Biceps</x:String>
-    <x:String x:Key="Muscle.Triceps">Triceps</x:String>
-    <x:String x:Key="Muscle.Forearms">Forearms</x:String>
-    <x:String x:Key="Muscle.Core">Core</x:String>
-    <x:String x:Key="Muscle.Quadriceps">Quadriceps</x:String>
-    <x:String x:Key="Muscle.Hamstrings">Hamstrings</x:String>
-    <x:String x:Key="Muscle.Glutes">Glutes</x:String>
-    <x:String x:Key="Muscle.Calves">Calves</x:String>
     <!-- Backup and restore (BK-001, AC-034, AC-035, AC-041). -->
     <x:String x:Key="OpenBackup">Backup and restore</x:String>
     <x:String x:Key="BackupTitle">Backup and restore</x:String>
