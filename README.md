@@ -62,7 +62,7 @@ The script installs the app as `dev.danielkindl.kynex.smoke`, so it never touche
 Use `--grant` to grant the permissions without prompts.
 The [evidence ledger](docs/evidence/ledger.md) traces each requirement of the specification to its tests, its evidence and its device result. The [release evidence](docs/evidence/release-evidence.md) gives the release audit and the PERF-001 benchmark. The other pages in [docs/evidence](docs/evidence/) are dated records of device checks, for example [Android host compatibility](docs/evidence/android-host-compatibility.md), [heart rate capture](docs/evidence/heart-rate-capture.md), [background recording](docs/evidence/background-recording.md) and [backup and restore](docs/evidence/backup-restore.md).
 
-To run the PERF-001 benchmark on an Android 16 or later ARM64 device, run `scripts/perf-001.sh`. It uses the smoke app ID and synthetic data only. To time each PERF-001 navigation step on the workstation, run `scripts/perf-001-headless.sh`. It splits each step into the store read, the activation and the layout, in the headless UI.
+To run the PERF-001 benchmark on an Android 15 (API 35) or later ARM64 device, run `scripts/perf-001.sh`. It uses the smoke app ID and synthetic data only. To time each PERF-001 navigation step on the workstation, run `scripts/perf-001-headless.sh`. It splits each step into the store read, the activation and the layout, in the headless UI.
 
 ## Releases
 
