@@ -423,8 +423,6 @@ internal static class TextKey
         return "ExerciseName." + builtInKey;
     }
 
-    /// <summary>The action that starts a new workout from a finished one.</summary>
-    internal const string REPEAT_WORKOUT = "RepeatWorkout";
 
     /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
     internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
@@ -519,8 +517,6 @@ internal static class TextKey
     /// <summary>The suggested name of a new backup file. {0} is the date as yyyy-MM-dd.</summary>
     internal const string BACKUP_FILE_NAME = "BackupFileName";
 
-    /// <summary>The Settings row that exports the database.</summary>
-    internal const string EXPORT_DATABASE = "ExportDatabase";
 
     /// <summary>The title of the question before a database export.</summary>
     internal const string EXPORT_DATABASE_TITLE = "ExportDatabaseTitle";
@@ -561,8 +557,6 @@ internal static class TextKey
     /// <summary>The summary of a picked backup file. {0} date, {1} workouts, {2} routines, {3} custom exercises.</summary>
     internal const string RESTORE_SUMMARY = "RestoreSummary";
 
-    /// <summary>The preview text when the backup changes nothing.</summary>
-    internal const string RESTORE_NO_CHANGE = "RestoreNoChange";
 
     /// <summary>The preview label of the items that the backup adds.</summary>
     internal const string RESTORE_COUNT_ADD = "RestoreCountAdd";
@@ -627,8 +621,6 @@ internal static class TextKey
     /// <summary>The accessible name of a choice. {0} is the item, {1} is the choice.</summary>
     internal const string CHOICE_NAME = "ChoiceName";
 
-    /// <summary>The hint when an item has no chosen version.</summary>
-    internal const string RESTORE_CHOICES_MISSING = "RestoreChoicesMissing";
 
     /// <summary>The title of the question before a replace.</summary>
     internal const string RESTORE_REPLACE_TITLE = "RestoreReplaceTitle";

@@ -99,8 +99,6 @@
     <x:String x:Key="RestLabel">Rest after each set (seconds or m:ss)</x:String>
     <x:String x:Key="RestIs">Rest: {0}</x:String>
     <x:String x:Key="RestUsesDefault">Rest: the default of the exercise or the app.</x:String>
-    <x:String x:Key="SaveRest">Save rest</x:String>
-    <x:String x:Key="UseDefaultRest">Use the default rest</x:String>
     <x:String x:Key="RestPlaceholder">Default</x:String>
     <x:String x:Key="StatusInvalidRest">Type the rest as seconds or m:ss, up to one day.</x:String>
 
@@ -274,11 +272,9 @@
     <x:String x:Key="SensorUnnamed">Unnamed sensor</x:String>
     <x:String x:Key="SensorNone">None</x:String>
     <x:String x:Key="SensorUse">Use {0}</x:String>
-    <x:String x:Key="SensorPreferredMark">Preferred</x:String>
     <x:String x:Key="SensorPreferredAway">Preferred sensor: {0}. It is not nearby now.</x:String>
     <x:String x:Key="SensorsTitle">Heart rate sensor</x:String>
     <x:String x:Key="SensorsHint">Kynex supports sensors with the standard Bluetooth Heart Rate Service. A workout works without a sensor.</x:String>
-    <x:String x:Key="SensorsPreferred">Preferred sensor</x:String>
     <x:String x:Key="SensorsFound">Sensors nearby</x:String>
     <x:String x:Key="SensorsSearching">Searching for sensors.</x:String>
     <x:String x:Key="SensorsNoneFound">No sensor found. Turn on the sensor, then search again.</x:String>

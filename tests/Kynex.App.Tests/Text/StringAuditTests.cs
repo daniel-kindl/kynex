@@ -69,6 +69,64 @@ public sealed partial class StringAuditTests
         Assert.Empty(missing);
     }
 
+    [Fact]
+    public void EachStringResourceIsUsed()
+    {
+        string[] keys = [.. XDocument.Load(Path.Combine(RepositoryFiles.AppSource, "Text", "Strings.axaml"))
+            .Descendants(Xaml + "String")
+            .Select(static element => (string)element.Attribute(Xaml + "Key")!)];
+        string usage = UsageText();
+        string[] readByCode = [.. typeof(TextKey).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
+            .Where(field => IsUsed(usage, field.Name))
+            .Select(static field => (string)field.GetRawConstantValue()!)];
+        bool IsRead(string key)
+        {
+            return IsUsed(usage, key) || readByCode.Contains(key, StringComparer.Ordinal);
+        }
+
+        // A key with a dot, such as "ExerciseName.back-squat", is built from the exercise catalog at run time.
+        string[] unused = [.. keys
+            .Where(key => !key.Contains('.', StringComparison.Ordinal) && !IsRead(key) && !(key.EndsWith("One", StringComparison.Ordinal) && IsRead(key[..^3])))];
+
+        Assert.Empty(unused);
+    }
+
+    [Fact]
+    public void EachTextKeyIsUsed()
+    {
+        string usage = UsageText();
+        string[] unused = [.. typeof(TextKey).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
+            .Select(static field => field.Name)
+            .Where(name => !IsUsed(usage, name))];
+
+        Assert.Empty(unused);
+    }
+
+    /// <summary>The source that can read a text: each view and code file, except the string file and the key list.</summary>
+    private static string UsageText()
+    {
+        string source = Path.Combine(RepositoryFiles.Root, "src");
+        return string.Join('\n', Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories)
+            .Where(path => IsUsageFile(source, path))
+            .Select(File.ReadAllText));
+    }
+
+    private static bool IsUsageFile(string source, string path)
+    {
+        string name = Path.GetFileName(path);
+        string[] parts = Path.GetRelativePath(source, path).Split(Path.DirectorySeparatorChar);
+        return (name.EndsWith(".axaml", StringComparison.Ordinal) || name.EndsWith(".cs", StringComparison.Ordinal))
+            && !parts.Contains("bin", StringComparer.Ordinal)
+            && !parts.Contains("obj", StringComparer.Ordinal)
+            && !string.Equals(name, "Strings.axaml", StringComparison.Ordinal)
+            && !string.Equals(name, "TextKey.cs", StringComparison.Ordinal);
+    }
+
+    private static bool IsUsed(string usage, string word)
+    {
+        return Regex.IsMatch(usage, @"\b" + Regex.Escape(word) + @"\b", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+    }
+
     private static string[] ViewFiles()
     {
         return [.. Directory.EnumerateFiles(RepositoryFiles.AppSource, "*.axaml", SearchOption.AllDirectories)
