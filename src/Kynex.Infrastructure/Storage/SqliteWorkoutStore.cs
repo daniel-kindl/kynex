@@ -24,11 +24,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
         string temporary = path + "." + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
         try
         {
-            using SqliteConnection source = OpenConnection();
-            using SqliteCommand vacuum = source.CreateCommand();
-            vacuum.CommandText = "VACUUM INTO $path;";
-            _ = vacuum.Parameters.AddWithValue("$path", temporary);
-            _ = vacuum.ExecuteNonQuery();
+            CopyInto(temporary);
             if (!VerifySnapshot(temporary))
             {
                 return false;
@@ -47,6 +43,25 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
             {
                 File.Delete(temporary);
             }
+        }
+    }
+
+    /// <summary>Copies the database into a new file while no restore runs.</summary>
+    /// <param name="path">The new file.</param>
+    private void CopyInto(string path)
+    {
+        _gate.EnterShared();
+        try
+        {
+            using SqliteConnection source = OpenConnection();
+            using SqliteCommand vacuum = source.CreateCommand();
+            vacuum.CommandText = "VACUUM INTO $path;";
+            _ = vacuum.Parameters.AddWithValue("$path", path);
+            _ = vacuum.ExecuteNonQuery();
+        }
+        finally
+        {
+            _gate.ExitShared();
         }
     }
 

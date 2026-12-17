@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 using Microsoft.Data.Sqlite;
@@ -58,5 +60,31 @@ public sealed class DatabaseTests
         _ = source.Scalar("PRAGMA user_version = 1;");
         Assert.False(store.TrySnapshot(copy.Path));
         Assert.False(File.Exists(copy.Path));
+    }
+
+    [Fact]
+    public async Task SnapshotWaitsForAnExclusiveOperation()
+    {
+        using TemporaryDatabase source = new();
+        using TemporaryDatabase copy = new();
+        SqliteWorkoutStore store = SqliteWorkoutStore.Open(source.Path, new CollectingLogger<SqliteWorkoutStore>());
+        TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool> exclusive = store.RunExclusiveAsync(
+            () =>
+            {
+                entered.SetResult();
+                release.Task.GetAwaiter().GetResult();
+                return true;
+            },
+            CancellationToken.None);
+        await entered.Task.ConfigureAwait(true);
+
+        Task<bool> snapshot = Task.Run(() => store.TrySnapshot(copy.Path), TestContext.Current.CancellationToken);
+
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => snapshot.WaitAsync(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+        release.SetResult();
+        Assert.True(await exclusive.ConfigureAwait(true));
+        Assert.True(await snapshot.ConfigureAwait(true));
     }
 }
