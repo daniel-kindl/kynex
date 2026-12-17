@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the summary and the detail of a finished workout. The code moves the focus only: into the delete
-/// question or the name sheet when it opens, and back to the button that opened it when it closes (AC-060).
+/// question or the name sheet when it opens, and back to the button that opened it when it closes.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -62,6 +62,12 @@ public sealed partial class WorkoutDetailView : UserControl
                 Control? target = _opener is { IsEffectivelyVisible: true } ? _opener : this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
                 _opener = null;
                 _ = target?.Focus(NavigationMethod.Unspecified);
+                if (_screen is { HasSavedText: true })
+                {
+                    // The focus scrolled the saved button into view, which moved the title and the saved text out of view. They stay in view.
+                    DetailScroll.ScrollToHome();
+                }
+
                 return;
         }
     }
