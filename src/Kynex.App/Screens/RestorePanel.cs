@@ -11,7 +11,7 @@ using Kynex.Core.Backup;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The restore part of the backup screen (AC-034): pick a file, type its password, look at the preview, choose a version
+/// The restore part of the backup screen (R17): pick a file, type its password, look at the preview, choose a version
 /// for each difference, and restore. Nothing changes before the user selects Restore, and a replace asks first.
 /// </summary>
 internal sealed class RestorePanel : ObservableObject

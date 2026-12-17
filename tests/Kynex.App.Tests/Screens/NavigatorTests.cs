@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Screens;
 
-/// <summary>AC-058: standard Android back moves through the screens and never ends a workout.</summary>
+/// <summary>Standard Android back moves through the screens and never ends a workout.</summary>
 public sealed class NavigatorTests : System.IDisposable
 {
     private readonly TestWorkspace _workspace = new();

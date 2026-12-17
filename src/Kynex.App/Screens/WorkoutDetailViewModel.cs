@@ -13,7 +13,7 @@ namespace Kynex.App.Screens;
 /// <summary>
 /// The detail of a finished workout, or its summary right after Finish. Values show in the display unit. A value that
 /// was not recorded shows as absent, and the heart rate shows no number without sensor data. The detail from History
-/// opens the correction, and it deletes the workout after a question (R-013).
+/// opens the correction, and it deletes the workout after a question (R10).
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
@@ -103,7 +103,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the command that asks to delete the workout.</summary>
     public AsyncCommand DeleteCommand { get; }
 
-    /// <summary>Gets the command that starts a new workout that repeats this one (AC-006).</summary>
+    /// <summary>Gets the command that starts a new workout that repeats this one.</summary>
     public AsyncCommand RepeatCommand { get; }
 
     /// <summary>Gets the command that asks for a name and saves the workout as a new routine (UC-02).</summary>

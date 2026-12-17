@@ -10,7 +10,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The routine editor (R-006, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
+/// The routine editor (R12, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
 /// strength and cardio activities, and changes the targets and the rest of a strength activity. A routine is separate
 /// from each workout, so no change here changes a workout. Each change goes to the store first. The screen then reads the routine again, so it shows only what the
 /// store keeps. A remove and a delete ask first. Back returns to Train.
@@ -334,7 +334,7 @@ internal sealed class RoutineEditorViewModel : Screen
 
     /// <summary>
     /// Shows a message next to the control that caused it, and hides each other message. The status at the top of the
-    /// screen can be out of view, so only the activity list and the reads use it (AC-062).
+    /// screen can be out of view, so only the activity list and the reads use it.
     /// </summary>
     /// <param name="place">Where the message shows.</param>
     /// <param name="message">The message, or null to hide each message.</param>

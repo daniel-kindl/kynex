@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-011, AC-027 and AC-060 in a headless window: the correction of a finished workout meets the target rules, each
+/// R9 in a headless window: the correction of a finished workout meets the target rules, each
 /// edit box has a visible label, the text fits with the largest font, and a remove question takes the focus.
 /// </summary>
 public sealed class WorkoutCorrectionViewTests : IDisposable

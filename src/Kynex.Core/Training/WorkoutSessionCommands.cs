@@ -401,7 +401,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Records a working set or a warm-up set in an active session and starts the rest after it. A warm-up set adds no
-    /// volume and no record (AC-008).
+    /// volume and no record (R4).
     /// </summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="activityId">The activity of the set.</param>
@@ -426,7 +426,7 @@ public sealed class WorkoutSessionCommands
     }
 
     /// <summary>
-    /// Deletes a completed workout after the user confirmed it (R-013). The command removes the workout, its activities,
+    /// Deletes a completed workout after the user confirmed it (R10). The command removes the workout, its activities,
     /// its sets and its heart rate ledger, and keeps a tombstone with the next revision. It cannot be undone.
     /// </summary>
     /// <param name="sessionId">The workout.</param>
@@ -522,7 +522,7 @@ public sealed class WorkoutSessionCommands
 
     /// <summary>
     /// Starts a new session with the activities of a completed session, in order. A strength activity gets the values of
-    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (AC-008). A
+    /// its recorded working sets as targets. A warm-up set is left out, because a target has no warm-up mark (R4). A
     /// cardio activity gets the same cardio type and no values.
     /// </summary>
     /// <param name="unit">The store unit.</param>

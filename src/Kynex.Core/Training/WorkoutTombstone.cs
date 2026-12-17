@@ -3,7 +3,7 @@ using System;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// The record that a completed workout was deleted (R-013, BK-001). A backup uses it
+/// The record that a completed workout was deleted (R10, BK-001). A backup uses it
 /// to delete the workout in its copy. It has no health data: only the identifier, the revision and the time.
 /// </summary>
 /// <param name="SessionId">The stable identifier of the deleted workout.</param>

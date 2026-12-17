@@ -12,7 +12,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// HR-001, AC-008 and AC-021 in a headless window: the zone settings, the heart rate of the detail and the warm-up toggle
+/// HR-001, R4 and R15 in a headless window: the zone settings, the heart rate of the detail and the warm-up toggle
 /// meet the target rules, have names and headings, and fit at the narrowest width, in landscape and with the largest font.
 /// </summary>
 public sealed class HeartRateZonesViewTests : IDisposable

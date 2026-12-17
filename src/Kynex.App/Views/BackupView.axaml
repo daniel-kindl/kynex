@@ -5,7 +5,7 @@
              x:DataType="screens:BackupViewModel">
     <Grid>
         <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowsScreen}">
-            <!-- The header has only Back. The title is in the body, so it wraps there with the largest font (AC-060). -->
+            <!-- The header has only Back. The title is in the body, so it wraps there with the largest font. -->
             <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
                 <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                     <Path Classes="icon" Data="{StaticResource IconBack}" />
@@ -16,7 +16,7 @@
                 <!-- Sections are 32 dp apart, with a hairline above each heading but the first. -->
                 <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
                     <TextBlock Classes="title" Text="{StaticResource BackupTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-                    <!-- Save a backup file. A file without a password is an explicit choice (AC-041). -->
+                    <!-- Save a backup file. A file without a password is an explicit choice (R17). -->
                     <StackPanel Spacing="{StaticResource Space3}">
                         <TextBlock Classes="heading" Text="{StaticResource BackupExportTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                         <TextBlock Classes="label hint" Text="{StaticResource BackupExportHint}" TextWrapping="Wrap" />
@@ -48,7 +48,7 @@
                         <Button Classes="primary" Command="{Binding ExportCommand}" Content="{StaticResource SaveBackup}" />
                     </StackPanel>
 
-                    <!-- Restore a backup file: preview, a choice for each difference, then the restore (AC-034). -->
+                    <!-- Restore a backup file: preview, a choice for each difference, then the restore (R17). -->
                     <StackPanel Spacing="{StaticResource Space3}">
                         <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource RestoreTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
@@ -147,7 +147,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- The Android backup is a second path with a quota and no warning when the data passes it (AC-035). -->
+                    <!-- The Android backup is a second path with a quota and no warning when the data passes it. -->
                     <StackPanel Spacing="{StaticResource Space3}">
                         <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource SystemBackupTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />

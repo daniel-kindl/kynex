@@ -125,7 +125,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         }
     }
 
-    /// <summary>Applies a new OS font setting to the app without a restart (AC-060).</summary>
+    /// <summary>Applies a new OS font setting to the app without a restart.</summary>
     /// <param name="newConfig">The new configuration.</param>
     public override void OnConfigurationChanged(Configuration newConfig)
     {

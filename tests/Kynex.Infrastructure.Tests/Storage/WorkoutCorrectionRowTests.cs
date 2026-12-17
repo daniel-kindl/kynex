@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-011 (`IT`) for each kind of correction: before and after fixtures of each table show that a correction changes
+/// R9 (`IT`) for each kind of correction: before and after fixtures of each table show that a correction changes
 /// only rows of the corrected workout, only in the tables that the kind names, and never the heart rate ledger or the
 /// other workout of the same day.
 /// </summary>

@@ -14,7 +14,7 @@ using Xunit;
 namespace Kynex.App.Tests.Theme;
 
 /// <summary>
-/// AC-060: the text follows the largest OS font setting, and no critical content is clipped. Avalonia does not apply
+/// The text follows the largest OS font setting, and no critical content is clipped. Avalonia does not apply
 /// the Android font scale, so the app scales its font tokens.
 /// </summary>
 public sealed partial class TextScaleTests : IDisposable

@@ -15,7 +15,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// Measures each PERF-001 navigation step (AC-039) on the workstation, in a headless window with the full data set. It
+/// Measures each PERF-001 navigation step on the workstation, in a headless window with the full data set. It
 /// splits each step into the store read, the screen activation (the read and the view model) and the layout and render.
 /// It is explicit: run it with scripts/perf-001-headless.sh. It checks only that each step shows its screen, so the
 /// time of the machine cannot fail it. The result goes to perf-001-headless.md in the test output folder.

@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.App.Tests;
 
 /// <summary>
-/// PERF-001 (AC-039) on the app: it tells the host when Home has its data, so the host can report it as fully drawn,
+/// PERF-001 on the app: it tells the host when Home has its data, so the host can report it as fully drawn,
 /// and it times the screen transitions on the UI thread.
 /// </summary>
 public sealed class WorkoutAppReadyTests : IDisposable

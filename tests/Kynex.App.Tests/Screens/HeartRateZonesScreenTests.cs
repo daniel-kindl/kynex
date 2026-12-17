@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// HR-001 step 6 and AC-026 (UI): the zone settings have defaults and a not configured state. A saved change shows each
+/// HR-001 step 6 (UI): the zone settings have defaults and a not configured state. A saved change shows each
 /// zone in bpm and applies only to workouts that start after it. A value that is not valid changes nothing.
 /// </summary>
 public sealed class HeartRateZonesScreenTests : IDisposable

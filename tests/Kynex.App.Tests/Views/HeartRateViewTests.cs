@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-017, AC-027 and AC-060 in a headless window: the heart rate states of the active workout and the sensor screen
+/// R15 in a headless window: the heart rate states of the active workout and the sensor screen
 /// meet the target rules, have names, show a number only when live, and fit with the largest font.
 /// </summary>
 public sealed class HeartRateViewTests : IDisposable
@@ -46,7 +46,7 @@ public sealed class HeartRateViewTests : IDisposable
             Assert.Equal(string.Equals(state, "permission", StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("SensorsAllow")));
             if (string.Equals(state, "no-sensor", StringComparison.Ordinal))
             {
-                // With no sensor the heart rate is one line that says why, and it shows no number (AC-017).
+                // With no sensor the heart rate is one line that says why, and it shows no number (R15).
                 _ = UiTree.Find<TextBlock>(window, UiTree.Text("HeartRateNoSensor"));
                 Assert.False(UiTree.Has<TextBlock>(window, active.HeartRate.ValueText));
             }

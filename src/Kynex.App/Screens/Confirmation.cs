@@ -5,7 +5,7 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// A question before an action that ends or removes something (AC-063). The confirm button names the action, and
+/// A question before an action that ends or removes something. The confirm button names the action, and
 /// cancel changes nothing.
 /// </summary>
 /// <param name="Title">The question.</param>

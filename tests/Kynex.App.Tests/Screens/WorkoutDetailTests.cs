@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (full flow), AC-011 (the summary) and AC-058: Finish shows a complete summary in the display unit, Done goes
+/// R2 (full flow): Finish shows a complete summary in the display unit, Done goes
 /// Home, and History opens a read-only detail. Back from the detail returns to the same History row.
 /// </summary>
 public sealed class WorkoutDetailTests : IDisposable

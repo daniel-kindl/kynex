@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (UI), AC-056, AC-057 and AC-063: the active strength workout records, corrects and removes sets, edits
+/// R8 (UI): the active strength workout records, corrects and removes sets, edits
 /// activities, and keeps each change after a restart. Destructive actions need a named confirmation.
 /// </summary>
 public sealed class ActiveStrengthTests : IDisposable

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Theme;
 
-/// <summary>AC-027 and AC-056: touch targets of at least 48 x 48 dp, and 56 dp for the primary workout action.</summary>
+/// <summary>Touch targets of at least 48 x 48 dp, and 56 dp for the primary workout action.</summary>
 public sealed class SharedControlTests
 {
     [Fact]

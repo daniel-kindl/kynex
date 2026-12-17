@@ -352,7 +352,7 @@ internal static class TextKey
     /// <summary>The unfinished workout on Train after the process ended, when no entry gives the time.</summary>
     internal const string RECOVERY_STOPPED = "RecoveryStopped";
 
-    /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
+    /// <summary>A gap in which Kynex did not record (R14). {0} is the start, {1} is the end.</summary>
     internal const string HEART_RATE_GAP = "HeartRateGap";
 
     /// <summary>The position of a warm-up set. {0} is the number.</summary>

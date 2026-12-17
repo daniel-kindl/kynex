@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// R-006 and UC-01 (`UI`): the routine editor adds a cardio activity of each kind from the picker. A cardio activity of a
+/// R12 and UC-01 (`UI`): the routine editor adds a cardio activity of each kind from the picker. A cardio activity of a
 /// routine has no targets and no rest, so the editor shows no inputs for it. It moves like a strength activity.
 /// </summary>
 public sealed class RoutineEditorCardioTests : IDisposable

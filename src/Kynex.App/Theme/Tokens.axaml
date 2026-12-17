@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
-        Kynex semantic tokens (R-055, spec visual appendix). This is the only file with color values.
+        Kynex semantic tokens (spec visual appendix). This is the only file with color values.
         Each other file refers to a brush below. TokenContrastTests measures each pair that a style uses.
         ControlBorder, the pressed and the disabled variants are not in the spec. They meet the contrast
         thresholds that the spec sets. Border fails 3:1 on Canvas, so it only separates rows.
@@ -59,7 +59,7 @@
     <Thickness x:Key="SectionGap">0,32,0,0</Thickness>
     <Thickness x:Key="PartGap">0,24,0,0</Thickness>
 
-    <!-- Touch targets (AC-027, AC-056). -->
+    <!-- Touch targets. -->
     <x:Double x:Key="TargetSize">48</x:Double>
     <x:Double x:Key="PrimaryTargetHeight">56</x:Double>
     <x:Double x:Key="IconSize">24</x:Double>

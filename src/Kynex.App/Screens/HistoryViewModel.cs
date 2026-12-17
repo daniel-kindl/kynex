@@ -9,7 +9,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// History: the finished workouts by the local date of their start, the newest date first (R-024). In a date, the
+/// History: the finished workouts by the local date of their start, the newest date first. In a date, the
 /// newest workout is first. A workout shows in the UTC offset of its start, so a later time zone change does not move it.
 /// </summary>
 internal sealed class HistoryViewModel : Screen
@@ -27,7 +27,7 @@ internal sealed class HistoryViewModel : Screen
 
     /// <summary>
     /// Gets the rows of the list in the order that they show: for each date its <see cref="HistoryHeading"/> and its
-    /// <see cref="HistoryItem"/> rows. The list builds only the rows on the screen, so a long history opens fast (AC-039).
+    /// <see cref="HistoryItem"/> rows. The list builds only the rows on the screen, so a long history opens fast.
     /// </summary>
     public IReadOnlyList<object> Rows
     {

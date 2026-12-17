@@ -5,7 +5,7 @@ using Xunit;
 namespace Kynex.Core.Tests.Training;
 
 /// <summary>
-/// The History row of a finished workout (AC-024): its start, its end, its active time, its stored offset and its size,
+/// The History row of a finished workout: its start, its end, its active time, its stored offset and its size,
 /// the same values that the full workout gives.
 /// </summary>
 public sealed class WorkoutSummaryTests

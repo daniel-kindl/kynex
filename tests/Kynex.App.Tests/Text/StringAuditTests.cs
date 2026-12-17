@@ -12,7 +12,7 @@ using Xunit;
 namespace Kynex.App.Tests.Text;
 
 /// <summary>
-/// AC-040: no visible English literal in a view. Each text key that code reads is a string resource.
+/// R11: no visible English literal in a view. Each text key that code reads is a string resource.
 /// The theme files hold only tokens and geometry, and the string file holds the text, so the audit skips them.
 /// </summary>
 public sealed partial class StringAuditTests

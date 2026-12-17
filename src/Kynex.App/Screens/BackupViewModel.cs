@@ -9,8 +9,8 @@ using Kynex.Core.Backup;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The backup screen: save a backup file with a password or, after an explicit choice, without one (AC-041), restore a
-/// backup file (AC-034), and the limits of the Android backup (AC-035).
+/// The backup screen: save a backup file with a password or, after an explicit choice, without one (R17), restore a
+/// backup file (R17), and the limits of the Android backup.
 /// </summary>
 internal sealed class BackupViewModel : Screen
 {

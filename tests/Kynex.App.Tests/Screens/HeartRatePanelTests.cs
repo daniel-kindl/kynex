@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Screens;
 
-/// <summary>AC-017 and invariant 4: only a live value shows a number. Each other state names why and shows no number.</summary>
+/// <summary>R15 and invariant 4: only a live value shows a number. Each other state names why and shows no number.</summary>
 public sealed class HeartRatePanelTests : System.IAsyncDisposable
 {
     private static readonly HeartRateSensor s_strap = new("A0:B1:C2:D3:E4:F5", "Strap");

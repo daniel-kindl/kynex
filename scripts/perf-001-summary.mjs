@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Summarize the PERF-001 samples of scripts/perf-001.sh (AC-039, D-022).
+// Summarize the PERF-001 samples of scripts/perf-001.sh (D-022).
 // Each sample line is "operation<TAB>trial<TAB>milliseconds", or FAIL for a
 // failed or timed-out trial. A failure stays in the count and ranks after each
 // time, so it is never discarded. The percentiles use the nearest rank.

@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// The PERF-001 navigation timing (AC-039): each transition between Train, History, the detail and Settings
+/// The PERF-001 navigation timing: each transition between Train, History, the detail and Settings
 /// runs the same number of times, a trial ends when the screen has its data and the UI settled, and a trial that does
 /// not end in time is a failure.
 /// </summary>

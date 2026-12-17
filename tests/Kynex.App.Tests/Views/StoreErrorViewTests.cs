@@ -7,7 +7,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-050, AC-027 and AC-060 in a headless window: the view after a store that does not open tells why, has named
+/// In a headless window: the view after a store that does not open tells why, has named
 /// actions that meet the target rules, and fits at 320 dp, at 411 dp, in landscape and with the largest font.
 /// </summary>
 public sealed class StoreErrorViewTests

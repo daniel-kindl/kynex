@@ -8,8 +8,8 @@ using Avalonia.Controls.Platform;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// Makes its child shorter by the part of it that the keyboard covers, so the bottom action stays above the keyboard
-/// (AC-056). Android draws the app edge to edge, so soft input AdjustResize does not resize the view.
+/// Makes its child shorter by the part of it that the keyboard covers, so the bottom action stays above the keyboard.
+/// Android draws the app edge to edge, so soft input AdjustResize does not resize the view.
 /// </summary>
 /// <remarks>
 /// It does the work of <see cref="InputPaneAwareDecorator"/> with the Resize behavior, and it animates only an animation

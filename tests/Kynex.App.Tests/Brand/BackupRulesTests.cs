@@ -7,7 +7,7 @@ using Xunit;
 namespace Kynex.App.Tests.Brand;
 
 /// <summary>
-/// AC-035 on the Android host without a device: the system backup and the device transfer copy only the workout store
+/// On the Android host without a device: the system backup and the device transfer copy only the workout store
 /// and its write-ahead log, the cloud backup needs end-to-end encryption, and the work files stay in the
 /// no-backup folder. The device check of a system restore is a separate record.
 /// </summary>

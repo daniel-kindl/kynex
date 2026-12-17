@@ -4,7 +4,7 @@
              x:Class="Kynex.App.Views.SensorsView"
              x:DataType="screens:SensorsViewModel">
     <Grid RowDefinitions="Auto,*">
-        <!-- The header has only Back. The title is in the body, so it wraps there with the largest font (AC-060). -->
+        <!-- The header has only Back. The title is in the body, so it wraps there with the largest font. -->
         <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
             <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
@@ -25,7 +25,7 @@
                     </Grid>
                 </Border>
 
-                <!-- The heart rate now, as a quiet status line like the active workout. Only a live value shows a number (AC-017). -->
+                <!-- The heart rate now, as a quiet status line like the active workout. Only a live value shows a number (R15). -->
                 <StackPanel Spacing="{StaticResource Space1}">
                     <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
                     <TextBlock Classes="heading tabular" Text="{Binding HeartRate.ValueText}" TextWrapping="Wrap" />

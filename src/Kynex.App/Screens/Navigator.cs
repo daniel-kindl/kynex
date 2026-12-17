@@ -6,7 +6,7 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The back stack of the screens (AC-058). Train is the root. Each other tab, the active workout and the summary sit
+/// The back stack of the screens. Train is the root. Each other tab, the active workout and the summary sit
 /// directly on Train, so back from them goes to Train. A detail, and a screen that Settings opens, sit on the screen that
 /// opened it. Back never ends or discards a workout.
 /// </summary>
@@ -71,7 +71,7 @@ internal sealed class Navigator : ObservableObject
 
     /// <summary>
     /// Shows the active workout on Train with the question to finish or to discard it. Only the confirmation ends the
-    /// workout (AC-019). The workout records only after the user cancels the question.
+    /// workout (R16). The workout records only after the user cancels the question.
     /// </summary>
     /// <param name="sessionId">The open session.</param>
     /// <param name="end">What the question ends.</param>

@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// The stored heart rate summary of a completed workout (AC-039, #101). A read uses it in place of the samples. It
+/// The stored heart rate summary of a completed workout (#101). A read uses it in place of the samples. It
 /// counts only for the workout revision and the zone revision that it was made for, so a correction, a recalculation
 /// and a delete never show an old value.
 /// </summary>

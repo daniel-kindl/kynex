@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Text;
 
-/// <summary>AC-040: the name of each built-in exercise is a string resource that its key selects.</summary>
+/// <summary>R11: the name of each built-in exercise is a string resource that its key selects.</summary>
 public sealed class ExerciseNameResourceTests
 {
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";

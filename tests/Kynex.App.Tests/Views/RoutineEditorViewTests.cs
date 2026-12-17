@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-060 and AC-062 in a headless window: in the routine editor, the focus stays on the moved or selected activity, and a
+/// In a headless window: in the routine editor, the focus stays on the moved or selected activity, and a
 /// refused change shows its message next to the control that caused it, in view, as an assertive live region.
 /// </summary>
 public sealed class RoutineEditorViewTests : IDisposable

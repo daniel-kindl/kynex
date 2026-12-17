@@ -10,7 +10,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of Train. The code moves the focus only: into the name sheet when it opens, and back to New routine when
-/// it closes (AC-060).
+/// it closes.
 /// </summary>
 [SuppressMessage(
     "Maintainability",

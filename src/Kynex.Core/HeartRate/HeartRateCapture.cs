@@ -8,7 +8,7 @@ using Kynex.Core.Training;
 namespace Kynex.Core.HeartRate;
 
 /// <summary>
-/// Records heart rate from one sensor for the open workout (R-014 to R-017). It connects to the preferred sensor,
+/// Records heart rate from one sensor for the open workout (R13 to R15). It connects to the preferred sensor,
 /// stores each notification with the phone receipt time and the source, writes an event at each gap and reconnects
 /// after a disconnect. A sensor problem never stops the workout. Kynex never fills a gap and never shows an old value
 /// as live. One queue runs each change in order, so the ledger order is the order of receipt.
@@ -138,7 +138,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
     /// Ends the ledger of a session that ends. When the capture records the session, it stops as
     /// <see cref="StopAsync"/> does. Otherwise, when the ledger does not end with a stop, the recording before ended
     /// with no stop, for example because the process ended: the capture writes an interruption and a stop, with no new
-    /// link (AC-020, invariant 5).
+    /// link (R14, invariant 5).
     /// </summary>
     /// <param name="sessionId">The session that ends.</param>
     /// <param name="cancellationToken">Stops the wait. The end still happens.</param>
@@ -292,7 +292,7 @@ public sealed class HeartRateCapture : IAsyncDisposable
 
     /// <summary>
     /// Writes an interruption when the ledger of the session does not end with a stop: the recording before ended with
-    /// no stop, for example because the process ended (AC-020, invariant 5). The gap runs from the last entry.
+    /// no stop, for example because the process ended (R14, invariant 5). The gap runs from the last entry.
     /// </summary>
     /// <param name="sessionId">The session that starts to record.</param>
     private async Task MarkInterruptionAsync(Guid sessionId)

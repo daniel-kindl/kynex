@@ -13,7 +13,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>AC-060: Tab moves the keyboard focus in the visual order, from the header to Complete set.</summary>
+/// <summary>Tab moves the keyboard focus in the visual order, from the header to Complete set.</summary>
 public sealed class FocusOrderTests : IDisposable
 {
     private const double SAME_ROW = 16;

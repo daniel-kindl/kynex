@@ -1,4 +1,4 @@
-// Tests for perf-001.sh: the device checks and the run options (AC-039).
+// Tests for perf-001.sh: the device checks and the run options.
 // The tests replace adb, dotnet, aapt2 and sleep with small fakes, so no
 // device and no Android SDK is needed.
 // Usage: node --test scripts/perf-001.test.mjs

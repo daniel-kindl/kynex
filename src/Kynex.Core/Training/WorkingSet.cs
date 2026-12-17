@@ -4,7 +4,7 @@ namespace Kynex.Core.Training;
 
 /// <summary>
 /// One recorded strength effort. A working set counts toward training. A warm-up set (<see cref="IsWarmup"/>) is kept
-/// in history, but progress leaves it out (AC-008).
+/// in history, but progress leaves it out (R4).
 /// </summary>
 /// <param name="Id">The stable identifier of the set.</param>
 /// <param name="Measurement">The values of the set in the measurement form of its activity.</param>

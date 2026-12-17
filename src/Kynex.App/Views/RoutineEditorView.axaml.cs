@@ -13,7 +13,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the routine editor. The code moves the focus only: into a question, the name sheet or the picker when it
-/// opens, and back to the last control of the editor that had the focus when it closes (AC-060). When that control is
+/// opens, and back to the last control of the editor that had the focus when it closes. When that control is
 /// gone, for example after a remove, the focus goes to Back. After a move or a select, the focus goes to the same action
 /// of the same activity. A message next to an input or an action scrolls into view. The rest saves when its field loses
 /// the focus or on Enter.

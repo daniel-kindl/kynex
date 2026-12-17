@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The recording of the active workout (R-018 to R-020): its gaps, the notification state, and a change that the
+/// The recording of the active workout (R16): its gaps, the notification state, and a change that the
 /// notification made, such as a pause.
 /// </summary>
 internal sealed partial class ActiveWorkoutViewModel

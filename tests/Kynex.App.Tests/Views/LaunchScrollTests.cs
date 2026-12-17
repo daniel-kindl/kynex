@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-062: Train opens at the top after launch, also when the first layout has a viewport that is shorter than the final
+/// Train opens at the top after launch, also when the first layout has a viewport that is shorter than the final
 /// one, as it can on Android while the window and the insets settle (issue #121).
 /// </summary>
 public sealed class LaunchScrollTests : System.IDisposable

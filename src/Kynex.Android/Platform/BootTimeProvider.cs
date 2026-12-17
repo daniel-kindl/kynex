@@ -6,7 +6,7 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// A time provider whose timestamp is the time since boot, with the time that the device sleeps
 /// (SystemClock.ElapsedRealtimeNanos, CLOCK_BOOTTIME). <see cref="TimeProvider.System"/> uses CLOCK_MONOTONIC,
-/// which stops while the device sleeps, so a rest timer on a locked phone would fall behind (AC-009, AC-012).
+/// which stops while the device sleeps, so a rest timer on a locked phone would fall behind (R6, R14).
 /// </summary>
 internal sealed class BootTimeProvider : TimeProvider
 {

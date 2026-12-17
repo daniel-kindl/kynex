@@ -12,7 +12,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-007, AC-027, AC-058, AC-060 and AC-063 in a headless window: the routine list and the routine editor meet the
+/// R12 in a headless window: the routine list and the routine editor meet the
 /// target rules, have names and labels, and fit with the largest font. Each overlay takes the focus, and the focus goes
 /// back when it closes. Back from the editor puts the focus on the Start button of the routine row.
 /// </summary>

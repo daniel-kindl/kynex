@@ -84,7 +84,7 @@ internal static class AppHost
 
     private static SqliteWorkoutStore OpenStore()
     {
-        // Before the first schema step of an update, the open makes a verified recovery snapshot (R-050).
+        // Before the first schema step of an update, the open makes a verified recovery snapshot.
         SqliteWorkoutStore store = SqliteWorkoutStore.Open(StoreRecoveryHost.DatabasePath, StoreRecoveryHost.Recovery, new AndroidLogger<SqliteWorkoutStore>());
         BackupHost.CheckAtLaunch(store);
         return store;

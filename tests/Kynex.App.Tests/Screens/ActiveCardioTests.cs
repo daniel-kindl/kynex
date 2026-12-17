@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-007 (UI) and AC-057: the active cardio block. Its times come from the session times, a value that the user did not
+/// R7 (UI): the active cardio block. Its times come from the session times, a value that the user did not
 /// record shows as absent and never as 0, and without a sensor the heart rate shows as unavailable with no number.
 /// </summary>
 public sealed class ActiveCardioTests : IDisposable

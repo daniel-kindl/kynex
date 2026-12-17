@@ -187,7 +187,7 @@ public sealed class WorkoutSession
     }
 
     /// <summary>
-    /// Corrects a completed session (R-011). While the edit runs, the activity and set edits accept the completed
+    /// Corrects a completed session (R9). While the edit runs, the activity and set edits accept the completed
     /// session, and <see cref="MoveTimes"/> and <see cref="ReplaceNotes"/> apply. When the edit applies, the revision
     /// goes up by one. After the edit, the completed session refuses the edits again.
     /// </summary>

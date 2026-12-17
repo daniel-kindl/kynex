@@ -1,4 +1,4 @@
--- The backup and restore of the complete local history (BK-001, AC-034, AC-035, AC-041).
+-- The backup and restore of the complete local history (BK-001, R17).
 -- restore_marker has one row at most: the last restore that this store got. A restore writes it in the staging copy, so
 -- the row comes to the live file only with the copy of the staging copy. At the next launch, Kynex compares the row with
 -- the pending marker file of an interrupted restore and so knows whether the copy completed.

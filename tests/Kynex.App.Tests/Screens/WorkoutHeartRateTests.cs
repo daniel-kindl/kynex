@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-021 and HR-001 (UI): the detail of a workout shows the heart rate coverage, the average, the peak and the time in
+/// R15 and HR-001 (UI): the detail of a workout shows the heart rate coverage, the average, the peak and the time in
 /// each zone. No coverage shows Unavailable and no number. "Recalculate using current zones" adds a derived view and
 /// keeps the readings and the zones from the start.
 /// </summary>

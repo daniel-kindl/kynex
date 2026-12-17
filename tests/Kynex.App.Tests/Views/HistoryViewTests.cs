@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-024, AC-027 and AC-060 in a headless window: History by date and the complete detail meet the target rules, have
+/// In a headless window: History by date and the complete detail meet the target rules, have
 /// names and headings, and fit at the narrowest width, in landscape and with the largest font.
 /// </summary>
 public sealed class HistoryViewTests : IDisposable

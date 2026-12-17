@@ -7,7 +7,7 @@ using Xunit;
 namespace Kynex.Core.Tests.HeartRate;
 
 /// <summary>
-/// AC-012 and invariant 3: the inclusion window of a workout selects the heart rate samples inside its active periods.
+/// R14 and invariant 3: the inclusion window of a workout selects the heart rate samples inside its active periods.
 /// A corrected workout time moves the window. It never changes a ledger entry.
 /// </summary>
 public sealed class HeartRateWindowTests

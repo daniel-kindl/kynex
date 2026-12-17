@@ -11,8 +11,8 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-016 and HR-001 step 1: the heart rate ledger of a session keeps each observation and each sensor event unchanged,
-/// in the order of receipt. AC-007 and invariant 3: a session edit does not change the ledger.
+/// R14 and HR-001 step 1: the heart rate ledger of a session keeps each observation and each sensor event unchanged,
+/// in the order of receipt. R8 and invariant 3: a session edit does not change the ledger.
 /// </summary>
 public sealed class HeartRateLedgerTests : IDisposable
 {

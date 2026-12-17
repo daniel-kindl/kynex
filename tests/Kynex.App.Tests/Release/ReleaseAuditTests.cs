@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.App.Tests.Release;
 
 /// <summary>
-/// AC-036 and AC-028 on the source of the release: Kynex asks only for the permissions that a feature needs, makes no network
+/// On the source of the release: Kynex asks only for the permissions that a feature needs, makes no network
 /// request, and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
 /// separate record in docs/evidence/release-evidence.md.
 /// </summary>
@@ -22,11 +22,11 @@ public sealed partial class ReleaseAuditTests
     /// <summary>Each permission of the app and the feature that needs it. A new permission needs a new row and a reason.</summary>
     private static readonly Dictionary<string, string> Permissions = new(StringComparer.Ordinal)
     {
-        ["android.permission.POST_NOTIFICATIONS"] = "the workout notification (R-019)",
-        ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R-018)",
-        ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R-018)",
-        ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R-014)",
-        ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R-014)",
+        ["android.permission.POST_NOTIFICATIONS"] = "the workout notification (R16)",
+        ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R16)",
+        ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R16)",
+        ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R13)",
+        ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R13)",
     };
 
     [Fact]

@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the correction of a finished workout. The code moves the focus only: into a question or the picker when
-/// it opens, and back to the form when it closes (AC-060).
+/// it opens, and back to the form when it closes.
 /// </summary>
 [SuppressMessage(
     "Maintainability",

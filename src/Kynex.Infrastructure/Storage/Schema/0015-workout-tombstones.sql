@@ -1,4 +1,4 @@
--- An explicit deletion of a completed workout (R-013, invariant 3, BK-001, HC-001). A tombstone keeps only the
+-- An explicit deletion of a completed workout (R10, invariant 3, BK-001, HC-001). A tombstone keeps only the
 -- identifier of the deleted workout, the revision of the deletion and the time of the deletion. It has no health data.
 -- A later backup and a later Health Connect sync use it to delete the workout in their copy.
 CREATE TABLE workout_tombstone (

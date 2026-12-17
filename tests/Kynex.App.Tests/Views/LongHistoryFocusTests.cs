@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-060: Tab and Shift+Tab reach each row of a long History list in order, also the rows that the list did not build
+/// Tab and Shift+Tab reach each row of a long History list in order, also the rows that the list did not build
 /// yet (issue #114).
 /// </summary>
 public sealed class LongHistoryFocusTests : IDisposable

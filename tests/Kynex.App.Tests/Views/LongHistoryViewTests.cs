@@ -12,7 +12,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-039 and AC-060 in a headless window: a long History builds only the rows on the screen, keeps its date headings and
+/// In a headless window: a long History builds only the rows on the screen, keeps its date headings and
 /// puts focus back on the row of the workout that the user opened, also far down the list.
 /// </summary>
 public sealed class LongHistoryViewTests : IDisposable

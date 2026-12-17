@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Recording;
 
 /// <summary>
-/// AC-019: the UI and the recording service use the same session commands. Each committed change is reported, so a
+/// R16: the UI and the recording service use the same session commands. Each committed change is reported, so a
 /// pause from the notification shows in the app and a pause in the app shows in the notification.
 /// </summary>
 public sealed class SessionChangedTests : IDisposable

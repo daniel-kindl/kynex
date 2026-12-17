@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The PERF-001 navigation benchmark (AC-039). Each round goes from Train to History, the detail of a workout, back to
+/// The PERF-001 navigation benchmark. Each round goes from Train to History, the detail of a workout, back to
 /// History, Settings and Train. A trial starts at the request and ends when the screen has its data and the UI
 /// settled. A trial that does not end in time, or that does not show the right screen, is a failure.
 /// </summary>

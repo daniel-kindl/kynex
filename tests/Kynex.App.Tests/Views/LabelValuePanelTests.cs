@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>A label and its value share one line when they fit, and stack when they do not (AC-060).</summary>
+/// <summary>A label and its value share one line when they fit, and stack when they do not.</summary>
 public sealed class LabelValuePanelTests
 {
     [Fact]

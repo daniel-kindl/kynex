@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-011 (`IT`): a correction of a completed workout commits, survives a restart and changes only the rows that it
+/// R9 (`IT`): a correction of a completed workout commits, survives a restart and changes only the rows that it
 /// names. Before and after fixtures compare each row of each table.
 /// </summary>
 public sealed class WorkoutCorrectionStoreTests : IDisposable

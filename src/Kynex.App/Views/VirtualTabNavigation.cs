@@ -10,8 +10,8 @@ using Avalonia.VisualTree;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// Lets Tab and Shift+Tab reach each item of a list that builds only the items on the screen, in the order of the items
-/// (AC-060). Without it, Tab stops at the built items, and their order can differ from the order of the items after a
+/// Lets Tab and Shift+Tab reach each item of a list that builds only the items on the screen, in the order of the items.
+/// Without it, Tab stops at the built items, and their order can differ from the order of the items after a
 /// scroll. Inside one item, Tab works as usual. Between two items, the next item with a control that takes focus scrolls
 /// into view and gets the focus. After the last item, the focus leaves the list. Tab from before the list enters at the
 /// first item, and Shift+Tab from after the list enters at the last item.

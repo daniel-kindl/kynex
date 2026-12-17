@@ -13,7 +13,7 @@ using Xunit;
 namespace Kynex.App.Tests.Theme;
 
 /// <summary>
-/// AC-060 and AC-061: the circle of a radio button and the box of a check box stay on the center line of the first line
+/// The circle of a radio button and the box of a check box stay on the center line of the first line
 /// of their label at each font setting, also when the label wraps (issue #129).
 /// </summary>
 public sealed class GlyphAlignmentTests : IDisposable

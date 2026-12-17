@@ -12,7 +12,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Recording;
 
 /// <summary>
-/// R-018 to R-020: the recording follows the open session. The UI and the Android service share it, so the heart rate
+/// R16: the recording follows the open session. The UI and the Android service share it, so the heart rate
 /// capture and the notification start, change and end with the session, from either surface.
 /// </summary>
 public sealed class WorkoutRecordingTests : IAsyncDisposable

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Screens;
 
-/// <summary>AC-058 and R-062: Train, History and Settings show their data, their empty states and a next action.</summary>
+/// <summary>Train, History and Settings show their data, their empty states and a next action.</summary>
 public sealed class TopLevelScreenTests : IDisposable
 {
     private readonly TestWorkspace _workspace = new();

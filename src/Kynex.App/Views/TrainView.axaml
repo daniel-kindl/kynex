@@ -15,7 +15,7 @@
                         <TextBlock Classes="heading" Text="{StaticResource OpenWorkoutTitle}" AutomationProperties.HeadingLevel="2" IsVisible="{Binding !IsRecovering}" />
                         <TextBlock Classes="heading" Text="{StaticResource RecoveryTitle}" AutomationProperties.HeadingLevel="2" IsVisible="{Binding IsRecovering}" />
                         <TextBlock Classes="secondary tabular" Text="{Binding OpenWorkoutText}" TextWrapping="Wrap" />
-                        <!-- After the process ended: when recording stopped, then Resume, Finish and Discard (AC-020). -->
+                        <!-- After the process ended: when recording stopped, then Resume, Finish and Discard (R14). -->
                         <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" IsVisible="{Binding IsRecovering}" />
                         <Button x:Name="InitialFocus" Classes="primary" Command="{Binding ResumeCommand}" Content="{StaticResource ResumeWorkout}" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Finish}" />
@@ -32,7 +32,7 @@
                     </Grid>
                 </Border>
 
-                <!-- The newest finished workout starts again as a repeat (AC-006). -->
+                <!-- The newest finished workout starts again as a repeat. -->
                 <Border Classes="group" IsVisible="{Binding CanRepeat}">
                     <Button Classes="row" Command="{Binding RepeatLastCommand}" AutomationProperties.Name="{Binding RepeatLastName}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">

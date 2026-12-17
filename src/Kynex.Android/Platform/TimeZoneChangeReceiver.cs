@@ -6,7 +6,7 @@ namespace Kynex.Android.Platform;
 /// <summary>
 /// Tells .NET that the time zone of the device changed. .NET keeps the local time zone until
 /// <see cref="TimeZoneInfo.ClearCachedData"/>, so without this receiver a process that lives across a zone change, for
-/// example during travel with the recording service, would show and store the old zone (AC-024).
+/// example during travel with the recording service, would show and store the old zone.
 /// </summary>
 internal sealed class TimeZoneChangeReceiver : BroadcastReceiver
 {

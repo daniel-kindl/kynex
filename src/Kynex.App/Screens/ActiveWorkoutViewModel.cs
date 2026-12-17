@@ -10,7 +10,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The active workout (R-007, R-056, R-057, R-063). The current exercise, its inputs, its sets and Complete Set come
+/// The active workout. The current exercise, its inputs, its sets and Complete Set come
 /// first. The rest, the elapsed time and the other activities come after them. After each command the screen reads
 /// the session again from the store, so it shows only what the store keeps.
 /// </summary>
@@ -140,7 +140,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public bool IsCorrecting => EditingSet is not null;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the next set is a warm-up set (AC-008). A warm-up set adds no volume and no
+    /// Gets or sets a value indicating whether the next set is a warm-up set (R4). A warm-up set adds no volume and no
     /// record. The value turns off after each recorded set, so that a working set is never a warm-up by mistake.
     /// </summary>
     public bool IsWarmup
@@ -230,7 +230,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets the command that asks to discard the workout.</summary>
     public AsyncCommand DiscardCommand { get; }
 
-    /// <summary>Gets the command that goes back to Train. The workout stays open (AC-058).</summary>
+    /// <summary>Gets the command that goes back to Train. The workout stays open.</summary>
     public AsyncCommand BackCommand { get; }
 
     /// <summary>Gets the command that opens the exercise picker.</summary>

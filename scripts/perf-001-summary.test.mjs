@@ -1,4 +1,4 @@
-// Tests for perf-001-summary.mjs: the PERF-001 statistics and the pass rules (AC-039).
+// Tests for perf-001-summary.mjs: the PERF-001 statistics and the pass rules.
 // Usage: node --test scripts/perf-001-summary.test.mjs
 
 import assert from "node:assert/strict";

@@ -10,7 +10,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The correction of a finished workout (R-011): its date and times, its notes, its exercises, its sets and its cardio
+/// The correction of a finished workout (R9): its date and times, its notes, its exercises, its sets and its cardio
 /// values. Each save is one correction: the store commits it and adds one to the revision of the workout. The screen
 /// then reads the workout again, so it shows only what the store keeps. A remove asks first. Back returns to the
 /// detail, which reads the workout again.

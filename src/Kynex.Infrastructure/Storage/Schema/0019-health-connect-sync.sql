@@ -1,4 +1,4 @@
--- The Health Connect sync (R-030 to R-033, HC-001, invariants 7 to 9). These tables keep the state of the sync only.
+-- The Health Connect sync (HC-001, invariants 7 to 9). These tables keep the state of the sync only.
 -- The local workout tables stay the authority, and a local command does not write these tables.
 
 -- The ownership mapping of a Kynex workout in Health Connect. The client record IDs come from session_id, so the table
@@ -38,7 +38,7 @@ CREATE TABLE health_sync_state (
     history_limited INTEGER NOT NULL DEFAULT 0 CHECK (history_limited IN (0, 1))
 ) STRICT;
 
--- The read-only projections of the exercise sessions of other apps (R-032, HC-001 step 1). The identity is the origin
+-- The read-only projections of the exercise sessions of other apps (HC-001 step 1). The identity is the origin
 -- package, the record type and the Health Connect record ID, never the times. record_kind 0 is an exercise session.
 -- A projection is not a Kynex workout. It keeps no title and no notes. app_label is the name of the app at the import.
 -- utc_offset_minutes is the UTC offset of the local time at the start. NULL means no offset in the record.

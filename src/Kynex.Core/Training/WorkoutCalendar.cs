@@ -6,7 +6,7 @@ using System.Linq;
 namespace Kynex.Core.Training;
 
 /// <summary>
-/// Places workouts on local dates (R-024, invariant 11). A workout shows in the zone of the device when the device is in
+/// Places workouts on local dates (invariant 11). A workout shows in the zone of the device when the device is in
 /// the zone of the workout: the zone gave the stored UTC offset at the start. Then each instant shows the clock time of
 /// its own date, also after a daylight saving change. In another zone, the workout shows in its stored offset, so a
 /// later time zone change does not move it to another date. A workout is on the date of its start, also when it ends

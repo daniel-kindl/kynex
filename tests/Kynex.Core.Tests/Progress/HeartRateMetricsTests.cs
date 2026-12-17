@@ -8,7 +8,7 @@ using Xunit;
 namespace Kynex.Core.Tests.Progress;
 
 /// <summary>
-/// HR-001, AC-021 and AC-026: coverage, time-weighted average, peak and zone seconds from the heart rate ledger. The
+/// HR-001, R15: coverage, time-weighted average, peak and zone seconds from the heart rate ledger. The
 /// fixtures HR-F01 to HR-F06 are from the specification. Each expected value is a literal that the test states.
 /// </summary>
 public sealed class HeartRateMetricsTests

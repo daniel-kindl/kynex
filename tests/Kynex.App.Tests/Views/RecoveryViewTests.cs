@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-020, AC-027 and AC-060 in a headless window: the recovery card on Home, the gap on the active workout and the
+/// R14 in a headless window: the recovery card on Home, the gap on the active workout and the
 /// blocked notification line meet the target rules, have names and fit with the largest font.
 /// </summary>
 public sealed class RecoveryViewTests : IDisposable

@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-034 (UI): the restore shows a preview, holds back the restore until each difference has a chosen version, asks
+/// R17 (UI): the restore shows a preview, holds back the restore until each difference has a chosen version, asks
 /// before a replace, and changes nothing on a cancel.
 /// </summary>
 public sealed class RestoreScreenTests : IDisposable

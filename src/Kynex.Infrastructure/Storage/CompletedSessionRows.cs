@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// Reads the completed sessions for History in the transaction of a session unit (AC-039): the History summaries with
+/// Reads the completed sessions for History in the transaction of a session unit: the History summaries with
 /// three statements for all sessions.
 /// </summary>
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>

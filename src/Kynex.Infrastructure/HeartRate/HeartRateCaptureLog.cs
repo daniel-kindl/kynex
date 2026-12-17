@@ -7,7 +7,7 @@ namespace Kynex.Infrastructure.HeartRate;
 
 /// <summary>
 /// Writes the outcomes of the heart rate capture to the log: connection outcomes, state changes and aggregate counts.
-/// No event holds a heart rate value, a sensor address, a sensor name or a payload (C-004, R-036).
+/// No event holds a heart rate value, a sensor address, a sensor name or a payload (C-004).
 /// </summary>
 /// <param name="logger">The logger.</param>
 public sealed partial class HeartRateCaptureLog(ILogger<HeartRateCaptureLog> logger) : IHeartRateCaptureListener

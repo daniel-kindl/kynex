@@ -42,7 +42,7 @@ public sealed class WorkoutApp
 
     /// <summary>
     /// Occurs once after <see cref="Launch"/>, when Train has its data. The Android host then reports the app as fully
-    /// drawn, so the PERF-001 cold start ends at a responsive Train (AC-039).
+    /// drawn, so the PERF-001 cold start ends at a responsive Train.
     /// </summary>
     public event EventHandler? Ready;
 
@@ -63,7 +63,7 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Train, History, the detail of a workout
+    /// Runs the PERF-001 navigation benchmark on the shown app: Train, History, the detail of a workout
     /// and Settings. A trial ends when the screen has its data and the UI thread finished its layout and render
     /// work. Only the smoke build of the Android host calls it.
     /// </summary>
@@ -92,7 +92,7 @@ public sealed class WorkoutApp
 
     /// <summary>
     /// Shows the open workout with the question to finish it. The Finish action of the workout notification calls it,
-    /// so a finish always needs a confirmation in the app (AC-019). With no open workout, Train shows.
+    /// so a finish always needs a confirmation in the app (R16). With no open workout, Train shows.
     /// </summary>
     /// <returns>A task that completes when the question or Train shows.</returns>
     public async Task ShowFinishAsync()
@@ -154,7 +154,7 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Sets the text scale of the OS font setting (AC-060). Avalonia does not apply it. The view gets the scale now,
+    /// Sets the text scale of the OS font setting. Avalonia does not apply it. The view gets the scale now,
     /// and a view that is created later gets it too.
     /// </summary>
     /// <param name="scale">Converts a base font size in dp to the size for the OS font setting.</param>

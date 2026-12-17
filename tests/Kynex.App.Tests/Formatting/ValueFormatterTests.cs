@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Formatting;
 
-/// <summary>R-040 and P-001: values show in the display unit with the number format of the locale.</summary>
+/// <summary>P-001: values show in the display unit with the number format of the locale.</summary>
 public sealed class ValueFormatterTests
 {
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");

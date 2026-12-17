@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- English UI text (C-010, R-040). Add a dictionary per locale to translate it. Code reads keys from TextKey. -->
+    <!-- English UI text (C-010). Add a dictionary per locale to translate it. Code reads keys from TextKey. -->
 
     <!-- Values -->
     <x:String x:Key="WeightKilograms">{0} kg</x:String>
@@ -383,7 +383,7 @@
     <x:String x:Key="StatusZonesNotConfigured">Set your heart rate zones first. Then recalculate.</x:String>
     <x:String x:Key="StatusZonesRecalculated">Kynex calculated the zone times again with your current zones.</x:String>
 
-    <!-- Backup and restore (BK-001, AC-034, AC-035, AC-041). -->
+    <!-- Backup and restore (BK-001, R17). -->
     <x:String x:Key="OpenBackup">Backup and restore</x:String>
     <x:String x:Key="BackupTitle">Backup and restore</x:String>
     <x:String x:Key="BackupExportTitle">Save a backup file</x:String>

@@ -1,4 +1,4 @@
--- A recording that ended with no stop (AC-020, invariant 5). Kynex writes 'interrupted' when the recording of the open
+-- A recording that ended with no stop (R14, invariant 5). Kynex writes 'interrupted' when the recording of the open
 -- session starts again, for example after the process ended. It has no sensor. SQLite cannot change a CHECK
 -- constraint, so this step builds the ledger table again and keeps each entry and its order.
 CREATE TABLE heart_rate_entry_next (

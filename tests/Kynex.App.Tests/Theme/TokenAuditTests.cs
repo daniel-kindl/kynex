@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Theme;
 
-/// <summary>AC-055: only the token file defines colors. Each other file refers to a token.</summary>
+/// <summary>Only the token file defines colors. Each other file refers to a token.</summary>
 public sealed partial class TokenAuditTests
 {
     private const string TOKEN_FILE = "Tokens.axaml";

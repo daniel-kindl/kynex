@@ -22,7 +22,7 @@ namespace Kynex.App.Tests.Support;
 /// <summary>Shows the app in a headless window and finds controls by role and accessible name.</summary>
 internal static class UiTree
 {
-    /// <summary>The narrowest supported phone width in dp (AC-060).</summary>
+    /// <summary>The narrowest supported phone width in dp.</summary>
     public const double NARROW = 320;
 
     /// <summary>The width of the reference device (Pixel 9a) in dp.</summary>

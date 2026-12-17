@@ -204,7 +204,7 @@ internal sealed class ExercisePicker(
     }
 
     /// <summary>
-    /// Finds the exercises whose shown name contains a text, and puts them in the order of the shown names (AC-040). The
+    /// Finds the exercises whose shown name contains a text, and puts them in the order of the shown names (R11). The
     /// catalog command searches the stored English name, so the picker reads every exercise and filters it here.
     /// </summary>
     /// <param name="formatter">The value formatter.</param>

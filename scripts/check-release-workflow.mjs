@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Check the publisher trust rules of the GitHub Actions workflows (AC-051, AC-052, C-015).
+// Check the publisher trust rules of the GitHub Actions workflows (C-015).
 // - No workflow uses the pull_request_target or workflow_run trigger.
 // - Only the "sign" job of release.yml reads a secret or uses an environment.
 //   Any use of "secrets" counts, also "secrets: inherit", toJSON(secrets) and

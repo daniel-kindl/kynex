@@ -44,7 +44,7 @@ internal sealed class TrainViewModel : Screen
     public bool CanStart => _openSessionId is null;
 
     /// <summary>
-    /// Gets a value indicating whether the open workout does not record, because the process ended (AC-020). Train then
+    /// Gets a value indicating whether the open workout does not record, because the process ended (R14). Train then
     /// offers Resume, Finish and Discard.
     /// </summary>
     public bool IsRecovering

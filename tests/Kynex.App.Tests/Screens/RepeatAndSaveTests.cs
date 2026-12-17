@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-006 and UC-02 (`UI`): a finished workout starts again as a repeat, from the summary, from the detail and from
+/// UC-02 (`UI`): a finished workout starts again as a repeat, from the summary, from the detail and from
 /// Train, and it becomes a routine with a name. The finished workout does not change. The name sheet closes with back
 /// and Cancel, and an empty name stores nothing.
 /// </summary>

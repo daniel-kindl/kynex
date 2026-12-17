@@ -5,7 +5,7 @@ using Avalonia.Controls;
 namespace Kynex.App.Theme;
 
 /// <summary>
-/// Scales the font tokens of a view to the OS font setting (AC-060). Avalonia does not apply the Android font scale,
+/// Scales the font tokens of a view to the OS font setting. Avalonia does not apply the Android font scale,
 /// so the host gives the conversion and the view gets its own scaled copy of each token. The theme keeps the base
 /// values, so a new scale never compounds an earlier one.
 /// </summary>

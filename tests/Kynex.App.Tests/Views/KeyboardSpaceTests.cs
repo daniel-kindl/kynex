@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-056: the screen gets shorter by the part that the keyboard covers, so the bottom action stays above the keyboard.
+/// The screen gets shorter by the part that the keyboard covers, so the bottom action stays above the keyboard.
 /// When the keyboard closes, the screen gets its full height again, also when Android closes the keyboard with the
 /// predictive back animation, which has no fixed duration (issue #110).
 /// </summary>

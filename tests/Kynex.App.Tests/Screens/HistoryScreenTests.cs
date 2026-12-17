@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-024 (`UI`): History shows the workouts by local date. Several workouts on one day, a workout across midnight and
+/// (`UI`) History shows the workouts by local date. Several workouts on one day, a workout across midnight and
 /// a later time zone change show consistent dates and times.
 /// </summary>
 public sealed class HistoryScreenTests : IDisposable

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>AC-058: the bottom navigation is the same on each top-level screen and absent while a workout records.</summary>
+/// <summary>The bottom navigation is the same on each top-level screen and absent while a workout records.</summary>
 public sealed class ShellViewTests : System.IDisposable
 {
     private readonly TestWorkspace _workspace = new();

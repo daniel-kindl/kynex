@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kynex.Infrastructure.Tests.Storage;
 
-/// <summary>The lists that Home, Workouts and History show (AC-058).</summary>
+/// <summary>The lists that Home, Workouts and History show.</summary>
 public sealed class ListQueryTests : IDisposable
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);

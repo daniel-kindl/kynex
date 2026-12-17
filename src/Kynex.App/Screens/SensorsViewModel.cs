@@ -12,7 +12,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The sensor screen (R-014, R-015): find the standard BLE heart rate sensors nearby, select the preferred one, change
+/// The sensor screen (R13): find the standard BLE heart rate sensors nearby, select the preferred one, change
 /// it during a workout, or forget it. A workout works without a sensor.
 /// </summary>
 internal sealed class SensorsViewModel : Screen

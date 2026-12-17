@@ -8,7 +8,7 @@
     <!-- The editor. It hides while a question, the name sheet or the picker shows, so a screen reader reads only the overlay. -->
     <Grid x:Name="Editor" RowDefinitions="Auto,*" IsVisible="{Binding ShowsEditor}">
         <!-- The header has only icon actions. The name is the title in the body, so a long name wraps there with the
-             largest font setting (AC-060), as on the workout detail. -->
+             largest font setting, as on the workout detail. -->
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
             <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
                 <Path Classes="icon" Data="{StaticResource IconBack}" />
@@ -42,7 +42,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
                                     <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
                                         <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
                                              starts on the same edge as a target row. -->
@@ -96,7 +96,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:TargetItem">
                                     <Border Classes="surface" Padding="16,0,0,0">
-                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting (AC-060). -->
+                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
                                         <views:LabelValuePanel Spacing="{StaticResource Space2}">
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
@@ -161,7 +161,7 @@
 
                     <Button Classes="primary" Command="{Binding SaveTargetCommand}" Content="{Binding SaveTargetLabel}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource CancelTarget}" />
-                    <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                    <!-- The message shows next to the control that caused it, so it is in view. -->
                     <Border x:Name="TargetStatusBox" Classes="surface" IsVisible="{Binding HasTargetStatus}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -179,7 +179,7 @@
                             <TextBox x:Name="RestBox" Text="{Binding RestText}" PlaceholderText="{StaticResource RestPlaceholder}" TextInputOptions.ContentType="Number" AutomationProperties.Name="{StaticResource RestLabel}" AutomationProperties.LabeledBy="{Binding #RestLabel}" AutomationProperties.HelpText="{Binding RestStateText}" />
                             <TextBlock Classes="label hint tabular" Text="{Binding RestStateText}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                        <!-- The message shows next to the control that caused it, so it is in view. -->
                         <Border x:Name="RestStatusBox" Classes="surface" IsVisible="{Binding HasRestStatus}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -191,7 +191,7 @@
 
                 <!-- Quiet and left, as Delete on the workout detail. Its text lines up with the text above it. -->
                 <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding DeleteCommand}" Content="{StaticResource DeleteRoutine}" />
-                <!-- The message shows next to the control that caused it, so it is in view (AC-062). -->
+                <!-- The message shows next to the control that caused it, so it is in view. -->
                 <Border x:Name="DeleteStatusBox" Classes="surface" IsVisible="{Binding HasDeleteStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -208,7 +208,7 @@
         <!-- The new name of the routine. -->
         <views:RoutineNameSheetView x:Name="NameSheetView" DataContext="{Binding NameSheet}" IsVisible="{Binding IsOpen}" x:DataType="screens:RoutineNameSheet" />
 
-        <!-- A question before a remove or the delete (AC-013, AC-063). -->
+        <!-- A question before a remove or the delete (R12). -->
         <!-- The question scrolls when the largest font makes it taller than the screen. -->
         <ScrollViewer IsVisible="{Binding HasConfirmation}">
             <Border Classes="dialog" VerticalAlignment="Center" Margin="16">

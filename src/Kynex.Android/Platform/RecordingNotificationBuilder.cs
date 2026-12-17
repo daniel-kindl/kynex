@@ -7,7 +7,7 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// Builds the workout notification: the state, the active time as a chronometer, Pause or Resume, and Finish. Finish
-/// opens the app at the finish question (AC-019). Each text comes from the Android string resources (C-010).
+/// opens the app at the finish question (R16). Each text comes from the Android string resources (C-010).
 /// </summary>
 internal static class RecordingNotificationBuilder
 {

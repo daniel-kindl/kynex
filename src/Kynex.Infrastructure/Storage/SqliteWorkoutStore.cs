@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
-/// The SQLite store of workout sessions. SQLite is the local authority for Kynex-owned data (R-029).
+/// The SQLite store of workout sessions. SQLite is the local authority for Kynex-owned data.
 /// </summary>
 public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 {
@@ -99,7 +99,7 @@ public sealed class SqliteWorkoutStore : IWorkoutSessionRepository
 
     /// <summary>
     /// Opens the store and moves its schema to the current version. Before the first schema step of an update, the open
-    /// makes a verified recovery snapshot of the store (R-050).
+    /// makes a verified recovery snapshot of the store.
     /// </summary>
     /// <param name="databasePath">The path of the database file. The open creates the file when it does not exist.</param>
     /// <param name="recovery">The recovery snapshot.</param>

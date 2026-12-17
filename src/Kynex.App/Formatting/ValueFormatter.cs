@@ -8,7 +8,7 @@ namespace Kynex.App.Formatting;
 
 /// <summary>
 /// Shows values in the display units with the number format of the locale, and reads typed values back to the
-/// canonical units (R-040, P-001). The store keeps the canonical value, so a unit change never changes data.
+/// canonical units (P-001). The store keeps the canonical value, so a unit change never changes data.
 /// </summary>
 /// <param name="text">The visible text.</param>
 /// <param name="culture">The locale for numbers and times.</param>
@@ -287,7 +287,7 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return string.Format(culture, text.Get(key), values);
     }
 
-    /// <summary>Gets the name that the UI shows for a catalog exercise (AC-040).</summary>
+    /// <summary>Gets the name that the UI shows for a catalog exercise (R11).</summary>
     /// <param name="exercise">The exercise.</param>
     /// <returns>The name from the string resource of its built-in key, else the name of the exercise.</returns>
     public string ExerciseName(ExerciseDefinition exercise)

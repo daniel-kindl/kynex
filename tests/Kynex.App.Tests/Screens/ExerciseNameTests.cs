@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-040: the UI shows a built-in exercise by the string resource of its key and a custom exercise by the name of
+/// R11: the UI shows a built-in exercise by the string resource of its key and a custom exercise by the name of
 /// the user. The picker finds an exercise by the name that it shows. A stored snapshot does not change.
 /// </summary>
 public sealed class ExerciseNameTests : IDisposable

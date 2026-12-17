@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Kynex.ReleaseTool.Tests;
 
-/// <summary>AC-051 and AC-052: the release tool reads the APK facts from the output of aapt2 and apksigner.</summary>
+/// <summary>The release tool reads the APK facts from the output of aapt2 and apksigner.</summary>
 public sealed class ApkToolOutputTests
 {
     [Fact]

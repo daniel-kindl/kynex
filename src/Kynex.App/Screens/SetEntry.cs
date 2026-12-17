@@ -10,7 +10,7 @@ namespace Kynex.App.Screens;
 
 /// <summary>
 /// The inputs of a strength set: the typed values in the display unit, their steppers and their labels. The form of
-/// the current exercise sets which inputs show (AC-056: each stepper is a 48 x 48 dp target).
+/// the current exercise sets which inputs show (each stepper is a 48 x 48 dp target).
 /// </summary>
 internal sealed class SetEntry : ObservableObject
 {

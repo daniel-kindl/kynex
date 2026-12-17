@@ -7,7 +7,7 @@ using Xunit;
 namespace Kynex.Core.Tests.Training;
 
 /// <summary>
-/// AC-011 and invariant 9: a completed workout takes corrections. Each applied correction adds one to the revision and
+/// R9 and invariant 9: a completed workout takes corrections. Each applied correction adds one to the revision and
 /// changes only the values that it names.
 /// </summary>
 public sealed class WorkoutCorrectionTests

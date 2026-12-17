@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-012, AC-024 and invariant 11 (`IT`): a workout keeps the UTC offset of its start. A time correction keeps each
+/// invariant 11 (`IT`): a workout keeps the UTC offset of its start. A time correction keeps each
 /// heart rate entry and moves only the inclusion window. A migration keeps the workouts from before this change.
 /// </summary>
 public sealed class WorkoutTimeStoreTests : IDisposable

@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.Infrastructure.Tests.Storage;
 
 /// <summary>
-/// AC-013, invariant 3, BK-001 and HC-001 (`IT`): an explicit deletion of a completed workout removes each row of the
+/// R10, invariant 3, BK-001 and HC-001 (`IT`): an explicit deletion of a completed workout removes each row of the
 /// workout, also its heart rate ledger, and keeps a tombstone with no health data. Only a deletion can remove a heart
 /// rate entry. A deleted workout cannot come back.
 /// </summary>

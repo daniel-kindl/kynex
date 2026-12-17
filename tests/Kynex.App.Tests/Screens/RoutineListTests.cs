@@ -9,7 +9,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-058, AC-063 and AC-013 (`UI`): Train creates a routine and opens it in the editor. The editor renames and
+/// R12 (`UI`): Train creates a routine and opens it in the editor. The editor renames and
 /// deletes the routine. A delete asks first, and Cancel or back keeps the routine. Back from the editor returns to
 /// Train with the focus on the row of the routine.
 /// </summary>

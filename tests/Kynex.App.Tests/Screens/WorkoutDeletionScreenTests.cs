@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-013 (`UI`): Delete on the detail asks a named question with a danger action. Cancel and Android back change
+/// R10 (`UI`): Delete on the detail asks a named question with a danger action. Cancel and Android back change
 /// nothing. Confirm deletes the workout, keeps a tombstone and shows History without it.
 /// </summary>
 public sealed class WorkoutDeletionScreenTests : IDisposable

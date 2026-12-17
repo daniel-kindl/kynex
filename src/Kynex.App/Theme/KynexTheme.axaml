@@ -148,14 +148,14 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <!-- A text label wraps on words with the largest font setting, so it is never cut off (AC-060). -->
+    <!-- A text label wraps on words with the largest font setting, so it is never cut off. -->
     <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter, ToggleButton /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!--
         The Fluent glyph is centered in a box at the top of the control. The box is the target size, or one label line when
         the line is higher. The label line height and its top padding put the first label line on the center line of the box,
-        so the glyph stays next to the first line at each font setting (AC-060).
+        so the glyph stays next to the first line at each font setting.
     -->
     <Style Selector="RadioButton, CheckBox">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
@@ -210,7 +210,7 @@
         <Setter Property="FontFeatures" Value="+tnum" />
     </Style>
 
-    <!-- The primary workout action: full width, at least 56 dp high, action color (AC-056). -->
+    <!-- The primary workout action: full width, at least 56 dp high, action color. -->
     <Style Selector="Button.primary">
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />

@@ -14,7 +14,7 @@ namespace Kynex.App.Tests.Views;
 
 /// <summary>
 /// Settings is the third tab of the bottom navigation. It groups Training, Data and About, has no unit choice, and meets
-/// the target rules at the narrowest width, in landscape and with the largest font (AC-060).
+/// the target rules at the narrowest width, in landscape and with the largest font.
 /// </summary>
 public sealed class SettingsViewTests : IDisposable
 {

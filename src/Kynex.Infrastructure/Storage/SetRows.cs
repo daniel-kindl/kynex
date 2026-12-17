@@ -8,7 +8,7 @@ namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
 /// Reads and writes the working sets in the transaction of a session unit: the sets of one session, the sets of one
-/// exercise in the completed sessions (AC-008, AC-039), and the save of one set. Each read maps a row in the same way.
+/// exercise in the completed sessions (R4), and the save of one set. Each read maps a row in the same way.
 /// </summary>
 /// <param name="createCommand">Creates a command in the transaction of the unit.</param>
 internal sealed class SetRows(Func<SqliteCommand> createCommand)

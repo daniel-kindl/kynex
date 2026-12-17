@@ -11,7 +11,7 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The recording state of the active workout: each gap in which Kynex did not record (AC-020, invariant 5), and a line
+/// The recording state of the active workout: each gap in which Kynex did not record (R14, invariant 5), and a line
 /// when the user blocked the workout notification.
 /// </summary>
 /// <param name="context">The screen context.</param>
@@ -40,7 +40,7 @@ internal sealed class RecordingPanel(ScreenContext context) : ObservableObject
 
     /// <summary>
     /// Gets a value indicating whether a question holds the recording back. The recording of an unfinished workout
-    /// writes the interruption and connects the sensor, so it starts only after the user cancels (AC-013, AC-020).
+    /// writes the interruption and connects the sensor, so it starts only after the user cancels (R14).
     /// </summary>
     public bool IsHeld { get; private set; }
 

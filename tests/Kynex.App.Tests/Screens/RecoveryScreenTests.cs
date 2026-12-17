@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-019 and AC-020: after the process ended, the next launch offers Resume, Finish and Discard for the unfinished
+/// J6 and R14: after the process ended, the next launch offers Resume, Finish and Discard for the unfinished
 /// workout, keeps the recorded samples and shows the missing interval as a gap. A pause from the notification shows in
 /// the app, and finish always needs a confirmation in the app.
 /// </summary>

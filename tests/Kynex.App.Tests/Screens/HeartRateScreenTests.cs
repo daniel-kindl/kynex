@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// R-014 to R-017 in the UI: the active workout records heart rate from the preferred sensor, the sensor screen finds,
+/// R13 to R15 in the UI: the active workout records heart rate from the preferred sensor, the sensor screen finds,
 /// selects and forgets a sensor, and a sensor problem never stops the workout.
 /// </summary>
 public sealed class HeartRateScreenTests : IDisposable

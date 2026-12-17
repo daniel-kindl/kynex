@@ -32,7 +32,7 @@
             </StackPanel>
 
             <!-- One heading for each local date, then the workouts of that date, the newest first, then the sessions of other
-                 apps. One flat list, so that the panel builds only the rows on the screen (AC-039). -->
+                 apps. One flat list, so that the panel builds only the rows on the screen. -->
             <!-- The list builds only the rows on the screen. VirtualTabNavigation keeps Tab and Shift+Tab on each row in order. -->
             <ItemsControl Name="RowList" ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemsPanel>

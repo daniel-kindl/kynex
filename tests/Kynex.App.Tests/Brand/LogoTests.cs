@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Brand;
 
-/// <summary>AC-065: the logo is a source-controlled vector asset, and the launcher foreground uses its geometry.</summary>
+/// <summary>The logo is a source-controlled vector asset, and the launcher foreground uses its geometry.</summary>
 public sealed class LogoTests
 {
     [Fact]

@@ -11,7 +11,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-034, AC-035 and AC-041 in a headless window: the backup screen, the password step, the preview with a choice, the
+/// R17 in a headless window: the backup screen, the password step, the preview with a choice, the
 /// question before a replace and a failure meet the target rules, have names and headings, and fit at the narrowest
 /// width, in landscape and with the largest font.
 /// </summary>
