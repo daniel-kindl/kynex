@@ -8,7 +8,7 @@ using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
-/// <summary>Home: start or resume a workout, see the routines planned for today, and open the settings.</summary>
+/// <summary>Home: start or resume a workout, and open the settings.</summary>
 internal sealed class HomeViewModel : Screen
 {
     private Guid? _openSessionId;
@@ -24,7 +24,6 @@ internal sealed class HomeViewModel : Screen
         DiscardCommand = new AsyncCommand(() => EndAsync(WorkoutEnd.Discard), () => IsRecovering);
         ChooseRoutineCommand = new AsyncCommand(() => Context.Navigator.ShowTabAsync(Tab.Workouts));
         OpenSettingsCommand = new AsyncCommand(Context.Navigator.ShowSettingsAsync);
-        Planned = new PlannedTodayPanel(context, status => Status = status, () => OnPropertyChanged(nameof(ShowsPlanned)));
         HealthConnect = new HealthConnectPanel(context);
     }
 
@@ -70,12 +69,6 @@ internal sealed class HomeViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
-    /// <summary>Gets the routines that the weekly schedule plans for today.</summary>
-    public PlannedTodayPanel Planned { get; }
-
-    /// <summary>Gets a value indicating whether the planned routines show: a routine is planned and no workout is open.</summary>
-    public bool ShowsPlanned => Planned.HasItems && CanStart;
-
     /// <summary>Gets the command that opens the settings.</summary>
     public AsyncCommand OpenSettingsCommand { get; }
 
@@ -103,7 +96,6 @@ internal sealed class HomeViewModel : Screen
             WorkoutSession? open = await Context.Services.Sessions.FindOpenAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             SetOpen(open);
             await SetRecoveryAsync(open).ConfigureAwait(true);
-            await Planned.LoadAsync().ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
@@ -122,7 +114,6 @@ internal sealed class HomeViewModel : Screen
             : string.Empty;
         OnPropertyChanged(nameof(HasOpenWorkout));
         OnPropertyChanged(nameof(CanStart));
-        OnPropertyChanged(nameof(ShowsPlanned));
         StartFreeCommand.RaiseCanExecuteChanged();
         ResumeCommand.RaiseCanExecuteChanged();
     }

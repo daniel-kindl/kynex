@@ -10,7 +10,6 @@ using Kynex.App.Presentation;
 using Kynex.App.Screens;
 using Kynex.App.Text;
 using Kynex.App.Views;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 
 namespace Kynex.App;
@@ -114,24 +113,13 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// After a restore, asks for a Health Connect sync of the restored workouts and checks the reminders of the restored
-    /// schedule. Both run in the background.
+    /// After a restore, asks for a Health Connect sync of the restored workouts. It runs in the background.
     /// </summary>
     /// <param name="sender">The backup commands.</param>
     /// <param name="e">No data.</param>
     private void OnRestored(object? sender, EventArgs e)
     {
         _context.Services.HealthConnect?.Sync.RequestSync();
-        Detached.Run(_context.Services.Reminders.CheckAsync(ReminderTrigger.Edited, ScreenContext.NoCancel));
-    }
-
-    /// <summary>
-    /// Checks the reminders and sets the alarm for the next one, as the app does when it starts or comes to the front.
-    /// It returns at once. A failure goes to the log of the reminders.
-    /// </summary>
-    public void CheckReminders()
-    {
-        Detached.Run(_context.Services.Reminders.CheckAsync(ReminderTrigger.Launch, ScreenContext.NoCancel));
     }
 
     /// <summary>

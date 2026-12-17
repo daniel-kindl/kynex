@@ -22,9 +22,7 @@ public sealed partial class ReleaseAuditTests
     /// <summary>Each permission of the app and the feature that needs it. A new permission needs a new row and a reason.</summary>
     private static readonly Dictionary<string, string> Permissions = new(StringComparer.Ordinal)
     {
-        ["android.permission.POST_NOTIFICATIONS"] = "the workout and reminder notifications (R-019, R-023)",
-        ["android.permission.RECEIVE_BOOT_COMPLETED"] = "the reminders survive a restart (R-023)",
-        ["android.permission.SCHEDULE_EXACT_ALARM"] = "a reminder at the chosen time (R-023)",
+        ["android.permission.POST_NOTIFICATIONS"] = "the workout notification (R-019)",
         ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R-018)",
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R-018)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R-014)",

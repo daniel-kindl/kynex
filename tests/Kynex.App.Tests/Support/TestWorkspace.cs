@@ -46,8 +46,6 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeNotificationController Notifications { get; } = new();
 
-    public ReminderFakes Reminders { get; } = new();
-
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -76,7 +74,6 @@ internal sealed class TestWorkspace : IDisposable
 
     public void Restart()
     {
-        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
@@ -88,12 +85,11 @@ internal sealed class TestWorkspace : IDisposable
     }
 
     /// <summary>
-    /// Waits for the reminder checks and the recording syncs that a change started in the background, so that none opens
+    /// Waits for the recording syncs that a change started in the background, so that none opens
     /// the store while the folder goes.
     /// </summary>
     public void Dispose()
     {
-        Services.Reminders.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.Dispose();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -110,7 +106,6 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.Dispose();
         WorkoutSessionCommands sessions = new(Sessions, Clock);
         _recording = new WorkoutRecording(sessions, _capture, Notifications);
-        ReminderServices reminders = Reminders.Create(Sessions, Clock);
         return new AppServices(
             sessions,
             new RoutineCommands(Sessions),
@@ -118,9 +113,6 @@ internal sealed class TestWorkspace : IDisposable
             new TrainingSettingsCommands(store),
             _capture,
             _recording,
-            reminders.Schedule,
-            reminders.Coordinator,
-            Reminders.Access,
             Permission,
             Clock)
         {

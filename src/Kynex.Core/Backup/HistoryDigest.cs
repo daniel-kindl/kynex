@@ -14,14 +14,12 @@ namespace Kynex.Core.Backup;
 /// <param name="Routines">The routines.</param>
 /// <param name="Exercises">The custom exercises.</param>
 /// <param name="Settings">The SHA-256 of the settings as one record, or null when the user set no setting.</param>
-/// <param name="Schedule">The SHA-256 of the weekly schedule as one record, or null when the schedule is empty.</param>
 public sealed record HistoryDigest(
     IReadOnlyList<WorkoutDigest> Workouts,
     IReadOnlyList<WorkoutTombstone> Tombstones,
     IReadOnlyList<RecordDigest> Routines,
     IReadOnlyList<RecordDigest> Exercises,
-    string? Settings,
-    string? Schedule)
+    string? Settings)
 {
     /// <summary>
     /// Gets the highest revision that a Health Connect sync record of the phone holds for each workout identifier. The
@@ -40,7 +38,6 @@ public sealed record HistoryDigest(
             && Routines.OrderBy(static routine => routine.Id).SequenceEqual(other.Routines.OrderBy(static routine => routine.Id))
             && Exercises.OrderBy(static exercise => exercise.Id).SequenceEqual(other.Exercises.OrderBy(static exercise => exercise.Id))
             && string.Equals(Settings, other.Settings, StringComparison.Ordinal)
-            && string.Equals(Schedule, other.Schedule, StringComparison.Ordinal)
             && KnownRevisions.OrderBy(static known => known.Key).SequenceEqual(other.KnownRevisions.OrderBy(static known => known.Key));
     }
 }

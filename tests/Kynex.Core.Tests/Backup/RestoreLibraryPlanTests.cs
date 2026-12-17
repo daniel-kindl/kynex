@@ -75,25 +75,14 @@ public sealed class RestoreLibraryPlanTests
     }
 
     [Fact]
-    public void AReplaceWithoutAScheduleClearsTheLocalSchedule()
-    {
-        RecordKey schedule = new(RestoreKind.Schedule, Guid.Empty);
-
-        RestorePreview preview = RestorePlanner.Preview(Digests.Empty, Digests.Empty with { Schedule = "a" }, RestoreMode.Replace);
-
-        Assert.Equal(RestoreAction.RemoveLocal, Assert.Single(preview.Items).Action);
-        Assert.Equal(new RestoreStep(schedule, RestoreStepKind.Delete, 0), Assert.Single(Resolve(preview, []).Steps));
-    }
-
-    [Fact]
     public void TheSameSettingsAreIdentical()
     {
-        HistoryDigest side = Digests.Empty with { Settings = "a", Schedule = "b" };
+        HistoryDigest side = Digests.Empty with { Settings = "a" };
 
         RestorePreview preview = RestorePlanner.Preview(side, side, RestoreMode.Merge);
 
         Assert.All(preview.Items, static item => Assert.Equal(RestoreAction.Identical, item.Action));
-        Assert.Equal(2, preview.Count(RestoreAction.Identical));
+        Assert.Equal(1, preview.Count(RestoreAction.Identical));
     }
 
     private static RecordDigest Routine(string content)

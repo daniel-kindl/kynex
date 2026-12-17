@@ -19,7 +19,7 @@ public sealed class BackupCommands(IBackupStore store, IBackupListener listener,
     private readonly IBackupListener _listener = listener ?? throw new ArgumentNullException(nameof(listener));
     private readonly TimeProvider _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
-    /// <summary>Occurs after a restore put the restored data in place. The app then asks for a sync and checks the reminders.</summary>
+    /// <summary>Occurs after a restore put the restored data in place. The app then asks for a sync.</summary>
     public event EventHandler? Restored;
 
     /// <summary>Writes the complete local history to a backup file.</summary>

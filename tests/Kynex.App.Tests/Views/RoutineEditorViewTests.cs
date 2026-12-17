@@ -28,11 +28,11 @@ public sealed class RoutineEditorViewTests : IDisposable
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public Task TheDeleteQuestionAndTheScheduleStatusMeetTheTargetAndTextRules(double textScale)
+    public Task TheDeleteQuestionMeetsTheTargetAndTextRules(double textScale)
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale, planned: true).ConfigureAwait(true);
+            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteRoutine"))).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, Fill("DeleteRoutineTitle", "Legs"));
@@ -40,14 +40,6 @@ public sealed class RoutineEditorViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-delete-question-320-{textScale * 100:F0}"));
-
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteRoutine"))).ConfigureAwait(true);
-
-            Assert.True(editor.HasDeleteStatus);
-            await UiTree.WaitAsync().ConfigureAwait(true);
-            AssertInView(UiTree.Find<TextBlock>(window, UiTree.Text("RoutineScheduled")));
-            Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-scheduled-320-{textScale * 100:F0}"));
         });
     }
 
@@ -159,11 +151,9 @@ public sealed class RoutineEditorViewTests : IDisposable
         return routineId;
     }
 
-    private async Task<(Window Window, RoutineEditorViewModel Editor)> OpenEditorAsync(double width, double height, double textScale, bool planned = false)
+    private async Task<(Window Window, RoutineEditorViewModel Editor)> OpenEditorAsync(double width, double height, double textScale)
     {
-        Guid routineId = planned
-            ? await _workspace.PlanAsync("Legs", DayOfWeek.Monday, time: null).ConfigureAwait(true)
-            : await RoutineAsync("Legs").ConfigureAwait(true);
+        Guid routineId = await RoutineAsync("Legs").ConfigureAwait(true);
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
         await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
         await UiTree.WaitAsync().ConfigureAwait(true);

@@ -16,7 +16,6 @@ namespace Kynex.Core.Backup;
 public static class RestorePlanner
 {
     private static readonly RecordKey SettingsKey = new(RestoreKind.Settings, Guid.Empty);
-    private static readonly RecordKey ScheduleKey = new(RestoreKind.Schedule, Guid.Empty);
 
     /// <summary>Gives the preview of a restore.</summary>
     /// <param name="backup">The digest of the file.</param>
@@ -33,7 +32,6 @@ public static class RestorePlanner
         items.AddRange(CompareRecords(RestoreKind.Routine, backup.Routines, local.Routines, mode));
         items.AddRange(CompareRecords(RestoreKind.Exercise, backup.Exercises, local.Exercises, mode));
         AddSingle(items, SettingsKey, backup.Settings, local.Settings, mode);
-        AddSingle(items, ScheduleKey, backup.Schedule, local.Schedule, mode);
         return new RestorePreview(mode, items, backup, local);
     }
 

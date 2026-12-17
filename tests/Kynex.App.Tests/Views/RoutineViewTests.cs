@@ -171,11 +171,9 @@ public sealed class RoutineViewTests : IDisposable
         return routineId;
     }
 
-    private async Task<(Window Window, RoutineEditorViewModel Editor)> OpenEditorAsync(double width, double height, double textScale, bool planned = false)
+    private async Task<(Window Window, RoutineEditorViewModel Editor)> OpenEditorAsync(double width, double height, double textScale)
     {
-        Guid routineId = planned
-            ? await _workspace.PlanAsync("Legs", DayOfWeek.Monday, time: null).ConfigureAwait(true)
-            : await RoutineAsync("Legs").ConfigureAwait(true);
+        Guid routineId = await RoutineAsync("Legs").ConfigureAwait(true);
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
         await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
         await UiTree.WaitAsync().ConfigureAwait(true);

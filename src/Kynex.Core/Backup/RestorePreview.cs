@@ -30,10 +30,10 @@ public sealed class RestorePreview(RestoreMode mode, IReadOnlyList<RestoreItem> 
 
     /// <summary>Gives the choices for a conflict of a record kind.</summary>
     /// <param name="kind">The record kind.</param>
-    /// <returns>The choices. The settings and the schedule have no Keep both.</returns>
+    /// <returns>The choices. The settings have no Keep both.</returns>
     public static IReadOnlyList<ConflictChoice> Choices(RestoreKind kind)
     {
-        return kind is RestoreKind.Settings or RestoreKind.Schedule ? s_singleChoices : s_allChoices;
+        return kind == RestoreKind.Settings ? s_singleChoices : s_allChoices;
     }
 
     /// <summary>Counts the records with an action.</summary>

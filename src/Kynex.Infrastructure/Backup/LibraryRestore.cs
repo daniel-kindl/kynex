@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Kynex.Core.Backup;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Infrastructure.Backup;
 
-/// <summary>Writes the custom exercises, the routines, the schedule and the settings of a restore into the staging copy.</summary>
+/// <summary>Writes the custom exercises, the routines and the settings of a restore into the staging copy.</summary>
 /// <param name="unit">The unit on the staging copy.</param>
 /// <param name="rows">The restore SQL on the staging copy.</param>
 /// <param name="steps">The writes of the plan by record.</param>
@@ -15,9 +14,8 @@ namespace Kynex.Infrastructure.Backup;
 internal sealed class LibraryRestore(SqliteSessionUnit unit, RestoreRows rows, IReadOnlyDictionary<RecordKey, RestoreStep> steps, RestoreExpectation expected)
 {
     private static readonly RecordKey SettingsKey = new(RestoreKind.Settings, Guid.Empty);
-    private static readonly RecordKey ScheduleKey = new(RestoreKind.Schedule, Guid.Empty);
 
-    /// <summary>Writes the library. The schedule comes before the removal of a routine, because an assignment refers to its routine.</summary>
+    /// <summary>Writes the library.</summary>
     /// <param name="library">The library of the file.</param>
     public void Apply(BackupLibrary library)
     {
@@ -29,14 +27,6 @@ internal sealed class LibraryRestore(SqliteSessionUnit unit, RestoreRows rows, I
         foreach (Routine routine in library.Routines)
         {
             WriteRoutine(routine, Find(RestoreKind.Routine, routine.Id));
-        }
-
-        if (steps.TryGetValue(ScheduleKey, out RestoreStep? schedule))
-        {
-            WeeklySchedule written = schedule.Kind == RestoreStepKind.Delete ? WeeklySchedule.Create() : library.Schedule;
-            unit.SaveSchedule(written);
-            expected.ScheduleWritten = true;
-            expected.Schedule = BackupDigests.Schedule(written);
         }
 
         foreach (RestoreStep step in steps.Values)

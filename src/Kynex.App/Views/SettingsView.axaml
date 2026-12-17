@@ -34,14 +34,6 @@
                     <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
                     <Border Classes="group">
                         <StackPanel>
-                        <Button Classes="row entry" Command="{Binding OpenScheduleCommand}" AutomationProperties.Name="{StaticResource OpenSchedule}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
-                                <Path Classes="icon" Data="{StaticResource IconCalendar}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{StaticResource OpenSchedule}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                        <Border Classes="divider" Margin="56,0,0,0" />
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />

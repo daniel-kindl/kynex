@@ -17,7 +17,6 @@ internal static class RoutineStatus
         {
             RoutineCommandOutcome.Applied => null,
             RoutineCommandOutcome.StoreFailed => context.Formatter.Format(TextKey.STATUS_SAVE_FAILED),
-            RoutineCommandOutcome.Scheduled => context.Formatter.Format(TextKey.ROUTINE_SCHEDULED),
             RoutineCommandOutcome.NotFound
                 or RoutineCommandOutcome.UnknownActivity
                 or RoutineCommandOutcome.DuplicateIdentifier

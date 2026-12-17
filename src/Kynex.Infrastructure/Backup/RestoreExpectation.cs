@@ -35,12 +35,6 @@ internal sealed class RestoreExpectation
     /// <summary>Gets or sets the checksum of the settings that the restore wrote.</summary>
     public string? Settings { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the restore wrote the schedule.</summary>
-    public bool ScheduleWritten { get; set; }
-
-    /// <summary>Gets or sets the checksum of the schedule that the restore wrote.</summary>
-    public string? Schedule { get; set; }
-
     /// <summary>Tells whether the digest of the staging copy has each write of the restore.</summary>
     /// <param name="staging">The digest of the staging copy.</param>
     /// <returns>True when each write is in the staging copy.</returns>
@@ -54,8 +48,7 @@ internal sealed class RestoreExpectation
             && !staging.Routines.Any(routine => RemovedRoutines.Contains(routine.Id))
             && Has(staging.Exercises.ToDictionary(static exercise => exercise.Id, static exercise => exercise.Content), Exercises)
             && !staging.Exercises.Any(exercise => RemovedExercises.Contains(exercise.Id))
-            && (!SettingsWritten || string.Equals(staging.Settings, Settings, StringComparison.Ordinal))
-            && (!ScheduleWritten || string.Equals(staging.Schedule, Schedule, StringComparison.Ordinal));
+            && (!SettingsWritten || string.Equals(staging.Settings, Settings, StringComparison.Ordinal));
     }
 
     private static bool Has(Dictionary<Guid, string> actual, Dictionary<Guid, string> expected)

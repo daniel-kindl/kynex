@@ -3,19 +3,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using Android;
 using Android.App;
-using Android.Content;
-using Kynex.App;
 
 namespace Kynex.Android.Platform;
 
 /// <summary>
 /// The one requester of the notification permission in the process, so that the permission has one request code, one
 /// pending request and one answer. The workout notification asks once when it first shows. Without the permission the
-/// recording goes on, but the workout notification does not show (the active workout says so). The schedule screen asks
-/// when the user turns the reminders on. An asker that comes while a request waits gets the same answer, and the user sees
-/// one question. Each answer refreshes the workout notification, so a permission that the user grants shows it at once.
+/// recording goes on, but the workout notification does not show (the active workout says so). Each answer refreshes the
+/// workout notification, so a permission that the user grants shows it at once.
 /// </summary>
-internal sealed class ActivityNotificationAccess : IReminderAccess
+internal sealed class ActivityNotificationAccess
 {
     /// <summary>The request code of the notification permission request.</summary>
     public const int REQUEST_CODE = 4;
@@ -24,9 +21,6 @@ internal sealed class ActivityNotificationAccess : IReminderAccess
     private WeakReference<Activity>? _activity;
     private TaskCompletionSource? _pending;
     private bool _askedForWorkout;
-
-    /// <inheritdoc/>
-    public bool NotificationsAllowed => ((NotificationManager)Application.Context.GetSystemService(Context.NotificationService)!).AreNotificationsEnabled();
 
     /// <summary>Attaches the activity that shows.</summary>
     /// <param name="activity">The activity.</param>
@@ -59,7 +53,7 @@ internal sealed class ActivityNotificationAccess : IReminderAccess
     /// After two refusals Android shows no question, and the task completes with no change.
     /// </summary>
     /// <returns>A task that completes when the user answered.</returns>
-    public Task RequestAsync()
+    private Task RequestAsync()
     {
         Activity? activity = null;
         TaskCompletionSource pending;

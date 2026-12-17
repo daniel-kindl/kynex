@@ -6,7 +6,7 @@ using Kynex.App.Text;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// Settings: the weekly schedule, the heart rate sensor, Health Connect and backup. Home opens it, so Home
+/// Settings: the heart rate sensor, Health Connect and backup. Home opens it, so Home
 /// keeps only the workout actions. Kynex shows metric units only, so Settings has no unit choice.
 /// </summary>
 internal sealed class SettingsViewModel : Screen
@@ -18,7 +18,6 @@ internal sealed class SettingsViewModel : Screen
     {
         BackCommand = CreateBackCommand();
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
-        OpenScheduleCommand = new AsyncCommand(Context.Navigator.ShowScheduleAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
         HealthConnect = new HealthConnectPanel(context);
         HealthConnect.PropertyChanged += (_, e) =>
@@ -35,9 +34,6 @@ internal sealed class SettingsViewModel : Screen
 
     /// <summary>Gets the command that opens the sensor screen.</summary>
     public AsyncCommand OpenSensorsCommand { get; }
-
-    /// <summary>Gets the command that opens the weekly schedule.</summary>
-    public AsyncCommand OpenScheduleCommand { get; }
 
     /// <summary>Gets the command that opens the backup screen.</summary>
     public AsyncCommand OpenBackupCommand { get; }

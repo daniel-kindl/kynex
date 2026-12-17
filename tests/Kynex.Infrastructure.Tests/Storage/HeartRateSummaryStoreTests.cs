@@ -212,7 +212,7 @@ public sealed class HeartRateSummaryStoreTests : IDisposable
 
         WorkoutProgress workout = Assert.Single(await _store.Sessions().Progress.ListAsync(Cancel));
 
-        Assert.Equal(21, _database.Scalar("PRAGMA user_version"));
+        Assert.Equal(StoreSchema.Migrations[^1].Version, _database.Scalar("PRAGMA user_version"));
         Assert.Equal(PerfWorkload.SamplesPerSession, _database.Scalar("SELECT count(*) FROM heart_rate_entry WHERE kind = 'sample';"));
         Assert.Equal(1, _database.Scalar(COUNT));
         Assert.Equal(await CalculatedAsync(workout), Values(workout.HeartRate));

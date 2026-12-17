@@ -14,7 +14,4 @@ public enum RestoreKind
 
     /// <summary>All settings as one record.</summary>
     Settings = 3,
-
-    /// <summary>The weekly schedule as one record.</summary>
-    Schedule = 4,
 }

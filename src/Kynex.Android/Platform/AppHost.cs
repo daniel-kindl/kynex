@@ -4,11 +4,9 @@ using Android.Content;
 using Kynex.App;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
-using Kynex.Core.Schedule;
 using Kynex.Core.Training;
 using Kynex.Infrastructure.HeartRate;
 using Kynex.Infrastructure.Recording;
-using Kynex.Infrastructure.Schedule;
 using Kynex.Infrastructure.Storage;
 
 namespace Kynex.Android.Platform;
@@ -17,9 +15,7 @@ namespace Kynex.Android.Platform;
 /// The composition root: one store in the app files folder, one monotonic clock and one heart rate capture per process.
 /// The clock counts the time that the device sleeps, so a rest or a workout time stays right on a locked phone. A timer
 /// checks the capture once a second, so a stale value and a reconnect do not wait for the UI. A receiver clears the
-/// cached time zone after a zone change, so the clock gives the new zone at the next read. The reminders use the wall
-/// clock of the device, because a reminder follows the clock that the user sees. The reminder check has its own
-/// lazy entry, so the alarm receiver of a restarted phone does not start the Bluetooth capture. The Health Connect sync
+/// cached time zone after a zone change, so the clock gives the new zone at the next read. The Health Connect sync
 /// watches the workout commands and runs in the background, so a local command never waits for it.
 /// </summary>
 internal static class AppHost
@@ -43,14 +39,8 @@ internal static class AppHost
     /// <summary>Gets the recording of the open session. The UI and the recording service share it.</summary>
     public static WorkoutRecording? Recording { get; private set; }
 
-    /// <summary>Gets the one notification permission request of the process, for the workout notification and for the reminders. The activity attaches itself.</summary>
+    /// <summary>Gets the one notification permission request of the process, for the workout notification. The activity attaches itself.</summary>
     public static ActivityNotificationAccess NotificationAccess { get; } = new();
-
-    /// <summary>Gets the reminder check. The UI and the reminder receiver share it, so the checks run one at a time.</summary>
-    public static ReminderCoordinator Reminders => ReminderHost.Reminders;
-
-    /// <summary>Gets the log of the reminder check.</summary>
-    public static ReminderLog ReminderLog => ReminderHost.Log;
 
     /// <summary>Gets the log of the recording service.</summary>
     public static RecordingLog RecordingLog { get; } = new(new AndroidLogger<RecordingLog>());
@@ -134,9 +124,6 @@ internal static class AppHost
             new TrainingSettingsCommands(store),
             heartRate,
             Recording,
-            ReminderHost.Schedule,
-            Reminders,
-            NotificationAccess,
             BluetoothAccess,
             Clock)
         {

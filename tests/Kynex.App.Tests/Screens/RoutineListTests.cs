@@ -171,21 +171,6 @@ public sealed class RoutineListTests : IDisposable
         _ = Assert.Single(kept.Activities);
     }
 
-    [Fact]
-    public async Task APlannedRoutineStaysAndTheEditorSaysWhy()
-    {
-        Guid routineId = await _workspace.PlanAsync("Legs", DayOfWeek.Monday, time: null);
-        RoutineEditorViewModel editor = await OpenEditorAsync();
-
-        await editor.DeleteCommand.ExecuteAsync();
-        await editor.Confirmation!.ConfirmCommand.ExecuteAsync();
-
-        Assert.Same(editor, _navigator.Current);
-        Assert.Equal("[RoutineScheduled]", editor.DeleteStatus);
-        Assert.False(editor.HasStatus);
-        Assert.NotNull(await _workspace.Services.Routines.FindAsync(routineId, TestWorkspace.Cancel));
-    }
-
     private async Task<WorkoutsViewModel> ShowWorkoutsAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);

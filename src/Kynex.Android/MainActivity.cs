@@ -157,10 +157,8 @@ public sealed class MainActivity : AvaloniaMainActivity
     }
 
     /// <summary>
-    /// Checks the reminders and the updates when the app comes to the front. The reminder check sets the alarm for the next
-    /// reminder again, so an alarm that the platform lost, or a permission that the user changed in the settings, does not
-    /// stay unnoticed. The update checker runs only a check that is due. A Health Connect sync starts too, so a
-    /// permission change in the settings shows on Home.
+    /// Ends a Health Connect request that got no answer when the app comes to the front. A Health Connect sync starts
+    /// too, so a permission change in the settings shows on Home.
     /// </summary>
     protected override void OnResume()
     {

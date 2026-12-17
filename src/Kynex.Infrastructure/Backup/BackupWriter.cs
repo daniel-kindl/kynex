@@ -52,7 +52,7 @@ internal static class BackupWriter
             using Utf8JsonWriter writer = new(stream);
             LibraryJson.WriteLibrary(writer, named);
         });
-        BackupCounts counts = new(workoutCount, entryCount, library.Tombstones.Count, library.Routines.Count, library.CustomExercises.Count, library.Schedule.Assignments.Count);
+        BackupCounts counts = new(workoutCount, entryCount, library.Tombstones.Count, library.Routines.Count, library.CustomExercises.Count);
         BackupSummary summary = new(createdAt, BackupFormat.VERSION, BackupFormat.CurrentSchemaVersion, counts, IsEncrypted: false);
         _ = WriteEntry(archive, BackupFormat.MANIFEST, stream =>
         {

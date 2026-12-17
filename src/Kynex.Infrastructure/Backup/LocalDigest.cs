@@ -26,8 +26,7 @@ internal static class LocalDigest
             library.Tombstones,
             [.. library.Routines.Select(BackupDigests.Routine)],
             [.. library.CustomExercises.Select(BackupDigests.Exercise)],
-            BackupDigests.Settings(library.Settings),
-            BackupDigests.Schedule(library.Schedule))
+            BackupDigests.Settings(library.Settings))
         {
             KnownRevisions = rows.ListKnownRevisions(),
         };

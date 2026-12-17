@@ -147,16 +147,6 @@ public sealed class BackupValidationTests
     }
 
     [Fact]
-    public async Task AScheduleOfAMissingRoutineIsRefused()
-    {
-        ArchiveEditor editor = new(await BackupFiles.ExportFixtureAsync());
-        editor.Library["routines"] = new JsonArray();
-        editor.Manifest["counts"]!["routines"] = 0;
-
-        BackupFiles.AssertFailure(BackupFailure.InvalidContent, editor.Build());
-    }
-
-    [Fact]
     public async Task AFavoriteOfAnUnknownExerciseIsRefused()
     {
         ArchiveEditor editor = new(await BackupFiles.ExportFixtureAsync());

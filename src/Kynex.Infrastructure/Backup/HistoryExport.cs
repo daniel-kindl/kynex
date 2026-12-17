@@ -28,7 +28,6 @@ internal sealed class HistoryExport(SqliteConnection connection, SqliteTransacti
         return new BackupLibrary(
             _unit.ReadCustomExercises(),
             _unit.ListRoutines(),
-            _unit.ReadSchedule(),
             settings,
             [],
             Rows.ListTombstones());

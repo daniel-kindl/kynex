@@ -62,8 +62,7 @@ internal static class ActivityRequests
     }
 
     /// <summary>
-    /// Checks the reminders and ends a Health Connect request that got no answer,
-    /// when the user returns to the app.
+    /// Ends a Health Connect request that got no answer, when the user returns to the app.
     /// </summary>
     /// <param name="app">The workout app, or null when the activity shows no app.</param>
     public static void OnResumed(WorkoutApp? app)
@@ -71,7 +70,6 @@ internal static class ActivityRequests
         if (app is not null)
         {
             HealthConnectHost.Access.Returned();
-            app.CheckReminders();
         }
     }
 }
