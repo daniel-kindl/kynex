@@ -66,7 +66,7 @@ To run the PERF-001 benchmark on an Android 15 (API 35) or later ARM64 device, r
 
 ## Releases
 
-A release is a signed APK on the public GitHub Releases of this repository. Kynex has no updater and no network permission, so install a newer APK by hand. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` prepares the version and checks the signed APK. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks.
+A release is a signed APK on the public GitHub Releases of this repository. Kynex has no updater yet and no network permission, so install a newer APK by hand. An in-app updater is planned for a later version. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` prepares the version and checks the signed APK. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks.
 
 ## Contribute
 

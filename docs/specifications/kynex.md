@@ -58,8 +58,9 @@ permissions and docs:
 
 - Weekly schedule and workout reminders. Migration 22 drops their tables.
 - The in-app updater: update checks, signed update manifests, revocation
-  ledger, download and install. The user installs a newer signed APK from
-  GitHub Releases. Kynex has no network permission.
+  ledger, download and install. Until it returns (see Deferred), the user
+  installs a newer signed APK from GitHub Releases, and Kynex has no network
+  permission.
 - Health Connect export and import. The `health_*` tables stay untouched in
   existing databases, so imported records are not lost. Kynex no longer
   writes or shows them.
@@ -71,6 +72,9 @@ permissions and docs:
 
 Not now, and no code is kept for them:
 
+- An in-app updater. The owner plans to bring it back in a later version,
+  with a new design and its own specification. The removed code stays in
+  the Git history before this specification.
 - Analytics screens and charts. Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
