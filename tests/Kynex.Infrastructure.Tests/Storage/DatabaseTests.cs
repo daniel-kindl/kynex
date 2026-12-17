@@ -79,11 +79,26 @@ public sealed class DatabaseTests
             },
             CancellationToken.None);
         await entered.Task.ConfigureAwait(true);
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool> snapshot = Task.Run(
+            () =>
+            {
+                started.SetResult();
+                return store.TrySnapshot(copy.Path);
+            },
+            TestContext.Current.CancellationToken);
 
-        Task<bool> snapshot = Task.Run(() => store.TrySnapshot(copy.Path), TestContext.Current.CancellationToken);
+        try
+        {
+            // The snapshot has started, so a snapshot that ignores the gate finishes well within this time.
+            await started.Task.ConfigureAwait(true);
+            _ = await Assert.ThrowsAsync<TimeoutException>(() => snapshot.WaitAsync(TimeSpan.FromMilliseconds(500), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+        }
 
-        _ = await Assert.ThrowsAsync<TimeoutException>(() => snapshot.WaitAsync(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken)).ConfigureAwait(true);
-        release.SetResult();
         Assert.True(await exclusive.ConfigureAwait(true));
         Assert.True(await snapshot.ConfigureAwait(true));
     }
