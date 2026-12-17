@@ -25,7 +25,7 @@ internal static class TextKey
     /// <summary>The number of exercises of a routine. {0} is the number.</summary>
     internal const string ROUTINE_SIZE = "RoutineSize";
 
-    /// <summary>The open workout on Home. {0} is the start time, {1} is the size.</summary>
+    /// <summary>The open workout on Train. {0} is the start time, {1} is the size.</summary>
     internal const string OPEN_WORKOUT = "OpenWorkout";
 
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
@@ -346,10 +346,10 @@ internal static class TextKey
     /// <summary>The status when the store did not save or forget the sensor.</summary>
     internal const string STATUS_SENSOR_SAVE_FAILED = "StatusSensorSaveFailed";
 
-    /// <summary>The unfinished workout on Home after the process ended. {0} is the time of the last stored entry.</summary>
+    /// <summary>The unfinished workout on Train after the process ended. {0} is the time of the last stored entry.</summary>
     internal const string RECOVERY_STOPPED_AT = "RecoveryStoppedAt";
 
-    /// <summary>The unfinished workout on Home after the process ended, when no entry gives the time.</summary>
+    /// <summary>The unfinished workout on Train after the process ended, when no entry gives the time.</summary>
     internal const string RECOVERY_STOPPED = "RecoveryStopped";
 
     /// <summary>A gap in which Kynex did not record (AC-020). {0} is the start, {1} is the end.</summary>
@@ -441,7 +441,7 @@ internal static class TextKey
     /// <summary>The status when a routine command did not apply.</summary>
     internal const string STATUS_ROUTINE_NOT_APPLIED = "StatusRoutineNotApplied";
 
-    /// <summary>The newest finished workout on Workouts. {0} is the date, {1} is the size.</summary>
+    /// <summary>The newest finished workout on Train. {0} is the date, {1} is the size.</summary>
     internal const string LAST_WORKOUT = "LastWorkout";
 
     /// <summary>The accessible name of the repeat of the newest finished workout. {0} is the date.</summary>
@@ -651,4 +651,6 @@ internal static class TextKey
     /// <summary>The failure when the store could not complete the operation.</summary>
     internal const string BACKUP_STORE_FAILED = "BackupStoreFailed";
 
+    /// <summary>The version of the app on Settings. {0} is the version.</summary>
+    internal const string ABOUT_VERSION = "AboutVersion";
 }

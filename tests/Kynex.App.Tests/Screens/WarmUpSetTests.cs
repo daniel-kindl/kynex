@@ -78,7 +78,7 @@ public sealed class WarmUpSetTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartWithSquatAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
         await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(false);
         return active;

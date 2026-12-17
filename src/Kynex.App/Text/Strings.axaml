@@ -33,15 +33,14 @@
     <x:String x:Key="StatusSaveFailed">Kynex could not save this change. Your values are still here. Try again.</x:String>
 
     <!-- Navigation -->
-    <x:String x:Key="TabHome">Home</x:String>
-    <x:String x:Key="TabWorkouts">Workouts</x:String>
+    <x:String x:Key="TabTrain">Train</x:String>
     <x:String x:Key="TabHistory">History</x:String>
+    <x:String x:Key="TabSettings">Settings</x:String>
     <x:String x:Key="NavigationLabel">Main navigation</x:String>
     <x:String x:Key="Back">Back</x:String>
 
-    <!-- Home -->
-    <x:String x:Key="HomeTitle">Today</x:String>
-    <x:String x:Key="OpenSettings">Settings</x:String>
+    <!-- Train -->
+    <x:String x:Key="TrainTitle">Train</x:String>
     <x:String x:Key="OpenWorkoutTitle">Workout in progress</x:String>
     <x:String x:Key="OpenWorkout">Started at {0}. {1}</x:String>
     <x:String x:Key="RecoveryTitle">Unfinished workout</x:String>
@@ -49,20 +48,18 @@
     <x:String x:Key="RecoveryStopped">Kynex stopped recording this workout.</x:String>
     <x:String x:Key="ResumeWorkout">Resume workout</x:String>
     <x:String x:Key="StartFreeWorkout">Start free workout</x:String>
-    <x:String x:Key="StartRoutine">Start a routine</x:String>
 
     <!-- Settings -->
     <x:String x:Key="SettingsTitle">Settings</x:String>
     <x:String x:Key="SettingsTrainingTitle">Training</x:String>
-    <x:String x:Key="SettingsDataTitle">Data and app</x:String>
+    <x:String x:Key="SettingsDataTitle">Data</x:String>
+    <x:String x:Key="SettingsAboutTitle">About</x:String>
+    <x:String x:Key="AboutVersion">Version {0}</x:String>
 
-    <!-- Workouts -->
-    <x:String x:Key="WorkoutsTitle">Workouts</x:String>
+    <!-- Routines on Train -->
     <x:String x:Key="RoutinesTitle">Routines</x:String>
     <x:String x:Key="RoutinesEmpty">No routines yet. Create one, or save a finished workout as a routine.</x:String>
-    <x:String x:Key="StartRoutineButton">Start</x:String>
     <x:String x:Key="StartRoutineName">Start {0}</x:String>
-    <x:String x:Key="RepeatTitle">Repeat a workout</x:String>
     <x:String x:Key="LastWorkout">Last workout: {0} · {1}</x:String>
     <x:String x:Key="RepeatLastName">Repeat workout, {0}</x:String>
 
@@ -71,7 +68,7 @@
     <x:String x:Key="RoutineNameRequired">Type a name for the routine.</x:String>
     <x:String x:Key="SaveRoutine">Save routine</x:String>
     <x:String x:Key="CloseSheet">Close</x:String>
-    <x:String x:Key="RoutineSaved">Kynex saved the routine {0}. You can start it from Workouts.</x:String>
+    <x:String x:Key="RoutineSaved">Kynex saved the routine {0}. You can start it from Train.</x:String>
     <x:String x:Key="StatusRoutineNotApplied">Kynex could not apply this change. Your routine did not change.</x:String>
     <x:String x:Key="NewRoutine">New routine</x:String>
     <x:String x:Key="CreateRoutine">Create routine</x:String>

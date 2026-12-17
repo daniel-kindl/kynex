@@ -10,7 +10,7 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// AC-062: Home opens at the top after launch, also when the first layout has a viewport that is shorter than the final
+/// AC-062: Train opens at the top after launch, also when the first layout has a viewport that is shorter than the final
 /// one, as it can on Android while the window and the insets settle (issue #121).
 /// </summary>
 public sealed class LaunchScrollTests : System.IDisposable
@@ -21,7 +21,7 @@ public sealed class LaunchScrollTests : System.IDisposable
     /// <summary>A phone height at which the page still scrolls.</summary>
     private const double PHONE = 640;
 
-    /// <summary>A height at which Start a routine is below the fold of Home.</summary>
+    /// <summary>A height at which New routine is below the fold of Train.</summary>
     private const double FOLD = 200;
 
     private readonly TestWorkspace _workspace = new();
@@ -32,12 +32,12 @@ public sealed class LaunchScrollTests : System.IDisposable
     }
 
     [Fact]
-    public Task HomeOpensAtTheTopWhenTheViewportGrowsAfterTheFirstLayout()
+    public Task TrainOpensAtTheTopWhenTheViewportGrowsAfterTheFirstLayout()
     {
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.WIDE, SHORT).ConfigureAwait(true);
-            _ = Assert.IsType<HomeViewModel>(navigator.Current);
+            _ = Assert.IsType<TrainViewModel>(navigator.Current);
             Button start = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
             Assert.True(start.IsFocused, "The first screen focus did not go to the first button, so the test proves nothing.");
 
@@ -46,7 +46,7 @@ public sealed class LaunchScrollTests : System.IDisposable
 
             ScrollViewer page = start.FindAncestorOfType<ScrollViewer>()!;
             Assert.Equal(0, page.Offset.Y);
-            TextBlock title = UiTree.Find<TextBlock>(window, UiTree.Text("HomeTitle"));
+            TextBlock title = UiTree.Title(window, "TrainTitle");
             Assert.True(IsInView(title, page), "The title is not in view.");
             Assert.True(IsInView(start, page), "The first button is not in view.");
             Assert.Same(start, window.FocusManager?.GetFocusedElement());
@@ -58,14 +58,14 @@ public sealed class LaunchScrollTests : System.IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            // Home fits on a phone, so a short window puts Start a routine below the fold.
+            // Train fits on a phone, so a short window puts New routine below the fold.
             (Window window, _) = await UiTree.ShowAppAsync(_workspace, UiTree.WIDE, FOLD).ConfigureAwait(true);
             Button start = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
             ScrollViewer page = start.FindAncestorOfType<ScrollViewer>()!;
             Assert.Equal(0, page.Offset.Y);
             Assert.False(page.IsSet(ScrollViewer.BringIntoViewOnFocusChangeProperty), "The launch focus left a value on the page.");
-            Button last = UiTree.Find<Button>(window, UiTree.Text("StartRoutine"));
-            Assert.False(IsInView(last, page), "Start a routine is already in view, so the test proves nothing.");
+            Button last = UiTree.Find<Button>(window, UiTree.Text("NewRoutine"));
+            Assert.False(IsInView(last, page), "New routine is already in view, so the test proves nothing.");
 
             _ = last.Focus(NavigationMethod.Tab);
             await UiTree.WaitAsync().ConfigureAwait(true);

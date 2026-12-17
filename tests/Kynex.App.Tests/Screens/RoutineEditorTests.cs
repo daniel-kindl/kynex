@@ -248,8 +248,8 @@ public sealed class RoutineEditorTests : IDisposable
 
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await navigator.ShowTabAsync(Tab.Workouts);
-        await Assert.Single(Assert.IsType<WorkoutsViewModel>(navigator.Current).Routines).StartCommand.ExecuteAsync();
+        await navigator.ShowTabAsync(Tab.Train);
+        await Assert.Single(Assert.IsType<TrainViewModel>(navigator.Current).Routines).StartCommand.ExecuteAsync();
 
         WorkoutSession started = (await _workspace.Services.Sessions.FindOpenAsync(TestWorkspace.Cancel))!;
         Assert.Equal(["Bench press", "Back squat"], started.Activities.Select(static activity => activity.ExerciseName), StringComparer.Ordinal);

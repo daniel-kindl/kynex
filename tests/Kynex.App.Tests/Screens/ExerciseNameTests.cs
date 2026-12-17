@@ -182,7 +182,7 @@ public sealed class ExerciseNameTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartAsync(ITextSource text)
     {
         await _navigator.StartAsync(_workspace.Context(_navigator, text)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
     }
 

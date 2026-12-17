@@ -41,21 +41,21 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Occurs once after <see cref="Launch"/>, when Home has its data. The Android host then reports the app as fully
-    /// drawn, so the PERF-001 cold start ends at a responsive Home (AC-039).
+    /// Occurs once after <see cref="Launch"/>, when Train has its data. The Android host then reports the app as fully
+    /// drawn, so the PERF-001 cold start ends at a responsive Train (AC-039).
     /// </summary>
     public event EventHandler? Ready;
 
     /// <summary>
-    /// Shows Home at once and reads its data in the background. An unexpected failure goes to the UI thread.
+    /// Shows Train at once and reads its data in the background. An unexpected failure goes to the UI thread.
     /// </summary>
     public void Launch()
     {
         Detached.Run(LaunchAsync());
     }
 
-    /// <summary>Shows Home and reads its data.</summary>
-    /// <returns>A task that completes when Home has its data.</returns>
+    /// <summary>Shows Train and reads its data.</summary>
+    /// <returns>A task that completes when Train has its data.</returns>
     public Task StartAsync()
     {
         _started = true;
@@ -63,8 +63,8 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Home, History, the detail of a workout
-    /// and Workouts. A trial ends when the screen has its data and the UI thread finished its layout and render
+    /// Runs the PERF-001 navigation benchmark (AC-039) on the shown app: Train, History, the detail of a workout
+    /// and Settings. A trial ends when the screen has its data and the UI thread finished its layout and render
     /// work. Only the smoke build of the Android host calls it.
     /// </summary>
     /// <param name="detailSessionId">A finished workout to open in the detail.</param>
@@ -92,9 +92,9 @@ public sealed class WorkoutApp
 
     /// <summary>
     /// Shows the open workout with the question to finish it. The Finish action of the workout notification calls it,
-    /// so a finish always needs a confirmation in the app (AC-019). With no open workout, Home shows.
+    /// so a finish always needs a confirmation in the app (AC-019). With no open workout, Train shows.
     /// </summary>
-    /// <returns>A task that completes when the question or Home shows.</returns>
+    /// <returns>A task that completes when the question or Train shows.</returns>
     public async Task ShowFinishAsync()
     {
         WorkoutSession? open = null;
@@ -104,12 +104,12 @@ public sealed class WorkoutApp
         }
         catch (WorkoutStoreException)
         {
-            // Home shows the read failure.
+            // Train shows the read failure.
         }
 
         if (open is null)
         {
-            await _shell.Navigator.ShowHomeAsync().ConfigureAwait(true);
+            await _shell.Navigator.ShowTrainAsync().ConfigureAwait(true);
         }
         else if (_shell.Navigator.Current is ActiveWorkoutViewModel active && active.SessionId == open.Id)
         {
@@ -169,7 +169,7 @@ public sealed class WorkoutApp
     }
 
     /// <summary>
-    /// Handles the Android back action at once: it starts to go back and returns true, or returns false on Home with
+    /// Handles the Android back action at once: it starts to go back and returns true, or returns false on Train with
     /// nothing open, so that Android leaves the app. Back never ends or discards a workout.
     /// </summary>
     /// <returns>True when the app handles back.</returns>
@@ -185,7 +185,7 @@ public sealed class WorkoutApp
     }
 
     /// <summary>Goes back one step. Back never ends or discards a workout.</summary>
-    /// <returns>False on Home, so the host lets Android leave the app.</returns>
+    /// <returns>False on Train, so the host lets Android leave the app.</returns>
     public Task<bool> GoBackAsync()
     {
         return _shell.Navigator.GoBackAsync();

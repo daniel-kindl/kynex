@@ -45,7 +45,7 @@ case "$*" in
       navigation)
         i=0
         for round in $(seq 1 20); do
-          for name in home-history history-detail detail-history history-workouts workouts-home; do
+          for name in train-history history-detail detail-history history-settings settings-train; do
             echo "I KynexPerf: SAMPLE $name $i 20"; i=$((i + 1))
           done
         done ;;

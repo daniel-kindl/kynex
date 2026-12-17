@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -25,16 +26,17 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            foreach (Tab tab in new[] { Tab.Home, Tab.Workouts, Tab.History })
+            foreach (Tab tab in new[] { Tab.Train, Tab.History, Tab.Settings })
             {
                 await navigator.ShowTabAsync(tab).ConfigureAwait(true);
                 UiTree.Settle();
 
                 TabStrip navigation = UiTree.Find<TabStrip>(window, UiTree.Text("NavigationLabel"));
                 Assert.Equal((int)tab, navigation.SelectedIndex);
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHome"));
-                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabWorkouts"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabTrain"));
                 _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabHistory"));
+                _ = UiTree.Find<TabStripItem>(window, UiTree.Text("TabSettings"));
+                Assert.Equal(3, UiTree.All<TabStripItem>(window).Count());
             }
         });
     }
@@ -58,7 +60,7 @@ public sealed class ShellViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             UiTree.Settle();
 
             foreach (TabStripItem item in UiTree.All<TabStripItem>(window))
@@ -97,7 +99,7 @@ public sealed class ShellViewTests : System.IDisposable
     }
 
     [Fact]
-    public Task HomeFocusesItsFirstAction()
+    public Task TrainFocusesItsFirstAction()
     {
         return Ui.RunAsync(async () =>
         {

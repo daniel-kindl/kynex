@@ -9,9 +9,9 @@ using Xunit;
 namespace Kynex.App.Tests.Screens;
 
 /// <summary>
-/// AC-058, AC-063 and AC-013 (`UI`): Workouts creates a routine and opens it in the editor. The editor renames and
+/// AC-058, AC-063 and AC-013 (`UI`): Train creates a routine and opens it in the editor. The editor renames and
 /// deletes the routine. A delete asks first, and Cancel or back keeps the routine. Back from the editor returns to
-/// Workouts with the focus on the row of the routine.
+/// Train with the focus on the row of the routine.
 /// </summary>
 public sealed class RoutineListTests : IDisposable
 {
@@ -26,53 +26,53 @@ public sealed class RoutineListTests : IDisposable
     [Fact]
     public async Task NewRoutineAsksForANameAndOpensTheEmptyRoutineInTheEditor()
     {
-        WorkoutsViewModel workouts = await ShowWorkoutsAsync();
+        TrainViewModel train = await ShowTrainAsync();
 
-        await workouts.NewRoutineCommand.ExecuteAsync();
-        Assert.True(workouts.NameSheet.IsOpen);
-        Assert.True(workouts.HasOverlay);
-        Assert.False(workouts.ShowsList);
-        workouts.NameSheet.NameText = " Push day ";
-        await workouts.NameSheet.SaveCommand.ExecuteAsync();
+        await train.NewRoutineCommand.ExecuteAsync();
+        Assert.True(train.NameSheet.IsOpen);
+        Assert.True(train.HasOverlay);
+        Assert.False(train.ShowsList);
+        train.NameSheet.NameText = " Push day ";
+        await train.NameSheet.SaveCommand.ExecuteAsync();
 
         RoutineEditorViewModel editor = Assert.IsType<RoutineEditorViewModel>(_navigator.Current);
         Assert.Equal("Push day", editor.TitleText);
         Assert.True(editor.IsEmpty);
-        Assert.False(workouts.NameSheet.IsOpen);
+        Assert.False(train.NameSheet.IsOpen);
         Routine stored = Assert.Single(await _workspace.Services.Routines.ListAsync(TestWorkspace.Cancel));
         Assert.Equal(editor.RoutineId, stored.Id);
         Assert.Equal("Push day", stored.Name);
     }
 
     [Fact]
-    public async Task BackFromTheEditorReturnsToWorkoutsWithTheFocusOnTheRoutine()
+    public async Task BackFromTheEditorReturnsToTrainWithTheFocusOnTheRoutine()
     {
-        WorkoutsViewModel workouts = await ShowWorkoutsAsync();
-        await workouts.NewRoutineCommand.ExecuteAsync();
-        workouts.NameSheet.NameText = "Push day";
-        await workouts.NameSheet.SaveCommand.ExecuteAsync();
+        TrainViewModel train = await ShowTrainAsync();
+        await train.NewRoutineCommand.ExecuteAsync();
+        train.NameSheet.NameText = "Push day";
+        await train.NameSheet.SaveCommand.ExecuteAsync();
 
         Assert.True(await _navigator.GoBackAsync());
 
-        Assert.Same(workouts, _navigator.Current);
-        RoutineItem item = Assert.Single(workouts.Routines);
+        Assert.Same(train, _navigator.Current);
+        RoutineItem item = Assert.Single(train.Routines);
         Assert.Equal("Push day", item.Name);
-        Assert.Same(item, workouts.FocusTarget);
-        Assert.Equal(Tab.Workouts, _navigator.SelectedTab);
+        Assert.Same(item, train.FocusTarget);
+        Assert.Equal(Tab.Train, _navigator.SelectedTab);
     }
 
     [Fact]
     public async Task BackAndCloseShutTheNameSheetAndCreateNothing()
     {
-        WorkoutsViewModel workouts = await ShowWorkoutsAsync();
-        await workouts.NewRoutineCommand.ExecuteAsync();
-        workouts.NameSheet.NameText = "Push day";
+        TrainViewModel train = await ShowTrainAsync();
+        await train.NewRoutineCommand.ExecuteAsync();
+        train.NameSheet.NameText = "Push day";
 
         Assert.True(await _navigator.GoBackAsync());
 
-        Assert.Same(workouts, _navigator.Current);
-        Assert.False(workouts.NameSheet.IsOpen);
-        Assert.True(workouts.ShowsList);
+        Assert.Same(train, _navigator.Current);
+        Assert.False(train.NameSheet.IsOpen);
+        Assert.True(train.ShowsList);
         Assert.Empty(await _workspace.Services.Routines.ListAsync(TestWorkspace.Cancel));
     }
 
@@ -80,8 +80,8 @@ public sealed class RoutineListTests : IDisposable
     public async Task EditOnARowOpensTheEditorWithTheActivities()
     {
         Guid routineId = await RoutineAsync("Legs");
-        WorkoutsViewModel workouts = await ShowWorkoutsAsync();
-        RoutineItem legs = Assert.Single(workouts.Routines);
+        TrainViewModel train = await ShowTrainAsync();
+        RoutineItem legs = Assert.Single(train.Routines);
         Assert.Equal("[EditRoutineName]", legs.EditName);
 
         await legs.EditCommand!.ExecuteAsync();
@@ -93,7 +93,7 @@ public sealed class RoutineListTests : IDisposable
     }
 
     [Fact]
-    public async Task RenameStoresTheNewNameAndWorkoutsShowsItAfterBack()
+    public async Task RenameStoresTheNewNameAndTrainShowsItAfterBack()
     {
         Guid routineId = await RoutineAsync("Legs");
         RoutineEditorViewModel editor = await OpenEditorAsync();
@@ -108,7 +108,7 @@ public sealed class RoutineListTests : IDisposable
         Assert.Equal("Leg day", editor.TitleText);
         Assert.Equal("Leg day", (await _workspace.Services.Routines.FindAsync(routineId, TestWorkspace.Cancel))!.Name);
         Assert.True(await _navigator.GoBackAsync());
-        Assert.Equal("Leg day", Assert.Single(Assert.IsType<WorkoutsViewModel>(_navigator.Current).Routines).Name);
+        Assert.Equal("Leg day", Assert.Single(Assert.IsType<TrainViewModel>(_navigator.Current).Routines).Name);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class RoutineListTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmDeletesTheRoutineAndReturnsToWorkouts()
+    public async Task ConfirmDeletesTheRoutineAndReturnsToTrain()
     {
         Guid routineId = await RoutineAsync("Legs");
         Guid sessionId = await FinishedWorkoutFromAsync(routineId);
@@ -161,27 +161,27 @@ public sealed class RoutineListTests : IDisposable
         await editor.DeleteCommand.ExecuteAsync();
         await editor.Confirmation!.ConfirmCommand.ExecuteAsync();
 
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(_navigator.Current);
-        Assert.Empty(workouts.Routines);
-        Assert.True(workouts.IsEmpty);
-        Assert.Null(workouts.FocusTarget);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(_navigator.Current);
+        Assert.Empty(train.Routines);
+        Assert.True(train.IsEmpty);
+        Assert.Null(train.FocusTarget);
         Assert.Null(await _workspace.Services.Routines.FindAsync(routineId, TestWorkspace.Cancel));
         WorkoutSession kept = (await _workspace.Services.Sessions.FindAsync(sessionId, TestWorkspace.Cancel))!;
         Assert.Equal(WorkoutSessionState.Completed, kept.State);
         _ = Assert.Single(kept.Activities);
     }
 
-    private async Task<WorkoutsViewModel> ShowWorkoutsAsync()
+    private async Task<TrainViewModel> ShowTrainAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await _navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(false);
-        return Assert.IsType<WorkoutsViewModel>(_navigator.Current);
+        await _navigator.ShowTabAsync(Tab.Train).ConfigureAwait(false);
+        return Assert.IsType<TrainViewModel>(_navigator.Current);
     }
 
     private async Task<RoutineEditorViewModel> OpenEditorAsync()
     {
-        WorkoutsViewModel workouts = await ShowWorkoutsAsync().ConfigureAwait(false);
-        await Assert.Single(workouts.Routines).EditCommand!.ExecuteAsync().ConfigureAwait(false);
+        TrainViewModel train = await ShowTrainAsync().ConfigureAwait(false);
+        await Assert.Single(train.Routines).EditCommand!.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<RoutineEditorViewModel>(_navigator.Current);
     }
 

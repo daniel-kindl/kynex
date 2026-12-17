@@ -9,9 +9,8 @@ using Xunit;
 namespace Kynex.App.Tests.Views;
 
 /// <summary>
-/// Issue #111: Home keeps the workout actions and opens the settings with a button at the top right. The settings group
-/// the sensor and backup, with no unit choice, and meet the target rules at the narrowest
-/// width, in landscape and with the largest font (AC-060).
+/// Settings is the third tab of the bottom navigation. It groups Training, Data and About, has no unit choice, and meets
+/// the target rules at the narrowest width, in landscape and with the largest font (AC-060).
 /// </summary>
 public sealed class SettingsViewTests : IDisposable
 {
@@ -22,24 +21,17 @@ public sealed class SettingsViewTests : IDisposable
         _workspace.Dispose();
     }
 
-    [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
-    [InlineData(914, UiTree.WIDE, 1)]
-    [InlineData(UiTree.NARROW, 640, 2)]
-    public Task HomeHasOnlyTheWorkoutActionsAndMeetsTheTargetRules(double width, double height, double textScale)
+    [Fact]
+    public Task TrainHasNoSettingsButton()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, _) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
 
-            Assert.Empty(TargetAudit.Run(window));
-            Assert.Empty(TargetAudit.ClippedText(window));
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("HomeTitle"));
+            _ = UiTree.Title(window, "TrainTitle");
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSettings"));
+            Assert.DoesNotContain(UiTree.All<Button>(window), static button => string.Equals(UiTree.NameOf(button), "Settings", StringComparison.Ordinal));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("OpenSensors")));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Home-{width:F0}x{height:F0}-{textScale * 100:F0}"));
         });
     }
 
@@ -56,18 +48,50 @@ public sealed class SettingsViewTests : IDisposable
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             Assert.True(Assert.IsType<SettingsViewModel>(navigator.Current).HasBackup);
-            Assert.Same(UiTree.Find<Button>(window, UiTree.Text("Back")), window.FocusManager?.GetFocusedElement());
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTitle"));
+            Assert.Equal(Tab.Settings, navigator.SelectedTab);
+            _ = UiTree.Title(window, "SettingsTitle");
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTrainingTitle"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsDataTitle"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenZones"));
-            Assert.Empty(UiTree.All<RadioButton>(window));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenBackup"));
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("Back")));
+            Assert.Empty(UiTree.All<RadioButton>(window));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Settings-{width:F0}x{height:F0}-{textScale * 100:F0}"));
+        });
+    }
+
+    [Fact]
+    public Task AboutShowsTheVersionOfTheApp()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _workspace.Version = "1.2.3";
+            _workspace.Restart();
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
+
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsAboutTitle"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("AboutVersion").Replace("{0}", "1.2.3", StringComparison.Ordinal));
+        });
+    }
+
+    [Fact]
+    public Task BackFromASettingsScreenReturnsToTheSettingsTab()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("OpenZones"))).ConfigureAwait(true);
+            _ = Assert.IsType<HeartRateZonesViewModel>(navigator.Current);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Back"))).ConfigureAwait(true);
-            _ = Assert.IsType<HomeViewModel>(navigator.Current);
+
+            _ = Assert.IsType<SettingsViewModel>(navigator.Current);
+            Assert.Equal(Tab.Settings, navigator.SelectedTab);
         });
     }
 }

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -87,6 +88,16 @@ internal static class UiTree
         };
     }
 
+    /// <summary>Finds the title of a screen: the text block with this text and the heading level 1.</summary>
+    /// <param name="root">The window.</param>
+    /// <param name="key">The key of the string resource of the title.</param>
+    /// <returns>The title.</returns>
+    public static TextBlock Title(Visual root, string key)
+    {
+        string text = Text(key);
+        return All<TextBlock>(root).Single(block => string.Equals(block.Text, text, StringComparison.Ordinal) && AutomationProperties.GetHeadingLevel(block) == 1);
+    }
+
     public static bool Has<T>(Visual root, string name)
         where T : Control
     {
@@ -114,16 +125,16 @@ internal static class UiTree
         await WaitAsync().ConfigureAwait(true);
     }
 
-    /// <summary>Lets the asynchronous commands and the layout complete.</summary>
-    /// <summary>Opens the settings from Home with the button at the top right.</summary>
-    /// <param name="window">The window that shows Home.</param>
+    /// <summary>Opens Settings with its item of the bottom navigation.</summary>
+    /// <param name="window">The window that shows a top-level screen.</param>
     /// <returns>A task that completes when the settings show.</returns>
     public static async Task OpenSettingsAsync(Window window)
     {
-        await ClickAsync(Find<Button>(window, Text("OpenSettings"))).ConfigureAwait(true);
+        Find<TabStrip>(window, Text("NavigationLabel")).SelectedIndex = (int)Tab.Settings;
         await WaitAsync().ConfigureAwait(true);
     }
 
+    /// <summary>Lets the asynchronous commands and the layout complete.</summary>
     public static async Task WaitAsync()
     {
         for (int index = 0; index < 5; index++)

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Android.Content;
+using Android.Content.PM;
 using Kynex.App;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
@@ -125,7 +126,14 @@ internal static class AppHost
             Clock)
         {
             Backup = BackupHost.Create(store),
+            Version = InstalledVersion(),
         };
+    }
+
+    private static string InstalledVersion()
+    {
+        Context context = global::Android.App.Application.Context;
+        return context.PackageManager?.GetPackageInfo(context.PackageName ?? string.Empty, PackageManager.PackageInfoFlags.Of(0L))?.VersionName ?? string.Empty;
     }
 
 }

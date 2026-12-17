@@ -155,7 +155,7 @@ public sealed class RoutineEditorViewTests : IDisposable
     {
         Guid routineId = await RoutineAsync("Legs").ConfigureAwait(true);
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
-        await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+        await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
         await UiTree.WaitAsync().ConfigureAwait(true);
         await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("EditRoutineName", "Legs"))).ConfigureAwait(true);
         RoutineEditorViewModel editor = Assert.IsType<RoutineEditorViewModel>(navigator.Current);

@@ -21,7 +21,7 @@ const OPERATIONS = [
   { name: "navigation", limit: 150, trials: 100 },
   { name: "reconnect", limit: 5000, trials: 30 },
 ];
-const TRANSITIONS = ["home-history", "history-detail", "detail-history", "history-workouts", "workouts-home"];
+const TRANSITIONS = ["train-history", "history-detail", "detail-history", "history-settings", "settings-train"];
 const SAMPLE = /^([a-z-]+)\t(\d+)\t(FAIL|\d+(?:\.\d+)?)$/;
 const ABORTED = /^(setsave|navigation|reconnect)\t-\tABORTED$/;
 const REQUIRED = { setsave: 100, reconnect: 30 };

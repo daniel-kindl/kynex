@@ -9,31 +9,22 @@
             <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,*">
-        <!-- The header has only Back. The title is in the body, so a long title wraps there with the largest font
-             setting (AC-060). -->
-        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
-            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
-                <Path Classes="icon" Data="{StaticResource IconBack}" />
-            </Button>
-        </Grid>
+    <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
+         first. In landscape the content centers at ContentMaxWidth. -->
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+            <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+            <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                    <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                </Grid>
+            </Border>
 
-        <!-- Each group is one surface with its rows and a line between rows, as in the exercise picker. Sections are 32 dp
-             apart, with a hairline above each heading but the first. In landscape the content centers at ContentMaxWidth. -->
-        <ScrollViewer Grid.Row="1">
-            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
-                <TextBlock Classes="title" Text="{StaticResource SettingsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-                <Border Classes="surface" IsVisible="{Binding HasStatus}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
-                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-                    </Grid>
-                </Border>
-
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <StackPanel>
+            <StackPanel Spacing="{StaticResource Space3}">
+                <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="group">
+                    <StackPanel>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />
@@ -48,26 +39,31 @@
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasBackup}">
-                    <Border Classes="divider" Margin="0,0,0,8" />
-                    <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
-                    <Border Classes="group">
-                        <StackPanel>
-                        <Button Classes="row entry" Command="{Binding OpenBackupCommand}" IsVisible="{Binding HasBackup}" AutomationProperties.Name="{StaticResource OpenBackup}">
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasBackup}">
+                <Border Classes="divider" Margin="0,0,0,8" />
+                <TextBlock Classes="heading" Text="{StaticResource SettingsDataTitle}" AutomationProperties.HeadingLevel="2" />
+                <Border Classes="group">
+                    <StackPanel>
+                        <Button Classes="row entry" Command="{Binding OpenBackupCommand}" AutomationProperties.Name="{StaticResource OpenBackup}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconArchive}" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{StaticResource OpenBackup}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <Path Grid.Column="2" Classes="icon chevron" Data="{StaticResource IconChevronRight}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </ScrollViewer>
-    </Grid>
+
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasVersion}">
+                <Border Classes="divider" Margin="0,0,0,8" />
+                <TextBlock Classes="heading" Text="{StaticResource SettingsAboutTitle}" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Classes="secondary tabular" Text="{Binding VersionText}" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exitCode, summarize } from "./perf-001-summary.mjs";
 
-const NAVIGATION = ["home-history", "history-detail", "detail-history", "history-workouts", "workouts-home"];
+const NAVIGATION = ["train-history", "history-detail", "detail-history", "history-settings", "settings-train"];
 
 function samples(operation, values) {
   return values.map((value, trial) => `${operation}\t${trial}\t${value}`);
@@ -67,7 +67,7 @@ test("the navigation result covers each transition together", () => {
   const rows = summarize(full());
   assert.equal(row(rows, "navigation").trials, 100);
   for (const name of NAVIGATION) assert.equal(row(rows, name).trials, 20);
-  assert.equal(row(rows, "home-history").result, "INFO");
+  assert.equal(row(rows, "train-history").result, "INFO");
 });
 
 test("an operation with no samples is NOT RUN", () => {

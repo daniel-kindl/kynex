@@ -276,7 +276,7 @@ public sealed class HeartRateScreenTests : IDisposable
         _workspace.HeartRateSource.Availability = HeartRateAvailability.PermissionDenied;
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        await TestWorkspace.ShowSettingsTabAsync(navigator);
         await Assert.IsType<SettingsViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
         SensorsViewModel sensors = Assert.IsType<SensorsViewModel>(navigator.Current);
         Assert.True(sensors.IsPermissionDenied);
@@ -292,12 +292,12 @@ public sealed class HeartRateScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task TheSensorScreenFromHomeSavesThePreferredSensorWithNoRecording()
+    public async Task TheSensorScreenFromSettingsSavesThePreferredSensorWithNoRecording()
     {
         _workspace.HeartRateSource.Advertisers.Add(s_watch);
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await Assert.IsType<HomeViewModel>(navigator.Current).OpenSettingsCommand.ExecuteAsync();
+        await TestWorkspace.ShowSettingsTabAsync(navigator);
         await Assert.IsType<SettingsViewModel>(navigator.Current).OpenSensorsCommand.ExecuteAsync();
         SensorsViewModel sensors = Assert.IsType<SensorsViewModel>(navigator.Current);
         await sensors.SearchCompletion.ConfigureAwait(true);
@@ -313,7 +313,7 @@ public sealed class HeartRateScreenTests : IDisposable
     {
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return (Assert.IsType<ActiveWorkoutViewModel>(navigator.Current), navigator);
     }
 

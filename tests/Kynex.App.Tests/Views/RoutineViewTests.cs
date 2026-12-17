@@ -14,7 +14,7 @@ namespace Kynex.App.Tests.Views;
 /// <summary>
 /// AC-007, AC-027, AC-058, AC-060 and AC-063 in a headless window: the routine list and the routine editor meet the
 /// target rules, have names and labels, and fit with the largest font. Each overlay takes the focus, and the focus goes
-/// back when it closes. Back from the editor puts the focus on the row of the routine.
+/// back when it closes. Back from the editor puts the focus on the Start button of the routine row.
 /// </summary>
 public sealed class RoutineViewTests : IDisposable
 {
@@ -35,7 +35,7 @@ public sealed class RoutineViewTests : IDisposable
         {
             _ = await RoutineAsync("Upper body strength with a long name").ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, 1200, textScale).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             _ = UiTree.Find<Button>(window, Fill("EditRoutineName", "Upper body strength with a long name"));
@@ -54,9 +54,9 @@ public sealed class RoutineViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, 1).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
-            WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(navigator.Current);
+            TrainViewModel train = Assert.IsType<TrainViewModel>(navigator.Current);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("NewRoutine"))).ConfigureAwait(true);
 
@@ -69,7 +69,7 @@ public sealed class RoutineViewTests : IDisposable
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("NewRoutine")), window.FocusManager?.GetFocusedElement());
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("NewRoutine"))).ConfigureAwait(true);
-            workouts.NameSheet.NameText = "Push day";
+            train.NameSheet.NameText = "Push day";
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CreateRoutine"))).ConfigureAwait(true);
 
             _ = Assert.IsType<RoutineEditorViewModel>(navigator.Current);
@@ -80,8 +80,8 @@ public sealed class RoutineViewTests : IDisposable
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Back"))).ConfigureAwait(true);
 
-            Assert.Same(workouts, navigator.Current);
-            Assert.Same(UiTree.Find<Button>(window, Fill("EditRoutineName", "Push day")), window.FocusManager?.GetFocusedElement());
+            Assert.Same(train, navigator.Current);
+            Assert.Same(UiTree.Find<Button>(window, Fill("StartRoutineName", "Push day")), window.FocusManager?.GetFocusedElement());
         });
     }
 
@@ -175,7 +175,7 @@ public sealed class RoutineViewTests : IDisposable
     {
         Guid routineId = await RoutineAsync("Legs").ConfigureAwait(true);
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
-        await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+        await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
         await UiTree.WaitAsync().ConfigureAwait(true);
         await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("EditRoutineName", "Legs"))).ConfigureAwait(true);
         RoutineEditorViewModel editor = Assert.IsType<RoutineEditorViewModel>(navigator.Current);

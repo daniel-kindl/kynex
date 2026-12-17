@@ -6,9 +6,9 @@ using Kynex.App.Presentation;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The back stack of the screens (AC-058). Home is the root. Each other tab, the active workout and the summary sit
-/// directly on Home, so back from them goes to Home. A detail sits on the screen that opened it. Back never ends or
-/// discards a workout.
+/// The back stack of the screens (AC-058). Train is the root. Each other tab, the active workout and the summary sit
+/// directly on Train, so back from them goes to Train. A detail, and a screen that Settings opens, sit on the screen that
+/// opened it. Back never ends or discards a workout.
 /// </summary>
 internal sealed class Navigator : ObservableObject
 {
@@ -35,16 +35,16 @@ internal sealed class Navigator : ObservableObject
         set;
     }
 
-    /// <summary>Shows Home.</summary>
+    /// <summary>Shows Train.</summary>
     /// <param name="context">The screen context.</param>
-    /// <returns>A task that completes when Home has its data.</returns>
+    /// <returns>A task that completes when Train has its data.</returns>
     public Task StartAsync(ScreenContext context)
     {
         Context = context;
-        return ShowTabAsync(Tab.Home);
+        return ShowTabAsync(Tab.Train);
     }
 
-    /// <summary>Shows a tab. The stack becomes Home, then the tab.</summary>
+    /// <summary>Shows a tab. The stack becomes Train, then the tab.</summary>
     /// <param name="tab">The tab.</param>
     /// <returns>A task that completes when the screen has its data.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The tab is not a defined value.</exception>
@@ -52,16 +52,16 @@ internal sealed class Navigator : ObservableObject
     {
         Screen screen = tab switch
         {
-            Tab.Home => new HomeViewModel(Context),
-            Tab.Workouts => new WorkoutsViewModel(Context),
+            Tab.Train => new TrainViewModel(Context),
             Tab.History => new HistoryViewModel(Context),
+            Tab.Settings => new SettingsViewModel(Context),
             _ => throw new ArgumentOutOfRangeException(nameof(tab), tab, message: null),
         };
         SelectedTab = tab;
         return ResetAsync(screen);
     }
 
-    /// <summary>Shows the active workout on Home.</summary>
+    /// <summary>Shows the active workout on Train.</summary>
     /// <param name="sessionId">The open session.</param>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowActiveAsync(Guid sessionId)
@@ -70,7 +70,7 @@ internal sealed class Navigator : ObservableObject
     }
 
     /// <summary>
-    /// Shows the active workout on Home with the question to finish or to discard it. Only the confirmation ends the
+    /// Shows the active workout on Train with the question to finish or to discard it. Only the confirmation ends the
     /// workout (AC-019). The workout records only after the user cancels the question.
     /// </summary>
     /// <param name="sessionId">The open session.</param>
@@ -84,7 +84,7 @@ internal sealed class Navigator : ObservableObject
         await (end == WorkoutEnd.Discard ? active.AskDiscardAsync() : active.AskFinishAsync()).ConfigureAwait(true);
     }
 
-    /// <summary>Shows the summary of a finished workout on Home.</summary>
+    /// <summary>Shows the summary of a finished workout on Train.</summary>
     /// <param name="sessionId">The finished session.</param>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowSummaryAsync(Guid sessionId)
@@ -116,13 +116,6 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new RoutineEditorViewModel(Context, routineId));
     }
 
-    /// <summary>Opens the settings on the current screen.</summary>
-    /// <returns>A task that completes when the screen has its data.</returns>
-    public Task ShowSettingsAsync()
-    {
-        return PushAsync(new SettingsViewModel(Context));
-    }
-
     /// <summary>Shows the sensor screen on the current screen. Back returns to it with its state.</summary>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowSensorsAsync()
@@ -144,17 +137,17 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new BackupViewModel(Context));
     }
 
-    /// <summary>Shows Home with nothing on it.</summary>
-    /// <returns>A task that completes when Home has its data.</returns>
-    public Task ShowHomeAsync()
+    /// <summary>Shows Train with nothing on it.</summary>
+    /// <returns>A task that completes when Train has its data.</returns>
+    public Task ShowTrainAsync()
     {
-        return ShowTabAsync(Tab.Home);
+        return ShowTabAsync(Tab.Train);
     }
 
     /// <summary>
     /// Goes back one step, as the Android back action does: it closes a question or a picker, or it shows the screen before.
     /// </summary>
-    /// <returns>False when Home shows, so the app leaves. True when the navigator handled back.</returns>
+    /// <returns>False when Train shows, so the app leaves. True when the navigator handled back.</returns>
     public async Task<bool> GoBackAsync()
     {
         if (Current.TryCloseOverlay())
@@ -170,7 +163,7 @@ internal sealed class Navigator : ObservableObject
         _stack.RemoveAt(_stack.Count - 1);
         if (_stack.Count == 1)
         {
-            SelectedTab = Tab.Home;
+            SelectedTab = Tab.Train;
         }
 
         await Current.ActivateAsync().ConfigureAwait(true);
@@ -181,9 +174,9 @@ internal sealed class Navigator : ObservableObject
     private Task ResetAsync(Screen screen)
     {
         _stack.Clear();
-        if (screen is not HomeViewModel)
+        if (screen is not TrainViewModel)
         {
-            _stack.Add(new HomeViewModel(Context));
+            _stack.Add(new TrainViewModel(Context));
         }
 
         return PushAsync(screen);

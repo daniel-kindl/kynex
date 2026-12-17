@@ -41,11 +41,11 @@ public sealed class NavigationStageMeasurement : IDisposable
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
             (string Name, Func<Task> Read, Func<Task> Go, Func<bool> Shown)[] steps =
             [
-                ("home-history", ReadHistoryAsync, () => navigator.ShowTabAsync(Tab.History), () => navigator.Current is HistoryViewModel),
+                ("train-history", ReadHistoryAsync, () => navigator.ShowTabAsync(Tab.History), () => navigator.Current is HistoryViewModel),
                 ("history-detail", () => _workspace.Services.Sessions.Progress.FindAsync(detail, TestWorkspace.Cancel), () => navigator.ShowDetailAsync(detail), () => navigator.Current is WorkoutDetailViewModel { Overview.Count: > 0 }),
                 ("detail-history", ReadHistoryAsync, navigator.GoBackAsync, () => navigator.Current is HistoryViewModel),
-                ("history-workouts", () => Task.CompletedTask, () => navigator.ShowTabAsync(Tab.Workouts), () => navigator.Current is WorkoutsViewModel),
-                ("workouts-home", () => Task.CompletedTask, navigator.ShowHomeAsync, () => navigator.Current is HomeViewModel),
+                ("history-settings", () => Task.CompletedTask, () => navigator.ShowTabAsync(Tab.Settings), () => navigator.Current is SettingsViewModel),
+                ("settings-train", () => Task.CompletedTask, navigator.ShowTrainAsync, () => navigator.Current is TrainViewModel),
             ];
             Dictionary<string, List<(double Read, double Activate, double Layout)>> results = steps.ToDictionary(static step => step.Name, static _ => new List<(double, double, double)>(), StringComparer.Ordinal);
 

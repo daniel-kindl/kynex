@@ -10,7 +10,7 @@
 # touches a real Kynex install. It seeds the PERF-001 data set (1,000 workouts,
 # 20,000 sets, 250,000 heart rate samples, all synthetic) into the smoke app,
 # then times:
-#   cold-start  30 trials: force-stop, launch, end at "Fully drawn" (Home has its data)
+#   cold-start  30 trials: force-stop, launch, end at "Fully drawn" (Train has its data)
 #   setsave     100 trials: change a working set, end at the durable commit
 #   navigation  20 rounds of five screen transitions (100 trials)
 #   reconnect   30 trials, only with --reconnect: from the lost link to the

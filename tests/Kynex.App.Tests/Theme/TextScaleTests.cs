@@ -19,7 +19,7 @@ namespace Kynex.App.Tests.Theme;
 /// </summary>
 public sealed partial class TextScaleTests : IDisposable
 {
-    private static readonly string[] s_tabs = ["TabHome", "TabWorkouts", "TabHistory"];
+    private static readonly string[] s_tabs = ["TabTrain", "TabHistory", "TabSettings"];
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -114,7 +114,7 @@ public sealed partial class TextScaleTests : IDisposable
             window.Show();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            TextBlock title = UiTree.All<TextBlock>(window).First(block => string.Equals(block.Text, UiTree.Text("HomeTitle"), StringComparison.Ordinal));
+            TextBlock title = UiTree.Title(window, "TrainTitle");
             Assert.Equal(42, title.FontSize);
 
             app.SetTextScale(static size => size);

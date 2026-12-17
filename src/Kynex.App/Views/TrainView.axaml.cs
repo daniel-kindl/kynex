@@ -9,19 +9,19 @@ using Kynex.App.Screens;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// The view of Workouts. The code moves the focus only: into the name sheet when it opens, and back to New routine when
+/// The view of Train. The code moves the focus only: into the name sheet when it opens, and back to New routine when
 /// it closes (AC-060).
 /// </summary>
 [SuppressMessage(
     "Maintainability",
     "CA1501:Avoid excessive inheritance",
     Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
-public sealed partial class WorkoutsView : UserControl
+public sealed partial class TrainView : UserControl
 {
-    private WorkoutsViewModel? _screen;
+    private TrainViewModel? _screen;
 
-    /// <summary>Initializes a new instance of the <see cref="WorkoutsView"/> class.</summary>
-    public WorkoutsView()
+    /// <summary>Initializes a new instance of the <see cref="TrainView"/> class.</summary>
+    public TrainView()
     {
         InitializeComponent();
     }
@@ -30,14 +30,14 @@ public sealed partial class WorkoutsView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         _screen?.PropertyChanged -= OnScreenChanged;
-        _screen = DataContext as WorkoutsViewModel;
+        _screen = DataContext as TrainViewModel;
         _screen?.PropertyChanged += OnScreenChanged;
         base.OnDataContextChanged(e);
     }
 
     private void OnScreenChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (string.Equals(e.PropertyName, nameof(WorkoutsViewModel.ShowsList), StringComparison.Ordinal))
+        if (string.Equals(e.PropertyName, nameof(TrainViewModel.ShowsList), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
         }

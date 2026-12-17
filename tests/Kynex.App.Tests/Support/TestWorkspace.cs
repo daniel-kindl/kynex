@@ -55,6 +55,9 @@ internal sealed class TestWorkspace : IDisposable
 
     public TestBackup BackupKit { get; }
 
+    /// <summary>Gets or sets the version that the services report after the next <see cref="Restart"/>.</summary>
+    public string Version { get; set; } = string.Empty;
+
     public static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public static Guid Squat => BuiltInIds.Of("back-squat");
@@ -68,6 +71,14 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         Services = Open();
+    }
+
+    /// <summary>Shows the Settings tab, as a tap on its item of the bottom navigation does.</summary>
+    /// <param name="navigator">The navigation.</param>
+    /// <returns>A task that completes when Settings has its data.</returns>
+    public static System.Threading.Tasks.Task ShowSettingsTabAsync(Navigator navigator)
+    {
+        return navigator.ShowTabAsync(Tab.Settings);
     }
 
     public ScreenContext Context(Navigator navigator, ITextSource? text = null)
@@ -108,6 +119,7 @@ internal sealed class TestWorkspace : IDisposable
             Clock)
         {
             Backup = BackupKit.Create(store, Clock),
+            Version = Version,
         };
     }
 }

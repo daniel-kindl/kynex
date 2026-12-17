@@ -11,7 +11,7 @@ namespace Kynex.App.Tests.Screens;
 
 /// <summary>
 /// AC-006 and UC-02 (`UI`): a finished workout starts again as a repeat, from the summary, from the detail and from
-/// Workouts, and it becomes a routine with a name. The finished workout does not change. The name sheet closes with back
+/// Train, and it becomes a routine with a name. The finished workout does not change. The name sheet closes with back
 /// and Cancel, and an empty name stores nothing.
 /// </summary>
 public sealed class RepeatAndSaveTests : IDisposable
@@ -52,7 +52,7 @@ public sealed class RepeatAndSaveTests : IDisposable
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
         Assert.NotEqual(sessionId, active.SessionId);
         Assert.True(await _navigator.GoBackAsync());
-        _ = Assert.IsType<HomeViewModel>(_navigator.Current);
+        _ = Assert.IsType<TrainViewModel>(_navigator.Current);
         Assert.Equal(active.SessionId, (await _workspace.Services.Sessions.FindOpenAsync(TestWorkspace.Cancel))!.Id);
     }
 
@@ -69,18 +69,18 @@ public sealed class RepeatAndSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task WorkoutsOffersARepeatOfTheNewestFinishedWorkout()
+    public async Task TrainOffersARepeatOfTheNewestFinishedWorkout()
     {
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         _workspace.Clock.Advance(TimeSpan.FromHours(2));
         Guid newest = await _workspace.FinishedWorkoutAsync(sets: 3);
         await _navigator.StartAsync(_workspace.Context(_navigator));
-        await _navigator.ShowTabAsync(Tab.Workouts);
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(_navigator.Current);
+        await _navigator.ShowTabAsync(Tab.Train);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(_navigator.Current);
 
-        Assert.True(workouts.HasLastWorkout);
-        Assert.Equal("[LastWorkout]", workouts.LastWorkoutText);
-        await workouts.RepeatLastCommand.ExecuteAsync();
+        Assert.True(train.CanRepeat);
+        Assert.Equal("[LastWorkout]", train.LastWorkoutText);
+        await train.RepeatLastCommand.ExecuteAsync();
 
         WorkoutSession repeat = await FindAsync(Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current).SessionId);
         WorkoutSession source = await FindAsync(newest);
@@ -88,26 +88,26 @@ public sealed class RepeatAndSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task WorkoutsHasNoRepeatBeforeTheFirstFinishedWorkout()
+    public async Task TrainHasNoRepeatBeforeTheFirstFinishedWorkout()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator));
-        await _navigator.ShowTabAsync(Tab.Workouts);
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(_navigator.Current);
+        await _navigator.ShowTabAsync(Tab.Train);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(_navigator.Current);
 
-        Assert.False(workouts.HasLastWorkout);
-        Assert.False(workouts.RepeatLastCommand.CanExecute(parameter: null));
+        Assert.False(train.CanRepeat);
+        Assert.False(train.RepeatLastCommand.CanExecute(parameter: null));
     }
 
     [Fact]
-    public async Task WorkoutsReadsOnlyTheNewestFinishedWorkoutAndNotTheHistory()
+    public async Task TrainReadsOnlyTheNewestFinishedWorkoutAndNotTheHistory()
     {
         _ = await _workspace.FinishedWorkoutAsync(sets: 1);
         await _navigator.StartAsync(_workspace.Context(_navigator));
         _workspace.Sessions.Reads.Clear();
 
-        await _navigator.ShowTabAsync(Tab.Workouts);
+        await _navigator.ShowTabAsync(Tab.Train);
 
-        Assert.True(Assert.IsType<WorkoutsViewModel>(_navigator.Current).HasLastWorkout);
+        Assert.True(Assert.IsType<TrainViewModel>(_navigator.Current).CanRepeat);
         Assert.Contains("find-newest-completed", _workspace.Sessions.Reads, StringComparer.Ordinal);
         Assert.DoesNotContain("list-completed", _workspace.Sessions.Reads, StringComparer.Ordinal);
     }
@@ -121,12 +121,12 @@ public sealed class RepeatAndSaveTests : IDisposable
         _ = _workspace.Sessions.FailedReads.Add("list-completed");
         await _navigator.StartAsync(_workspace.Context(_navigator));
 
-        await _navigator.ShowTabAsync(Tab.Workouts);
+        await _navigator.ShowTabAsync(Tab.Train);
 
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(_navigator.Current);
-        Assert.Equal("Legs", Assert.Single(workouts.Routines).Name);
-        Assert.False(workouts.HasLastWorkout);
-        Assert.Equal("[StatusReadFailed]", workouts.Status);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(_navigator.Current);
+        Assert.Equal("Legs", Assert.Single(train.Routines).Name);
+        Assert.False(train.CanRepeat);
+        Assert.Equal("[StatusReadFailed]", train.Status);
     }
 
     [Fact]
@@ -154,9 +154,9 @@ public sealed class RepeatAndSaveTests : IDisposable
         _workspace.Restart();
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator));
-        await navigator.ShowTabAsync(Tab.Workouts);
-        WorkoutsViewModel workouts = Assert.IsType<WorkoutsViewModel>(navigator.Current);
-        await Assert.Single(workouts.Routines).StartCommand.ExecuteAsync();
+        await navigator.ShowTabAsync(Tab.Train);
+        TrainViewModel train = Assert.IsType<TrainViewModel>(navigator.Current);
+        await Assert.Single(train.Routines).StartCommand.ExecuteAsync();
         WorkoutSession started = (await _workspace.Services.Sessions.FindAsync(Assert.IsType<ActiveWorkoutViewModel>(navigator.Current).SessionId, TestWorkspace.Cancel))!;
         Assert.Equal(routine.Activities[0].Targets, started.Activities[0].Targets);
     }
@@ -229,7 +229,7 @@ public sealed class RepeatAndSaveTests : IDisposable
     private async Task<WorkoutDetailViewModel> FinishFreeWorkoutAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
         await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(false);
         foreach ((string weight, string reps) in new[] { ("100", "5"), ("105", "3") })

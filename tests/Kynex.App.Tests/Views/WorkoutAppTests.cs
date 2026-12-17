@@ -40,7 +40,7 @@ public sealed class WorkoutAppTests : IDisposable
             window.Show();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+            _ = Assert.IsType<TrainViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
             _ = UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"));
         });
     }
@@ -97,7 +97,7 @@ public sealed class WorkoutAppTests : IDisposable
 
             await app.ShowFinishAsync().ConfigureAwait(true);
 
-            _ = Assert.IsType<HomeViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
+            _ = Assert.IsType<TrainViewModel>(((ShellViewModel)view.DataContext!).Navigator.Current);
         });
     }
 }

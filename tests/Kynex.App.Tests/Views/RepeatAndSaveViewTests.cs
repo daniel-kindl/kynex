@@ -98,21 +98,20 @@ public sealed class RepeatAndSaveViewTests : IDisposable
     [InlineData(UiTree.NARROW, 1)]
     [InlineData(UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 2)]
-    public Task WorkoutsWithARepeatMeetsTheTargetAndTextRules(double width, double textScale)
+    public Task TrainWithARepeatMeetsTheTargetAndTextRules(double width, double textScale)
     {
         return Ui.RunAsync(async () =>
         {
             _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, 1200, textScale).ConfigureAwait(true);
-            await navigator.ShowTabAsync(Tab.Workouts).ConfigureAwait(true);
+            await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RepeatTitle"));
             Button repeat = UiTree.Find<Button>(window, Fill("RepeatLastName", "5 Dec"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Workouts-repeat-{width:F0}-{textScale * 100:F0}"));
+            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Train-repeat-{width:F0}-{textScale * 100:F0}"));
 
             await UiTree.ClickAsync(repeat).ConfigureAwait(true);
 

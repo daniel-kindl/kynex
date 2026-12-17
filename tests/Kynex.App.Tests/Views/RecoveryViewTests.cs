@@ -37,7 +37,7 @@ public sealed class RecoveryViewTests : IDisposable
 
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
 
-            HomeViewModel home = Assert.IsType<HomeViewModel>(navigator.Current);
+            TrainViewModel home = Assert.IsType<TrainViewModel>(navigator.Current);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RecoveryTitle"));

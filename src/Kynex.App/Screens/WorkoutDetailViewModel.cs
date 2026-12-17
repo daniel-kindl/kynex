@@ -28,12 +28,12 @@ internal sealed class WorkoutDetailViewModel : Screen
     {
         SessionId = sessionId;
         IsSummary = isSummary;
-        DoneCommand = new AsyncCommand(Context.Navigator.ShowHomeAsync);
+        DoneCommand = new AsyncCommand(Context.Navigator.ShowTrainAsync);
         BackCommand = CreateBackCommand();
         EditCommand = new AsyncCommand(() => Context.Navigator.ShowCorrectionAsync(SessionId));
         DeleteCommand = new AsyncCommand(AskDeleteAsync);
         HeartRate = new WorkoutHeartRate(context, sessionId, canRecalculate: !isSummary);
-        RepeatCommand = new AsyncCommand(async () => Status = await HomeViewModel.StartAsync(() => Context.Services.Sessions.RepeatAsync(SessionId, ScreenContext.NoCancel), Context).ConfigureAwait(true));
+        RepeatCommand = new AsyncCommand(async () => Status = await TrainViewModel.StartAsync(() => Context.Services.Sessions.RepeatAsync(SessionId, ScreenContext.NoCancel), Context).ConfigureAwait(true));
         NameSheet = new RoutineNameSheet(context, OnOverlayChanged);
         SaveAsRoutineCommand = new AsyncCommand(AskRoutineNameAsync);
     }
@@ -91,7 +91,7 @@ internal sealed class WorkoutDetailViewModel : Screen
     /// <summary>Gets the activities in order.</summary>
     public ObservableCollection<DetailActivity> Activities { get; } = [];
 
-    /// <summary>Gets the command that goes Home after the summary.</summary>
+    /// <summary>Gets the command that goes to Train after the summary.</summary>
     public AsyncCommand DoneCommand { get; }
 
     /// <summary>Gets the command that goes back to History.</summary>

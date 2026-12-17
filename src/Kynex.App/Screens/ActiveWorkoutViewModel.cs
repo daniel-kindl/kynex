@@ -226,7 +226,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets the command that asks to discard the workout.</summary>
     public AsyncCommand DiscardCommand { get; }
 
-    /// <summary>Gets the command that goes back to Home. The workout stays open (AC-058).</summary>
+    /// <summary>Gets the command that goes back to Train. The workout stays open (AC-058).</summary>
     public AsyncCommand BackCommand { get; }
 
     /// <summary>Gets the command that opens the exercise picker.</summary>
@@ -416,7 +416,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             {
                 if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
-                    await Context.Navigator.ShowHomeAsync().ConfigureAwait(true);
+                    await Context.Navigator.ShowTrainAsync().ConfigureAwait(true);
                 }
                 else
                 {

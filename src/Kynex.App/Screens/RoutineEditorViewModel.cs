@@ -13,7 +13,7 @@ namespace Kynex.App.Screens;
 /// The routine editor (R-006, UC-01, UC-02): the user renames and deletes a routine, adds, removes and reorders its
 /// strength and cardio activities, and changes the targets and the rest of a strength activity. A routine is separate
 /// from each workout, so no change here changes a workout. Each change goes to the store first. The screen then reads the routine again, so it shows only what the
-/// store keeps. A remove and a delete ask first. Back returns to Workouts.
+/// store keeps. A remove and a delete ask first. Back returns to Train.
 /// </summary>
 internal sealed class RoutineEditorViewModel : Screen
 {
@@ -221,7 +221,7 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <inheritdoc/>
     public override bool HasOverlay => Confirmation is not null || NameSheet.IsOpen || Picker.IsOpen;
 
-    /// <summary>Gets the command that goes back to Workouts.</summary>
+    /// <summary>Gets the command that goes back to Train.</summary>
     public AsyncCommand BackCommand { get; }
 
     /// <summary>Gets the command that asks for a new name.</summary>

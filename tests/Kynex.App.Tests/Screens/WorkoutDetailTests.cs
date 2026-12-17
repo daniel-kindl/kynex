@@ -131,7 +131,7 @@ public sealed class WorkoutDetailTests : IDisposable
 
         await summary.DoneCommand.ExecuteAsync();
 
-        HomeViewModel home = Assert.IsType<HomeViewModel>(_navigator.Current);
+        TrainViewModel home = Assert.IsType<TrainViewModel>(_navigator.Current);
         Assert.False(home.HasOpenWorkout);
         Assert.False(await _navigator.GoBackAsync());
     }
@@ -172,7 +172,7 @@ public sealed class WorkoutDetailTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()
     {
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
-        await Assert.IsType<HomeViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await Assert.IsType<TrainViewModel>(_navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ActiveWorkoutViewModel>(_navigator.Current);
     }
 

@@ -30,7 +30,7 @@ internal sealed class ShellViewModel : ObservableObject
         get => (int)Navigator.SelectedTab;
         set
         {
-            if (value != (int)Navigator.SelectedTab && value is >= 0 and <= (int)Tab.History)
+            if (value != (int)Navigator.SelectedTab && value is >= 0 and <= (int)Tab.Settings)
             {
                 Detached.Run(ShowTabAsync((Tab)value));
             }
