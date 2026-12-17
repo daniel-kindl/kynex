@@ -18,8 +18,8 @@ function rows(change = {}) {
 }
 
 function classes(extra = []) {
-  const names = new Set(extra);
-  for (let n = 1; n <= 19; n++) names.add(`Alpha${n}Tests`);
+  const names = new Map(extra.map((name) => [name, new Set()]));
+  for (let n = 1; n <= 19; n++) names.set(`Alpha${n}Tests`, new Set([`R${n}`]));
   return names;
 }
 
@@ -82,8 +82,10 @@ test("PORTABLE PASS needs a test", () => {
 });
 
 test("a FAIL or a NOT RUN needs no test", () => {
-  assert.equal(check(rows({ 13: "| R13 | none | none | NOT RUN | NOT RUN |" })), "");
-  assert.equal(check(rows({ 13: "| R13 | none | none | FAIL SM-A146P, #1 | FAIL |" })), "");
+  const names = classes();
+  names.set("Alpha13Tests", new Set());
+  assert.equal(check(rows({ 13: "| R13 | none | none | NOT RUN | NOT RUN |" }), names), "");
+  assert.equal(check(rows({ 13: "| R13 | none | none | FAIL SM-A146P, #1 | FAIL |" }), names), "");
 });
 
 test("the test classes come from the C# files", () => {
@@ -91,7 +93,27 @@ test("the test classes come from the C# files", () => {
     ["tests/A/StoreTests.cs", "public sealed class StoreTests\n{\n}\ninternal sealed class Helper { }"],
     ["tests/A/Fixture.cs", "internal static class Fixture { }\npublic sealed record Day(int Week);"],
   ]);
-  assert.deepEqual([...names].sort(), ["Day", "Fixture", "Helper", "StoreTests"]);
+  assert.deepEqual([...names.keys()].sort(), ["Day", "Fixture", "Helper", "StoreTests"]);
+});
+
+test("a test class that cites a requirement must be listed in its row", () => {
+  const names = classes();
+  names.set("BetaTests", new Set(["R14"]));
+  assert.match(check(rows(), names), /BetaTests cites R14, so list it in this row/);
+  assert.equal(check(rows({ 14: "| R14 | `Alpha14Tests`, `BetaTests` | none | NONE | PORTABLE PASS |" }), names), "");
+});
+
+test("a file's citations belong to the class named like the file", () => {
+  const names = testClasses([
+    ["tests/A/StoreTests.cs", "/// R14 and R3: the store.\ninternal sealed class Helper { }\npublic sealed class StoreTests\n{\n}"],
+    ["tests/A/Other.cs", "/// R2 in a window.\npublic sealed class First { }\npublic sealed class Second { }"],
+    ["tests/A/Plain.cs", "/// R20 and AR1 and R1x are not requirements.\npublic sealed class Plain { }"],
+  ]);
+  assert.deepEqual([...names.get("StoreTests")].sort(), ["R14", "R3"]);
+  assert.deepEqual([...names.get("Helper")], []);
+  assert.deepEqual([...names.get("First")], ["R2"]);
+  assert.deepEqual([...names.get("Second")], []);
+  assert.deepEqual([...names.get("Plain")], []);
 });
 
 test("a passed or partial device result names its build", () => {

@@ -27,22 +27,22 @@ A release needs PASS for each requirement. This ledger has 15 PASS, 4 PORTABLE P
 | R | Tests | Evidence | Device | Result |
 | --- | --- | --- | --- | --- |
 | R1 | `WorkoutSessionPersistenceTests`, `WorkoutSessionTests` | none | PASS SM-A146P, Android 15: the one open workout of the old build was carried over by the upgrade, and the app offered to recover it (build `6949642`) | PASS |
-| R2 | `StoredSessionStateTests`, `WorkoutSessionPersistenceTests`, `WorkoutSessionTests` | none | NONE (`UT`) | PASS |
+| R2 | `StoredSessionStateTests`, `WorkoutSessionPersistenceTests`, `WorkoutSessionTests`, `WorkoutDetailTests` | none | NONE (`UT`) | PASS |
 | R3 | `StoredSetTests`, `WorkoutSessionPersistenceTests` | [offline workouts](offline-workouts.md) | PARTIAL: the sets of the old build survived the upgrade on the SM-A146P, Android 15 (build `6949642`). A process kill in a workout of the current build is NOT RUN | PORTABLE PASS |
-| R4 | `DurationTests`, `RepetitionsTests`, `SetMeasurementTests`, `StoredMeasurementTests`, `WarmUpSetTests`, `WeightTests` | none | NONE (`UT`) | PASS |
+| R4 | `DurationTests`, `RepetitionsTests`, `SetMeasurementTests`, `StoredMeasurementTests`, `WarmUpSetTests`, `WeightTests`, `HeartRateZonesViewTests` | none | NONE (`UT`) | PASS |
 | R5 | `ActiveStrengthTests`, `LastTimeScreenTests`, `LastTimeTests` | none | PASS SM-A146P, Android 15: the starting values and Last time of an exercise came from the last workout (build `7c918aa`) | PASS |
 | R6 | `MonotonicClockTests`, `RestDefaultTests`, `RestTimerTests`, `StoredRestTests` | [workout UI](workout-ui.md) | NONE (`UT`, `IT`) | PASS |
 | R7 | `ActiveCardioTests`, `CardioActivityTests`, `CardioEntryTests`, `StoredCardioTests` | [offline workouts](offline-workouts.md) | NONE (`IT`) | PASS |
-| R8 | `HeartRateLedgerTests`, `StoredActivityEditTests`, `WorkoutSessionCommandsTests`, `WorkoutSessionEditTests` | none | NONE (`IT`) | PASS |
+| R8 | `HeartRateLedgerTests`, `StoredActivityEditTests`, `WorkoutSessionCommandsTests`, `WorkoutSessionEditTests`, `ActiveStrengthTests` | none | NONE (`IT`) | PASS |
 | R9 | `WorkoutCorrectionRowTests`, `WorkoutCorrectionScreenTests`, `WorkoutCorrectionStoreTests`, `WorkoutCorrectionTests`, `WorkoutCorrectionViewTests`, `WorkoutTimeStoreTests` | [workout history](workout-history.md) | NONE (`IT`) | PASS |
 | R10 | `RestoreMergeTests`, `RestoreReplaceTests`, `WorkoutDeletionScreenTests`, `WorkoutDeletionStoreTests` | [workout history](workout-history.md) | NONE (`IT`) | PASS |
-| R11 | `BuiltInExercisesTests`, `DatabaseTests`, `ExerciseQueryTests`, `StoredExerciseTests` | none | NONE (`UT`, `IT`) | PASS |
-| R12 | `RoutineDeletionTests`, `RoutineEditorTests`, `RoutineStartTests`, `RoutineTests`, `SaveAsRoutineTests`, `StoredRoutineTests` | [routine entry paths](routine-entry-paths.md) | NONE (`IT`) | PASS |
-| R13 | `HeartRateCaptureStoreTests`, `HeartRateCaptureTests`, `HeartRateMeasurementTests`, `HeartRateSensorTests` | [heart rate capture](heart-rate-capture.md) | NOT RUN: a workout that connects and reconnects within 5 s on the current build | PORTABLE PASS |
-| R14 | `HeartRateCaptureStoreTests`, `HeartRateEntryTests`, `HeartRateInterruptionTests`, `HeartRateLedgerTests` | [heart rate capture](heart-rate-capture.md) | NONE (`IT`) | PASS |
-| R15 | `HeartRateCaptureTests`, `HeartRatePanelTests`, `HeartRateScreenTests` | [offline workouts](offline-workouts.md), [heart rate capture](heart-rate-capture.md) | NOT RUN: a workout with the Bluetooth permission denied on the current build | PORTABLE PASS |
-| R16 | `NotificationManifestTests`, `WorkoutRecordingTests` | [background recording](background-recording.md) | NOT RUN: a 30-minute screen-off workout with a sensor on the SM-A146P | PORTABLE PASS |
-| R17 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreMergeTests`, `RestoreReplaceTests`, `RestoreStagingTests`, `ScheduleEraBackupTests` | [backup and restore](backup-restore.md) | NONE (`IT`) | PASS |
+| R11 | `BuiltInExercisesTests`, `DatabaseTests`, `ExerciseQueryTests`, `StoredExerciseTests`, `ExerciseNameTests`, `ExerciseNameResourceTests`, `StringAuditTests` | none | NONE (`UT`, `IT`) | PASS |
+| R12 | `RoutineDeletionTests`, `RoutineEditorTests`, `RoutineStartTests`, `RoutineTests`, `SaveAsRoutineTests`, `StoredRoutineTests`, `RoutineEditorCardioTests`, `RoutineListTests`, `RoutineViewTests` | [routine entry paths](routine-entry-paths.md) | NONE (`IT`) | PASS |
+| R13 | `HeartRateCaptureStoreTests`, `HeartRateCaptureTests`, `HeartRateMeasurementTests`, `HeartRateSensorTests`, `ReleaseAuditTests`, `HeartRateScreenTests` | [heart rate capture](heart-rate-capture.md) | NOT RUN: a workout that connects and reconnects within 5 s on the current build | PORTABLE PASS |
+| R14 | `HeartRateCaptureStoreTests`, `HeartRateEntryTests`, `HeartRateInterruptionTests`, `HeartRateLedgerTests`, `RecoveryScreenTests`, `RecoveryViewTests`, `HeartRateWindowTests` | [heart rate capture](heart-rate-capture.md) | NONE (`IT`) | PASS |
+| R15 | `HeartRateCaptureTests`, `HeartRatePanelTests`, `HeartRateScreenTests`, `WorkoutHeartRateTests`, `HeartRateViewTests`, `HeartRateZonesViewTests`, `HeartRateMetricsTests` | [offline workouts](offline-workouts.md), [heart rate capture](heart-rate-capture.md) | NOT RUN: a workout with the Bluetooth permission denied on the current build | PORTABLE PASS |
+| R16 | `NotificationManifestTests`, `WorkoutRecordingTests`, `ReleaseAuditTests`, `SessionChangedTests` | [background recording](background-recording.md) | NOT RUN: a 30-minute screen-off workout with a sensor on the SM-A146P | PORTABLE PASS |
+| R17 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreMergeTests`, `RestoreReplaceTests`, `RestoreStagingTests`, `ScheduleEraBackupTests`, `BackupExportScreenTests`, `RestoreFailureScreenTests`, `RestoreScreenTests`, `BackupViewTests`, `RestoreHeartRateSummaryTests` | [backup and restore](backup-restore.md) | NONE (`IT`) | PASS |
 | R18 | `DatabaseExportScreenTests`, `DatabaseExportTests`, `DatabaseTests` | none | PASS SM-A146P, Android 15: the exported file passed `integrity_check` and had schema 25 (build `7c918aa`) | PASS |
 | R19 | `AnalysisTests` | none | PASS SM-A146P, Android 15: the example queries ran on the exported file (build `7c918aa`) | PASS |
 

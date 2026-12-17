@@ -5,6 +5,8 @@
 // mapping true:
 // - Each requirement R1 to R19 has exactly one row, in order.
 // - Each listed test class exists in tests/.
+// - Each test class that cites a requirement (the text "R1" to "R19" in its
+//   file) is listed in the row of that requirement.
 // - Each linked evidence page exists in docs/evidence/.
 // - The device result starts with PASS, PARTIAL, NOT RUN, FAIL or NONE (no
 //   device check needed). A PASS or PARTIAL device result names the build
@@ -14,17 +16,12 @@
 // - PASS needs an evidence page or a test, and a device result of PASS or NONE.
 //   PORTABLE PASS (the automated checks pass, a device check is still open)
 //   needs a test.
-// The earlier check also required that a test class that cites a criterion
-// (the text "AC-0NN" in its file) is listed in the row of that criterion. The
-// specification now numbers requirements R1 to R19 and no test file cites
-// them, so the rule has nothing to match and is dropped. The rows name the
-// test classes by hand, and the rule that each listed class exists remains.
 // The check does not decide the results. The release owner reads them.
 // Usage: node scripts/check-evidence-ledger.mjs [root]
 // Exit 0: pass. Exit 1: findings. Exit 2: usage or read error.
 
 import { readdir, readFile } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const LEDGER = "docs/evidence/ledger.md";
@@ -37,17 +34,27 @@ const ROW = /^\|\s*(R\d{1,2})\s*\|(.*)\|\s*$/;
 
 const id = (n) => `R${n}`;
 
-// Return the names of the classes and records that the C# files declare.
+// Map each class or record declared in the C# files to the requirements that
+// its file cites. A file's citations belong to the class named like the file,
+// or to its first class when no class has the file name.
 export function testClasses(files) {
-  const names = new Set();
-  for (const [, text] of files) {
-    for (const match of text.matchAll(/\b(?:class|record)\s+([A-Za-z_]\w*)/g)) names.add(match[1]);
+  const map = new Map();
+  for (const [path, text] of files) {
+    const declared = [...text.matchAll(/\b(?:class|record)\s+([A-Za-z_]\w*)/g)].map((m) => m[1]);
+    if (declared.length === 0) continue;
+    const cited = new Set(text.match(/\bR(?:1[0-9]|[1-9])\b/g) ?? []);
+    const name = basename(path, ".cs");
+    const owner = declared.includes(name) ? name : declared[0];
+    for (const cls of declared) {
+      if (!map.has(cls)) map.set(cls, new Set());
+      if (cls === owner) for (const r of cited) map.get(cls).add(r);
+    }
   }
-  return names;
+  return map;
 }
 
-// Return the problems of the ledger text. context.classes holds the test class
-// names. context.pages holds the evidence page names.
+// Return the problems of the ledger text. context.classes maps each test class
+// to the requirements that it cites. context.pages holds the evidence page names.
 export function checkLedger(text, { classes, pages }) {
   const errors = [];
   const rows = [];
@@ -87,6 +94,9 @@ export function checkLedger(text, { classes, pages }) {
     const listed = [...row.tests.matchAll(/`([A-Za-z_]\w*)`/g)].map((m) => m[1]);
     for (const name of listed) {
       if (!classes.has(name)) errors.push(`${where}: the test class ${name} does not exist`);
+    }
+    for (const [name, cited] of classes) {
+      if (cited.has(row.r) && !listed.includes(name)) errors.push(`${where}: ${name} cites ${row.r}, so list it in this row`);
     }
 
     const links = [...row.evidence.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)].map((m) => m[1]);
