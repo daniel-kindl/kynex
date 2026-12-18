@@ -347,6 +347,29 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         Assert.True(lastSeen, "The last change notice of Start said that it is off.");
     }
 
+    [Fact]
+    public async Task StartIsEnabledAfterAnOpenSetClosesThatWasOpenWhileTheTimerSaved()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10").ConfigureAwait(true);
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        Advance(active, 3 + 10);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+        active.Entry.DurationText = "0:10";
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync().ConfigureAwait(true);
+        Assert.True(active.HasOpenSet);
+        Advance(active, 3 + 10);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+        bool lastSeen = false;
+        active.Timed.StartCommand.CanExecuteChanged += (_, _) => lastSeen = active.Timed.StartCommand.CanExecute(parameter: null);
+
+        await active.CloseOpenSetCommand.ExecuteAsync().ConfigureAwait(true);
+
+        Assert.Equal(2, (await SavedSecondsAsync(active).ConfigureAwait(true)).Count);
+        Assert.True(active.Timed.StartCommand.CanExecute(parameter: null));
+        Assert.True(lastSeen, "The last change notice of Start said that it is off.");
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();

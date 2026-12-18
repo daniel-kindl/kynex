@@ -34,6 +34,7 @@ internal sealed partial class ActiveWorkoutViewModel
                 OnPropertyChanged(nameof(ShowsCollapsedSet));
                 CompleteSetCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                Timed.StartCommand.RaiseCanExecuteChanged();
             }
         }
     }
