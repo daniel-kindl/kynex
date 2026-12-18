@@ -6,8 +6,8 @@ namespace Kynex.Core.Tests.Updates;
 /// <summary>R22: Kynex hands off only an APK of the installed app, at the offered version, with the installed signer.</summary>
 public sealed class ApkCheckTests
 {
-    private static readonly InstalledApp Installed = new(UpdateFixtures.PACKAGE, 200, UpdateFixtures.SIGNER);
-    private static readonly UpdateOffer Offer = UpdateOffers.Choose(UpdateFixtures.Release("v0.3.0"), 200)!;
+    private static readonly InstalledApp Installed = new(UpdateFixtures.PACKAGE, VersionCode: 200, UpdateFixtures.SIGNER);
+    private static readonly UpdateOffer Offer = UpdateOffers.Choose(UpdateFixtures.Release("v0.3.0"), installedVersionCode: 200)!;
 
     [Fact]
     public void TheMatchingApkPasses()
@@ -18,7 +18,7 @@ public sealed class ApkCheckTests
     [Fact]
     public void AFileThatAndroidCannotReadIsRefused()
     {
-        Assert.Equal(UpdateProblem.NotAnApk, ApkCheck.Verify(null, Installed, Offer));
+        Assert.Equal(UpdateProblem.NotAnApk, ApkCheck.Verify(facts: null, Installed, Offer));
     }
 
     [Fact]

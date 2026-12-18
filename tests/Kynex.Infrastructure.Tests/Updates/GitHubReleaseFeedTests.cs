@@ -13,29 +13,7 @@ namespace Kynex.Infrastructure.Tests.Updates;
 /// <summary>R20 and R23: one unauthenticated request for the latest release of the repository.</summary>
 public sealed class GitHubReleaseFeedTests : IDisposable
 {
-    private const string LATEST = """
-        {
-          "tag_name": "v0.3.0",
-          "draft": false,
-          "prerelease": false,
-          "body": "Notes",
-          "assets": [
-            {
-              "name": "kynex-0.3.0.apk",
-              "state": "uploaded",
-              "size": 31457280,
-              "digest": "sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
-              "browser_download_url": "https://github.com/daniel-kindl/kynex/releases/download/v0.3.0/kynex-0.3.0.apk"
-            },
-            {
-              "name": "notes.txt",
-              "state": "starter",
-              "size": 10,
-              "browser_download_url": "https://github.com/daniel-kindl/kynex/releases/download/v0.3.0/notes.txt"
-            }
-          ]
-        }
-        """;
+    private const string LATEST = /*lang=json,strict*/ """{"tag_name":"v0.3.0","draft":false,"prerelease":false,"body":"Notes","assets":[{"name":"kynex-0.3.0.apk","state":"uploaded","size":31457280,"digest":"sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789","browser_download_url":"https://github.com/daniel-kindl/kynex/releases/download/v0.3.0/kynex-0.3.0.apk"},{"name":"notes.txt","state":"starter","size":10,"browser_download_url":"https://github.com/daniel-kindl/kynex/releases/download/v0.3.0/notes.txt"}]}""";
 
     private readonly FakeGitHub _github = new();
     private readonly HttpClient _client;
@@ -52,6 +30,7 @@ public sealed class GitHubReleaseFeedTests : IDisposable
     public void Dispose()
     {
         _client.Dispose();
+        _github.Dispose();
     }
 
     [Fact]
@@ -91,19 +70,19 @@ public sealed class GitHubReleaseFeedTests : IDisposable
     [Fact]
     public async Task NoReleaseIsNoUpdate()
     {
-        _github.Answer(HttpStatusCode.NotFound, """{"message":"Not Found"}""");
+        _github.Answer(HttpStatusCode.NotFound, /*lang=json,strict*/ """{"message":"Not Found"}""");
 
         Assert.Null(await _source.GetLatestAsync(Cancel));
     }
 
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError, "{}")]
-    [InlineData(HttpStatusCode.Forbidden, """{"message":"API rate limit exceeded"}""")]
+    [InlineData(HttpStatusCode.Forbidden, /*lang=json,strict*/ """{"message":"API rate limit exceeded"}""")]
     [InlineData(HttpStatusCode.OK, "not json")]
     [InlineData(HttpStatusCode.OK, "[]")]
-    [InlineData(HttpStatusCode.OK, """{"draft":false}""")]
-    [InlineData(HttpStatusCode.OK, """{"tag_name":"v0.3.0","draft":false,"prerelease":false,"assets":[{"name":"kynex-0.3.0.apk","state":"uploaded","size":"big","browser_download_url":"https://github.com/x"}]}""")]
-    [InlineData(HttpStatusCode.OK, """{"tag_name":"v0.3.0","draft":false,"prerelease":false,"assets":[{"name":"kynex-0.3.0.apk","state":"uploaded","size":1,"browser_download_url":"not a url"}]}""")]
+    [InlineData(HttpStatusCode.OK, /*lang=json,strict*/ """{"draft":false}""")]
+    [InlineData(HttpStatusCode.OK, /*lang=json,strict*/ """{"tag_name":"v0.3.0","draft":false,"prerelease":false,"assets":[{"name":"kynex-0.3.0.apk","state":"uploaded","size":"big","browser_download_url":"https://github.com/x"}]}""")]
+    [InlineData(HttpStatusCode.OK, /*lang=json,strict*/ """{"tag_name":"v0.3.0","draft":false,"prerelease":false,"assets":[{"name":"kynex-0.3.0.apk","state":"uploaded","size":1,"browser_download_url":"not a url"}]}""")]
     public async Task AFailedOrUnreadableAnswerIsAFailedCheck(HttpStatusCode status, string body)
     {
         _github.Answer(status, body);

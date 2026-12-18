@@ -25,6 +25,7 @@ public sealed class UpdateOfferTests
     [InlineData("v0.1.9")]
     public void TheInstalledOrAnOlderVersionIsNotOffered(string tag)
     {
+        ArgumentNullException.ThrowIfNull(tag);
         Assert.Null(UpdateOffers.Choose(UpdateFixtures.Release(tag), INSTALLED));
     }
 
@@ -38,6 +39,7 @@ public sealed class UpdateOfferTests
     [InlineData("")]
     public void ATagThatIsNotAStableReleaseVersionIsNotOffered(string tag)
     {
+        ArgumentNullException.ThrowIfNull(tag);
         Assert.Null(UpdateOffers.Choose(UpdateFixtures.Release(tag, apkName: "kynex-0.3.0.apk"), INSTALLED));
     }
 

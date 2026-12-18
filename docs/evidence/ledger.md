@@ -1,6 +1,6 @@
 # Evidence ledger
 
-This ledger traces each requirement R1 to R19 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
+This ledger traces each requirement R1 to R23 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
 
 - Date: 2026-12-17.
 - Tests: the full portable test run on commit `fe68a74` passed: 1,714 tests, of which 1,713 passed and 1 was skipped (an explicit benchmark). A pull request must pass the `Verify` check, which runs the tests again.
@@ -20,7 +20,7 @@ This ledger traces each requirement R1 to R19 of the [Kynex specification](../sp
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the requirement needs no device check, for example a unit test (`UT`) or an integration test (`IT`) requirement.
 
-A release needs PASS for each requirement. This ledger has 15 PASS, 4 PORTABLE PASS and 0 NOT RUN. The 4 PORTABLE PASS rows need a device check of the current build: R3, R13, R15 and R16.
+A release needs PASS for each requirement. This ledger has 16 PASS, 7 PORTABLE PASS and 0 NOT RUN. The 7 PORTABLE PASS rows need a device check of the current build: R3, R13, R15, R16, R20, R21 and R22.
 
 ## Requirements
 
@@ -45,6 +45,10 @@ A release needs PASS for each requirement. This ledger has 15 PASS, 4 PORTABLE P
 | R17 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreMergeTests`, `RestoreReplaceTests`, `RestoreStagingTests`, `ScheduleEraBackupTests`, `BackupExportScreenTests`, `RestoreFailureScreenTests`, `RestoreScreenTests`, `BackupViewTests`, `RestoreHeartRateSummaryTests` | [backup and restore](backup-restore.md) | NONE (`IT`) | PASS |
 | R18 | `DatabaseExportScreenTests`, `DatabaseExportTests`, `DatabaseTests` | none | PASS SM-A146P, Android 15: the exported file passed `integrity_check` and had schema 25 (build `7c918aa`) | PASS |
 | R19 | `AnalysisTests` | none | PASS SM-A146P, Android 15: the example queries ran on the exported file (build `7c918aa`) | PASS |
+| R20 | `UpdateOfferTests`, `UpdaterTests`, `GitHubReleaseFeedTests`, `UpdateScreenTests`, `UpdateViewTests`, `WorkoutAppReadyTests`, `ReleaseAuditTests` | none | NOT RUN: a check against the GitHub release on the current build | PORTABLE PASS |
+| R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NOT RUN: a download of the release APK on the current build | PORTABLE PASS |
+| R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | none | NOT RUN: the handoff to the Android installer on the current build | PORTABLE PASS |
+| R23 | `GitHubReleaseFeedTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
 
 ## Device runs
 

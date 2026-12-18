@@ -115,6 +115,7 @@ internal static class AppHost
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         WorkoutSessionCommands sessions = new(store, Clock);
         Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess));
+        string version = InstalledVersion();
         return new AppServices(
             sessions,
             new RoutineCommands(store),
@@ -126,7 +127,8 @@ internal static class AppHost
             Clock)
         {
             Backup = BackupHost.Create(store),
-            Version = InstalledVersion(),
+            Version = version,
+            Updates = UpdateHost.Create(sessions, version),
         };
     }
 

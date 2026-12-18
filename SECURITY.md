@@ -10,7 +10,7 @@ A backup file with a password uses AES-256-GCM in chunks of 1 MiB. The key comes
 
 ## Releases
 
-Kynex has no network permission and no updater yet. An in-app updater is planned for a later version. A release is a signed APK on GitHub Releases. Only the owner approves the signing, and the release workflow checks that the APK has the pinned signing certificate. Check the certificate SHA-256 of an APK before you install it. See the [release workflow](docs/release/release-workflow.md).
+A release is a signed APK on GitHub Releases. The in-app updater reads the latest release from the GitHub API over HTTPS with no token. It downloads the APK only from an HTTPS address on `github.com`. It keeps the file only when its size, and the SHA-256 digest when GitHub gives one, match the release. It hands the APK to the Android installer only when the package name, the version code and the one signing certificate match the installed app. Android asks the user to confirm each install. Only the owner approves the signing, and the release workflow checks that the APK has the pinned signing certificate. Check the certificate SHA-256 of an APK before you install it. See the [release workflow](docs/release/release-workflow.md).
 
 ## Database export
 

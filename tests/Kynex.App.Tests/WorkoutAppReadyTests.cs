@@ -38,7 +38,7 @@ public sealed class WorkoutAppReadyTests : IDisposable
     [Fact]
     public async Task TheLaunchChecksForAnUpdateOnce()
     {
-        _workspace.Updates.Feed.Latest = Kynex.Tests.UpdateFixtures.Release("v0.3.0");
+        _workspace.Updates.Feed.Latest = UpdateFixtures.Release("v0.3.0");
 
         await Ui.RunAsync(async () =>
         {
@@ -49,7 +49,7 @@ public sealed class WorkoutAppReadyTests : IDisposable
         });
 
         Assert.Equal(1, _workspace.Updates.Feed.Calls);
-        Assert.Equal(Kynex.Core.Updates.UpdatePhase.Available, _workspace.Services.Updates!.Status.Phase);
+        Assert.Equal(Core.Updates.UpdatePhase.Available, _workspace.Services.Updates!.Status.Phase);
     }
 
     [Fact]

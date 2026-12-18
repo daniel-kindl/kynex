@@ -2,6 +2,7 @@ using System;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
 using Kynex.Core.Training;
+using Kynex.Core.Updates;
 
 namespace Kynex.App;
 
@@ -50,6 +51,9 @@ public sealed class AppServices(
 
     /// <summary>Gets the backup commands and the file picker, or null when the host has no backup. The Android host sets it.</summary>
     public BackupServices? Backup { get; init; }
+
+    /// <summary>Gets the updater, or null when the host has none. The Android host sets it.</summary>
+    public Updater? Updates { get; init; }
 
     /// <summary>Gets the version of the app, as the user sees it. The Android host sets it from the installed package.</summary>
     public string Version { get; init; } = string.Empty;

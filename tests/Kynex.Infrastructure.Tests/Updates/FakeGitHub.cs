@@ -24,9 +24,9 @@ internal sealed class FakeGitHub : HttpMessageHandler
         _answers.Enqueue(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) });
     }
 
-    public void Answer(HttpContent content)
+    public void AnswerBroken(byte[] start)
     {
-        _answers.Enqueue(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        _answers.Enqueue(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BreakingStream(start)) });
     }
 
     public void FailNetwork()

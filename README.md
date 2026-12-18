@@ -1,6 +1,6 @@
 # Kynex
 
-Kynex is the workout logger that you barely notice using. It is a personal, local-first Android app for strength and cardio training. You record each set in a second or two and put the phone away. The data is the long-term asset: years later you can open the database with ordinary tools and answer questions that nobody planned for. Kynex has no account, no server and no network permission.
+Kynex is the workout logger that you barely notice using. It is a personal, local-first Android app for strength and cardio training. You record each set in a second or two and put the phone away. The data is the long-term asset: years later you can open the database with ordinary tools and answer questions that nobody planned for. Kynex has no account and no server. It goes online only to check GitHub for an update and to download it.
 
 An Android app for users is not available yet. The [specification](docs/specifications/kynex.md) is the only current description of the product.
 
@@ -66,7 +66,7 @@ To run the PERF-001 benchmark on an Android 15 (API 35) or later ARM64 device, r
 
 ## Releases
 
-A release is a signed APK on the public GitHub Releases of this repository. Kynex has no updater yet and no network permission, so install a newer APK by hand. An in-app updater is planned for a later version. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` prepares the version and checks the signed APK. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks.
+A release is a signed APK on the public GitHub Releases of this repository. Kynex checks for a newer release at launch and in Settings, Updates. Update to X.Y.Z downloads the APK and checks that it is this app, at that version, with the same signing key. Then the Android installer asks you to confirm. Kynex never installs during a workout. The [release workflow](docs/release/release-workflow.md) document gives the owner setup, the release steps and the recovery of the APK signing key. `tools/Kynex.ReleaseTool` prepares the version and checks the signed APK. The [release workflow evidence](docs/evidence/release-workflow.md) gives its checks.
 
 ## Contribute
 

@@ -1,6 +1,6 @@
 using System;
-using System.IO;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -37,6 +37,7 @@ public sealed class GitHubApkDownloadTests : IDisposable
     public void Dispose()
     {
         _client.Dispose();
+        _github.Dispose();
         Directory.Delete(_directory, recursive: true);
     }
 
@@ -94,9 +95,9 @@ public sealed class GitHubApkDownloadTests : IDisposable
     [InlineData("http://github.com/daniel-kindl/kynex/releases/download/v0.3.0/kynex-0.3.0.apk")]
     [InlineData("https://example.com/kynex-0.3.0.apk")]
     [InlineData("https://github.com.example.com/kynex-0.3.0.apk")]
-    public async Task AnAddressThatIsNotHttpsOnGitHubIsRefusedWithoutARequest(string url)
+    public async Task AnAddressThatIsNotHttpsOnGitHubIsRefusedWithoutARequest(string address)
     {
-        DownloadOutcome outcome = await _source.DownloadAsync(Asset() with { DownloadUrl = new Uri(url) }, ApkPath, new Recorder([]), Cancel);
+        DownloadOutcome outcome = await _source.DownloadAsync(Asset() with { DownloadUrl = new Uri(address) }, ApkPath, new Recorder([]), Cancel);
 
         Assert.Equal(DownloadOutcome.Failed, outcome);
         Assert.Empty(_github.Requests);
@@ -121,7 +122,7 @@ public sealed class GitHubApkDownloadTests : IDisposable
     [Fact]
     public async Task ABrokenStreamIsAFailedDownload()
     {
-        _github.Answer(new StreamContent(new BreakingStream(Apk[..1000])));
+        _github.AnswerBroken(Apk[..1000]);
 
         Assert.Equal(DownloadOutcome.Failed, await _source.DownloadAsync(Asset(), ApkPath, new Recorder([]), Cancel));
     }
@@ -154,22 +155,6 @@ public sealed class GitHubApkDownloadTests : IDisposable
         public void Report(double value)
         {
             values.Add(value);
-        }
-    }
-
-    /// <summary>Gives some bytes, then fails as a dropped connection does.</summary>
-    private sealed class BreakingStream(byte[] start) : MemoryStream(start)
-    {
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            int read = base.Read(buffer, offset, count);
-            return read > 0 ? read : throw new IOException("connection reset");
-        }
-
-        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
-        {
-            int read = await base.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-            return read > 0 ? read : throw new IOException("connection reset");
         }
     }
 }

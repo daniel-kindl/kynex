@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Check the evidence ledger, docs/evidence/ledger.md.
-// The ledger traces each requirement R1 to R19 of docs/specifications/kynex.md
+// The ledger traces each requirement R1 to R23 of docs/specifications/kynex.md
 // to its tests, its evidence and its device result. The check keeps that
 // mapping true:
-// - Each requirement R1 to R19 has exactly one row, in order.
+// - Each requirement R1 to R23 has exactly one row, in order.
 // - Each listed test class exists in tests/.
-// - Each test class that cites a requirement (the text "R1" to "R19" in its
+// - Each test class that cites a requirement (the text "R1" to "R23" in its
 //   file) is listed in the row of that requirement.
 // - Each linked evidence page exists in docs/evidence/.
 // - The device result starts with PASS, PARTIAL, NOT RUN, FAIL or NONE (no
@@ -25,7 +25,7 @@ import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const LEDGER = "docs/evidence/ledger.md";
-const COUNT = 19;
+const COUNT = 23;
 const RESULTS = new Set(["PASS", "PORTABLE PASS", "NOT RUN", "FAIL"]);
 const DEVICE = /^(PASS|PARTIAL|NOT RUN|FAIL|NONE)\b/;
 const BUILD = /#\d+\b|`[0-9a-f]{7,40}`/;
@@ -42,7 +42,7 @@ export function testClasses(files) {
   for (const [path, text] of files) {
     const declared = [...text.matchAll(/\b(?:class|record)\s+([A-Za-z_]\w*)/g)].map((m) => m[1]);
     if (declared.length === 0) continue;
-    const cited = new Set(text.match(/\bR(?:1[0-9]|[1-9])\b/g) ?? []);
+    const cited = new Set(text.match(/\bR(?:2[0-3]|1[0-9]|[1-9])\b/g) ?? []);
     const name = basename(path, ".cs");
     const owner = declared.includes(name) ? name : declared[0];
     for (const cls of declared) {

@@ -181,7 +181,7 @@ public sealed class UpdaterTests : IDisposable
         await _harness.Downloader.Started.Task.WaitAsync(Cancel);
         Assert.Equal(UpdatePhase.Downloading, _harness.Updater.Status.Phase);
         _harness.Updater.CancelDownload();
-        await update;
+        await update.ConfigureAwait(true);
 
         Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
         Assert.Equal(UpdateProblem.None, _harness.Updater.Status.Problem);
@@ -201,7 +201,7 @@ public sealed class UpdaterTests : IDisposable
 
         Assert.Equal(0.25, _harness.Updater.Status.Progress);
         _harness.Updater.CancelDownload();
-        await update;
+        await update.ConfigureAwait(true);
     }
 
     [Fact]

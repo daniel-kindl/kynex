@@ -226,9 +226,10 @@ pinned certificate, and Android refuses an update with another signer.
   `daniel-kindl/kynex`, with one unauthenticated request to
   `api.github.com`. It checks when the app launches, at most once per
   process, and when the user taps Check for updates in Settings. Kynex
-  offers a release only when it is not a draft or a pre-release, its tag is
-  `vX.Y.Z`, its version code (major * 10000 + minor * 100 + patch) is higher
-  than the installed one, and it has exactly one asset `kynex-X.Y.Z.apk`.
+  offers a release only when it is not a draft or a pre-release, and its tag
+  is `vX.Y.Z`. Its version code (major * 10000 + minor * 100 + patch) must
+  be higher than the installed one. It must have exactly one asset
+  `kynex-X.Y.Z.apk`.
   Settings then shows Update to X.Y.Z, and the Settings tab shows a dot.
   Otherwise Settings says that Kynex is up to date. A failed check that the
   user started says that Kynex could not check. A failed launch check shows
@@ -237,14 +238,14 @@ pinned certificate, and Android refuses an update with another signer.
 - **R21. Download.** Kynex downloads the APK only after the user taps Update.
   The asset address must be HTTPS on `github.com`. Settings shows the
   progress and a Cancel button. Kynex keeps the file only when its size
-  equals the size of the asset and, when GitHub gives a SHA-256 digest, its
-  digest equals that value. It never writes more than the size of the asset.
+  equals the size of the asset. When GitHub gives a SHA-256 digest, the
+  digest of the file must equal it. It never writes more than the size of the asset.
   AC: progress, cancel, a short file, a long file, a wrong digest and a
   wrong address (integration tests).
 - **R22. Verify and install.** Kynex hands the APK to the Android installer
-  only when the package name equals the installed app, the version code
-  equals the offered release, and the APK has exactly one signer, the same
-  certificate as the installed app. Otherwise Kynex deletes the file and
+  only when it passes three checks. The package name equals the installed
+  app. The version code equals the offered release. The APK has exactly one
+  signer, the same certificate as the installed app. Otherwise Kynex deletes the file and
   says why. Android always asks the user to confirm the install. Without the
   install permission, Kynex opens the Android setting for it. Kynex never
   installs while a workout is active or paused, and checks this again just

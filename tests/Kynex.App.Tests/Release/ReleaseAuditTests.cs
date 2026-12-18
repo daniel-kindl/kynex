@@ -67,8 +67,8 @@ public sealed partial class ReleaseAuditTests
         // The AXAML files have the XML namespace addresses, so only the code files are checked.
         (string File, string Host)[] addresses = [.. SourceFiles()
             .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal))
-            .SelectMany(static file => WebAddress.Matches(File.ReadAllText(file)).Select(match => (Relative(file), match.Groups["host"].Value)))
-            .Where(static address => !address.Item2.StartsWith("http://schemas.", StringComparison.Ordinal))
+            .SelectMany(static file => WebAddress.Matches(File.ReadAllText(file)).Select(match => (File: Relative(file), Host: match.Groups["host"].Value)))
+            .Where(static address => !address.Host.StartsWith("http://schemas.", StringComparison.Ordinal))
             .Distinct()
             .Order()];
 
@@ -103,7 +103,7 @@ public sealed partial class ReleaseAuditTests
         return Path.GetRelativePath(RepositoryFiles.Root, file).Replace(Path.DirectorySeparatorChar, '/');
     }
 
-    [GeneratedRegex(@"new\s+(HttpClient|SocketsHttpHandler|HttpClientHandler)\b|HttpURLConnection|Java\.Net\.URL\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"new\s+(HttpClient|SocketsHttpHandler|HttpClientHandler)\b|\b(HttpClient|SocketsHttpHandler|HttpClientHandler)\s+\w+\s*=\s*new\s*\(|HttpURLConnection|Java\.Net\.URL\b", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NetworkClient { get; }
 
     [GeneratedRegex("\"(?<host>https?://[^\"/]+)", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]

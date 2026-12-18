@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Updates;
 
-namespace Kynex.Tests;
+namespace Kynex.Core.Tests.Updates;
 
 internal sealed class FakeWorkoutProbe : IOpenWorkoutProbe
 {

@@ -1,17 +1,25 @@
 using System.ComponentModel;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
+using Kynex.Core.Updates;
 
 namespace Kynex.App.Screens;
 
-/// <summary>The frame of the app: the current screen and the bottom navigation on the top-level screens.</summary>
+/// <summary>
+/// The frame of the app: the current screen and the bottom navigation on the top-level screens. The Settings item shows a
+/// dot while an update is offered (R20).
+/// </summary>
 internal sealed class ShellViewModel : ObservableObject
 {
+    private readonly Updater? _updater;
+
     /// <summary>Initializes a new instance of the <see cref="ShellViewModel"/> class.</summary>
     /// <param name="navigator">The navigation.</param>
-    public ShellViewModel(Navigator navigator)
+    /// <param name="updater">The updater of the process, or null when the host has none.</param>
+    public ShellViewModel(Navigator navigator, Updater? updater = null)
     {
         Navigator = navigator;
+        _updater = updater;
         Navigator.PropertyChanged += OnNavigatorChanged;
     }
 
@@ -37,9 +45,17 @@ internal sealed class ShellViewModel : ObservableObject
         }
     }
 
-    /// <summary>Moves the clock values of the current screen. The view calls it once a second.</summary>
+    /// <summary>Gets a value indicating whether an update is offered, so the Settings item shows a dot.</summary>
+    public bool HasUpdate
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Moves the clock values of the current screen and reads the update status. The view calls it once a second.</summary>
     public void Tick()
     {
+        HasUpdate = _updater?.Status.HasOffer == true;
         Navigator.Current.Tick();
     }
 

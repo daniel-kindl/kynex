@@ -168,7 +168,7 @@ public sealed class UpdateScreenTests : IDisposable
         Assert.False(updates.ShowsCheck);
 
         await updates.CancelCommand.ExecuteAsync();
-        await update;
+        await update.ConfigureAwait(true);
 
         Assert.False(updates.ShowsProgress);
         Assert.True(updates.ShowsUpdate);
@@ -206,15 +206,15 @@ public sealed class UpdateScreenTests : IDisposable
     private async Task<UpdatePanel> OfferAsync()
     {
         _workspace.Updates.Feed.Latest = UpdateFixtures.Release("v0.3.0");
-        UpdatePanel updates = (await OpenAsync()).Updates!;
-        await updates.CheckCommand.ExecuteAsync();
+        UpdatePanel updates = (await OpenAsync().ConfigureAwait(true)).Updates!;
+        await updates.CheckCommand.ExecuteAsync().ConfigureAwait(true);
         return updates;
     }
 
     private async Task<SettingsViewModel> OpenAsync()
     {
-        await _navigator.StartAsync(_workspace.Context(_navigator));
-        await TestWorkspace.ShowSettingsTabAsync(_navigator);
+        await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(true);
+        await TestWorkspace.ShowSettingsTabAsync(_navigator).ConfigureAwait(true);
         return Assert.IsType<SettingsViewModel>(_navigator.Current);
     }
 }
