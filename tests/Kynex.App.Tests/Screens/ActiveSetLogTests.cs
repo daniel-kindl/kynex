@@ -15,6 +15,7 @@ namespace Kynex.App.Tests.Screens;
 public sealed class ActiveSetLogTests : IDisposable
 {
     private readonly TestWorkspace _workspace = new();
+    private Navigator? _navigator;
 
     public void Dispose()
     {
@@ -508,6 +509,51 @@ public sealed class ActiveSetLogTests : IDisposable
         Assert.False(active.Editor.IsLocked);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BackDuringANewSetSaveStaysOnTheScreenAndKeepsTheDraft(bool fails)
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        active.Entry.WeightText = "123";
+        active.Entry.RepsText = "4";
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task saving = active.CompleteSetCommand.ExecuteAsync();
+        _workspace.Sessions.FailUpdates = fails;
+
+        Assert.True(await _navigator!.GoBackAsync());
+        Assert.Same(active, _navigator.Current);
+        Assert.Equal("123", active.Entry.WeightText);
+
+        gate.SetResult();
+        await saving.ConfigureAwait(true);
+
+        Assert.Same(active, _navigator.Current);
+        Assert.Equal(fails, active.HasStatus);
+        Assert.Equal("123", active.Entry.WeightText);
+        Assert.Equal(fails ? 0 : 1, active.Selected!.Sets.Count);
+    }
+
+    [Fact]
+    public async Task ASuccessfulDeleteKeepsTheUnsavedValuesOfTheCurrentSet()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        await CompleteAsync(active, "100", "5");
+        active.Entry.WeightText = "777";
+        active.Entry.RepsText = "9";
+        await active.Selected!.Sets[0].RemoveCommand.ExecuteAsync();
+
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        _ = Assert.Single(active.Selected!.Sets);
+        Assert.Equal("777", active.Entry.WeightText);
+        Assert.Equal("9", active.Entry.RepsText);
+        Assert.Equal("Set 2", active.EntryTitle);
+    }
+
     private static async Task CompleteAsync(ActiveWorkoutViewModel active, string weight, string reps)
     {
         active.Entry.WeightText = weight;
@@ -533,6 +579,7 @@ public sealed class ActiveSetLogTests : IDisposable
     private async Task<ActiveWorkoutViewModel> StartWithAsync(params Guid[] exercises)
     {
         Navigator navigator = new();
+        _navigator = navigator;
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
         await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);

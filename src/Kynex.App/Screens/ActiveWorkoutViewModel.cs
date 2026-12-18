@@ -340,11 +340,17 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     }
 
     /// <inheritdoc/>
-    public override bool HasOverlay => !ShowsWorkout || IsSheetOpen || HasOpenSet;
+    public override bool HasOverlay => !ShowsWorkout || IsSheetOpen || HasOpenSet || IsWriting;
 
     /// <inheritdoc/>
     public override bool TryCloseOverlay()
     {
+        // While the store writes, Back changes nothing and does not leave the screen, so a failed write keeps the draft.
+        if (IsWriting)
+        {
+            return true;
+        }
+
         if (IsSheetOpen)
         {
             IsSheetOpen = false;
@@ -365,13 +371,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         if (HasOpenSet)
         {
-            // While the store writes, Back changes nothing, so a failed write still has the draft to retry.
-            if (!IsWriting)
-            {
-                Status = null;
-                SetOpen(id: null);
-            }
-
+            Status = null;
+            SetOpen(id: null);
             return true;
         }
 
@@ -731,7 +732,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                         IsWriting = true;
                         try
                         {
-                            _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel)).ConfigureAwait(true);
+                            // The unsaved values of the current set stay, so the delete does not fill the inputs again.
+                            _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel), prefill: false).ConfigureAwait(true);
                         }
                         finally
                         {
