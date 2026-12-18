@@ -594,6 +594,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             activityId,
             name,
             activity.IsCardio ? CardioDetail(activity) : Context.Formatter.Count(sets.Count),
+            activity.IsCardio ? null : Context.Formatter.Format(TextKey.DETAIL_SETS) + " " + Context.Formatter.Count(sets.Count),
             activity.IsCardio,
             sets,
             (

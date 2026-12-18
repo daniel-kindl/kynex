@@ -8,6 +8,7 @@ namespace Kynex.App.Screens;
 /// <param name="activityId">The activity.</param>
 /// <param name="name">The exercise name or the cardio kind.</param>
 /// <param name="detail">The number of sets, which an icon labels, or the cardio state.</param>
+/// <param name="detailName">The accessible name of the detail, for example "Sets 2", or null when the detail names itself.</param>
 /// <param name="isCardio">True for a cardio activity.</param>
 /// <param name="sets">The recorded sets.</param>
 /// <param name="names">The accessible names of the actions: select, move up, move down and remove.</param>
@@ -16,6 +17,7 @@ internal sealed class ActivityItem(
     Guid activityId,
     string name,
     string detail,
+    string? detailName,
     bool isCardio,
     IReadOnlyList<SetItem> sets,
     (string Select, string MoveUp, string MoveDown, string Remove) names,
@@ -29,6 +31,9 @@ internal sealed class ActivityItem(
 
     /// <summary>Gets the number of sets, or the cardio state.</summary>
     public string Detail { get; } = detail;
+
+    /// <summary>Gets the accessible name of the detail, for example "Sets 2", or null when the detail names itself.</summary>
+    public string? DetailName { get; } = detailName;
 
     /// <summary>Gets a value indicating whether the activity is cardio.</summary>
     public bool IsCardio { get; } = isCardio;

@@ -126,7 +126,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             _ = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
-            Assert.True(UiTree.HasLabeled(window, UiTree.Text("DurationLabel")));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel") + " 4:00");
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine")), window.FocusManager?.GetFocusedElement());
         });
     }

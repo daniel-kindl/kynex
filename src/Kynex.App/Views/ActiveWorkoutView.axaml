@@ -406,7 +406,7 @@
                                                         <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
                                                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
                                                             <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
-                                                            <TextBlock Classes="secondary tabular" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                                            <TextBlock Classes="secondary tabular" Text="{Binding Detail}" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </Button>

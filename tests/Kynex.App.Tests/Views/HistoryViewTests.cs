@@ -111,7 +111,7 @@ public sealed class HistoryViewTests : IDisposable
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-delete-{textScale * 100:F0}"));
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Cancel"))).ConfigureAwait(true);
-            Assert.True(UiTree.HasLabeled(window, UiTree.Text("DurationLabel")));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel") + " 4:00");
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteWorkout"))).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteWorkout"))).ConfigureAwait(true);

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Kynex.App.Screens;
@@ -30,14 +31,18 @@ public sealed class IconLabelViewTests : IDisposable
             await navigator.ShowDetailAsync(sessionId).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            foreach ((string label, string icon) in new[] { ("DetailStart", "IconStart"), ("DetailEnd", "IconEnd"), ("DetailPaused", "IconPausedTime"), ("DetailExercises", "IconWorkouts"), ("DetailSets", "IconSets"), ("DurationLabel", "IconTimer") })
+            WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel") + " " + detail.DurationText);
+            Assert.True(UiTree.HasIcon(window, "IconTimer"));
+            Assert.Equal(["IconStart", "IconEnd", "IconPausedTime", "IconWorkouts", "IconSets"], detail.Overview.Select(static line => line.IconKey), StringComparer.Ordinal);
+            foreach (DetailLine line in detail.Overview)
             {
-                string text = UiTree.Text(label);
-                Assert.DoesNotContain(UiTree.All<TextBlock>(window), block => string.Equals(block.Text, text, StringComparison.Ordinal));
-                Assert.True(UiTree.HasLabeled(window, text), label);
-                Assert.True(UiTree.HasIcon(window, icon), icon);
+                Assert.DoesNotContain(UiTree.All<TextBlock>(window), block => string.Equals(block.Text, line.Label, StringComparison.Ordinal));
+                _ = UiTree.Find<TextBlock>(window, line.Label + " " + line.Value);
+                Assert.True(UiTree.HasIcon(window, line.IconKey!), line.IconKey);
             }
 
+            Assert.DoesNotContain(UiTree.All<TextBlock>(window), block => string.Equals(block.Text, UiTree.Text("DurationLabel"), StringComparison.Ordinal));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Detail-icons");
         });

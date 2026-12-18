@@ -38,6 +38,8 @@ public sealed class WorkoutCorrectionViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("SaveTimes"));
             _ = UiTree.Find<Button>(window, UiTree.Text("SaveNotes"));
             _ = UiTree.Find<Button>(window, UiTree.Text("AddSet"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DetailSets") + " 2");
+            Assert.True(UiTree.HasIcon(window, "IconSets"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Correction-{width:F0}-{textScale * 100:F0}"));
