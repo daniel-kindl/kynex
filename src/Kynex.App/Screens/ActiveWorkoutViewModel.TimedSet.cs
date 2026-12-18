@@ -14,6 +14,9 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets a value indicating whether Complete set is the primary action: any set but a timed set, and a timed set while the store saves it.</summary>
     public bool ShowsCompleteSet => IsStrengthSelected && Timed.ShowsComplete;
 
+    /// <summary>Gets a value indicating whether the warm-up mark can change. A timed set keeps the mark that it had at Start until it is saved.</summary>
+    public bool CanToggleWarmup => !IsWriting && !Timed.IsLocked;
+
     /// <summary>Gets the current activity in the session, or null.</summary>
     internal SessionActivity? CurrentActivity => Selected is { IsCardio: false } selected ? _session?.Activities.FirstOrDefault(activity => activity.Id == selected.ActivityId) : null;
 
@@ -95,9 +98,24 @@ internal sealed partial class ActiveWorkoutViewModel
         CompleteSetCommand.RaiseCanExecuteChanged();
         NextStepCommand.RaiseCanExecuteChanged();
         OpenPickerCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(CanToggleWarmup));
         foreach (ActivityItem activity in Activities)
         {
             activity.SelectCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    /// <summary>Takes the saving state from the runner, which is the source of truth, after the screen showed again. The save may have ended while another screen covered this one.</summary>
+    internal void ReconcileTimedSaving()
+    {
+        if (Timed.IsSaving && !IsSaving)
+        {
+            OnTimedSaveStarted(Timed.SetNumber);
+        }
+        else if (!Timed.IsSaving && IsSaving)
+        {
+            IsSaving = false;
+            IsWriting = false;
         }
     }
 }

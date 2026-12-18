@@ -116,6 +116,9 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         }
     }
 
+    /// <summary>Gets a value indicating whether the store saves the set that ended.</summary>
+    public bool IsSaving => _runner.IsSaving;
+
     /// <summary>Gets a value indicating whether a screen must not add an exercise or end the workout: the timer starts, runs or saves.</summary>
     public bool IsLocked => _runner.IsLocked;
 

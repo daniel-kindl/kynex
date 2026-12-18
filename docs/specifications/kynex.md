@@ -334,7 +334,10 @@ pinned certificate, and Android refuses an update with another signer.
   wall clock changes nothing. Each set that ends is saved exactly once.
   A save that fails while no workout screen shows, also while the sensor
   screen covers it, keeps its time. The next workout screen shows it as a
-  draft. A pause freezes the timer before the store writes it. While a timed set starts, runs or
+  draft. A pause freezes the timer before the store writes it. The runner
+  is the source of truth for the saving state, so a save that ends under
+  another screen leaves nothing locked. The warm-up mark is fixed from
+  Start until the set is saved. While a timed set starts, runs or
   saves, the workout takes no new exercise and no cardio block. A new
   workout screen shows the weight, the target and the warm-up mark that the
   running set started with.

@@ -191,6 +191,60 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         Assert.Equal([10], await SavedSecondsAsync(active).ConfigureAwait(true));
     }
 
+    [Fact]
+    public async Task ASaveThatEndsWhileTheSensorScreenCoversTheWorkoutLeavesNothingLocked()
+    {
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(true);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(true);
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        await active.AddExerciseAsync(s_plank).ConfigureAwait(true);
+        active.Entry.DurationText = "0:10";
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+        ShellViewModel shell = new(navigator);
+        for (int second = 0; second < 3 + 10; second++)
+        {
+            _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+            shell.Tick();
+        }
+
+        Assert.True(active.IsSaving);
+        await navigator.ShowSensorsAsync().ConfigureAwait(true);
+        gate.SetResult();
+        for (int attempt = 0; attempt < 200 && _workspace.Services.TimedRunner.IsSaving; attempt++)
+        {
+            await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
+        }
+
+        Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
+
+        Assert.False(active.IsSaving);
+        Assert.False(active.IsWriting);
+        Assert.False(active.Entry.IsLocked);
+        Assert.True(active.CompleteSetCommand.CanExecute(parameter: null));
+        Assert.Equal([10], await SavedSecondsAsync(active).ConfigureAwait(true));
+    }
+
+    [Fact]
+    public async Task TheWarmUpMarkIsFixedFromStartUntilTheSetIsSaved()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10").ConfigureAwait(true);
+        Assert.True(active.CanToggleWarmup);
+
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        Assert.False(active.CanToggleWarmup);
+        Advance(active, 3 + 2);
+        await active.PauseCommand.ExecuteAsync().ConfigureAwait(true);
+        Assert.False(active.CanToggleWarmup);
+        await active.ResumeCommand.ExecuteAsync().ConfigureAwait(true);
+        Advance(active, 8);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+
+        Assert.True(active.CanToggleWarmup);
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();

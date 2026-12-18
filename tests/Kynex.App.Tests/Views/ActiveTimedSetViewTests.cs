@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Kynex.App.Views;
@@ -204,6 +205,21 @@ public sealed class ActiveTimedSetViewTests : IDisposable
             Assert.False(UiTree.Find<Button>(window, UiTree.Text("DecreaseLeadIn")).IsEffectivelyEnabled);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+        });
+    }
+
+    [Fact]
+    public Task TheWarmUpToggleIsOffWhileTheTimerRuns()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowTimedAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            Assert.True(UiTree.Find<ToggleButton>(window, UiTree.Text("WarmUpSet")).IsEffectivelyEnabled);
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Start set 1 · 0:10")).ConfigureAwait(true);
+            await AdvanceAsync(active, 3 + 2).ConfigureAwait(true);
+
+            Assert.False(UiTree.Find<ToggleButton>(window, UiTree.Text("WarmUpSet")).IsEffectivelyEnabled);
         });
     }
 

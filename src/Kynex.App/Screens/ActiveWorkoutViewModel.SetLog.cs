@@ -98,6 +98,7 @@ internal sealed partial class ActiveWorkoutViewModel
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasOverlay));
+                OnPropertyChanged(nameof(CanToggleWarmup));
                 Entry.IsLocked = value || Timed.IsBusy;
                 Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
