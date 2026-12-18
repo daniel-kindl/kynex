@@ -14,6 +14,8 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class HistoryViewModel : Screen
 {
+    private long? _shownRevision;
+
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public HistoryViewModel(ScreenContext context)
@@ -52,22 +54,31 @@ internal sealed class HistoryViewModel : Screen
     public AsyncCommand StartFreeCommand { get; }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Back from the detail shows this same screen again. When no workout changed since the last read, the rows stay,
+    /// so the list does not read and build every workout again.
+    /// </remarks>
     public override async Task ActivateAsync()
     {
+        long revision = Context.Services.Sessions.Revision;
+        if (revision == _shownRevision)
+        {
+            return;
+        }
+
         try
         {
             IReadOnlyList<WorkoutSummary> summaries = await Context.Services.Sessions.ListSummariesAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
-                .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
             List<object> rows = [];
-            foreach (DateOnly date in workouts.Keys.OrderDescending())
+            foreach (WorkoutDay day in WorkoutCalendar.Group(summaries, Context.TimeZone))
             {
-                rows.Add(new HistoryHeading(Context.Formatter.LongDate(date), rows.Count == 0));
-                rows.AddRange(workouts.GetValueOrDefault(date, []));
+                rows.Add(new HistoryHeading(day.Date, rows.Count == 0, Context.Formatter));
+                rows.AddRange(day.Workouts.Select(ToItem));
             }
 
             Rows = rows;
             IsEmpty = rows.Count == 0;
+            _shownRevision = revision;
         }
         catch (WorkoutStoreException)
         {
@@ -77,27 +88,10 @@ internal sealed class HistoryViewModel : Screen
 
     private HistoryItem ToItem(WorkoutSummary workout)
     {
-        Guid sessionId = workout.Id;
-        string date = SessionText.Date(Context, workout);
-        string time = SessionText.Times(Context, workout);
-        string duration = Context.Formatter.Duration(workout.ActiveDuration);
-        string size = SessionText.Size(Context, workout);
-        string names = workout.Activities.Count == 0
-            ? Context.Formatter.Format(TextKey.HISTORY_NO_EXERCISES)
-            : string.Join(Context.Formatter.Format(TextKey.NAME_SEPARATOR), workout.Activities.Select(activity => activity.ExerciseName ?? CardioNames.Of(Context.Formatter, activity.CardioType ?? CardioType.GenericCardio)));
-        return new HistoryItem(
-            sessionId,
-            date,
-            names,
-            time,
-            duration,
-            size,
-            Context.Formatter.Format(TextKey.HISTORY_ROW_DETAIL, time, workout.SetCount),
-            Context.Formatter.Format(TextKey.HISTORY_ROW, date, time, duration, size, names),
-            new AsyncCommand(() =>
-            {
-                LastOpened = sessionId;
-                return Context.Navigator.ShowDetailAsync(sessionId);
-            }));
+        return new HistoryItem(workout, Context, sessionId =>
+        {
+            LastOpened = sessionId;
+            return Context.Navigator.ShowDetailAsync(sessionId);
+        });
     }
 }

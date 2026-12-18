@@ -157,11 +157,17 @@ internal sealed class WorkoutDetailViewModel : Screen
         WorkoutProgress? progress;
         bool hasLedger;
         DisplayUnits units;
+
+        // The three reads do not depend on each other, so they run at the same time and the detail opens sooner.
+        Task<DisplayUnits> unitsRead = Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel);
+        Task<WorkoutProgress?> progressRead = Context.Services.Sessions.Progress.FindAsync(SessionId, ScreenContext.NoCancel);
+        Task<bool> ledgerRead = HeartRate.HadSensorAsync();
         try
         {
-            units = await Context.Services.Settings.GetDisplayUnitsAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            progress = await Context.Services.Sessions.Progress.FindAsync(SessionId, ScreenContext.NoCancel).ConfigureAwait(true);
-            hasLedger = await HeartRate.HadSensorAsync().ConfigureAwait(true);
+            await Task.WhenAll(unitsRead, progressRead, ledgerRead).ConfigureAwait(true);
+            units = await unitsRead.ConfigureAwait(true);
+            progress = await progressRead.ConfigureAwait(true);
+            hasLedger = await ledgerRead.ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {

@@ -56,8 +56,13 @@ public sealed class HistoryScreenTests : IDisposable
         HistoryViewModel history = await ShowHistoryAsync();
 
         Assert.Equal(
-            [new HistoryHeading(Heading(2026, 12, 6), IsFirst: true), next, new HistoryHeading(Heading(2026, 12, 5), IsFirst: false), second, first],
-            history.Rows.Select(static row => row is HistoryItem item ? item.SessionId : row));
+            [(Heading(2026, 12, 6), true), next, (Heading(2026, 12, 5), false), second, first],
+            history.Rows.Select(static row => row switch
+            {
+                HistoryItem item => item.SessionId,
+                HistoryHeading heading => (heading.Text, heading.IsFirst),
+                _ => row,
+            }));
         Assert.Same(history.Days()[1].Workouts[0], history.Rows[3]);
     }
 

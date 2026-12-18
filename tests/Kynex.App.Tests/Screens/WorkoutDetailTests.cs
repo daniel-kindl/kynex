@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
@@ -167,6 +168,19 @@ public sealed class WorkoutDetailTests : IDisposable
         HistoryItem target = Assert.IsType<HistoryItem>(history.FocusTarget);
         Assert.Equal(second, target.SessionId);
         Assert.Contains(target, history.Workouts());
+    }
+
+    [Fact]
+    public async Task BackFromTheDetailWithNoChangeKeepsTheHistoryRows()
+    {
+        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);
+        HistoryViewModel history = await ShowHistoryAsync();
+        IReadOnlyList<object> rows = history.Rows;
+        await history.Workouts().Single(item => item.SessionId == sessionId).OpenCommand.ExecuteAsync();
+
+        await Assert.IsType<WorkoutDetailViewModel>(_navigator.Current).BackCommand.ExecuteAsync();
+
+        Assert.Same(rows, history.Rows);
     }
 
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()
