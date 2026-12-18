@@ -44,6 +44,9 @@ internal sealed class FakeText : ITextSource
         [TextKey.LAST_TIME] = "Last time {0}",
         [TextKey.LAST_TIME_SEPARATOR] = " · ",
         [TextKey.LAST_TIME_MORE] = "+{0}",
+        [TextKey.UPDATE_AVAILABLE] = "Kynex {0} is available.",
+        [TextKey.UPDATE_TO] = "Update to {0}",
+        [TextKey.UPDATE_DOWNLOADING] = "Downloading {0}%",
     };
 
     public string Get(string key)

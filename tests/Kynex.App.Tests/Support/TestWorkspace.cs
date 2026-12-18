@@ -32,6 +32,7 @@ internal sealed class TestWorkspace : IDisposable
         _ = Directory.CreateDirectory(_directory);
         HeartRateSource = new FakeHeartRateSource(Clock);
         BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
+        Updates = new TestUpdates(_directory);
         Services = Open();
     }
 
@@ -54,6 +55,11 @@ internal sealed class TestWorkspace : IDisposable
     public AppServices Services { get; private set; }
 
     public TestBackup BackupKit { get; }
+
+    public TestUpdates Updates { get; }
+
+    /// <summary>Gets or sets a value indicating whether the services have an updater after the next <see cref="Restart"/>.</summary>
+    public bool HasUpdater { get; set; } = true;
 
     /// <summary>Gets or sets the version that the services report after the next <see cref="Restart"/>.</summary>
     public string Version { get; set; } = string.Empty;
@@ -120,6 +126,7 @@ internal sealed class TestWorkspace : IDisposable
         {
             Backup = BackupKit.Create(store, Clock),
             Version = Version,
+            Updates = HasUpdater ? Updates.Create(sessions) : null,
         };
     }
 }

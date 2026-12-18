@@ -11,8 +11,8 @@ using Xunit;
 namespace Kynex.App.Tests.Release;
 
 /// <summary>
-/// On the source of the release: Kynex asks only for the permissions that a feature needs, makes no network
-/// request, and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
+/// On the source of the release: Kynex asks only for the permissions that a feature needs, makes network requests only
+/// in the updater and only to GitHub (R23), and writes no raw log line outside its logger and the smoke report. The merged manifest of a device build is a
 /// separate record in docs/evidence/release-evidence.md.
 /// </summary>
 public sealed partial class ReleaseAuditTests
@@ -27,6 +27,8 @@ public sealed partial class ReleaseAuditTests
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R16)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R13)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R13)",
+        ["android.permission.INTERNET"] = "the update check and the APK download, only to GitHub (R20, R21, R23)",
+        ["android.permission.REQUEST_INSTALL_PACKAGES"] = "hand a verified update to the Android installer, which asks the user (R22)",
     };
 
     [Fact]
@@ -49,26 +51,30 @@ public sealed partial class ReleaseAuditTests
         Assert.Equal("neverForLocation", (string?)scan.Attribute(Android + "usesPermissionFlags"));
     }
 
+    /// <summary>Only the composition of the updater makes a network client (R23).</summary>
     [Fact]
-    public void NoProjectMakesANetworkClient()
+    public void OnlyTheUpdaterMakesANetworkClient()
     {
         string[] clients = [.. SourceFiles().Where(static file => NetworkClient.IsMatch(File.ReadAllText(file))).Select(Relative).Order(StringComparer.Ordinal)];
 
-        Assert.Empty(clients);
+        Assert.Equal(["src/Kynex.Android/Platform/UpdateHost.cs"], clients);
     }
 
+    /// <summary>The only web addresses in the code are the GitHub API and the release download host, in the updater (R23).</summary>
     [Fact]
-    public void NoCodeFileHasAWebAddress()
+    public void OnlyTheUpdaterHasAWebAddressAndItIsGitHub()
     {
         // The AXAML files have the XML namespace addresses, so only the code files are checked.
-        string[] hosts = [.. SourceFiles()
+        (string File, string Host)[] addresses = [.. SourceFiles()
             .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal))
-            .SelectMany(static file => WebAddress.Matches(File.ReadAllText(file)).Select(static match => match.Groups["host"].Value))
-            .Where(static host => !host.StartsWith("http://schemas.", StringComparison.Ordinal))
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)];
+            .SelectMany(static file => WebAddress.Matches(File.ReadAllText(file)).Select(match => (Relative(file), match.Groups["host"].Value)))
+            .Where(static address => !address.Item2.StartsWith("http://schemas.", StringComparison.Ordinal))
+            .Distinct()
+            .Order()];
 
-        Assert.Empty(hosts);
+        Assert.Equal(
+            [("src/Kynex.Infrastructure/Updates/GitHubUpdateSource.cs", "https://api.github.com")],
+            addresses);
     }
 
     /// <summary>

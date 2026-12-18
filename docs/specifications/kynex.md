@@ -17,6 +17,7 @@ local-first Android app for strength and cardio training.
 
 The primary user is the owner. Kynex has no account, no server and no
 subscription, and it works without a network for as long as Android runs it.
+Only the updater uses the network.
 
 ## 2. Principles
 
@@ -50,6 +51,8 @@ subscription, and it works without a network for as long as Android runs it.
 - Manual backup and restore, with optional password encryption.
 - A database snapshot that the user saves outside the app.
 - Dark-mode-first Android UI.
+- An in-app updater: a check for a newer GitHub Release, the download of its
+  APK and the handoff to the Android installer.
 
 ### Removed
 
@@ -57,10 +60,9 @@ These features were built and are now removed, with their code, tests,
 permissions and docs:
 
 - Weekly schedule and workout reminders. Migration 22 drops their tables.
-- The in-app updater: update checks, signed update manifests, revocation
-  ledger, download and install. Until it returns (see Deferred), the user
-  installs a newer signed APK from GitHub Releases, and Kynex has no network
-  permission.
+- The first in-app updater: update checks, signed update manifests,
+  revocation ledger, resumable download and install. R20 to R23 replace it
+  with a smaller design.
 - Health Connect export and import. The `health_*` tables stay untouched in
   existing databases, so imported records are not lost. Kynex no longer
   writes or shows them.
@@ -72,9 +74,9 @@ permissions and docs:
 
 Not now, and no code is kept for them:
 
-- An in-app updater. The owner plans to bring it back in a later version,
-  with a new design and its own specification. The removed code stays in
-  the Git history before this specification.
+- Signed update manifests, a revocation ledger, release notes in the app,
+  a resumable download and a scheduled check in the background. The
+  updater of R20 to R23 has none of them.
 - Analytics screens and charts. Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
@@ -102,6 +104,7 @@ proved.
 | J8 | Correct an old workout | History, workout, Edit. |
 | J9 | Back up and restore | Settings, Backup. Restore shows a preview first. |
 | J10 | Take the data out | Settings, Export database, Export, Save: a SQLite file in a folder the user picks. |
+| J11 | Update Kynex | Settings, Update to X.Y.Z, then confirm in the Android installer. |
 
 ## 5. Functional requirements
 
@@ -213,6 +216,48 @@ device check can prove.
   against a realistic generated history.
   AC: each example equals an independent computation (integration test).
 
+### Updates
+
+The updater trusts GitHub over HTTPS and the signing certificate. It has no
+key of its own. The release workflow already refuses an APK without the
+pinned certificate, and Android refuses an update with another signer.
+
+- **R20. Update check.** Kynex asks GitHub for the latest release of
+  `daniel-kindl/kynex`, with one unauthenticated request to
+  `api.github.com`. It checks when the app launches, at most once per
+  process, and when the user taps Check for updates in Settings. Kynex
+  offers a release only when it is not a draft or a pre-release, its tag is
+  `vX.Y.Z`, its version code (major * 10000 + minor * 100 + patch) is higher
+  than the installed one, and it has exactly one asset `kynex-X.Y.Z.apk`.
+  Settings then shows Update to X.Y.Z, and the Settings tab shows a dot.
+  Otherwise Settings says that Kynex is up to date. A failed check that the
+  user started says that Kynex could not check. A failed launch check shows
+  nothing.
+  AC: the offer, each refusal and each failure (unit and integration tests).
+- **R21. Download.** Kynex downloads the APK only after the user taps Update.
+  The asset address must be HTTPS on `github.com`. Settings shows the
+  progress and a Cancel button. Kynex keeps the file only when its size
+  equals the size of the asset and, when GitHub gives a SHA-256 digest, its
+  digest equals that value. It never writes more than the size of the asset.
+  AC: progress, cancel, a short file, a long file, a wrong digest and a
+  wrong address (integration tests).
+- **R22. Verify and install.** Kynex hands the APK to the Android installer
+  only when the package name equals the installed app, the version code
+  equals the offered release, and the APK has exactly one signer, the same
+  certificate as the installed app. Otherwise Kynex deletes the file and
+  says why. Android always asks the user to confirm the install. Without the
+  install permission, Kynex opens the Android setting for it. Kynex never
+  installs while a workout is active or paused, and checks this again just
+  before Android asks.
+  AC: each verification failure and the workout guard (unit tests), the
+  handoff (device check).
+- **R23. Network limits.** Only the updater makes network requests, and only
+  to `api.github.com`, `github.com` and the asset host that GitHub redirects
+  to. A request carries no account, token or identifier of the user. The
+  app has the `INTERNET` and `REQUEST_INSTALL_PACKAGES` permissions for the
+  updater only.
+  AC: the permission and source audit (unit tests).
+
 ## 6. Data model and semantics
 
 SQLite is the only store. [The database guide](../database.md) documents each
@@ -258,7 +303,8 @@ table. These rules hold for every table:
 
 ## 9. Privacy
 
-- Kynex has no network permission and sends nothing anywhere.
+- Kynex sends no data anywhere. Its only network requests are the update
+  check and the APK download of R20 to R23.
 - Logs carry no health values.
 - A backup can be encrypted. A database snapshot is plain and the UI says
   so.

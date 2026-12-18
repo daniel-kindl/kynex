@@ -33,7 +33,7 @@ internal static class UiTree
         Navigator navigator = new();
         ScreenContext context = new(workspace.Services, navigator, new ValueFormatter(new ResourceTextSource(), CultureInfo.GetCultureInfo("en-US")));
         await navigator.StartAsync(context).ConfigureAwait(true);
-        ShellView shell = new() { DataContext = new ShellViewModel(navigator) };
+        ShellView shell = new() { DataContext = new ShellViewModel(navigator, workspace.Services.Updates) };
         App.Theme.TextScale.Apply(shell, size => size * textScale);
         Window window = new() { Width = width, Height = height, Content = shell };
         window.Show();

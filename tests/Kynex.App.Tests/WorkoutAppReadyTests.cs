@@ -34,6 +34,24 @@ public sealed class WorkoutAppReadyTests : IDisposable
         Assert.Equal(1, count);
     }
 
+    /// <summary>R20: the launch checks for an update once, after Train has its data.</summary>
+    [Fact]
+    public async Task TheLaunchChecksForAnUpdateOnce()
+    {
+        _workspace.Updates.Feed.Latest = Kynex.Tests.UpdateFixtures.Release("v0.3.0");
+
+        await Ui.RunAsync(async () =>
+        {
+            WorkoutApp app = new(_workspace.Services);
+            await LaunchAsync(app, static () => { }).ConfigureAwait(true);
+            await app.WhenLaunchCheckedAsync().ConfigureAwait(true);
+            await app.WhenLaunchCheckedAsync().ConfigureAwait(true);
+        });
+
+        Assert.Equal(1, _workspace.Updates.Feed.Calls);
+        Assert.Equal(Kynex.Core.Updates.UpdatePhase.Available, _workspace.Services.Updates!.Status.Phase);
+    }
+
     [Fact]
     public async Task TheAppTimesEachTransitionOnTheUiThread()
     {
