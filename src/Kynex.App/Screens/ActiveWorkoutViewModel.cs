@@ -265,6 +265,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public override void Tick()
     {
         HeartRate.Refresh();
+        Recording.RefreshNotificationState();
         Recording.ApplyOutsideChange(ApplyOutsideChangeAsync);
 
         if (_session is not { } session)
