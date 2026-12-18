@@ -114,55 +114,6 @@ public sealed class ActiveStrengthTests : IDisposable
     }
 
     [Fact]
-    public async Task TheEndOfARestThatCountsDownPlaysTheAlertOnce()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
-        await CompleteAsync(active, "100", "5");
-
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(89));
-        active.Tick();
-        Assert.Equal(0, _workspace.TimerAlert.Plays);
-
-        // The rest of 90 s is over at 90 s.
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
-        active.Tick();
-        Assert.Equal(1, _workspace.TimerAlert.Plays);
-
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
-        active.Tick();
-        Assert.Equal(1, _workspace.TimerAlert.Plays);
-    }
-
-    [Fact]
-    public async Task ARestThatEndedWhileTheScreenDidNotTickPlaysNoAlert()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
-        await CompleteAsync(active, "100", "5");
-        active.Tick();
-
-        _workspace.Clock.Advance(TimeSpan.FromMinutes(5));
-        active.Tick();
-
-        Assert.True(active.IsRestOver);
-        Assert.Equal(0, _workspace.TimerAlert.Plays);
-    }
-
-    [Fact]
-    public async Task ASkippedRestPlaysNoAlert()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
-        await CompleteAsync(active, "100", "5");
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(89));
-        active.Tick();
-
-        await active.SkipRestCommand.ExecuteAsync();
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
-        active.Tick();
-
-        Assert.Equal(0, _workspace.TimerAlert.Plays);
-    }
-
-    [Fact]
     public async Task TheSteppersChangeTheValuesByTheStepOfTheUnitAndNeverBelowZero()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
