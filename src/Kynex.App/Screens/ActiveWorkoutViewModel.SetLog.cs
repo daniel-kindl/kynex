@@ -96,8 +96,11 @@ internal sealed partial class ActiveWorkoutViewModel
         {
             if (SetProperty(ref field, value))
             {
+                Entry.IsLocked = value;
+                Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
                 NextStepCommand.RaiseCanExecuteChanged();
+                CloseOpenSetCommand.RaiseCanExecuteChanged();
                 foreach (SetItem item in Selected?.Sets ?? [])
                 {
                     item.EditCommand.RaiseCanExecuteChanged();

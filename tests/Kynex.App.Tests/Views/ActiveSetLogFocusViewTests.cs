@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Xunit;
@@ -44,6 +45,9 @@ public sealed class ActiveSetLogFocusViewTests : IDisposable
 
             Assert.False(HasClass(spinner, "saving"));
             Assert.False(spinner.IsEffectivelyVisible);
+            double stopped = await AngleAsync(spinner).ConfigureAwait(true);
+            await Task.Delay(150, TestContext.Current.CancellationToken).ConfigureAwait(true);
+            Assert.Equal(stopped, await AngleAsync(spinner).ConfigureAwait(true));
         });
     }
 
@@ -69,6 +73,68 @@ public sealed class ActiveSetLogFocusViewTests : IDisposable
             AssertRowFocused(window, active);
             Assert.Equal("105 kg × 5", active.Selected!.Sets[0].Values);
         });
+    }
+
+    [Fact]
+    public Task TheCurrentSetInputsAndTheWarmUpToggleAreOffWhileASetSaves()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            ToggleButton warmUp = Assert.Single(UiTree.All<ToggleButton>(window));
+            Assert.True(warmUp.IsEffectivelyEnabled);
+            Assert.All(Inputs(window), static control => Assert.True(control.IsEffectivelyEnabled));
+            TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _workspace.Sessions.UpdateGate = gate.Task;
+
+            Task saving = active.CompleteSetCommand.ExecuteAsync();
+            UiTree.Settle();
+
+            Assert.False(warmUp.IsEffectivelyEnabled);
+            Assert.NotEmpty(Inputs(window));
+            Assert.All(Inputs(window), static control => Assert.False(control.IsEffectivelyEnabled));
+
+            gate.SetResult();
+            await saving.ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.True(UiTree.All<ToggleButton>(window).Single().IsEffectivelyEnabled);
+            Assert.All(Inputs(window), static control => Assert.True(control.IsEffectivelyEnabled));
+        });
+    }
+
+    [Fact]
+    public Task TheInputsOfAnOpenSetAreOffWhileItSaves()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+            await CompleteAsync(window, active).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Edit Set 1, 100 kg × 5")).ConfigureAwait(true);
+            active.Editor.WeightText = "105";
+            Assert.All(Inputs(window), static control => Assert.True(control.IsEffectivelyEnabled));
+            TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _workspace.Sessions.UpdateGate = gate.Task;
+
+            Task saving = active.Selected!.Sets[0].SaveCommand!.ExecuteAsync();
+            UiTree.Settle();
+
+            Assert.NotEmpty(Inputs(window));
+            Assert.All(Inputs(window), static control => Assert.False(control.IsEffectivelyEnabled));
+            Assert.False(UiTree.Find<Button>(window, UiTree.Text("Cancel")).IsEffectivelyEnabled);
+
+            gate.SetResult();
+            await saving.ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Assert.All(Inputs(window), static control => Assert.True(control.IsEffectivelyEnabled));
+        });
+    }
+
+    private static Control[] Inputs(Window window)
+    {
+        return [.. UiTree.All<TextBox>(window), .. UiTree.All<Button>(window).Where(static button => HasClass(button, "stepper") && !HasClass(button, "small"))];
     }
 
     private static void AssertRowFocused(Window window, ActiveWorkoutViewModel active)

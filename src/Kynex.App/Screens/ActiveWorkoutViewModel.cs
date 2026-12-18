@@ -37,7 +37,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             Status = null;
             SetOpen(id: null);
             return Task.CompletedTask;
-        }, () => HasOpenSet);
+        }, () => HasOpenSet && !IsWriting);
         NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep && !IsWriting);
         Entry = new SetEntry(context.Formatter);
         Editor = new SetEntry(context.Formatter);
@@ -365,8 +365,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         if (HasOpenSet)
         {
-            Status = null;
-            SetOpen(id: null);
+            // While the store writes, Back changes nothing, so a failed write still has the draft to retry.
+            if (!IsWriting)
+            {
+                Status = null;
+                SetOpen(id: null);
+            }
+
             return true;
         }
 

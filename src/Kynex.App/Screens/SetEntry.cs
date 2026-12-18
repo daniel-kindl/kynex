@@ -106,6 +106,13 @@ internal sealed class SetEntry : ObservableObject
         set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets or sets a value indicating whether the inputs are locked, because the store writes the set log.</summary>
+    public bool IsLocked
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets the command that adds one weight step: 2.5 kg or 5 lb.</summary>
     public RelayCommand IncreaseWeightCommand { get; }
 

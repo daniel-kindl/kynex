@@ -451,6 +451,63 @@ public sealed class ActiveSetLogTests : IDisposable
         Assert.True(active.IsWarmup);
     }
 
+    [Fact]
+    public async Task BackIsConsumedWhileACorrectionWritesSoAFailedWriteKeepsTheDraft()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
+        active.Editor.WeightText = "105";
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task saving = active.Selected.Sets[0].SaveCommand!.ExecuteAsync();
+        _workspace.Sessions.FailUpdates = true;
+
+        Assert.True(active.TryCloseOverlay());
+        Assert.False(active.CloseOpenSetCommand.CanExecute(parameter: null));
+        await active.CloseOpenSetCommand.ExecuteAsync();
+        Assert.True(active.HasOpenSet);
+
+        gate.SetResult();
+        await saving.ConfigureAwait(true);
+
+        Assert.True(active.HasStatus);
+        Assert.True(active.HasOpenSet);
+        Assert.Equal("105", active.Editor.WeightText);
+        Assert.True(active.CloseOpenSetCommand.CanExecute(parameter: null));
+        Assert.True(active.TryCloseOverlay());
+        Assert.False(active.HasOpenSet);
+    }
+
+    [Fact]
+    public async Task BackIsConsumedWhileADeleteWritesAndTheInputsOfBothSetsAreLocked()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
+        active.Editor.WeightText = "111";
+        await active.Selected.Sets[0].RemoveCommand.ExecuteAsync();
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task deleting = active.Confirmation!.ConfirmCommand.ExecuteAsync();
+        _workspace.Sessions.FailUpdates = true;
+
+        Assert.True(active.TryCloseOverlay());
+        Assert.True(active.HasOpenSet);
+        Assert.True(active.Entry.IsLocked);
+        Assert.True(active.Editor.IsLocked);
+
+        gate.SetResult();
+        await deleting.ConfigureAwait(true);
+
+        Assert.True(active.HasOpenSet);
+        Assert.Equal("111", active.Editor.WeightText);
+        Assert.False(active.Entry.IsLocked);
+        Assert.False(active.Editor.IsLocked);
+    }
+
     private static async Task CompleteAsync(ActiveWorkoutViewModel active, string weight, string reps)
     {
         active.Entry.WeightText = weight;

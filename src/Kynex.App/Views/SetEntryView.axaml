@@ -3,7 +3,7 @@
              xmlns:screens="using:Kynex.App.Screens"
              x:Class="Kynex.App.Views.SetEntryView"
              x:DataType="screens:SetEntry">
-    <StackPanel Spacing="{StaticResource Space4}">
+    <StackPanel Spacing="{StaticResource Space4}" IsEnabled="{Binding !IsLocked}">
         <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding ShowWeight}">
             <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding WeightLabel}" />
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
