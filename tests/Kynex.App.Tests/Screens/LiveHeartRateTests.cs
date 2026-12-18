@@ -160,6 +160,18 @@ public sealed class LiveHeartRateTests : IDisposable
     }
 
     [Fact]
+    public async Task ADisconnectAfterTheEndOfTheSetKeepsTheValueAtTheEndOfTheSet()
+    {
+        LiveHeartRate live = await LoadAsync();
+
+        live.Show(Live(160), At(8), isActive: true, restStartedAt: null);
+        live.Show(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), At(11), isActive: true, restStartedAt: At(10));
+        live.Show(Live(130), At(20), isActive: true, restStartedAt: At(10));
+
+        Assert.Equal("−30 bpm since the set", live.RecoveryText);
+    }
+
+    [Fact]
     public async Task WithoutAValueAtTheEndOfTheSetThereIsNoChange()
     {
         LiveHeartRate live = await LoadAsync();
