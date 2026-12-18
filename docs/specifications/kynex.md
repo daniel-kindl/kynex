@@ -150,9 +150,9 @@ device check can prove.
   has no target at its position, nothing carries. The next set then offers the
   set before, else the last target. The planned rows follow the entry at once,
   before the save. A changed input is outlined until the set is saved, and its
-  help text says "Changed from" with the offered value. Correcting a done set
-  does not change the entry. A delete offers the start again for an unchanged
-  entry and keeps a real draft. A starting value is not a recorded value.
+  help text says "Changed from" with the offered value. A correction or a delete
+  of a done set offers the start again for an unchanged entry. It keeps a real
+  draft. A starting value is not a recorded value.
   AC: an unconfirmed starting value is never stored as a set. The targets
   come from the newest completed workout (view-model and store tests). Take
   three targets of 100 kg × 5. A change to 102.5 kg shows 102.5 kg × 5 in both

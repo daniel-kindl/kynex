@@ -246,6 +246,11 @@ internal sealed partial class ActiveWorkoutViewModel
             {
                 _openSetId = null;
                 await ReloadAsync(prefill: false).ConfigureAwait(true);
+                if (Entry.IsUntouched)
+                {
+                    // An offer that the user did not change follows the corrected set. A real draft stays.
+                    Prefill();
+                }
             }
         }
         finally

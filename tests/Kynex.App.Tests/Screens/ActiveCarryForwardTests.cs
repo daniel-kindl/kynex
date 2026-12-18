@@ -245,6 +245,25 @@ public sealed class ActiveCarryForwardTests : IDisposable
     }
 
     [Fact]
+    public async Task ACorrectionOffersTheStartAgainWhenTheEntryIsUntouchedAndKeepsARealDraft()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 100m, 100m);
+        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.Equal("100", active.Entry.WeightText);
+
+        await CorrectFirstSetAsync(active, "105");
+
+        Assert.Equal("105", active.Entry.WeightText);
+        Assert.False(active.Entry.WeightChanged);
+        Assert.Equal(["105 kg × 5"], Values(active));
+
+        active.Entry.WeightText = "111";
+        await CorrectFirstSetAsync(active, "106");
+
+        Assert.Equal("111", active.Entry.WeightText);
+    }
+
+    [Fact]
     public async Task AnAddedLoadOnABodyweightTargetIsMarkedChangedAndCarries()
     {
         _ = await _workspace.FinishedBodyweightWorkoutAsync(3);
@@ -260,6 +279,13 @@ public sealed class ActiveCarryForwardTests : IDisposable
         Assert.NotEqual(before, Values(active));
         Assert.Equal(2, Values(active).Length);
         Assert.Equal("2.5", active.Entry.WeightText);
+    }
+
+    private static async Task CorrectFirstSetAsync(ActiveWorkoutViewModel active, string weight)
+    {
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync().ConfigureAwait(false);
+        active.Editor.WeightText = weight;
+        await active.Selected.Sets[0].SaveCommand!.ExecuteAsync().ConfigureAwait(false);
     }
 
     private static async Task DeleteFirstSetAsync(ActiveWorkoutViewModel active)
