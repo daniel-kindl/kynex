@@ -479,7 +479,8 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         DismissNoticeCommand.RaiseCanExecuteChanged();
     }
 
-    private void HideNotice()
+    /// <summary>Hides the message about a set that was not saved. The store removes its marker when any set is recorded.</summary>
+    public void HideNotice()
     {
         Notice = null;
         DismissNoticeCommand.RaiseCanExecuteChanged();

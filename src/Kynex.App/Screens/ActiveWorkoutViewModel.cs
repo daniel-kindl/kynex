@@ -509,6 +509,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             if (saved)
             {
                 IsWarmup = false;
+
+                // Recording a set removes the marker of a timed set that was not saved, so its message ends too.
+                Timed.HideNotice();
             }
 
             return saved;

@@ -198,6 +198,25 @@ public sealed class ActiveTimedSetTests : IDisposable
     }
 
     [Fact]
+    public async Task ASetLoggedAfterTheNoticeEndsItOnScreenAsInTheStore()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + 10);
+        Guid sessionId = active.SessionId;
+        _workspace.Restart();
+        ActiveWorkoutViewModel reopened = await OpenAsync(sessionId);
+        Assert.True(reopened.Timed.HasNotice);
+
+        reopened.Entry.DurationText = "0:20";
+        await reopened.CompleteSetCommand.ExecuteAsync();
+
+        _ = Assert.Single(await SavedSecondsAsync(reopened));
+        Assert.False(reopened.Timed.HasNotice);
+        Assert.False((await OpenAsync(sessionId)).Timed.HasNotice);
+    }
+
+    [Fact]
     public async Task ASetThatSavedLeavesNoMessageForTheNextProcess()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
