@@ -125,6 +125,7 @@ internal static class AppHost
             new RoutineCommands(store),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
+            new TimedSetCommands(store),
             heartRate,
             Recording,
             BluetoothAccess,

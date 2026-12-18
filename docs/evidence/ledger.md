@@ -49,7 +49,7 @@ A release needs PASS for each requirement. This ledger has 19 PASS, 5 PORTABLE P
 | R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress, through the GitHub redirect, and passed the size and digest checks (build `414fcdc`) | PASS |
 | R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
 | R23 | `GitHubReleaseFeedTests`, `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
-| R24 | `TimedSetTimerTests` | none | NOT RUN: a timed set, a pause and a killed process on the SM-A146P with the current build | PORTABLE PASS |
+| R24 | `TimedSetTimerTests`, `TimedSetStoreTests`, `TimedSetMigrationTests`, `ActiveTimedSetTests`, `ActiveTimedSetViewTests`, `RoutineEditorTimerViewTests` | none | NOT RUN: a timed set, a pause and a killed process on the SM-A146P with the current build | PORTABLE PASS |
 
 ## Device runs
 

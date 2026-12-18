@@ -53,6 +53,24 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+                        <!-- The get-ready time before a timed set (R24): the name above, then Shorter, the value and Longer, as the rest default. -->
+                        <Border Padding="{StaticResource RowPadding}">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="LeadInLabel" Grid.Column="1" Text="{StaticResource SettingsLeadIn}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                    <Button Classes="icon stepper" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
+                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding LeadInText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #LeadInLabel}" />
+                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseLeadInCommand}" AutomationProperties.Name="{StaticResource IncreaseLeadIn}">
+                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space4}">
                                 <Path Classes="icon" Data="{StaticResource IconHeartRate}" VerticalAlignment="Center" />

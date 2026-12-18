@@ -31,15 +31,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         : base(context)
     {
         SessionId = sessionId;
-        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet && !IsWriting);
+        Entry = new SetEntry(context.Formatter, OnEntryValuesChanged);
+        Timed = TimedSetPanel.For(context, sessionId, Entry, this);
+        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet && !IsWriting && !Timed.IsBusy);
         CloseOpenSetCommand = new AsyncCommand(() =>
         {
             Status = null;
             SetOpen(id: null);
             return Task.CompletedTask;
         }, () => HasOpenSet && !IsWriting);
-        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting);
-        Entry = new SetEntry(context.Formatter, RefreshPlannedSets);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting && !Timed.IsBusy);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
@@ -310,6 +311,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
+        await Timed.LoadNoticeAsync().ConfigureAwait(true);
         if (Recording.IsHeld)
         {
             // A question holds the recording back. Show the gaps only.
@@ -343,6 +345,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         RefreshZoneStrip();
         TickCardio(session, now);
+        Timed.Tick(IsRestRunning, IsRestOver);
     }
 
     /// <inheritdoc/>
@@ -418,6 +421,12 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
     }
 
+    private void OnEntryValuesChanged()
+    {
+        RefreshPlannedSets();
+        Timed.RefreshStartLabel();
+    }
+
     private void OnPickerOpenChanged()
     {
         if (Picker.IsOpen)
@@ -442,6 +451,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return;
         }
 
+        _ = await RecordSetAsync(selected, measurement).ConfigureAwait(true);
+    }
+
+    private async Task<bool> RecordSetAsync(ActivityItem selected, SetMeasurement measurement)
+    {
         Guid setId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         bool isWarmup = IsWarmup;
         _savingNumber = selected.Sets.Count + 1;
@@ -449,10 +463,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         IsSaving = true;
         try
         {
-            if (await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true))
+            bool saved = await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true);
+            if (saved)
             {
                 IsWarmup = false;
             }
+
+            return saved;
         }
         finally
         {
@@ -609,6 +626,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         ApplyOpenSet();
         await LastTime.ShowAsync(_session.Activities.FirstOrDefault(activity => activity.Id == selected?.ActivityId), _units.Weight).ConfigureAwait(true);
         ReloadCardio(prefill);
+        Timed.Sync();
         OnStateChanged();
         if (prefill)
         {
@@ -676,7 +694,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 Context.Formatter.Format(TextKey.MOVE_DOWN_NAME, name),
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
-                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting),
+                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting && !Timed.IsBusy),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))

@@ -48,6 +48,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeScreenWake Screen { get; } = new();
 
+    public RecordingTimerCues Cues { get; } = new();
+
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -121,6 +123,7 @@ internal sealed class TestWorkspace : IDisposable
             new RoutineCommands(Sessions),
             new ExerciseCatalogCommands(store),
             new TrainingSettingsCommands(store),
+            new TimedSetCommands(Sessions),
             _capture,
             _recording,
             Permission,
@@ -128,6 +131,7 @@ internal sealed class TestWorkspace : IDisposable
         {
             Backup = BackupKit.Create(store, Clock),
             Version = Version,
+            TimerCues = Cues,
             Updates = HasUpdater ? Updates.Create(sessions) : null,
         };
     }

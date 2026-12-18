@@ -31,7 +31,6 @@ internal static class TextKey
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
 
-
     /// <summary>The name line of a History row for a workout with no activities.</summary>
     internal const string HISTORY_NO_EXERCISES = "HistoryNoExercises";
 
@@ -186,7 +185,6 @@ internal static class TextKey
 
     /// <summary>The accessible name of a picker choice. {0} is the name.</summary>
     internal const string ADD_ACTIVITY_NAME = "AddActivityName";
-
 
     /// <summary>The accessible name of the select action. {0} is the name.</summary>
     internal const string SELECT_ACTIVITY_NAME = "SelectActivityName";
@@ -469,7 +467,6 @@ internal static class TextKey
         return "ExerciseName." + builtInKey;
     }
 
-
     /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
     internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
 
@@ -563,7 +560,6 @@ internal static class TextKey
     /// <summary>The suggested name of a new backup file. {0} is the date as yyyy-MM-dd.</summary>
     internal const string BACKUP_FILE_NAME = "BackupFileName";
 
-
     /// <summary>The title of the question before a database export.</summary>
     internal const string EXPORT_DATABASE_TITLE = "ExportDatabaseTitle";
 
@@ -602,7 +598,6 @@ internal static class TextKey
 
     /// <summary>The summary of a picked backup file. {0} date, {1} workouts, {2} routines, {3} custom exercises.</summary>
     internal const string RESTORE_SUMMARY = "RestoreSummary";
-
 
     /// <summary>The preview label of the items that the backup adds.</summary>
     internal const string RESTORE_COUNT_ADD = "RestoreCountAdd";
@@ -667,7 +662,6 @@ internal static class TextKey
     /// <summary>The accessible name of a choice. {0} is the item, {1} is the choice.</summary>
     internal const string CHOICE_NAME = "ChoiceName";
 
-
     /// <summary>The title of the question before a replace.</summary>
     internal const string RESTORE_REPLACE_TITLE = "RestoreReplaceTitle";
 
@@ -722,8 +716,6 @@ internal static class TextKey
     /// <summary>The sets of the last time that the line does not show. {0} is their number.</summary>
     internal const string LAST_TIME_MORE = "LastTimeMore";
 
-
-
     /// <summary>The status while a check runs.</summary>
     internal const string UPDATE_CHECKING = "UpdateChecking";
 
@@ -738,7 +730,6 @@ internal static class TextKey
 
     /// <summary>The download progress. {0} is the percent.</summary>
     internal const string UPDATE_DOWNLOADING = "UpdateDownloading";
-
 
     /// <summary>The status after the handoff to the Android installer.</summary>
     internal const string UPDATE_INSTALLING = "UpdateInstalling";
@@ -787,4 +778,58 @@ internal static class TextKey
 
     /// <summary>The rise of the heart rate since the set ended. {0} is the rise in bpm.</summary>
     internal const string HEART_RATE_RISE = "HeartRateRise";
+
+    /// <summary>The label of Start for a timed set when no target time is typed.</summary>
+    internal const string TIMED_START_NO_TIME = "TimedStartNoTime";
+
+    /// <summary>The primary action that starts a timed set. {0} is the set number, {1} the target time.</summary>
+    internal const string TIMED_START = "TimedStart";
+
+    /// <summary>The primary action that stops a running timed set. {0} is the set number.</summary>
+    internal const string TIMED_STOP = "TimedStop";
+
+    /// <summary>The primary action during the lead-in, which cancels the timed set. {0} is the set number.</summary>
+    internal const string TIMED_CANCEL = "TimedCancel";
+
+    /// <summary>The label of the lead-in before a timed set.</summary>
+    internal const string TIMED_GET_READY = "TimedGetReady";
+
+    /// <summary>The label under the remaining time of a timed set.</summary>
+    internal const string TIMED_LEFT = "TimedLeft";
+
+    /// <summary>The label under the overtime of a timed set.</summary>
+    internal const string TIMED_PAST_TARGET = "TimedPastTarget";
+
+    /// <summary>The label of a timed set that is paused.</summary>
+    internal const string TIMED_PAUSED = "TimedPaused";
+
+    /// <summary>The total time of a timed set in overtime. {0} is the time.</summary>
+    internal const string TIMED_HELD = "TimedHeld";
+
+    /// <summary>The time past the target. {0} is the time.</summary>
+    internal const string TIMED_OVER = "TimedOver";
+
+    /// <summary>The name of the ring for a screen reader. {0} is the seconds.</summary>
+    internal const string TIMED_RING_LEFT = "TimedRingLeft";
+
+    /// <summary>The name of the ring with one second left.</summary>
+    internal const string TIMED_RING_LEFT_ONE = "TimedRingLeftOne";
+
+    /// <summary>The name of the ring in overtime. {0} is the seconds.</summary>
+    internal const string TIMED_RING_OVER = "TimedRingOver";
+
+    /// <summary>The name of the ring one second past the target.</summary>
+    internal const string TIMED_RING_OVER_ONE = "TimedRingOverOne";
+
+    /// <summary>The name of the ring during the lead-in. {0} is the seconds.</summary>
+    internal const string TIMED_RING_LEAD_IN = "TimedRingLeadIn";
+
+    /// <summary>The name of the ring with one second of lead-in left.</summary>
+    internal const string TIMED_RING_LEAD_IN_ONE = "TimedRingLeadInOne";
+
+    /// <summary>The message after the process ended while a timed set ran. {0} is the set number.</summary>
+    internal const string TIMED_NOT_SAVED = "TimedNotSaved";
+
+    /// <summary>The lead-in. {0} is the seconds.</summary>
+    internal const string LEAD_IN_VALUE = "LeadInValue";
 }

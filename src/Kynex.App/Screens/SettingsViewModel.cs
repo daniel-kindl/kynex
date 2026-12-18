@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
@@ -20,6 +21,7 @@ internal sealed class SettingsViewModel : Screen
     private static readonly TimeSpan s_restLongest = TimeSpan.FromMinutes(10);
 
     private TimeSpan _rest = TrainingSettingsCommands.ShippedRestDefault;
+    private TimeSpan _leadIn = TrainingSettingsCommands.ShippedLeadIn;
 
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -28,6 +30,8 @@ internal sealed class SettingsViewModel : Screen
     {
         IncreaseRestCommand = new AsyncCommand(() => StepRestAsync(s_restStep), () => _rest < s_restLongest);
         DecreaseRestCommand = new AsyncCommand(() => StepRestAsync(-s_restStep), () => _rest > TimeSpan.Zero);
+        IncreaseLeadInCommand = new AsyncCommand(() => StepLeadInAsync(1), () => LeadInIndex() < TrainingSettingsCommands.LeadInChoices.Count - 1);
+        DecreaseLeadInCommand = new AsyncCommand(() => StepLeadInAsync(-1), () => LeadInIndex() > 0);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
@@ -44,6 +48,19 @@ internal sealed class SettingsViewModel : Screen
         get;
         private set => SetProperty(ref field, value);
     } = string.Empty;
+
+    /// <summary>Gets the get-ready time before a timed set, such as "3 s".</summary>
+    public string LeadInText
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets the command that picks the next longer get-ready time.</summary>
+    public AsyncCommand IncreaseLeadInCommand { get; }
+
+    /// <summary>Gets the command that picks the next shorter get-ready time.</summary>
+    public AsyncCommand DecreaseLeadInCommand { get; }
 
     /// <summary>Gets a value indicating whether the status reports a success, so it shows with the success icon.</summary>
     public bool StatusIsSuccess
@@ -115,6 +132,7 @@ internal sealed class SettingsViewModel : Screen
         try
         {
             ShowRest(await Context.Services.Settings.GetRestDefaultAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+            ShowLeadIn(await Context.Services.Settings.GetLeadInAsync(ScreenContext.NoCancel).ConfigureAwait(true));
         }
         catch (WorkoutStoreException)
         {
@@ -146,6 +164,36 @@ internal sealed class SettingsViewModel : Screen
         RestText = Context.Formatter.Duration(rest);
         IncreaseRestCommand.RaiseCanExecuteChanged();
         DecreaseRestCommand.RaiseCanExecuteChanged();
+    }
+
+    private int LeadInIndex()
+    {
+        return TrainingSettingsCommands.LeadInChoices.ToList().IndexOf(_leadIn);
+    }
+
+    private void ShowLeadIn(TimeSpan leadIn)
+    {
+        _leadIn = leadIn;
+        LeadInText = Context.Formatter.Format(TextKey.LEAD_IN_VALUE, Context.Formatter.Count((int)leadIn.TotalSeconds));
+        IncreaseLeadInCommand.RaiseCanExecuteChanged();
+        DecreaseLeadInCommand.RaiseCanExecuteChanged();
+    }
+
+    private async Task StepLeadInAsync(int direction)
+    {
+        TimeSpan next = TrainingSettingsCommands.LeadInChoices[LeadInIndex() + direction];
+        try
+        {
+            await Context.Services.Settings.SetLeadInAsync(next, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
+            return;
+        }
+
+        Status = null;
+        ShowLeadIn(next);
     }
 
     private async Task StepRestAsync(TimeSpan change)

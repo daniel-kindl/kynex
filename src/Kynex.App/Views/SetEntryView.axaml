@@ -30,7 +30,7 @@
             </Grid>
         </StackPanel>
 
-        <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding ShowDuration}">
+        <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding ShowDurationInput}">
             <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
                 <Button Classes="icon stepper" Command="{Binding DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">

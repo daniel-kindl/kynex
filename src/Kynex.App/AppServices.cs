@@ -14,6 +14,7 @@ namespace Kynex.App;
 /// <param name="routines">The routine commands.</param>
 /// <param name="catalog">The exercise catalog commands.</param>
 /// <param name="settings">The training settings commands.</param>
+/// <param name="timedSets">The timed set commands.</param>
 /// <param name="heartRate">The heart rate capture of the process.</param>
 /// <param name="recording">The recording of the open session, shared with the recording service.</param>
 /// <param name="permission">Asks for the Bluetooth permissions.</param>
@@ -23,6 +24,7 @@ public sealed class AppServices(
     RoutineCommands routines,
     ExerciseCatalogCommands catalog,
     TrainingSettingsCommands settings,
+    TimedSetCommands timedSets,
     HeartRateCapture heartRate,
     WorkoutRecording recording,
     IBluetoothAccess permission,
@@ -39,6 +41,12 @@ public sealed class AppServices(
 
     /// <summary>Gets the training settings commands.</summary>
     public TrainingSettingsCommands Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    /// <summary>Gets the timed set commands.</summary>
+    public TimedSetCommands TimedSets { get; } = timedSets ?? throw new ArgumentNullException(nameof(timedSets));
+
+    /// <summary>Gets the signals of the timers: the lead-in and the end of a timed set, and the end of a rest. The default does nothing. The Android host sets it.</summary>
+    public ITimerCues TimerCues { get; init; } = NoTimerCues.Instance;
 
     /// <summary>Gets the heart rate capture.</summary>
     public HeartRateCapture HeartRate { get; } = heartRate ?? throw new ArgumentNullException(nameof(heartRate));

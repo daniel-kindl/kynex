@@ -134,7 +134,7 @@ internal sealed partial class ActiveWorkoutViewModel
 
     private string CardioName(CardioType type)
     {
-        return CardioNames.Of(Context.Formatter, type);
+        return CardioPanel.NameOf(Context.Formatter, type);
     }
 
     private void ReloadCardio(bool fillInputs)
