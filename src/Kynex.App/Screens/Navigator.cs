@@ -197,6 +197,11 @@ internal sealed class Navigator : ObservableObject
 
     private async Task PushAsync(Screen screen)
     {
+        if (_stack.Count > 0)
+        {
+            _stack[^1].Cover();
+        }
+
         _stack.Add(screen);
         OnPropertyChanged(nameof(Current));
         await screen.ActivateAsync().ConfigureAwait(true);

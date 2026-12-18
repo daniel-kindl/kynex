@@ -312,6 +312,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
 
+        Timed.Attach();
         if (Timed.RunningActivityId is { } running)
         {
             // A timer that kept running while the screen was away belongs to its activity.
@@ -355,6 +356,12 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         RefreshZoneStrip();
         TickCardio(session, now);
         Timed.Tick(IsRestRunning, IsRestOver);
+    }
+
+    /// <inheritdoc/>
+    public override void Cover()
+    {
+        Timed.Detach();
     }
 
     /// <inheritdoc/>
@@ -445,9 +452,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task PauseAsync()
     {
-        // A set that reaches its target at this moment saves first, because a paused workout takes no new set.
-        await Timed.SettleAsync().ConfigureAwait(true);
-        _ = await RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true);
+        // A set that reaches its target at this moment saves first, because a paused workout takes no new set. Then the timer
+        // freezes before the store writes the pause, so no target passes in the gap.
+        await Timed.FreezeAsync().ConfigureAwait(true);
+        if (!await RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true) && !IsPaused)
+        {
+            Timed.Thaw();
+        }
     }
 
     private void OnEntryValuesChanged()

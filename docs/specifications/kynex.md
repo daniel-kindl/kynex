@@ -332,8 +332,9 @@ pinned certificate, and Android refuses an update with another signer.
   Stop and Cancel are off while the workout is paused, so the user resumes
   first. The timer measures time with the monotonic clock, so a change of the
   wall clock changes nothing. Each set that ends is saved exactly once.
-  A save that fails while no workout screen shows keeps its time. The next
-  workout screen shows it as a draft. While a timed set starts, runs or
+  A save that fails while no workout screen shows, also while the sensor
+  screen covers it, keeps its time. The next workout screen shows it as a
+  draft. A pause freezes the timer before the store writes it. While a timed set starts, runs or
   saves, the workout takes no new exercise and no cardio block. A new
   workout screen shows the weight, the target and the warm-up mark that the
   running set started with.

@@ -68,6 +68,11 @@ internal abstract class Screen(ScreenContext context) : ObservableObject
     /// <returns>A task that completes when the screen has its data.</returns>
     public abstract Task ActivateAsync();
 
+    /// <summary>Tells the screen that another screen now covers it. The screen comes back through <see cref="ActivateAsync"/>.</summary>
+    public virtual void Cover()
+    {
+    }
+
     /// <summary>Tells the screen that the navigator dropped it, so it lets go of what outlives it. A screen under another one is not dropped.</summary>
     public virtual void Deactivate()
     {

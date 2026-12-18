@@ -231,11 +231,21 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         Changed();
     }
 
-    /// <summary>Waits for the save of a set that ends now. A pause at the target calls it first, so the set saves in an active workout.</summary>
+    /// <summary>
+    /// Saves a set that ends now, and freezes the timer. A pause calls it before it writes, because a paused workout takes no
+    /// new set and the target must not pass while the write waits.
+    /// </summary>
     /// <returns>A task that completes when the store answered.</returns>
-    public Task SettleAsync()
+    public Task FreezeAsync()
     {
+        _runner.Pause();
         return _runner.SettleAsync();
+    }
+
+    /// <summary>Continues a timer that a failed pause froze.</summary>
+    public void Thaw()
+    {
+        _runner.Resume();
     }
 
     /// <summary>Drops the timer after the workout ended.</summary>
@@ -244,7 +254,15 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         _runner.Abandon();
     }
 
-    /// <summary>Lets go of the screen when the navigator drops it, so the runner does not tell it anything more.</summary>
+    /// <summary>Shows this screen as the one that the runner tells, when it shows again after another screen covered it.</summary>
+    public void Attach()
+    {
+        _runner.Presenter = this;
+        Refresh();
+        Changed();
+    }
+
+    /// <summary>Lets go of the screen when another screen covers or replaces it, so the runner keeps what it has to tell.</summary>
     public void Detach()
     {
         if (ReferenceEquals(_runner.Presenter, this))

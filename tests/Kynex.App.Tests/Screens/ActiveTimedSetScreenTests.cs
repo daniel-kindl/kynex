@@ -132,6 +132,65 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         Assert.True(set.IsWarmup);
     }
 
+    [Fact]
+    public async Task AFailedSaveWhileTheSensorScreenCoversTheWorkoutShowsTheDraftAfterBack()
+    {
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(true);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(true);
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        await active.AddExerciseAsync(s_plank).ConfigureAwait(true);
+        active.Entry.DurationText = "0:10";
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        await navigator.ShowSensorsAsync().ConfigureAwait(true);
+        _workspace.Sessions.FailUpdates = true;
+        ShellViewModel shell = new(navigator);
+
+        for (int second = 0; second < 3 + 10; second++)
+        {
+            _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+            shell.Tick();
+        }
+
+        for (int attempt = 0; attempt < 200 && _workspace.Services.TimedRunner.IsSaving; attempt++)
+        {
+            await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
+        }
+
+        _workspace.Sessions.FailUpdates = false;
+        Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
+
+        Assert.Same(active, navigator.Current);
+        Assert.Equal("0:10", active.Entry.DurationText);
+        Assert.True(active.HasStatus);
+        Assert.True(active.Timed.IsIdle);
+        Assert.Empty(await SavedSecondsAsync(active).ConfigureAwait(true));
+    }
+
+    [Fact]
+    public async Task APauseWriteThatWaitsFreezesTheTimerBeforeTheTargetPasses()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10").ConfigureAwait(true);
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        Advance(active, 3 + 8);
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task pause = active.PauseCommand.ExecuteAsync();
+        Advance(active, 5);
+        gate.SetResult();
+        await pause.ConfigureAwait(true);
+        await Task.Delay(100, TestWorkspace.Cancel).ConfigureAwait(true);
+
+        Assert.True(active.IsPaused);
+        Assert.Equal(TimedSetState.Paused, active.Timed.Timer.State);
+        Assert.Empty(await SavedSecondsAsync(active).ConfigureAwait(true));
+        await active.ResumeCommand.ExecuteAsync().ConfigureAwait(true);
+        Advance(active, 2);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+        Assert.Equal([10], await SavedSecondsAsync(active).ConfigureAwait(true));
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();
