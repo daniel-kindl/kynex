@@ -15,14 +15,14 @@ public sealed class TimedSetTimer
 
     private readonly TimeProvider _clock;
     private readonly ITimerCues _cues;
-    private DateTimeOffset _last;
+    private long _last;
     private TimeSpan _leadInLeft;
     private TimedSetState _pausedFrom;
     private int _lastLeadInCue;
     private int _lastCountdownCue;
 
     /// <summary>Initializes a new instance of the <see cref="TimedSetTimer"/> class.</summary>
-    /// <param name="clock">The clock. The timer needs only its monotonic reading, so it uses the process clock.</param>
+    /// <param name="clock">The clock. The timer reads only its monotonic timestamp, never the wall clock.</param>
     /// <param name="cues">The signals, or null for none.</param>
     public TimedSetTimer(TimeProvider clock, ITimerCues? cues = null)
     {
@@ -89,7 +89,7 @@ public sealed class TimedSetTimer
         Target = target;
         CountsOnPastTarget = countOnPastTarget;
         _leadInLeft = leadIn;
-        _last = _clock.GetUtcNow();
+        _last = _clock.GetTimestamp();
         State = leadIn > TimeSpan.Zero ? TimedSetState.LeadIn : TimedSetState.Running;
         Signal();
         return true;
@@ -131,7 +131,7 @@ public sealed class TimedSetTimer
             return false;
         }
 
-        _last = _clock.GetUtcNow();
+        _last = _clock.GetTimestamp();
         State = _pausedFrom;
         return true;
     }
@@ -180,8 +180,9 @@ public sealed class TimedSetTimer
 
     private void Advance()
     {
-        DateTimeOffset now = _clock.GetUtcNow();
-        TimeSpan delta = now - _last;
+        // The monotonic reading, so a change of the wall clock by the user or the network adds and removes no time.
+        long now = _clock.GetTimestamp();
+        TimeSpan delta = _clock.GetElapsedTime(_last, now);
         _last = now;
         if (delta <= TimeSpan.Zero)
         {

@@ -375,4 +375,52 @@ public sealed class TimedSetTimerTests
 
         Assert.Same(NoTimerCues.Instance, cues);
     }
+
+    [Fact]
+    public void AWallClockStepForwardDuringTheRunAddsNoTime()
+    {
+        TimedSetTimer timer = new(_clock, _cues);
+        _ = timer.Start(Minute, TimeSpan.Zero, countOnPastTarget: false);
+        _clock.Advance(TimeSpan.FromSeconds(10));
+
+        _clock.MoveWallClock(TimeSpan.FromHours(1));
+        timer.Tick();
+
+        Assert.Equal(TimedSetState.Running, timer.State);
+        Assert.Equal(TimeSpan.FromSeconds(10), timer.Elapsed);
+    }
+
+    [Fact]
+    public void AWallClockStepBackDuringTheRunLosesNoTime()
+    {
+        TimedSetTimer timer = new(_clock, _cues);
+        _ = timer.Start(Minute, TimeSpan.Zero, countOnPastTarget: false);
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        timer.Tick();
+
+        _clock.MoveWallClock(TimeSpan.FromHours(-1));
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        timer.Tick();
+
+        Assert.Equal(TimeSpan.FromSeconds(15), timer.Elapsed);
+    }
+
+    [Fact]
+    public void AWallClockStepDuringTheLeadInAndAPauseChangesNothing()
+    {
+        TimedSetTimer timer = new(_clock, _cues);
+        _ = timer.Start(Minute, ThreeSeconds, countOnPastTarget: false);
+
+        _clock.MoveWallClock(TimeSpan.FromHours(2));
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(timer.Pause());
+        _clock.MoveWallClock(TimeSpan.FromHours(-5));
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.True(timer.Resume());
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        timer.Tick();
+
+        Assert.Equal(TimedSetState.Running, timer.State);
+        Assert.Equal(TimeSpan.Zero, timer.Elapsed);
+    }
 }
