@@ -81,6 +81,7 @@ public sealed class ViewPatternTests
 
         Assert.NotEmpty(finish);
         Assert.All(finish, button => Assert.DoesNotContain("destructive", (string?)button.Attribute("Classes") ?? string.Empty, StringComparison.Ordinal));
+        Assert.All(finish, button => Assert.DoesNotContain("danger", (string?)button.Attribute("Classes") ?? string.Empty, StringComparison.Ordinal));
         Assert.Equal("{Binding Restore.IsReplace}", (string?)restore.Attribute("Classes.destructive"));
         Assert.Equal("{Binding !Restore.IsReplace}", (string?)restore.Attribute("Classes.primary"));
     }
