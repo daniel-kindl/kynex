@@ -87,7 +87,8 @@ internal sealed partial class ActiveWorkoutViewModel
 
     /// <summary>
     /// Gets a value indicating whether the store writes a change of the set log: a new set, a correction or a delete.
-    /// While it does, no done set opens, and Complete set and Next are off, so no draft is lost to the reload that follows.
+    /// While it does, no done set opens, and Complete set, Next, Finish, Save and the cardio inputs are off, so no draft is lost to
+    /// the reload that follows.
     /// </summary>
     public bool IsWriting
     {
@@ -101,7 +102,14 @@ internal sealed partial class ActiveWorkoutViewModel
                 Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
                 NextStepCommand.RaiseCanExecuteChanged();
+                SaveCardioCommand.RaiseCanExecuteChanged();
+                FinishCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                foreach (ActivityItem activity in Activities)
+                {
+                    activity.SelectCommand.RaiseCanExecuteChanged();
+                }
+
                 foreach (SetItem item in Selected?.Sets ?? [])
                 {
                     item.EditCommand.RaiseCanExecuteChanged();
@@ -134,12 +142,40 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets the command of the Next or Finish button.</summary>
     public AsyncCommand NextStepCommand { get; }
 
+    /// <summary>
+    /// The activity that Next selects: the one after the current activity. After a cardio block, it is the first later
+    /// activity that is not done, so a cardio block that already stopped is not offered again.
+    /// </summary>
     private ActivityItem? NextActivity
     {
         get
         {
             int index = Selected is { } selected ? Activities.IndexOf(selected) : -1;
-            return index >= 0 && index + 1 < Activities.Count ? Activities[index + 1] : null;
+            if (index < 0)
+            {
+                return null;
+            }
+
+            bool skipsDone = Selected is { IsCardio: true };
+            for (int next = index + 1; next < Activities.Count; next++)
+            {
+                if (!skipsDone || !Activities[next].IsDone)
+                {
+                    return Activities[next];
+                }
+            }
+
+            for (int earlier = 0; skipsDone && earlier < index; earlier++)
+            {
+                // A cardio block before the current one that did not stop is still left to log. A strength exercise before it is not,
+                // because the user moved on, so a cardio block at the end can still end the workout.
+                if (Activities[earlier].IsCardio && !Activities[earlier].IsDone)
+                {
+                    return Activities[earlier];
+                }
+            }
+
+            return null;
         }
     }
 
@@ -189,6 +225,7 @@ internal sealed partial class ActiveWorkoutViewModel
         OnPropertyChanged(nameof(ShowsNextStep));
         OnPropertyChanged(nameof(IsAheadVisible));
         OnPropertyChanged(nameof(NextStepLabel));
+        OnPropertyChanged(nameof(ShowsCardioNextStep));
         NextStepCommand.RaiseCanExecuteChanged();
     }
 
@@ -261,6 +298,7 @@ internal sealed partial class ActiveWorkoutViewModel
 
     private Task NextStepAsync()
     {
+        // Selecting and finishing save the typed cardio values first, and stay on the block when one is not valid.
         return NextActivity is { } next ? SelectAsync(next.ActivityId) : AskFinishAsync();
     }
 }

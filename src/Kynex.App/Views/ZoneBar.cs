@@ -22,6 +22,12 @@ public sealed partial class ZoneBar : Control
 {
     private const double STEP_HEIGHT = 10;
     private const double STEP_GAP = 4;
+
+    /// <summary>The large bar of a cardio activity: segments 20 dp high, the current one 32 dp, all on one baseline.</summary>
+    private const double LARGE_STEP_HEIGHT = 20;
+    private const double LARGE_CURRENT_HEIGHT = 32;
+    private const double LARGE_STEP_GAP = 6;
+    private const double LARGE_RADIUS = 6;
     private const double MARKER_HEIGHT = 8;
     private const double RADIUS = 3;
     private const double OUTLINE = 2;
@@ -40,7 +46,7 @@ public sealed partial class ZoneBar : Control
     static ZoneBar()
     {
         AffectsRender<ZoneBar>(ZoneProperty, PositionProperty);
-        AffectsMeasure<ZoneBar>(FontSizeProperty);
+        AffectsMeasure<ZoneBar>(FontSizeProperty, IsLargeProperty);
     }
 
     /// <summary>Gets or sets the current zone from 1 to 5, or 0 for none.</summary>
@@ -50,6 +56,10 @@ public sealed partial class ZoneBar : Control
     /// <summary>Gets or sets where the heart rate is in the zones: 0 at the start of zone 1, 1 at the end of zone 5.</summary>
     [GeneratedStyledProperty]
     public partial double Position { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the bar is the large one: segments 20 dp high and the current one 32 dp.</summary>
+    [GeneratedStyledProperty]
+    public partial bool IsLarge { get; set; }
 
     /// <summary>Gets or sets the size of the zone numbers.</summary>
     [GeneratedStyledProperty]
@@ -67,7 +77,7 @@ public sealed partial class ZoneBar : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
-        return new Size(width, MARKER_HEIGHT + (2 * RING_SPACE) + STEP_HEIGHT + LABEL_GAP + Label("5", bold: false).Height);
+        return new Size(width, MARKER_HEIGHT + (2 * RING_SPACE) + TallestStep(IsLarge) + LABEL_GAP + Label("5", bold: false).Height);
     }
 
     /// <inheritdoc/>
@@ -76,7 +86,8 @@ public sealed partial class ZoneBar : Control
         ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         int count = ZoneSettings.ZoneCount;
-        double step = StepWidth(Bounds.Width);
+        bool large = IsLarge;
+        double step = StepWidth(Bounds.Width, large);
         if (step <= 0)
         {
             return;
@@ -85,30 +96,31 @@ public sealed partial class ZoneBar : Control
         const double TOP = MARKER_HEIGHT + RING_SPACE;
         for (int zone = 1; zone <= count; zone++)
         {
-            Rect area = StepArea(zone, Bounds.Width);
+            Rect area = StepArea(zone, Bounds.Width, large, Zone);
             double left = area.Left;
+            double radius = large ? LARGE_RADIUS : RADIUS;
             bool current = zone == Zone;
             using (context.PushOpacity(current ? 1 : DIMMED))
             {
-                context.DrawRectangle(Brush(BrushKey(zone)), pen: null, area, RADIUS, RADIUS);
+                context.DrawRectangle(Brush(BrushKey(zone)), pen: null, area, radius, radius);
             }
 
             if (current)
             {
-                Rect ring = RingLine(zone, Bounds.Width);
-                double radius = RADIUS + ((ring.Width - area.Width) / 2);
-                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), ring, radius, radius);
+                Rect ring = RingLine(zone, Bounds.Width, large);
+                double ringRadius = radius + ((ring.Width - area.Width) / 2);
+                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), ring, ringRadius, ringRadius);
             }
 
             FormattedText label = Label(zone.ToString(CultureInfo.CurrentCulture), current);
-            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + STEP_HEIGHT + RING_SPACE + LABEL_GAP));
+            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + TallestStep(large) + RING_SPACE + LABEL_GAP));
         }
 
         if (Zone >= 1 && Zone <= count)
         {
             // The marker sits in the step of the zone, at the place of the value within the zone.
             double within = Math.Clamp((Math.Clamp(Position, 0, 1) * count) - (Zone - 1), 0, 1);
-            double x = MarkerX(Zone, within, Bounds.Width);
+            double x = MarkerX(Zone, within, Bounds.Width, large);
             StreamGeometry marker = new();
             using (StreamGeometryContext stream = marker.Open())
             {
@@ -128,8 +140,26 @@ public sealed partial class ZoneBar : Control
     /// <returns>The area of the step, without its ring.</returns>
     internal static Rect StepArea(int zone, double width)
     {
-        double step = StepWidth(width);
-        return new Rect(EDGE + ((zone - 1) * (step + STEP_GAP)), MARKER_HEIGHT + RING_SPACE, step, STEP_HEIGHT);
+        return StepArea(zone, width, large: false, current: zone);
+    }
+
+    /// <summary>Gets the area of the step of a zone. The steps of a large bar share one baseline, and the current step is taller.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <param name="large">True for the large bar.</param>
+    /// <param name="current">The current zone, or 0 for none.</param>
+    /// <returns>The area of the step, without its ring.</returns>
+    internal static Rect StepArea(int zone, double width, bool large, int current)
+    {
+        double step = StepWidth(width, large);
+        double height = STEP_HEIGHT;
+        if (large)
+        {
+            height = zone == current ? LARGE_CURRENT_HEIGHT : LARGE_STEP_HEIGHT;
+        }
+
+        double top = MARKER_HEIGHT + RING_SPACE + (TallestStep(large) - height);
+        return new Rect(EDGE + ((zone - 1) * (step + StepGap(large))), top, step, height);
     }
 
     /// <summary>Gets the area of the ring of the current zone.</summary>
@@ -138,7 +168,17 @@ public sealed partial class ZoneBar : Control
     /// <returns>The outer edge of the ring.</returns>
     internal static Rect RingBounds(int zone, double width)
     {
-        return RingLine(zone, width).Inflate(OUTLINE / 2);
+        return RingBounds(zone, width, large: false);
+    }
+
+    /// <summary>Gets the area of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <param name="large">True for the large bar.</param>
+    /// <returns>The outer edge of the ring.</returns>
+    internal static Rect RingBounds(int zone, double width, bool large)
+    {
+        return RingLine(zone, width, large).Inflate(OUTLINE / 2);
     }
 
     /// <summary>Gets the inner edge of the ring of the current zone.</summary>
@@ -147,16 +187,27 @@ public sealed partial class ZoneBar : Control
     /// <returns>The inner edge of the ring stroke.</returns>
     internal static Rect RingInnerEdge(int zone, double width)
     {
-        return RingLine(zone, width).Deflate(OUTLINE / 2);
+        return RingInnerEdge(zone, width, large: false);
+    }
+
+    /// <summary>Gets the inner edge of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <param name="large">True for the large bar.</param>
+    /// <returns>The inner edge of the ring stroke.</returns>
+    internal static Rect RingInnerEdge(int zone, double width, bool large)
+    {
+        return RingLine(zone, width, large).Deflate(OUTLINE / 2);
     }
 
     /// <summary>Gets the center line of the ring stroke, which the bar draws.</summary>
     /// <param name="zone">The zone, from 1.</param>
     /// <param name="width">The width of the bar.</param>
+    /// <param name="large">True for the large bar.</param>
     /// <returns>The rectangle of the stroke center.</returns>
-    private static Rect RingLine(int zone, double width)
+    private static Rect RingLine(int zone, double width, bool large)
     {
-        return StepArea(zone, width).Inflate(RING_GAP + (OUTLINE / 2));
+        return StepArea(zone, width, large, zone).Inflate(RING_GAP + (OUTLINE / 2));
     }
 
     /// <summary>Gets the horizontal place of the marker tip.</summary>
@@ -166,17 +217,38 @@ public sealed partial class ZoneBar : Control
     /// <returns>The x of the marker tip.</returns>
     internal static double MarkerX(int zone, double within, double width)
     {
-        Rect area = StepArea(zone, width);
+        return MarkerX(zone, within, width, large: false);
+    }
+
+    /// <summary>Gets the horizontal place of the marker tip.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="within">The place of the value within the zone, from 0 to 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <param name="large">True for the large bar.</param>
+    /// <returns>The x of the marker tip.</returns>
+    internal static double MarkerX(int zone, double within, double width, bool large)
+    {
+        Rect area = StepArea(zone, width, large, zone);
         return area.Left + (within * area.Width);
     }
 
     /// <summary>Gets the half width of the marker.</summary>
     internal static double MarkerHalfWidth => MARKER_HEIGHT * 0.75;
 
-    private static double StepWidth(double width)
+    private static double StepWidth(double width, bool large)
     {
         int count = ZoneSettings.ZoneCount;
-        return (width - (2 * EDGE) - (STEP_GAP * (count - 1))) / count;
+        return (width - (2 * EDGE) - (StepGap(large) * (count - 1))) / count;
+    }
+
+    private static double StepGap(bool large)
+    {
+        return large ? LARGE_STEP_GAP : STEP_GAP;
+    }
+
+    private static double TallestStep(bool large)
+    {
+        return large ? LARGE_CURRENT_HEIGHT : STEP_HEIGHT;
     }
 
     private FormattedText Label(string text, bool bold)

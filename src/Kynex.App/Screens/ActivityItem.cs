@@ -38,6 +38,9 @@ internal sealed class ActivityItem(
     /// <summary>Gets a value indicating whether the activity is cardio.</summary>
     public bool IsCardio { get; } = isCardio;
 
+    /// <summary>Gets a value indicating whether the activity is a cardio block that stopped. A strength exercise is never done, because it always allows another set.</summary>
+    public bool IsDone { get; init; }
+
     /// <summary>Gets the number of planned sets (targets) of the activity. It is 0 when nothing is planned.</summary>
     public int TargetCount { get; init; }
 

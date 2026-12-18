@@ -366,6 +366,8 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
             ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
             await active.AddCardioAsync(Core.Training.CardioType.IndoorCycling).ConfigureAwait(true);
+            await active.StartCardioCommand.ExecuteAsync().ConfigureAwait(true);
+            await active.StopCardioCommand.ExecuteAsync().ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             TextBlock elapsed = UiTree.All<TextBlock>(window).First(static block => block.IsEffectivelyVisible && string.Equals(block.Text, UiTree.Text("CardioElapsedLabel"), System.StringComparison.Ordinal));

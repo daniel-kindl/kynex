@@ -38,7 +38,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             SetOpen(id: null);
             return Task.CompletedTask;
         }, () => HasOpenSet && !IsWriting);
-        NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep && !IsWriting);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting);
         Entry = new SetEntry(context.Formatter, RefreshPlannedSets);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
@@ -67,7 +67,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
         PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
-        FinishCommand = new AsyncCommand(AskFinishAsync);
+        FinishCommand = new AsyncCommand(AskFinishAsync, () => !IsWriting);
         DiscardCommand = new AsyncCommand(AskDiscardAsync);
         Picker = ExercisePicker.ForCatalog(
             Context,
@@ -390,6 +390,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddExerciseAsync(Guid exerciseId)
     {
+        if (!await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         Guid activityId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         if (await RunAsync(() => Context.Services.Sessions.AddActivityAsync(SessionId, activityId, exerciseId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
@@ -458,8 +463,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     /// <summary>Opens the question to finish, as Finish does.</summary>
     /// <returns>A task that completes when the question shows.</returns>
-    public Task AskFinishAsync()
+    public async Task AskFinishAsync()
     {
+        if (!await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         Confirmation = Ask(
             TextKey.FINISH_TITLE,
             TextKey.FINISH_MESSAGE,
@@ -479,7 +489,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     HeartRate.Refresh();
                 }
             });
-        return Task.CompletedTask;
     }
 
     /// <summary>Opens the question to discard, as Discard does.</summary>
@@ -560,6 +569,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         string key = (outcome, IsPaused) switch
         {
             (SessionCommandOutcome.StoreFailed, _) => TextKey.STATUS_SAVE_FAILED,
+            (SessionCommandOutcome.InvalidState, true) when IsCardioSelected => TextKey.STATUS_PAUSED_CARDIO,
             (SessionCommandOutcome.InvalidState, true) => TextKey.STATUS_PAUSED,
             _ => TextKey.STATUS_NOT_APPLIED,
         };
@@ -666,12 +676,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 Context.Formatter.Format(TextKey.MOVE_DOWN_NAME, name),
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
-                new AsyncCommand(() => SelectAsync(activityId)),
+                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
         {
             TargetCount = activity.IsCardio ? 0 : activity.Targets.Count,
+            IsDone = CardioPanel.IsDone(activity),
             ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
             ToggleActionsCommand = new AsyncCommand(() =>
             {
@@ -771,6 +782,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task SelectAsync(Guid activityId)
     {
+        if (Selected?.ActivityId != activityId && !await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         IsSheetOpen = false;
         _selectedId = activityId;
         _openSetId = null;

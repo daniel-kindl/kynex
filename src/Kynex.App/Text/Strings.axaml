@@ -211,6 +211,7 @@
     <x:String x:Key="RemoveSetName">Delete {0}</x:String>
     <x:String x:Key="StatusInvalidSet">Check the values. Weight is from 0 to 1000 kg. Reps and time are whole numbers.</x:String>
     <x:String x:Key="StatusPaused">The workout is paused. Resume it to record a set.</x:String>
+    <x:String x:Key="StatusPausedCardio">The workout is paused. Resume it to save the distance and resistance.</x:String>
     <x:String x:Key="StatusNotApplied">Kynex could not apply this change. Your workout did not change.</x:String>
 
     <!-- Questions -->
@@ -303,6 +304,12 @@
     <x:String x:Key="CardioNotStarted">Not started</x:String>
     <x:String x:Key="CardioRunningState">Running</x:String>
     <x:String x:Key="CardioStopped">Stopped</x:String>
+    <x:String x:Key="ZoneNone">No current zone</x:String>
+    <x:String x:Key="CardioValuesTitle">Distance and resistance</x:String>
+    <x:String x:Key="CardioValuesCollapsed">Distance and resistance, collapsed</x:String>
+    <x:String x:Key="CardioValuesExpanded">Distance and resistance, expanded</x:String>
+    <x:String x:Key="CardioValuesNone">Optional · not recorded</x:String>
+    <x:String x:Key="CardioValuesSummary">{0} · {1}</x:String>
     <x:String x:Key="StartCardio">Start</x:String>
     <x:String x:Key="StopCardio">Stop</x:String>
     <x:String x:Key="CardioElapsedLabel">Elapsed</x:String>

@@ -124,6 +124,9 @@ internal static class TextKey
     /// <summary>The status when a command needs an active workout.</summary>
     internal const string STATUS_PAUSED = "StatusPaused";
 
+    /// <summary>The status when typed cardio values need an active workout to be saved.</summary>
+    internal const string STATUS_PAUSED_CARDIO = "StatusPausedCardio";
+
     /// <summary>The status when the store refused a command.</summary>
     internal const string STATUS_NOT_APPLIED = "StatusNotApplied";
 
@@ -259,6 +262,18 @@ internal static class TextKey
 
     /// <summary>The state of a stopped cardio block.</summary>
     internal const string CARDIO_STOPPED = "CardioStopped";
+
+    /// <summary>The name of the row of the cardio values while they are collapsed.</summary>
+    internal const string CARDIO_VALUES_COLLAPSED = "CardioValuesCollapsed";
+
+    /// <summary>The name of the row of the cardio values while they are open.</summary>
+    internal const string CARDIO_VALUES_EXPANDED = "CardioValuesExpanded";
+
+    /// <summary>The line under the row of the cardio values when none is recorded.</summary>
+    internal const string CARDIO_VALUES_NONE = "CardioValuesNone";
+
+    /// <summary>The line under the row of the cardio values: the distance and the resistance.</summary>
+    internal const string CARDIO_VALUES_SUMMARY = "CardioValuesSummary";
 
     /// <summary>The status when a typed cardio value is not valid.</summary>
     internal const string STATUS_INVALID_CARDIO = "StatusInvalidCardio";

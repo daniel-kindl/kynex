@@ -16,6 +16,9 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
 {
     public bool FailUpdates { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the read of a whole session fails, as a broken store does.</summary>
+    public bool FailFind { get; set; }
+
     /// <summary>Gets or sets a task that each update waits for before the store commits it. Null means no wait.</summary>
     public Task? UpdateGate { get; set; }
 
@@ -69,7 +72,9 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
 
     public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return inner.FindAsync(sessionId, cancellationToken);
+        return FailFind
+            ? Task.FromException<WorkoutSession?>(new WorkoutStoreException("The test store failed."))
+            : inner.FindAsync(sessionId, cancellationToken);
     }
 
     public Task<WorkoutSession?> FindOpenAsync(CancellationToken cancellationToken)

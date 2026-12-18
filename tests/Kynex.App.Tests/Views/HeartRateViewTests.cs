@@ -100,8 +100,9 @@ public sealed class HeartRateViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             Assert.Empty(TargetAudit.Run(window));
-            TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
-            Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit));
+            TextBlock[] values = [.. UiTree.All<TextBlock>(window).Where(block => string.Equals(block.Text, active.HeartRate.ValueText, StringComparison.Ordinal))];
+            Assert.NotEmpty(values);
+            Assert.All(values, value => Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit)));
             UiTree.Capture(window, "Cardio-HeartRate-" + state);
         });
     }

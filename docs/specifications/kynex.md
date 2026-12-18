@@ -177,6 +177,14 @@ device check can prove.
   value stays absent, never zero.
   AC: a cardio activity completes with no optional value and no sensor
   (integration test).
+  AC: after Stop, the primary action is Next with the name of the next
+  activity that is not done. Without a later one, it names an earlier
+  cardio block that is not done. With none left, it is Finish workout,
+  with the question of the workout sheet. Typed values survive Pause and Resume. Next, Finish, another
+  activity and a new activity save them first. A value that is not valid
+  keeps the user on the activity (screen test).
+  AC: distance and resistance are one collapsed row until Stop, and open
+  after Stop (screen test).
 - **R8. Edits during the workout.** The user adds, removes, reorders and
   corrects activities and sets. The heart rate ledger does not change.
   AC: each edit persists and the ledger is unchanged (integration test).
@@ -348,9 +356,14 @@ table. These rules hold for every table:
   a cardio activity and no sensor hide the strip. Pause is a 56 dp button
   next to Complete set. Finish and Discard are in the workout sheet, which
   opens from the title.
-- A cardio activity shows the zone bar and the heart rate of the last 5
-  minutes. A rest shows its time and its passed share, with no heart rate.
-  Only a live value has a zone (R15).
+- A cardio activity has the same header, with the active time and the
+  heart rate. Its body shows the heart rate, the elapsed time, a large zone
+  bar with the zone as text, and the 5-minute trend. The
+  large bar has 20 dp segments and a 32 dp current segment. Distance and
+  resistance are one collapsed row until Stop. After Stop, the primary
+  action is Next, or Finish workout on the last activity.
+- A rest shows its time and its passed share, with no heart rate. Only a
+  live value has a zone (R15).
 - The workout detail shows the heart rate from the start to the end of the
   workout on the zone bands. It shows the time in each zone as a bar. A
   pause has no heart rate, so it is hatched as well. A chart follows the coverage
