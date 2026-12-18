@@ -95,6 +95,7 @@ internal static class TextKey
     /// <summary>The accessible name of a planned set. {0} is the set number text, {1} the target values.</summary>
     internal const string PLANNED_SET_NAME = "PlannedSetName";
     internal const string CHANGED_FROM = "ChangedFrom";
+    internal const string CHANGED_FROM_NONE = "ChangedFromNone";
 
     /// <summary>The position of the current exercise. {0} is its number, {1} the number of activities.</summary>
     internal const string EXERCISE_POSITION = "ExercisePosition";

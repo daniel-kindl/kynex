@@ -36,6 +36,7 @@ internal sealed class FakeText : ITextSource
         [TextKey.SET_IN_PROGRESS] = "{0} · in progress",
         [TextKey.PLANNED_SET_NAME] = "{0}, planned, {1}",
         [TextKey.CHANGED_FROM] = "Changed from {0}",
+        [TextKey.CHANGED_FROM_NONE] = "Changed from none",
         [TextKey.UNIT_KILOGRAMS] = "kg",
         [TextKey.UNIT_POUNDS] = "lb",
         [TextKey.EXERCISE_POSITION] = "Exercise {0} of {1}",

@@ -56,6 +56,29 @@ internal static class TestWorkouts
         return sessionId;
     }
 
+    /// <summary>A finished workout of pull-ups with 8 repetitions and no added load for each set, so the pull-up has these targets.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="sets">The number of sets.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedBodyweightWorkoutAsync(this TestWorkspace workspace, int sets)
+    {
+        WorkoutSessionCommands sessions = workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, TestWorkspace.PullUp, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        for (int index = 0; index < sets; index++)
+        {
+            workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+            Assert.True(Repetitions.TryFromCount(8, out Repetitions? reps));
+            Assert.True(SetMeasurement.TryCreate(MeasurementForm.Bodyweight, weight: null, reps, duration: null, out SetMeasurement? measurement));
+            Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        }
+
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        return sessionId;
+    }
+
     /// <summary>Saves zone settings with an entered maximum heart rate and the default limits.</summary>
     /// <param name="workspace">The workspace.</param>
     /// <param name="maximum">The maximum heart rate in bpm.</param>

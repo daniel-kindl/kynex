@@ -24,13 +24,11 @@ public static class SetCarryForward
     {
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(reference);
-        if (position < 0 || position >= targets.Count)
-        {
-            return targets;
-        }
-
-        SetMeasurement atReference = targets[position];
-        return [.. targets.Select((target, index) => index > position ? Carry(target, atReference, reference) : target)];
+        return Carry(
+            targets,
+            new Source<Weight>(position, reference.Weight, reference.Form),
+            new Source<Repetitions>(position, reference.Repetitions, reference.Form),
+            new Source<Duration>(position, reference.Duration, reference.Form));
     }
 
     /// <summary>Gets the values that the next set of a strength activity starts from (R5).</summary>
@@ -44,23 +42,31 @@ public static class SetCarryForward
         ArgumentNullException.ThrowIfNull(activity);
         if (activity.Sets.Count < activity.Targets.Count)
         {
-            return Targets(activity, typed: null)[activity.Sets.Count];
+            return Targets(activity, SetEdits.None)[activity.Sets.Count];
         }
 
         SetMeasurement? lastTarget = activity.Targets.Count > 0 ? activity.Targets[^1] : null;
         return activity.Sets.Count > 0 ? activity.Sets[^1].Measurement : lastTarget;
     }
 
-    /// <summary>Gets the targets of a strength activity with the carried values of the reference set.</summary>
+    /// <summary>
+    /// Gets the targets of a strength activity with the carried values. Each field has its own reference: the entry when
+    /// the user changed that field, else the last working set.
+    /// </summary>
     /// <param name="activity">The strength activity.</param>
-    /// <param name="typed">The values of the current entry while the user edits it, or null when none count, such as a warm-up.</param>
-    /// <returns>The targets, as many as the activity has. The reference is the entry, else the last working set.</returns>
-    public static IReadOnlyList<SetMeasurement> Targets(SessionActivity activity, SetMeasurement? typed)
+    /// <param name="edits">The fields of the current entry that the user changed.</param>
+    /// <returns>The targets, as many as the activity has.</returns>
+    public static IReadOnlyList<SetMeasurement> Targets(SessionActivity activity, SetEdits edits)
     {
         ArgumentNullException.ThrowIfNull(activity);
-        int? index = typed is null ? ReferenceIndex(activity.Sets) : activity.Sets.Count;
-        SetMeasurement? reference = typed ?? (index is { } last ? activity.Sets[last].Measurement : null);
-        return index is { } position && reference is not null ? Apply(activity.Targets, position, reference) : activity.Targets;
+        ArgumentNullException.ThrowIfNull(edits);
+        int? index = ReferenceIndex(activity.Sets);
+        SetMeasurement? logged = index is { } last ? activity.Sets[last].Measurement : null;
+        return Carry(
+            activity.Targets,
+            edits.WeightEdited ? new Source<Weight>(activity.Sets.Count, edits.Weight, Form: null) : Logged(index, logged, logged?.Weight),
+            edits.RepsEdited ? new Source<Repetitions>(activity.Sets.Count, edits.Repetitions, Form: null) : Logged(index, logged, logged?.Repetitions),
+            edits.DurationEdited ? new Source<Duration>(activity.Sets.Count, edits.Duration, Form: null) : Logged(index, logged, logged?.Duration));
     }
 
     /// <summary>Gets the index of the last working set, which is the reference for the next set. A warm-up never counts.</summary>
@@ -80,16 +86,38 @@ public static class SetCarryForward
         return null;
     }
 
-    private static SetMeasurement Carry(SetMeasurement target, SetMeasurement atReference, SetMeasurement reference)
+    private static Source<T>? Logged<T>(int? index, SetMeasurement? logged, T? value)
+        where T : class
     {
-        if (target.Form != reference.Form || atReference.Form != reference.Form)
+        return index is { } position && logged is not null ? new Source<T>(position, value, logged.Form) : null;
+    }
+
+    private static IReadOnlyList<SetMeasurement> Carry(IReadOnlyList<SetMeasurement> targets, Source<Weight>? weight, Source<Repetitions>? repetitions, Source<Duration>? duration)
+    {
+        return [.. targets.Select((target, index) =>
         {
-            return target;
+            Weight? carriedWeight = Resolve(targets, index, weight, static measurement => measurement.Weight);
+            Repetitions? carriedRepetitions = Resolve(targets, index, repetitions, static measurement => measurement.Repetitions);
+            Duration? carriedDuration = Resolve(targets, index, duration, static measurement => measurement.Duration);
+            return SetMeasurement.TryCreate(target.Form, carriedWeight, carriedRepetitions, carriedDuration, out SetMeasurement? carried) ? carried : target;
+        })];
+    }
+
+    private static T? Resolve<T>(IReadOnlyList<SetMeasurement> targets, int index, Source<T>? source, Func<SetMeasurement, T?> field)
+        where T : class
+    {
+        // A later target takes the value of the source only when its own field equals the field of the target at the source.
+        SetMeasurement target = targets[index];
+        if (source is not { } reference || index <= reference.Position || reference.Position >= targets.Count)
+        {
+            return field(target);
         }
 
-        Weight? weight = Equals(target.Weight, atReference.Weight) ? reference.Weight : target.Weight;
-        Repetitions? repetitions = Equals(target.Repetitions, atReference.Repetitions) ? reference.Repetitions : target.Repetitions;
-        Duration? duration = Equals(target.Duration, atReference.Duration) ? reference.Duration : target.Duration;
-        return SetMeasurement.TryCreate(target.Form, weight, repetitions, duration, out SetMeasurement? carried) ? carried : target;
+        SetMeasurement atReference = targets[reference.Position];
+        bool sameForm = reference.Form is null ? target.Form == atReference.Form : target.Form == reference.Form && atReference.Form == reference.Form;
+        return sameForm && Equals(field(target), field(atReference)) ? reference.Value : field(target);
     }
+
+    private readonly record struct Source<T>(int Position, T? Value, MeasurementForm? Form)
+        where T : class;
 }

@@ -725,7 +725,12 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                         try
                         {
                             // The unsaved values of the current set stay, so the delete does not fill the inputs again.
-                            _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel), prefill: false).ConfigureAwait(true);
+                            bool removed = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel), prefill: false).ConfigureAwait(true);
+                            if (removed && Entry.IsUntouched)
+                            {
+                                // An offer that the user did not change follows the sets that are left. A real draft stays.
+                                Prefill();
+                            }
                         }
                         finally
                         {

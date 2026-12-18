@@ -192,6 +192,83 @@ public sealed class ActiveCarryForwardTests : IDisposable
         Assert.Equal(string.Empty, active.Editor.WeightChange);
     }
 
+    [Fact]
+    public async Task AnUntouchedOfferIsNotAReferenceSoTheLastSavedValueStillCarriesPastIt()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 110m, 100m);
+        active.Entry.WeightText = "105";
+        await active.CompleteSetCommand.ExecuteAsync();
+
+        Assert.Equal("110", active.Entry.WeightText);
+        Assert.Equal(["105 kg × 5"], Values(active));
+
+        active.Entry.IncreaseRepsCommand.Execute(parameter: null);
+
+        Assert.Equal(["105 kg × 6"], Values(active));
+    }
+
+    [Fact]
+    public async Task OneUnreadableFieldKeepsTheOtherLiveFields()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 100m, 100m);
+        active.Entry.WeightText = "105";
+
+        active.Entry.RepsText = string.Empty;
+
+        Assert.Equal(["105 kg × 5", "105 kg × 5"], Values(active));
+
+        active.Entry.WeightText = "heavy";
+        active.Entry.RepsText = "6";
+
+        Assert.Equal(["100 kg × 6", "100 kg × 6"], Values(active));
+    }
+
+    [Fact]
+    public async Task DeletingASetOffersTheStartAgainWhenTheEntryIsUntouchedAndKeepsARealDraft()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 110m, 120m);
+        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.Equal("110", active.Entry.WeightText);
+
+        await DeleteFirstSetAsync(active);
+
+        Assert.Equal("100", active.Entry.WeightText);
+        Assert.False(active.Entry.WeightChanged);
+        Assert.Equal(["110 kg × 5", "120 kg × 5"], Values(active));
+
+        await active.CompleteSetCommand.ExecuteAsync();
+        active.Entry.WeightText = "111";
+
+        await DeleteFirstSetAsync(active);
+
+        Assert.Equal("111", active.Entry.WeightText);
+    }
+
+    [Fact]
+    public async Task AnAddedLoadOnABodyweightTargetIsMarkedChangedAndCarries()
+    {
+        _ = await _workspace.FinishedBodyweightWorkoutAsync(3);
+        ActiveWorkoutViewModel active = await StartAsync(TestWorkspace.PullUp);
+        string[] before = Values(active);
+        Assert.Equal(string.Empty, active.Entry.WeightText);
+        Assert.False(active.Entry.WeightChanged);
+
+        active.Entry.IncreaseWeightCommand.Execute(parameter: null);
+
+        Assert.True(active.Entry.WeightChanged);
+        Assert.Equal("Changed from none", active.Entry.WeightChange);
+        Assert.NotEqual(before, Values(active));
+        Assert.Equal(2, Values(active).Length);
+        Assert.Equal("2.5", active.Entry.WeightText);
+    }
+
+    private static async Task DeleteFirstSetAsync(ActiveWorkoutViewModel active)
+    {
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync().ConfigureAwait(false);
+        await active.Selected.Sets[0].RemoveCommand.ExecuteAsync().ConfigureAwait(false);
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync().ConfigureAwait(false);
+    }
+
     private static string[] Values(ActiveWorkoutViewModel active)
     {
         return [.. active.PlannedSets.Select(static planned => planned.Values)];
@@ -208,13 +285,13 @@ public sealed class ActiveCarryForwardTests : IDisposable
         return await StartAsync().ConfigureAwait(false);
     }
 
-    private async Task<ActiveWorkoutViewModel> StartAsync()
+    private async Task<ActiveWorkoutViewModel> StartAsync(Guid? exercise = null)
     {
         Navigator navigator = new();
         await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
         await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
-        await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(false);
+        await active.AddExerciseAsync(exercise ?? TestWorkspace.Squat).ConfigureAwait(false);
         await active.Activities[0].SelectCommand.ExecuteAsync().ConfigureAwait(false);
         return active;
     }

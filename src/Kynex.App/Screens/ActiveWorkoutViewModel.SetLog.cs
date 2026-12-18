@@ -194,18 +194,17 @@ internal sealed partial class ActiveWorkoutViewModel
 
     /// <summary>
     /// Builds the planned sets from the targets after the current set. They follow the values in the inputs at once, as the
-    /// carry-forward rule says, so the ghosts show what the next sets will offer. A warm-up or an unreadable input is no
-    /// reference, and then the last working set is.
+    /// carry-forward rule says, so the ghosts show what the next sets will offer. Each field has its own reference: the
+    /// entry when the user changed it and it reads, else the last working set. A warm-up is no reference.
     /// </summary>
     private void RefreshPlannedSets()
     {
         SessionActivity? activity = Selected is { IsCardio: false } selected ? _session?.Activities.FirstOrDefault(candidate => candidate.Id == selected.ActivityId) : null;
-        SetMeasurement? typed = !IsWarmup && Entry.TryRead(out SetMeasurement? measurement) ? measurement : null;
         Replace(
             PlannedSets,
             activity is null
                 ? []
-                : SetCarryForward.Targets(activity, typed).Skip(activity.Sets.Count + 1).Select((target, index) =>
+                : Entry.CarriedTargets(activity, IsWarmup).Skip(activity.Sets.Count + 1).Select((target, index) =>
                 {
                     string number = Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(activity.Sets.Count + 2 + index));
                     string values = Context.Formatter.SetValues(target, _units.Weight);
