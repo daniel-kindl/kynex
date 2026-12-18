@@ -35,6 +35,11 @@
             <Setter Property="Grid.ColumnSpan" Value="2" />
             <Setter Property="Margin" Value="0,24,0,0" />
         </Style>
+        <!-- The ring size is a style, not a local value, so the landscape query below can make it smaller. -->
+        <Style Selector="Panel#RingBox">
+            <Setter Property="Width" Value="220" />
+            <Setter Property="Height" Value="220" />
+        </Style>
         <!-- A window at least 640 dp wide, such as a phone in landscape: the side pane is next to the main pane. Each pane is
              then at least 292 dp wide, wider than the content of the narrowest phone window. -->
         <ContainerQuery Name="workout" Query="min-width:640">
@@ -67,7 +72,28 @@
             <Style Selector="Grid#SetLog">
                 <Setter Property="ColumnSpacing" Value="{StaticResource Space6}" />
             </Style>
+            <!-- A phone in landscape is short, so the ring is smaller and less of it scrolls out of view. -->
+            <Style Selector="Panel#RingBox">
+                <Setter Property="Width" Value="168" />
+                <Setter Property="Height" Value="168" />
+            </Style>
+            <Style Selector="Panel#RingBox TextBlock.ring-time">
+                <Setter Property="FontSize" Value="40" />
+            </Style>
         </ContainerQuery>
+        <!-- The arc of the ring turns amber while the set counts on past its target. The track and the amber arc differ in
+             lightness as well as hue, and the text "+0:12" says the overtime, so it does not depend on color. -->
+        <Style Selector="views|CountdownRing">
+            <Setter Property="Track" Value="{StaticResource SurfaceRaisedBrush}" />
+            <Setter Property="Fill" Value="{StaticResource ActionBrush}" />
+        </Style>
+        <Style Selector="views|CountdownRing.over">
+            <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.ring-time">
+            <Setter Property="FontSize" Value="56" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
         <!-- The loader icon of Complete set turns while the store saves. The class is on only then, so the animation stops with the save. -->
         <Style Selector="Path.spinner.saving">
             <Style.Animations>
@@ -276,6 +302,7 @@
                             <Binding Path="HasStatus" />
                             <Binding Path="Recording.HasGaps" />
                             <Binding Path="Recording.IsNotificationBlocked" />
+                            <Binding Path="Timed.HasNotice" />
                         </MultiBinding>
                     </Border.IsVisible>
                     <StackPanel Spacing="{StaticResource Space3}">
@@ -292,6 +319,12 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </Grid>
+                        <!-- A timed set that a closed process left unsaved (R24). The message stays until the user dismisses it. -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding Timed.HasNotice}">
+                            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Timed.Notice}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                            <Button Grid.Column="2" Content="{StaticResource TimedDismiss}" Command="{Binding Timed.DismissNoticeCommand}" AutomationProperties.Name="{StaticResource TimedDismiss}" />
                         </Grid>
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding Recording.IsNotificationBlocked}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
@@ -390,7 +423,7 @@
                                     <TextBlock Classes="heading" Text="{Binding EntryTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
                                     <!-- A warm-up set adds no volume and no record (R4). It turns off after each set. The check mark and the
                                          raised surface show the on state, so it does not depend on color only. -->
-                                    <ToggleButton Grid.Column="1" Classes="pill" IsEnabled="{Binding !IsWriting}" IsChecked="{Binding IsWarmup}" AutomationProperties.Name="{StaticResource WarmUpSet}">
+                                    <ToggleButton Grid.Column="1" Classes="pill" IsEnabled="{Binding CanToggleWarmup}" IsChecked="{Binding IsWarmup}" AutomationProperties.Name="{StaticResource WarmUpSet}">
                                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                                             <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsWarmup}" />
                                             <TextBlock Text="{StaticResource WarmUpSet}" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
@@ -398,6 +431,19 @@
                                     </ToggleButton>
                                 </Grid>
                                 <views:SetEntryView DataContext="{Binding Entry}" />
+                                <!-- The ring of a timed set replaces the duration stepper while the timer runs. Its name says the seconds left or
+                                     over. The caption below the time changes only with the state, so it is the live region and the time is not. -->
+                                <StackPanel x:Name="TimedRing" Spacing="{StaticResource Space2}" HorizontalAlignment="Center" IsVisible="{Binding Timed.ShowsRing}">
+                                    <Panel x:Name="RingBox" AutomationProperties.Name="{Binding Timed.RingName}">
+                                        <views:CountdownRing x:Name="Ring" Classes="ring" Classes.over="{Binding Timed.IsOvertime}" Progress="{Binding Timed.Progress}" />
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <TextBlock Classes="ring-time tabular" Text="{Binding Timed.BigText}" HorizontalAlignment="Center" />
+                                            <TextBlock Classes="secondary" Text="{Binding Timed.CaptionText}" HorizontalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                        </StackPanel>
+                                    </Panel>
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Timed.HeldText}" HorizontalAlignment="Center" IsVisible="{Binding Timed.HasHeldText}" />
+                                </StackPanel>
+                                <Button x:Name="LogWithoutTimer" HorizontalAlignment="Stretch" Command="{Binding CompleteSetCommand}" IsVisible="{Binding Timed.ShowsManual}" Content="{StaticResource TimedLogWithoutTimer}" AutomationProperties.Name="{StaticResource TimedLogWithoutTimer}" />
                             </StackPanel>
                         </Border>
                         <Border Classes="card" MinHeight="{StaticResource TargetSize}" IsVisible="{Binding ShowsCollapsedSet}">
@@ -584,11 +630,30 @@
                         <Path Classes="icon" Data="{StaticResource IconPlay}" />
                     </Button>
                     <Panel Grid.Column="1">
-                        <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" IsVisible="{Binding IsStrengthSelected}" AutomationProperties.Name="{Binding CompleteSetLabel}">
+                        <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" IsVisible="{Binding ShowsCompleteSet}" AutomationProperties.Name="{Binding CompleteSetLabel}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" HorizontalAlignment="Center">
                                 <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding !IsSaving}" />
                                 <Path Classes="icon spinner" Classes.saving="{Binding IsSaving}" Data="{StaticResource IconLoader}" IsVisible="{Binding IsSaving}" />
                                 <TextBlock Grid.Column="1" Text="{Binding CompleteSetLabel}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                            </Grid>
+                        </Button>
+                        <!-- The primary action of a timed set: Start, then Cancel during the lead-in or Stop during the run. -->
+                        <Button x:Name="StartTimed" Classes="primary" Command="{Binding Timed.StartCommand}" IsVisible="{Binding Timed.ShowsStart}" AutomationProperties.Name="{Binding Timed.StartLabel}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" HorizontalAlignment="Center">
+                                <Path Classes="icon" Data="{StaticResource IconPlay}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Timed.StartLabel}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="CancelTimed" Classes="primary" Command="{Binding Timed.StopCommand}" IsVisible="{Binding Timed.ShowsCancel}" AutomationProperties.Name="{Binding Timed.CancelLabel}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" HorizontalAlignment="Center">
+                                <Path Classes="icon" Data="{StaticResource IconStop}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Timed.CancelLabel}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                            </Grid>
+                        </Button>
+                        <Button x:Name="StopTimed" Classes="primary" Command="{Binding Timed.StopCommand}" IsVisible="{Binding Timed.ShowsStop}" AutomationProperties.Name="{Binding Timed.StopLabel}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" HorizontalAlignment="Center">
+                                <Path Classes="icon" Data="{StaticResource IconStop}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Timed.StopLabel}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
                             </Grid>
                         </Button>
                         <!-- The primary cardio action: Start, then Stop. -->

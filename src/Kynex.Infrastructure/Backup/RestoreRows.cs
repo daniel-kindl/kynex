@@ -78,8 +78,8 @@ internal sealed class RestoreRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
-    /// <summary>Deletes the global rest default, so Kynex uses the shipped default.</summary>
-    public void DeleteGlobalRest()
+    /// <summary>Deletes the global rest default and the lead-in, so Kynex uses the shipped values.</summary>
+    public void DeleteTrainingSettings()
     {
         using SqliteCommand command = createCommand();
         command.CommandText = "DELETE FROM training_setting;";
@@ -99,6 +99,14 @@ internal sealed class RestoreRows(Func<SqliteCommand> createCommand)
     {
         using SqliteCommand command = createCommand();
         command.CommandText = "DELETE FROM exercise_rest;";
+        _ = command.ExecuteNonQuery();
+    }
+
+    /// <summary>Deletes the end mode of each exercise.</summary>
+    public void DeleteExerciseTimers()
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText = "DELETE FROM exercise_timer;";
         _ = command.ExecuteNonQuery();
     }
 

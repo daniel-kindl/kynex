@@ -528,4 +528,32 @@
     <x:String x:Key="SystemBackupTitle">Android backup</x:String>
     <x:String x:Key="SystemBackupText">Android can also copy Kynex data to your Google account, when backup and a screen lock are on.</x:String>
     <x:String x:Key="SystemBackupLimit">Android copies at most 25 MB for each app and gives no warning above it, so save a backup file regularly.</x:String>
+
+    <!-- Timed sets -->
+    <x:String x:Key="TimedStartNoTime">Start set {0}</x:String>
+    <x:String x:Key="TimedStart">Start set {0} · {1}</x:String>
+    <x:String x:Key="TimedStop">Stop set {0}</x:String>
+    <x:String x:Key="TimedCancel">Cancel set {0}</x:String>
+    <x:String x:Key="TimedLogWithoutTimer">Log set without the timer</x:String>
+    <x:String x:Key="TimedGetReady">Get ready</x:String>
+    <x:String x:Key="TimedLeft">left</x:String>
+    <x:String x:Key="TimedPastTarget">Past the target</x:String>
+    <x:String x:Key="TimedPaused">Paused</x:String>
+    <x:String x:Key="TimedHeld">{0} held</x:String>
+    <x:String x:Key="TimedOver">+{0}</x:String>
+    <x:String x:Key="TimedRingLeft">{0} seconds left</x:String>
+    <x:String x:Key="TimedRingLeftOne">{0} second left</x:String>
+    <x:String x:Key="TimedRingOver">{0} seconds over</x:String>
+    <x:String x:Key="TimedRingOverOne">{0} second over</x:String>
+    <x:String x:Key="TimedRingLeadIn">Starts in {0} seconds</x:String>
+    <x:String x:Key="TimedRingLeadInOne">Starts in {0} second</x:String>
+    <x:String x:Key="TimedNotSaved">Set {0} was not saved</x:String>
+    <x:String x:Key="TimedDismiss">Dismiss</x:String>
+    <x:String x:Key="SettingsLeadIn">Get-ready time</x:String>
+    <x:String x:Key="LeadInValue">{0} s</x:String>
+    <x:String x:Key="IncreaseLeadIn">Longer get-ready time</x:String>
+    <x:String x:Key="DecreaseLeadIn">Shorter get-ready time</x:String>
+    <x:String x:Key="TimerTitle">Timer</x:String>
+    <x:String x:Key="CountOnPastTarget">Count on past the target</x:String>
+    <x:String x:Key="CountOnPastTargetHint">The time counts up from the target until you tap Stop. Stop saves the real time.</x:String>
 </ResourceDictionary>

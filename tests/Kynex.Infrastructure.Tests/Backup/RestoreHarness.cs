@@ -69,7 +69,7 @@ internal sealed class RestoreHarness : IDisposable
         return Database.Dump(
             "workout_session", "session_active_period", "session_activity", "working_set", "session_target", "session_cardio",
             "heart_rate_entry", "heart_rate_sensor", "session_zone_view", "workout_tombstone", "routine", "routine_activity",
-            "custom_exercise", "favorite_exercise", "exercise_rest", "training_setting", "display_setting", "heart_rate_zone_setting",
+            "custom_exercise", "favorite_exercise", "exercise_rest", "exercise_timer", "training_setting", "display_setting", "heart_rate_zone_setting",
             "restore_marker");
     }
 

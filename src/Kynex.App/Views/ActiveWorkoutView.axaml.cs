@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the active workout. The code moves the focus only: into a question, the picker or the workout sheet when it opens, and
-/// back to the workout when it closes.
+/// back to the workout when it closes. It also scrolls a running timed-set ring into view.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -34,8 +34,10 @@ public sealed partial class ActiveWorkoutView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         _screen?.PropertyChanged -= OnScreenChanged;
+        _screen?.Timed.PropertyChanged -= OnTimedChanged;
         _screen = DataContext as ActiveWorkoutViewModel;
         _screen?.PropertyChanged += OnScreenChanged;
+        _screen?.Timed.PropertyChanged += OnTimedChanged;
         base.OnDataContextChanged(e);
     }
 
@@ -59,6 +61,15 @@ public sealed partial class ActiveWorkoutView : UserControl
             || string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void OnTimedChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.Equals(e.PropertyName, nameof(TimedSetPanel.ShowsRing), StringComparison.Ordinal) && _screen is { Timed.ShowsRing: true })
+        {
+            // In a short window, such as a phone in landscape, the ring starts below the fold. A running ring scrolls into view.
+            Dispatcher.UIThread.Post(RingBox.BringIntoView, DispatcherPriority.Loaded);
         }
     }
 

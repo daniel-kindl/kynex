@@ -52,6 +52,7 @@ internal sealed class SetEntry : ObservableObject
                 OnPropertyChanged(nameof(ShowWeight));
                 OnPropertyChanged(nameof(ShowReps));
                 OnPropertyChanged(nameof(ShowDuration));
+                OnPropertyChanged(nameof(ShowDurationInput));
                 OnPropertyChanged(nameof(WeightLabel));
             }
         }
@@ -78,6 +79,22 @@ internal sealed class SetEntry : ObservableObject
 
     /// <summary>Gets a value indicating whether the current exercise records a duration.</summary>
     public bool ShowDuration => Form is MeasurementForm.Duration or MeasurementForm.WeightAndDuration;
+
+    /// <summary>Gets a value indicating whether the duration stepper shows: a ring takes its place while a timer runs.</summary>
+    public bool ShowDurationInput => ShowDuration && !IsTimerShown;
+
+    /// <summary>Gets or sets a value indicating whether the ring of a timed set replaces the duration stepper.</summary>
+    public bool IsTimerShown
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowDurationInput));
+            }
+        }
+    }
 
     /// <summary>Gets the label of the weight input with its unit: weight, assistance or added load.</summary>
     public string WeightLabel
@@ -256,6 +273,24 @@ internal sealed class SetEntry : ObservableObject
     /// <returns>True when the typed values are a valid set.</returns>
     public bool TryRead([NotNullWhen(true)] out SetMeasurement? measurement)
     {
+        return TryRead(measuredDuration: null, out measurement);
+    }
+
+    /// <summary>Reads the typed target time of a timed set.</summary>
+    /// <param name="target">The target time.</param>
+    /// <returns>True when the typed time is a valid duration.</returns>
+    public bool TryReadTarget([NotNullWhen(true)] out Duration? target)
+    {
+        target = null;
+        return ShowDuration && _formatter.TryParseDuration(DurationText, out TimeSpan time) && Duration.TryFromSeconds((int)time.TotalSeconds, out target);
+    }
+
+    /// <summary>Reads the typed values, with the time that a timer measured instead of the typed time.</summary>
+    /// <param name="measuredDuration">The measured time, or null to read the typed time.</param>
+    /// <param name="measurement">The values in the canonical units.</param>
+    /// <returns>True when the values are a valid set.</returns>
+    public bool TryRead(Duration? measuredDuration, [NotNullWhen(true)] out SetMeasurement? measurement)
+    {
         measurement = null;
         if (Form is not { } form)
         {
@@ -264,12 +299,12 @@ internal sealed class SetEntry : ObservableObject
 
         Weight? weight = null;
         Repetitions? reps = null;
-        Duration? duration = null;
+        Duration? duration = measuredDuration;
         bool readWeight = form is MeasurementForm.WeightAndReps or MeasurementForm.AssistedReps or MeasurementForm.WeightAndDuration
             || (form is MeasurementForm.Bodyweight && !string.IsNullOrWhiteSpace(WeightText));
         bool weightValid = !readWeight || _formatter.TryParseWeight(WeightText, Unit, out weight);
         bool repsValid = !ShowReps || (_formatter.TryParseCount(RepsText, out int count) && Repetitions.TryFromCount(count, out reps));
-        bool durationValid = !ShowDuration || (_formatter.TryParseDuration(DurationText, out TimeSpan time) && Duration.TryFromSeconds((int)time.TotalSeconds, out duration));
+        bool durationValid = !ShowDuration || measuredDuration is not null || TryReadTarget(out duration);
         return weightValid && repsValid && durationValid && SetMeasurement.TryCreate(form, weight, reps, duration, out measurement);
     }
 

@@ -31,15 +31,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         : base(context)
     {
         SessionId = sessionId;
-        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet && !IsWriting);
+        Entry = new SetEntry(context.Formatter, OnEntryValuesChanged);
+        Timed = TimedSetPanel.For(context, sessionId, Entry, this);
+        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet && !IsWriting && !Timed.IsBusy);
         CloseOpenSetCommand = new AsyncCommand(() =>
         {
             Status = null;
             SetOpen(id: null);
             return Task.CompletedTask;
         }, () => HasOpenSet && !IsWriting);
-        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting);
-        Entry = new SetEntry(context.Formatter, RefreshPlannedSets);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting && !Timed.IsBusy);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
@@ -65,21 +66,23 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SubtractRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, -s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
-        PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
+        PauseCommand = new AsyncCommand(PauseAsync, () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
         FinishCommand = new AsyncCommand(AskFinishAsync, () => !IsWriting);
-        DiscardCommand = new AsyncCommand(AskDiscardAsync);
+        DiscardCommand = new AsyncCommand(AskDiscardAsync, () => !IsWriting);
         Picker = ExercisePicker.ForCatalog(
             Context,
             AddExerciseAsync,
             AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnPickerOpenChanged);
-        OpenPickerCommand = new AsyncCommand(() =>
-        {
-            IsSheetOpen = false;
-            return Picker.OpenAsync();
-        });
+        OpenPickerCommand = new AsyncCommand(
+            () =>
+            {
+                IsSheetOpen = false;
+                return Picker.OpenAsync();
+            },
+            () => !Timed.IsLocked);
         BackCommand = CreateBackCommand();
     }
 
@@ -309,7 +312,18 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
         }
 
+        Timed.Attach();
+        ReconcileTimedSaving();
+        Guid? ended = Timed.Reconcile();
+        if ((Timed.RunningActivityId ?? ended) is { } running)
+        {
+            // A timer that kept running, or a set that ended, while the screen was away belongs to its activity.
+            _selectedId = running;
+        }
+
         await ReloadAsync(prefill: true).ConfigureAwait(true);
+        Timed.Restore();
+        await Timed.LoadNoticeAsync().ConfigureAwait(true);
         if (Recording.IsHeld)
         {
             // A question holds the recording back. Show the gaps only.
@@ -343,6 +357,19 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         RefreshZoneStrip();
         TickCardio(session, now);
+        Timed.Tick(IsRestRunning, IsRestOver);
+    }
+
+    /// <inheritdoc/>
+    public override void Cover()
+    {
+        Timed.Detach();
+    }
+
+    /// <inheritdoc/>
+    public override void Deactivate()
+    {
+        Timed.Detach();
     }
 
     /// <inheritdoc/>
@@ -390,6 +417,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddExerciseAsync(Guid exerciseId)
     {
+        if (Timed.IsLocked)
+        {
+            // A timed set starts, runs or saves, so the exercise stays the same until it ends.
+            _ = Picker.Close();
+            return;
+        }
+
         if (!await KeepCardioValuesAsync().ConfigureAwait(true))
         {
             return;
@@ -418,6 +452,23 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
     }
 
+    private async Task PauseAsync()
+    {
+        // A set that reaches its target at this moment saves first, because a paused workout takes no new set. Then the timer
+        // freezes before the store writes the pause, so no target passes in the gap.
+        await Timed.FreezeAsync().ConfigureAwait(true);
+        if (!await RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true) && !IsPaused)
+        {
+            Timed.Thaw();
+        }
+    }
+
+    private void OnEntryValuesChanged()
+    {
+        RefreshPlannedSets();
+        Timed.RefreshStartLabel();
+    }
+
     private void OnPickerOpenChanged()
     {
         if (Picker.IsOpen)
@@ -442,6 +493,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return;
         }
 
+        _ = await RecordSetAsync(selected, measurement).ConfigureAwait(true);
+    }
+
+    private async Task<bool> RecordSetAsync(ActivityItem selected, SetMeasurement measurement)
+    {
         Guid setId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         bool isWarmup = IsWarmup;
         _savingNumber = selected.Sets.Count + 1;
@@ -449,10 +505,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         IsSaving = true;
         try
         {
-            if (await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true))
+            bool saved = await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true);
+            if (saved)
             {
                 IsWarmup = false;
+
+                // Recording a set removes the marker of a timed set that was not saved, so its message ends too.
+                Timed.HideNotice();
             }
+
+            return saved;
         }
         finally
         {
@@ -477,8 +539,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
+                await Timed.HoldAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Recording.FinishAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
+                    Timed.Abandon();
                     await Context.Navigator.ShowSummaryAsync(SessionId).ConfigureAwait(true);
                 }
                 else
@@ -502,8 +566,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
+                await Timed.HoldAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
+                    Timed.Abandon();
                     await Context.Navigator.ShowTrainAsync().ConfigureAwait(true);
                 }
                 else
@@ -609,6 +675,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         ApplyOpenSet();
         await LastTime.ShowAsync(_session.Activities.FirstOrDefault(activity => activity.Id == selected?.ActivityId), _units.Weight).ConfigureAwait(true);
         ReloadCardio(prefill);
+        Timed.Sync();
         OnStateChanged();
         if (prefill)
         {
@@ -655,6 +722,12 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return;
         }
 
+        if (Timed.IsBusy)
+        {
+            // The inputs of a running timed set keep what the user typed, and the set keeps its values from Start.
+            return;
+        }
+
         Entry.Offer(SetCarryForward.NextValues(activity));
     }
 
@@ -676,7 +749,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 Context.Formatter.Format(TextKey.MOVE_DOWN_NAME, name),
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
-                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting),
+                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting && !Timed.IsBusy),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
@@ -750,7 +823,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     },
                     numberText);
                 return Task.CompletedTask;
-            }, () => !IsWriting))
+            }, () => !IsWriting && !Timed.IsLocked))
         {
             Editor = Editor,
             SaveLabel = Context.Formatter.Format(TextKey.SAVE_SET, count),

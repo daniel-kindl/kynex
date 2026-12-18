@@ -187,7 +187,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> CompleteAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync(COMPLETE, sessionId, (session, now) => session.Complete(now), cancellationToken);
+        return RunAsync(COMPLETE, unit => EndTimedSet(unit, sessionId, Apply(unit, sessionId, (session, now) => session.Complete(now))), cancellationToken);
     }
 
     /// <summary>Discards a draft, active or paused session.</summary>
@@ -196,7 +196,7 @@ public sealed class WorkoutSessionCommands
     /// <returns>The result.</returns>
     public Task<SessionCommandResult> DiscardAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return ChangeAsync(DISCARD, sessionId, (session, now) => session.Discard(now), cancellationToken);
+        return RunAsync(DISCARD, unit => EndTimedSet(unit, sessionId, Apply(unit, sessionId, (session, now) => session.Discard(now))), cancellationToken);
     }
 
     /// <summary>
@@ -421,7 +421,7 @@ public sealed class WorkoutSessionCommands
         ArgumentNullException.ThrowIfNull(measurement);
         return RunAsync(
             RECORD_SET,
-            unit => Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now) { IsWarmup = isWarmup })),
+            unit => EndTimedSet(unit, sessionId, Apply(unit, sessionId, (session, now) => RecordSetAndStartRest(unit, session, activityId, new WorkingSet(setId, measurement, now) { IsWarmup = isWarmup }))),
             cancellationToken);
     }
 
@@ -609,6 +609,21 @@ public sealed class WorkoutSessionCommands
         CancellationToken cancellationToken)
     {
         return RunAsync(operation, unit => Apply(unit, sessionId, change), cancellationToken);
+    }
+
+    /// <summary>Removes the marker of a timed set (R24) in the transaction of a change that ends it: a recorded set, a finish or a discard.</summary>
+    /// <param name="unit">The store unit.</param>
+    /// <param name="sessionId">The session.</param>
+    /// <param name="result">The result of the change.</param>
+    /// <returns>The same result.</returns>
+    private static SessionCommandResult EndTimedSet(ITimedSetUnit unit, Guid sessionId, SessionCommandResult result)
+    {
+        if (result.Outcome == SessionCommandOutcome.Applied)
+        {
+            unit.DeleteTimedSetMarker(sessionId);
+        }
+
+        return result;
     }
 
     private SessionCommandResult Apply(IWorkoutSessionUnit unit, Guid sessionId, Func<WorkoutSession, DateTimeOffset, SessionChange> change)

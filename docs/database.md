@@ -1,7 +1,7 @@
 # Read a Kynex database
 
 Open an exported copy of the database in a SQLite browser. The schema
-version is `PRAGMA user_version`. Kynex writes schema 26 at this time.
+version is `PRAGMA user_version`. Kynex writes schema 27 at this time.
 
 Start with the [example queries](sql/). Bind the parameters in each header.
 All examples use the current revision of completed workouts. A correction
@@ -61,6 +61,11 @@ recover the original zone.
   all older sets. Zero means a configured zero duration.
 - **session_rest** (session_id, activity_id, started_utc, duration_seconds).
   The current timer changes on adjustment and disappears on finish.
+- **timed_set_marker** (session_id, activity_id, set_number). Since schema 27.
+  Marks a timed set that started in an open session. Kynex removes it when
+  the set is saved, stopped, finished or discarded. A row in an open session
+  that no timer runs means that the process ended before the set was saved.
+  It never holds the ticking time. A backup does not carry it.
 - **session_target** (activity_id, ordinal, weight_kilograms?, repetitions?,
   duration_seconds?). Planned values copied into a workout.
 - **session_cardio** (id, session_id, ordinal, cardio_type, distance_metres?,
@@ -89,8 +94,13 @@ recover the original zone.
   duration_seconds?). Planned set for routine_activity.id.
 - **routine_cardio** (id, routine_id, ordinal, cardio_type). Planned cardio.
 - **exercise_rest** (exercise_id, rest_seconds). Exercise timer default.
-- **training_setting** (id, rest_seconds). Global default. Routine overrides
-  exercise, then global, then the shipped default.
+- **exercise_timer** (exercise_id, overtime). Since schema 27. Overtime 1
+  means that the timed sets of the exercise count on past the target until
+  Stop. No row means 0.
+- **training_setting** (id, rest_seconds?, lead_in_seconds?). Global rest
+  default. Routine overrides exercise, then global, then the shipped default.
+  Since schema 27, lead_in_seconds is the countdown before a timed set: 0, 3,
+  5 or 10. NULL means the shipped 3 s, and the rest default can be NULL too.
 - **display_setting** (id, weight_unit, distance_unit). Display preferences
   leave stored units unchanged.
 

@@ -146,6 +146,15 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         return activity.CardioPeriod is { End: not null };
     }
 
+    /// <summary>Gets the name of a cardio type, such as "Running".</summary>
+    /// <param name="formatter">The value formatter.</param>
+    /// <param name="type">The cardio type.</param>
+    /// <returns>The name.</returns>
+    public static string NameOf(ValueFormatter formatter, CardioType type)
+    {
+        return CardioNames.Of(formatter, type);
+    }
+
     /// <summary>Gets the state text of a cardio block, for the activity list.</summary>
     /// <param name="formatter">The value formatter.</param>
     /// <param name="activity">The cardio activity.</param>

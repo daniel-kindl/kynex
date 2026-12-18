@@ -53,6 +53,9 @@ internal static class BackupHistory
             unit.SetFavorite(LandmineId, isFavorite: true);
             unit.SaveExerciseRest(LandmineId, TimeSpan.FromSeconds(150));
             unit.SaveGlobalRest(TimeSpan.FromSeconds(100));
+            unit.SaveLeadIn(TimeSpan.FromSeconds(5));
+            unit.SaveExerciseOvertime(LandmineId, countsOn: true);
+            unit.SaveExerciseOvertime(Bench.Id, countsOn: false);
             unit.SaveDisplayUnits(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles));
             Assert.True(ZoneSettings.TryCreate(35, maximumBpm: null, ZoneSettings.DefaultPercents, out ZoneSettings? zones));
             unit.SaveZoneSettings(zones);

@@ -56,7 +56,7 @@ internal sealed class ShellViewModel : ObservableObject
     public void Tick()
     {
         HasUpdate = _updater?.Status.HasOffer == true;
-        Navigator.Current.Tick();
+        Navigator.Tick();
     }
 
     private async Task ShowTabAsync(Tab tab)

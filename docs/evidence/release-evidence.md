@@ -118,4 +118,4 @@ This run does not cover loading placeholders or failure states on a device.
 3. A 60-minute battery baseline with the screen off.
 4. A capture of the network calls of a release build. The release audit tests limit the network client and its address to the updater.
 5. The connected sensor state and the loading placeholders on a device.
-6. The device checks that the [ledger](ledger.md) lists as NOT RUN for R1 to R23.
+6. The device checks that the [ledger](ledger.md) lists as NOT RUN for R1 to R24.

@@ -298,6 +298,84 @@ pinned certificate, and Android refuses an update with another signer.
   updater only.
   AC: the permission and source audit (unit tests).
 
+### Timed sets
+
+- **R24. Timed sets.** A timed set belongs to an exercise with the form
+  duration or weight and duration, such as a plank or a farmer's carry. The
+  current timed set shows Start as the primary action, with the 56 dp Pause
+  square beside it. A lead-in counts down first. Its length is 0, 3, 5 or
+  10 s, set in Settings, Training, next to the rest default. The default is
+  3 s. Cancel ends the lead-in and saves nothing.
+  After the lead-in, a countdown ring runs from the target time to 0, with
+  the remaining time in its center. It replaces the duration stepper, and the
+  primary action becomes Stop with the name of the set. By default the set
+  saves itself at the target with the target time, as Complete set does, and
+  the rest starts. An exercise can count on past the target ("Count on past
+  the target", in the routine editor, for the timed forms only). Its ring
+  fills at the target, and the time counts up as "+0:12" until Stop. Stop
+  saves the real total time. Stop before the target saves the real time. A
+  run of less than one second is no set.
+  Pause freezes the lead-in and the run, and Resume continues them. It is
+  the same Pause square as the workout pause. The weight stays editable
+  before Start and locks while the timer runs. The weight and the target time
+  carry forward as in R5. The saving state and the write locks of the set log
+  apply. Kynex stores a marker of the running set (workout, activity and set
+  number) at Start and removes it at save, Stop, Cancel or discard. It never
+  stores the ticking time (R6). If the process ends while a timed set runs, no
+  set is saved. The workout then says "Set N was not saved" until the user
+  dismisses it, records a set or starts another timed set. It does not come
+  back after that.
+  The timer belongs to the process, not to a screen. It keeps running and
+  saves at the target while another screen shows, and a new workout screen
+  shows the same timer. The "not saved" message follows only a real end of
+  the process. The set keeps the weight and the warm-up mark that it had at
+  Start, also through a pause. A pause at the target saves the set first.
+  Stop and Cancel are off while the workout is paused, so the user resumes
+  first. The timer measures time with the monotonic clock, so a change of the
+  wall clock changes nothing. Each set that ends is saved exactly once.
+  A save that fails while no workout screen shows, also while the sensor
+  screen covers it, keeps its time. The next workout screen shows it as a
+  draft. A pause freezes the timer before the store writes it. The runner
+  is the source of truth for the saving state, so a save that ends under
+  another screen leaves nothing locked. The warm-up mark is fixed from
+  Start until the set is saved. A set that ends while no workout screen
+  shows keeps its full outcome. The next screen applies it as an on-screen
+  end does. A saved warm-up ends the mark. A failed save returns the
+  weight, the time and the mark as a draft. While a timed set starts, runs or
+  saves, the workout takes no new exercise and no cardio block. No done set
+  can be removed then, because that would renumber the running set. A new
+  workout screen shows the weight, the target and the warm-up mark that the
+  running set started with.
+  The timer signals its lead-in seconds, its last three seconds, its target
+  and the end of a rest through one seam (`ITimerCues`). This version has no
+  sound, vibration or notification.
+  AC: the lead-in is 3 s by default and 0, 3, 5 or 10 s by setting. It
+  survives a restart and a backup (view-model, store and backup tests).
+  AC: the timer passes Idle, LeadIn, Running, Overtime, Paused and Done as
+  described, with the pause in the lead-in and in the run (unit test).
+  AC: the set saves at the target with the target time, and a rest starts. In
+  the overtime mode it saves the real total time at Stop. A Stop before the
+  target saves the real time (view-model test).
+  AC: Pause freezes the timer, and Resume continues it. The weight is locked
+  while the timer runs and editable before Start (view-model test).
+  AC: after a killed process, a new workout screen says "Set N was not
+  saved". Dismissing it removes the marker (view-model and store tests).
+  AC: a pause exactly at the target saves the set once. A changed weight
+  survives a pause. Stop is off while paused, in the run and in the overtime
+  (view-model tests).
+  AC: a timer that runs while another screen shows saves at its target, and a
+  new workout screen shows it. A step of the wall clock changes no time
+  (view-model and unit tests).
+  AC: a failed save off-screen shows as a draft on the next screen. No
+  exercise is added while the timer starts, runs or saves. A new screen
+  shows the weight, the target and the warm-up mark (view-model tests).
+  AC: Start locks the conflicting commands until the marker is stored
+  (view-model test).
+  AC: the ring has the name "N seconds left" or "N seconds over", and only
+  a change of state is announced (view test).
+  AC: the toggle shows only for the timed forms, and the flag is stored per
+  exercise and in a backup (view, store and backup tests).
+
 ## 6. Data model and semantics
 
 SQLite is the only store. [The database guide](../database.md) documents each
@@ -362,6 +440,10 @@ table. These rules hold for every table:
   large bar has 20 dp segments and a 32 dp current segment. Distance and
   resistance are one collapsed row until Stop. After Stop, the primary
   action is Next, or Finish workout on the last activity.
+- A timed set shows its lead-in as a large number, then a 220 dp countdown ring
+  with the remaining time in its center. The ring is in the action color. In
+  overtime it is amber and the time reads "+0:12". Stop replaces Complete set.
+  In landscape the ring is in the left pane.
 - A rest shows its time and its passed share, with no heart rate. Only a
   live value has a zone (R15).
 - The workout detail shows the heart rate from the start to the end of the

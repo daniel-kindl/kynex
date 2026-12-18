@@ -187,6 +187,15 @@
                             </Grid>
                         </Border>
                     </StackPanel>
+
+                    <!-- The timer setting of an exercise measured in time (R24). It saves at once. -->
+                    <StackPanel x:Name="TimerGroup" Spacing="{StaticResource Space3}" IsVisible="{Binding Timer.IsVisible}">
+                        <TextBlock Classes="subheading" Text="{StaticResource TimerTitle}" AutomationProperties.HeadingLevel="3" />
+                        <CheckBox x:Name="CountOnPast" IsChecked="{Binding Timer.CountsOn}" AutomationProperties.Name="{StaticResource CountOnPastTarget}" AutomationProperties.HelpText="{StaticResource CountOnPastTargetHint}">
+                            <TextBlock Text="{StaticResource CountOnPastTarget}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Classes="label hint" Text="{StaticResource CountOnPastTargetHint}" TextWrapping="Wrap" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Quiet and left, as Delete on the workout detail. Its text lines up with the text above it. -->

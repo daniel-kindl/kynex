@@ -108,7 +108,7 @@ internal sealed class BackupReader : IDisposable
         HashSet<Guid> exercises = Unique(library.CustomExercises.Select(static exercise => exercise.Id));
         HashSet<Guid> routines = Unique(library.Routines.Select(static routine => routine.Id));
         _ = Unique(library.Routines.SelectMany(static routine => routine.Activities).Select(static activity => activity.Id));
-        bool known = library.Settings.Favorites.Concat(library.Settings.ExerciseRests.Keys).All(id => exercises.Contains(id) || BuiltInExercises.Find(id) is not null);
+        bool known = library.Settings.Favorites.Concat(library.Settings.ExerciseRests.Keys).Concat(library.Settings.OvertimeExercises).All(id => exercises.Contains(id) || BuiltInExercises.Find(id) is not null);
         if (!known)
         {
             throw new BackupException(BackupFailure.InvalidContent, "The backup file has a reference to a record that it does not have.");

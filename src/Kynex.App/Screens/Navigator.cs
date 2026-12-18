@@ -35,6 +35,13 @@ internal sealed class Navigator : ObservableObject
         set;
     }
 
+    /// <summary>Moves the work that runs on every screen, and then the current screen. A timed set saves at its target on any screen.</summary>
+    public void Tick()
+    {
+        Context.Services.TimedRunner.Tick();
+        Current.Tick();
+    }
+
     /// <summary>Shows Train.</summary>
     /// <param name="context">The screen context.</param>
     /// <returns>A task that completes when Train has its data.</returns>
@@ -160,6 +167,7 @@ internal sealed class Navigator : ObservableObject
             return false;
         }
 
+        _stack[^1].Deactivate();
         _stack.RemoveAt(_stack.Count - 1);
         if (_stack.Count == 1)
         {
@@ -173,6 +181,11 @@ internal sealed class Navigator : ObservableObject
 
     private Task ResetAsync(Screen screen)
     {
+        foreach (Screen dropped in _stack)
+        {
+            dropped.Deactivate();
+        }
+
         _stack.Clear();
         if (screen is not TrainViewModel)
         {
@@ -184,6 +197,11 @@ internal sealed class Navigator : ObservableObject
 
     private async Task PushAsync(Screen screen)
     {
+        if (_stack.Count > 0)
+        {
+            _stack[^1].Cover();
+        }
+
         _stack.Add(screen);
         OnPropertyChanged(nameof(Current));
         await screen.ActivateAsync().ConfigureAwait(true);

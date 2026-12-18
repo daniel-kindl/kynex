@@ -14,13 +14,17 @@ namespace Kynex.Core.Backup;
 /// <param name="Zones">The zone settings, or null.</param>
 /// <param name="ExerciseRests">The rest override of each exercise.</param>
 /// <param name="Favorites">The favorite exercises.</param>
+/// <param name="LeadIn">The lead-in before a timed set, or null.</param>
+/// <param name="OvertimeExercises">The exercises that count on past the target of a timed set.</param>
 public sealed record BackupSettings(
     DisplayUnits? Units,
     TimeSpan? GlobalRest,
     ZoneSettings? Zones,
     IReadOnlyDictionary<Guid, TimeSpan> ExerciseRests,
-    IReadOnlySet<Guid> Favorites)
+    IReadOnlySet<Guid> Favorites,
+    TimeSpan? LeadIn,
+    IReadOnlySet<Guid> OvertimeExercises)
 {
     /// <summary>Gets the settings of a phone where the user set nothing.</summary>
-    public static BackupSettings Empty { get; } = new(Units: null, GlobalRest: null, Zones: null, new Dictionary<Guid, TimeSpan>(), new HashSet<Guid>());
+    public static BackupSettings Empty { get; } = new(Units: null, GlobalRest: null, Zones: null, new Dictionary<Guid, TimeSpan>(), new HashSet<Guid>(), LeadIn: null, new HashSet<Guid>());
 }

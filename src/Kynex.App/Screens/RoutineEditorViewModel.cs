@@ -42,6 +42,7 @@ internal sealed class RoutineEditorViewModel : Screen
         OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
         SaveTargetCommand = new AsyncCommand(SaveTargetAsync, () => IsStrengthSelected);
         CancelTargetCommand = new AsyncCommand(CancelTargetAsync, () => IsEditingTarget);
+        Timer = new ExerciseTimerPanel(context, text => Status = text);
         SaveRestCommand = new AsyncCommand(SaveRestAsync, () => IsStrengthSelected);
         UseDefaultRestCommand = new AsyncCommand(() => SetRestAsync(rest: null), () => IsStrengthSelected);
     }
@@ -239,6 +240,9 @@ internal sealed class RoutineEditorViewModel : Screen
     /// <summary>Gets the command that stops the correction of a target and changes nothing.</summary>
     public AsyncCommand CancelTargetCommand { get; }
 
+    /// <summary>Gets the timer setting of the current exercise, for an exercise measured in time.</summary>
+    public ExerciseTimerPanel Timer { get; }
+
     /// <summary>Gets the command that saves the typed rest.</summary>
     public AsyncCommand SaveRestCommand { get; }
 
@@ -392,6 +396,7 @@ internal sealed class RoutineEditorViewModel : Screen
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(HasNoTargets));
         OnPropertyChanged(nameof(EntryTitle));
+        await Timer.ShowAsync(activity).ConfigureAwait(true);
     }
 
     private async Task SelectAsync(Guid activityId)

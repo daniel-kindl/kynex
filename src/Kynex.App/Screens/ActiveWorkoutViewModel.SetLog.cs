@@ -34,6 +34,7 @@ internal sealed partial class ActiveWorkoutViewModel
                 OnPropertyChanged(nameof(ShowsCollapsedSet));
                 CompleteSetCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                Timed.StartCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -98,13 +99,18 @@ internal sealed partial class ActiveWorkoutViewModel
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(HasOverlay));
-                Entry.IsLocked = value;
+                OnPropertyChanged(nameof(CanToggleWarmup));
+                Entry.IsLocked = value || Timed.IsBusy;
                 Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
+                Timed.StartCommand.RaiseCanExecuteChanged();
+                Timed.StopCommand.RaiseCanExecuteChanged();
                 NextStepCommand.RaiseCanExecuteChanged();
                 SaveCardioCommand.RaiseCanExecuteChanged();
                 FinishCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                DiscardCommand.RaiseCanExecuteChanged();
+                OpenPickerCommand.RaiseCanExecuteChanged();
                 foreach (ActivityItem activity in Activities)
                 {
                     activity.SelectCommand.RaiseCanExecuteChanged();
