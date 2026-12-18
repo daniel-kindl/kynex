@@ -307,14 +307,18 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         TickCardio(session, now);
     }
 
-    /// <summary>Skips the rest, and keeps the alert of that rest silent, also when the screen cannot read the session again.</summary>
+    /// <summary>
+    /// Skips the rest. The alert of that rest stays silent from the tap on: during the skip, during the read of the
+    /// session after it, and when that read fails. A skip that the store refuses makes the alert possible again.
+    /// </summary>
     /// <returns>A task that completes when the skip ran.</returns>
     private async Task SkipRestAsync()
     {
-        DateTimeOffset? restStart = _session?.Rest?.StartedAt;
-        if (await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true))
+        DateTimeOffset? before = _skippedRestStart;
+        _skippedRestStart = _session?.Rest?.StartedAt;
+        if (!await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true))
         {
-            _skippedRestStart = restStart;
+            _skippedRestStart = before;
         }
     }
 
