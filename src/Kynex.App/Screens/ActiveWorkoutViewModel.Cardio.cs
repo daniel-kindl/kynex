@@ -83,12 +83,19 @@ internal sealed partial class ActiveWorkoutViewModel
             return false;
         }
 
+        object? before = _session;
         if (!await RunAsync(save).ConfigureAwait(true))
         {
             return false;
         }
 
-        Cardio.FillFromStored();
+        // Only a reload that read the session again holds the saved values. After a failed read the typed text stays, because it is
+        // what the store holds now, and the remembered stored values are still the old ones.
+        if (!ReferenceEquals(before, _session))
+        {
+            Cardio.FillFromStored();
+        }
+
         return true;
     }
 
