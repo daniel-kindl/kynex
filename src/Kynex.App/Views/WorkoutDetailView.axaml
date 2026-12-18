@@ -52,16 +52,9 @@
                 <!-- The overview: the active time large, then the label and value lines. Every list of the screen uses
                      the same line, so the labels share the left edge and the values share the right edge. -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                        <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Classes="metric tabular" Text="{Binding DurationText}">
-                            <AutomationProperties.Name>
-                                <MultiBinding StringFormat="{}{0} {1}">
-                                    <Binding Source="{StaticResource DurationLabel}" />
-                                    <Binding Path="DurationText" />
-                                </MultiBinding>
-                            </AutomationProperties.Name>
-                        </TextBlock>
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="{StaticResource DurationLabel}" />
+                        <TextBlock Classes="metric tabular" Text="{Binding DurationText}" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding Overview}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                 </StackPanel>

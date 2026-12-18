@@ -180,7 +180,7 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 **The Not By Color Alone Rule.** Each status also has text and an icon. Color only supports them.
 
-**The Icon Label Rule.** An icon replaces a word only where it labels a value. These values are the active time, the start, the end and the paused time. The number of exercises, the number of sets and the rest time also have an icon. The word stays in the accessible name of the value, for example "Sets 3". Actions, destructive actions, confirmations, warnings and field labels with a unit keep their words.
+**The Icon Label Rule.** An icon replaces a word only where it labels a value in a row or a bar. These values are the number of sets in a History row or an exercise row, and the rest time. The word stays in the accessible name of the value, for example "Sets 3". The workout detail keeps its words. Actions, destructive actions, confirmations, warnings and field labels with a unit also keep their words.
 
 ## Typography
 

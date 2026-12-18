@@ -114,15 +114,6 @@ internal static class UiTree
         return All<Avalonia.Controls.Shapes.Path>(root).Any(path => ReferenceEquals(path.Data, geometry));
     }
 
-    /// <summary>Tells whether a visible control has a name that starts with a label and a space, such as "Rest 1:30".</summary>
-    /// <param name="root">The window.</param>
-    /// <param name="label">The label, for example "Rest".</param>
-    /// <returns>True when a visible text block has such a name.</returns>
-    public static bool HasLabeled(Visual root, string label)
-    {
-        return All<TextBlock>(root).Any(block => NameOf(block)?.StartsWith(label + " ", StringComparison.Ordinal) == true);
-    }
-
     public static string Text(string key)
     {
         Assert.True(Application.Current!.TryGetResource(key, theme: null, out object? value), $"No string resource {key}.");

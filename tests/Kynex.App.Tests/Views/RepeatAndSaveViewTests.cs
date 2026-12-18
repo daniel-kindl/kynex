@@ -56,7 +56,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
 
             TextBox name = UiTree.Find<TextBox>(window, UiTree.Text("RoutineNameLabel"));
             Assert.Same(name, window.FocusManager?.GetFocusedElement());
-            Assert.False(UiTree.HasLabeled(window, UiTree.Text("DurationLabel")));
+            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("DurationLabel")));
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveRoutine"))).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RoutineNameRequired"));
             Assert.Empty(TargetAudit.Run(window));
@@ -126,7 +126,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             _ = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel") + " 4:00");
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel"));
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine")), window.FocusManager?.GetFocusedElement());
         });
     }
