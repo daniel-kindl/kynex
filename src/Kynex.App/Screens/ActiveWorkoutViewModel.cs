@@ -569,6 +569,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         string key = (outcome, IsPaused) switch
         {
             (SessionCommandOutcome.StoreFailed, _) => TextKey.STATUS_SAVE_FAILED,
+            (SessionCommandOutcome.InvalidState, true) when IsCardioSelected => TextKey.STATUS_PAUSED_CARDIO,
             (SessionCommandOutcome.InvalidState, true) => TextKey.STATUS_PAUSED,
             _ => TextKey.STATUS_NOT_APPLIED,
         };

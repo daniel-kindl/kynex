@@ -211,6 +211,7 @@
     <x:String x:Key="RemoveSetName">Delete {0}</x:String>
     <x:String x:Key="StatusInvalidSet">Check the values. Weight is from 0 to 1000 kg. Reps and time are whole numbers.</x:String>
     <x:String x:Key="StatusPaused">The workout is paused. Resume it to record a set.</x:String>
+    <x:String x:Key="StatusPausedCardio">The workout is paused. Resume it to save the distance and resistance.</x:String>
     <x:String x:Key="StatusNotApplied">Kynex could not apply this change. Your workout did not change.</x:String>
 
     <!-- Questions -->

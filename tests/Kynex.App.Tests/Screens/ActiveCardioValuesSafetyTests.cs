@@ -86,6 +86,27 @@ public sealed class ActiveCardioValuesSafetyTests : IDisposable
     }
 
     [Fact]
+    public async Task WhilePausedNextAsksToResumeToSaveTheCardioValuesAndKeepsThem()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await RunAndStopAsync(active);
+        active.Cardio.DistanceText = "5.2";
+        await active.PauseCommand.ExecuteAsync();
+
+        await active.NextStepCommand.ExecuteAsync();
+
+        Assert.Equal("[StatusPausedCardio]", active.Status);
+        Assert.Equal("5.2", active.Cardio.DistanceText);
+        Assert.True(active.IsCardioSelected);
+        await active.ResumeCommand.ExecuteAsync();
+        await active.NextStepCommand.ExecuteAsync();
+        Assert.Equal("Bench press", active.Selected!.Name);
+        Assert.Equal(5200, (await SessionAsync(active)).Activities[0].Cardio!.Distance!.Metres);
+    }
+
+    [Fact]
     public async Task PauseAndResumeKeepAnInvalidValueAndNextStaysOnTheBlock()
     {
         ActiveWorkoutViewModel active = await StartCardioAsync();

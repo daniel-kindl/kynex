@@ -124,6 +124,9 @@ internal static class TextKey
     /// <summary>The status when a command needs an active workout.</summary>
     internal const string STATUS_PAUSED = "StatusPaused";
 
+    /// <summary>The status when typed cardio values need an active workout to be saved.</summary>
+    internal const string STATUS_PAUSED_CARDIO = "StatusPausedCardio";
+
     /// <summary>The status when the store refused a command.</summary>
     internal const string STATUS_NOT_APPLIED = "StatusNotApplied";
 
