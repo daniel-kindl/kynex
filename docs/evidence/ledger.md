@@ -20,7 +20,7 @@ This ledger traces each requirement R1 to R23 of the [Kynex specification](../sp
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the requirement needs no device check, for example a unit test (`UT`) or an integration test (`IT`) requirement.
 
-A release needs PASS for each requirement. This ledger has 16 PASS, 7 PORTABLE PASS and 0 NOT RUN. The 7 PORTABLE PASS rows need a device check of the current build: R3, R13, R15, R16, R20, R21 and R22.
+A release needs PASS for each requirement. This ledger has 19 PASS, 4 PORTABLE PASS and 0 NOT RUN. The 4 PORTABLE PASS rows need a device check of the current build: R3, R13, R15 and R16.
 
 ## Requirements
 
@@ -45,16 +45,17 @@ A release needs PASS for each requirement. This ledger has 16 PASS, 7 PORTABLE P
 | R17 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreMergeTests`, `RestoreReplaceTests`, `RestoreStagingTests`, `ScheduleEraBackupTests`, `BackupExportScreenTests`, `RestoreFailureScreenTests`, `RestoreScreenTests`, `BackupViewTests`, `RestoreHeartRateSummaryTests` | [backup and restore](backup-restore.md) | NONE (`IT`) | PASS |
 | R18 | `DatabaseExportScreenTests`, `DatabaseExportTests`, `DatabaseTests` | none | PASS SM-A146P, Android 15: the exported file passed `integrity_check` and had schema 25 (build `7c918aa`) | PASS |
 | R19 | `AnalysisTests` | none | PASS SM-A146P, Android 15: the example queries ran on the exported file (build `7c918aa`) | PASS |
-| R20 | `UpdateOfferTests`, `UpdaterTests`, `GitHubReleaseFeedTests`, `UpdateScreenTests`, `UpdateViewTests`, `WorkoutAppReadyTests`, `ReleaseAuditTests` | none | NOT RUN: a check against the GitHub release on the current build | PORTABLE PASS |
-| R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NOT RUN: a download of the release APK on the current build | PORTABLE PASS |
-| R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | none | NOT RUN: the handoff to the Android installer on the current build | PORTABLE PASS |
+| R20 | `UpdateOfferTests`, `UpdaterTests`, `GitHubReleaseFeedTests`, `UpdateScreenTests`, `UpdateViewTests`, `WorkoutAppReadyTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the launch check found the GitHub release 0.2.0 and showed the dot (build `9c6becf`) | PASS |
+| R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress and passed the size and digest checks (build `9c6becf`) | PASS |
+| R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
 | R23 | `GitHubReleaseFeedTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
 
 ## Device runs
 
-Each build is a commit of the branch `refactor/simplify-kynex`, which is not on `main`. No page records these runs, so the facts are here.
+Each build is a commit of a branch that is not on `main`. A page records a run when the row links one. Otherwise the facts are here.
 
 | Build | Branch | On `main` | Date | Device | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | `6949642` | `refactor/simplify-kynex` | no | 2026-12-17 | SM-A146P, Android 15 | An upgrade from the old `main` build with data. The migrations ran, the sets stayed, and the open workout was offered for recovery. |
 | `7c918aa` | `refactor/simplify-kynex` | no | 2026-12-17 | SM-A146P, Android 15 | The tabs Train, History and Settings, the last-time starting values and Export database. The exported file passed `integrity_check` and had schema 25, and the example SQL ran on it. |
+| `9c6becf` | `feat/in-app-updater` | no | 2026-12-18 | SM-A146P, Android 15 | The in-app updater: a check and a download against the real GitHub release, and the installer handoff with a local source. See [in-app updater](in-app-updater.md). |

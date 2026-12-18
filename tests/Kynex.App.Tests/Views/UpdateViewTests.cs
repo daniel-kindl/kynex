@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.VisualTree;
@@ -60,7 +61,9 @@ public sealed class UpdateViewTests : IDisposable
             Assert.True(UpdateDot(window).IsEffectivelyVisible);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("UpdateAvailable").Replace("{0}", "0.3.0", StringComparison.Ordinal));
+            TextBlock status = UiTree.Find<TextBlock>(window, UiTree.Text("UpdateAvailable").Replace("{0}", "0.3.0", StringComparison.Ordinal));
+            TextBlock heading = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsUpdatesTitle"));
+            Assert.Equal(heading.TranslatePoint(default, window)!.Value.X, status.TranslatePoint(default, window)!.Value.X, 0.5);
             _ = UiTree.Find<Button>(window, UiTree.Text("UpdateTo").Replace("{0}", "0.3.0", StringComparison.Ordinal));
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("UpdateCheck")));
             Assert.Empty(TargetAudit.Run(window));

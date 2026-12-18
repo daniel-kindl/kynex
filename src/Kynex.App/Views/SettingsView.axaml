@@ -99,9 +99,10 @@
                 <Border Classes="divider" Margin="0,0,0,8" />
                 <TextBlock Classes="heading" Text="{StaticResource SettingsUpdatesTitle}" AutomationProperties.HeadingLevel="2" />
                 <StackPanel Spacing="{StaticResource Space3}" DataContext="{Binding Updates}" x:DataType="screens:UpdatePanel">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasStatus}">
-                        <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" IsVisible="{Binding StatusIsSuccess}" />
-                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" IsVisible="{Binding StatusIsProblem}" />
+                    <!-- The icon brings its own gap, so a line without an icon starts at the edge of the heading. -->
+                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasStatus}">
+                        <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" Margin="0,0,8,0" IsVisible="{Binding StatusIsSuccess}" />
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" Margin="0,0,8,0" IsVisible="{Binding StatusIsProblem}" />
                         <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
                     </Grid>
                     <Border Classes="group">
