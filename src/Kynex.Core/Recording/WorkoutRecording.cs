@@ -25,11 +25,13 @@ public sealed class WorkoutRecording : IDisposable
     /// <param name="sessions">The session commands of the process.</param>
     /// <param name="capture">The heart rate capture of the process.</param>
     /// <param name="notifications">The workout notification of the platform.</param>
-    public WorkoutRecording(WorkoutSessionCommands sessions, HeartRateCapture capture, IWorkoutNotificationController notifications)
+    /// <param name="screen">Keeps the screen on while the open session is active.</param>
+    public WorkoutRecording(WorkoutSessionCommands sessions, HeartRateCapture capture, IWorkoutNotificationController notifications, IScreenWake screen)
     {
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _capture = capture ?? throw new ArgumentNullException(nameof(capture));
         _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+        ArgumentNullException.ThrowIfNull(screen);
         _sessions.Changed += OnSessionChanged;
     }
 

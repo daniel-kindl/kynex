@@ -24,6 +24,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
     private readonly CollectingLogger<SqliteWorkoutStore> _logger = new();
     private readonly ManualTimeProvider _clock = new(T0);
     private readonly FakeNotificationController _notifications = new();
+    private readonly FakeScreenWake _screen = new();
     private readonly ScriptedHeartRateSource _source = new();
     private readonly SqliteWorkoutStore _store;
     private readonly HeartRateCapture _capture;
@@ -35,7 +36,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         _store = SqliteWorkoutStore.Open(_database.Path, _logger);
         _capture = new HeartRateCapture(_source, new HeartRateStore(_store), _clock, new SilentCaptureListener());
         _sessions = new WorkoutSessionCommands(_store, _clock);
-        _recording = new WorkoutRecording(_sessions, _capture, _notifications);
+        _recording = new WorkoutRecording(_sessions, _capture, _notifications, _screen);
     }
 
     public async ValueTask DisposeAsync()
@@ -135,7 +136,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         FakeNotificationController notifications = new();
         HeartRateCapture capture = new(new ScriptedHeartRateSource(), new HeartRateStore(reopened), _clock, new SilentCaptureListener());
         await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
-        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, notifications);
+        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, notifications, new FakeScreenWake());
 
         await recording.SyncAsync(Cancel);
 
@@ -192,7 +193,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         ScriptedHeartRateSource source = new();
         HeartRateCapture capture = new(source, new HeartRateStore(reopened), _clock, new SilentCaptureListener());
         await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
-        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, new FakeNotificationController());
+        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, new FakeNotificationController(), new FakeScreenWake());
 
         SessionCommandResult result = await recording.FinishAsync(sessionId, Cancel);
 
@@ -235,7 +236,7 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         ScriptedHeartRateSource source = new();
         HeartRateCapture capture = new(source, new HeartRateStore(reopened), _clock, new SilentCaptureListener());
         await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable disposeCapture = capture.ConfigureAwait(false);
-        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, notifications);
+        using WorkoutRecording recording = new(new WorkoutSessionCommands(reopened, _clock), capture, notifications, new FakeScreenWake());
 
         recording.SyncLater();
         await recording.WhenIdleAsync(Cancel);
@@ -254,6 +255,59 @@ public sealed class WorkoutRecordingTests : IAsyncDisposable
         Assert.Null(_recording.SessionId);
         Assert.Empty(_notifications.Shown);
         Assert.Equal(HeartRateStatus.Idle, _capture.State.Status);
+    }
+
+    [Fact]
+    public async Task TheScreenStaysOnWhileTheWorkoutIsActiveAndNotWhilePaused()
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+        Assert.Equal([true], _screen.Changes);
+
+        _ = await _sessions.PauseAsync(sessionId, Cancel);
+        await _recording.WhenIdleAsync(Cancel);
+        Assert.Equal([true, false], _screen.Changes);
+
+        _ = await _sessions.ResumeAsync(sessionId, Cancel);
+        await _recording.WhenIdleAsync(Cancel);
+        Assert.Equal([true, false, true], _screen.Changes);
+    }
+
+    [Fact]
+    public async Task AChangeOfTheActiveWorkoutKeepsTheScreenOnWithNoNewChange()
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+
+        _recording.SyncLater();
+        await _recording.WhenIdleAsync(Cancel);
+
+        Assert.Equal(sessionId, _recording.SessionId);
+        Assert.Equal([true], _screen.Changes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FinishAndDiscardLetTheScreenTurnOff(bool finish)
+    {
+        Guid sessionId = (await _sessions.StartAsync(Cancel)).Session!.Id;
+        await _recording.WhenIdleAsync(Cancel);
+
+        _ = finish
+            ? await _recording.FinishAsync(sessionId, Cancel)
+            : await _recording.DiscardAsync(sessionId, Cancel);
+        await _recording.WhenIdleAsync(Cancel);
+
+        Assert.Equal([true, false], _screen.Changes);
+    }
+
+    [Fact]
+    public async Task ASyncWithNoOpenSessionLeavesTheScreenAlone()
+    {
+        await _recording.SyncAsync(Cancel);
+
+        Assert.Empty(_screen.Changes);
     }
 
     /// <summary>Starts a finish, and a Pause of the notification before the finish completes.</summary>
