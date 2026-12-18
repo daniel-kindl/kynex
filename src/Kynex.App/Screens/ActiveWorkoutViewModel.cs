@@ -17,6 +17,7 @@ namespace Kynex.App.Screens;
 internal sealed partial class ActiveWorkoutViewModel : Screen
 {
     private static readonly TimeSpan s_restStep = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan s_restOverShown = TimeSpan.FromSeconds(10);
 
     private WorkoutSession? _session;
     private DisplayUnits _units = DisplayUnits.Default;
@@ -38,7 +39,21 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Live = new LiveHeartRate(context);
         Recording = new RecordingPanel(context);
         LastTime = new LastTimePanel(context);
-        OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
+        OpenSensorsCommand = new AsyncCommand(() =>
+        {
+            IsSheetOpen = false;
+            return Context.Navigator.ShowSensorsAsync();
+        });
+        OpenSheetCommand = new AsyncCommand(() =>
+        {
+            IsSheetOpen = true;
+            return Task.CompletedTask;
+        });
+        CloseSheetCommand = new AsyncCommand(() =>
+        {
+            IsSheetOpen = false;
+            return Task.CompletedTask;
+        });
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SubtractRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, -s_restStep, ScreenContext.NoCancel)), () => HasRest);
@@ -53,7 +68,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnPickerOpenChanged);
-        OpenPickerCommand = new AsyncCommand(Picker.OpenAsync);
+        OpenPickerCommand = new AsyncCommand(() =>
+        {
+            IsSheetOpen = false;
+            return Picker.OpenAsync();
+        });
         BackCommand = CreateBackCommand();
     }
 
@@ -161,8 +180,37 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether a rest timer exists.</summary>
     public bool HasRest => _session?.Rest is not null;
 
-    /// <summary>Gets a value indicating whether the rest bar shows: a rest runs and its time is not over.</summary>
-    public bool ShowsRest => HasRest && !IsRestOver;
+    /// <summary>Gets a value indicating whether the rest strip shows: a rest runs, or it ended less than 10 s ago.</summary>
+    public bool ShowsRest => IsRestRunning || ShowsRestOver;
+
+    /// <summary>Gets a value indicating whether the rest counts down.</summary>
+    public bool IsRestRunning => HasRest && !IsRestOver;
+
+    /// <summary>Gets a value indicating whether the strip says that the rest is over. It does so for 10 s.</summary>
+    public bool ShowsRestOver
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowsRest));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the workout sheet shows.</summary>
+    public bool IsSheetOpen
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the command that opens the workout sheet.</summary>
+    public AsyncCommand OpenSheetCommand { get; }
+
+    /// <summary>Gets the command that closes the workout sheet.</summary>
+    public AsyncCommand CloseSheetCommand { get; }
 
     /// <summary>Gets the remaining rest time.</summary>
     public string RestText
@@ -187,6 +235,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(ShowsRest));
+                OnPropertyChanged(nameof(IsRestRunning));
             }
         }
     }
@@ -201,6 +250,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             {
                 OnPropertyChanged(nameof(HasConfirmation));
                 OnPropertyChanged(nameof(ShowsWorkout));
+                if (value is not null)
+                {
+                    IsSheetOpen = false;
+                }
             }
         }
     }
@@ -296,17 +349,25 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         TimeSpan? remaining = session.GetRestRemaining(now);
         RestText = remaining is { } value ? Context.Formatter.Duration(Ceiling(value)) : string.Empty;
         IsRestOver = remaining == TimeSpan.Zero;
+        ShowsRestOver = IsRestOver && session.GetRestOverrun(now) < s_restOverShown;
         RestProgress = remaining is { } left && session.Rest is { Duration.Ticks: > 0 } rest ? Math.Clamp(1 - (left / rest.Duration), 0, 1) : 0;
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
+        RefreshZoneStrip();
         TickCardio(session, now);
     }
 
     /// <inheritdoc/>
-    public override bool HasOverlay => !ShowsWorkout;
+    public override bool HasOverlay => !ShowsWorkout || IsSheetOpen;
 
     /// <inheritdoc/>
     public override bool TryCloseOverlay()
     {
+        if (IsSheetOpen)
+        {
+            IsSheetOpen = false;
+            return true;
+        }
+
         if (Confirmation is not null)
         {
             Confirmation = null;
@@ -347,6 +408,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private void OnPickerOpenChanged()
     {
+        if (Picker.IsOpen)
+        {
+            IsSheetOpen = false;
+        }
+
         OnPropertyChanged(nameof(IsPickerOpen));
         OnPropertyChanged(nameof(ShowsWorkout));
     }
@@ -559,6 +625,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         OnPropertyChanged(nameof(IsPaused));
         OnPropertyChanged(nameof(StateText));
         OnPropertyChanged(nameof(HasRest));
+        OnPropertyChanged(nameof(IsRestRunning));
         OnPropertyChanged(nameof(ShowsRest));
         OnPropertyChanged(nameof(EntryTitle));
         OnPropertyChanged(nameof(HasNoSets));
@@ -681,6 +748,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task SelectAsync(Guid activityId)
     {
+        IsSheetOpen = false;
         _selectedId = activityId;
         EditingSet = null;
         await ReloadAsync(prefill: true).ConfigureAwait(true);

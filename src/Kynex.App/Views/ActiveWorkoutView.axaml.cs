@@ -11,7 +11,7 @@ using Kynex.App.Screens;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// The view of the active workout. The code moves the focus only: into a question or the picker when it opens, and
+/// The view of the active workout. The code moves the focus only: into a question, the picker or the workout sheet when it opens, and
 /// back to the workout when it closes.
 /// </summary>
 [SuppressMessage(
@@ -39,7 +39,8 @@ public sealed partial class ActiveWorkoutView : UserControl
 
     private void OnScreenChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal))
+        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal)
+            || string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
         }
@@ -51,6 +52,7 @@ public sealed partial class ActiveWorkoutView : UserControl
         {
             { HasConfirmation: true } => CancelQuestion,
             { IsPickerOpen: true } => PickerView.InitialFocus,
+            { IsSheetOpen: true } => SheetClose,
             _ => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
         };
         _ = target?.Focus(NavigationMethod.Unspecified);
