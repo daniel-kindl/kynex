@@ -23,6 +23,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private WorkoutSession? _session;
     private DateTimeOffset? _restRunningAt;
+    private DateTimeOffset? _skippedRestStart;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
     private bool _hasLoaded;
@@ -46,7 +47,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         (StartCardioCommand, StopCardioCommand, SaveCardioCommand) = CreateCardioCommands();
         AddRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, s_restStep, ScreenContext.NoCancel)), () => HasRest);
         SubtractRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.AdjustRestAsync(SessionId, -s_restStep, ScreenContext.NoCancel)), () => HasRest);
-        SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
+        SkipRestCommand = new AsyncCommand(SkipRestAsync, () => HasRest);
         PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
         FinishCommand = new AsyncCommand(AskFinishAsync);
@@ -300,10 +301,21 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         TimeSpan? remaining = session.GetRestRemaining(now);
         RestText = remaining is { } value ? Context.Formatter.Duration(Ceiling(value)) : string.Empty;
         IsRestOver = remaining == TimeSpan.Zero;
-        AlertAtRestEnd(remaining, now);
+        AlertAtRestEnd(remaining, session.Rest?.StartedAt, now);
         RestProgress = remaining is { } left && session.Rest is { Duration.Ticks: > 0 } rest ? Math.Clamp(1 - (left / rest.Duration), 0, 1) : 0;
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         TickCardio(session, now);
+    }
+
+    /// <summary>Skips the rest, and keeps the alert of that rest silent, also when the screen cannot read the session again.</summary>
+    /// <returns>A task that completes when the skip ran.</returns>
+    private async Task SkipRestAsync()
+    {
+        DateTimeOffset? restStart = _session?.Rest?.StartedAt;
+        if (await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true))
+        {
+            _skippedRestStart = restStart;
+        }
     }
 
     /// <summary>
@@ -311,9 +323,17 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// tick, for example in the background, plays nothing when the screen comes back. A skip ends the rest with no alert.
     /// </summary>
     /// <param name="remaining">The remaining rest time, or null when no rest exists.</param>
+    /// <param name="restStart">The start of the rest, or null when no rest exists.</param>
     /// <param name="now">The time of the tick.</param>
-    private void AlertAtRestEnd(TimeSpan? remaining, DateTimeOffset now)
+    private void AlertAtRestEnd(TimeSpan? remaining, DateTimeOffset? restStart, DateTimeOffset now)
     {
+        if (restStart is not null && restStart == _skippedRestStart)
+        {
+            // The skip is stored, but a failed read left the old rest on the screen.
+            _restRunningAt = null;
+            return;
+        }
+
         if (remaining > TimeSpan.Zero)
         {
             _restRunningAt = now;
