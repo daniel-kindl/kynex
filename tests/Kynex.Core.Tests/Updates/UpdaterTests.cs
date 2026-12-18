@@ -222,10 +222,10 @@ public sealed class UpdaterTests : IDisposable
         await _harness.OfferAsync("v0.3.0");
         await _harness.Updater.UpdateAsync(Cancel);
 
-        Assert.True(await _harness.Updater.MayConfirmInstallAsync(Cancel));
+        Assert.True(await _harness.Updater.MayConfirmInstallAsync(_harness.Device.LastSession, Cancel));
 
         _harness.Workouts.Open = true;
-        Assert.False(await _harness.Updater.MayConfirmInstallAsync(Cancel));
+        Assert.False(await _harness.Updater.MayConfirmInstallAsync(_harness.Device.LastSession, Cancel));
         Assert.Equal(UpdateProblem.WorkoutOpen, _harness.Updater.Status.Problem);
         Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
     }
@@ -238,10 +238,58 @@ public sealed class UpdaterTests : IDisposable
         await _harness.OfferAsync("v0.3.0");
         await _harness.Updater.UpdateAsync(Cancel);
 
-        _harness.Updater.OnInstallerFinished(cancelled);
+        _harness.Updater.OnInstallerFinished(_harness.Device.LastSession, cancelled);
 
         Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
         Assert.Equal(problem, _harness.Updater.Status.Problem);
+    }
+
+    /// <summary>Review finding: Cancel shows until the handoff, so it must stop the verification too.</summary>
+    [Fact]
+    public async Task CancelDuringTheVerificationStopsTheHandoff()
+    {
+        await _harness.OfferAsync("v0.3.0");
+        _harness.Device.HoldInspect = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Task update = _harness.Updater.UpdateAsync(Cancel);
+        await _harness.Device.InspectStarted.Task.WaitAsync(Cancel);
+        Assert.Equal(UpdatePhase.Downloading, _harness.Updater.Status.Phase);
+        _harness.Updater.CancelDownload();
+        _harness.Device.HoldInspect.SetResult();
+        await update.ConfigureAwait(true);
+
+        Assert.Null(_harness.Device.Installed);
+        Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.None, _harness.Updater.Status.Problem);
+        Assert.False(File.Exists(_harness.Device.ApkPath));
+    }
+
+    [Fact]
+    public async Task TheResultOfAnotherSessionChangesNothing()
+    {
+        await _harness.OfferAsync("v0.3.0");
+        await _harness.Updater.UpdateAsync(Cancel);
+
+        _harness.Updater.OnInstallerFinished(_harness.Device.LastSession + 1, cancelled: true);
+
+        Assert.Equal(UpdatePhase.Installing, _harness.Updater.Status.Phase);
+        Assert.False(await _harness.Updater.MayConfirmInstallAsync(_harness.Device.LastSession + 1, Cancel));
+        Assert.Equal(UpdatePhase.Installing, _harness.Updater.Status.Phase);
+    }
+
+    [Fact]
+    public async Task ASessionThatTheWorkoutGuardAbandonedKeepsItsReason()
+    {
+        await _harness.OfferAsync("v0.3.0");
+        await _harness.Updater.UpdateAsync(Cancel);
+        int session = _harness.Device.LastSession;
+        _harness.Workouts.Open = true;
+
+        Assert.False(await _harness.Updater.MayConfirmInstallAsync(session, Cancel));
+        _harness.Updater.OnInstallerFinished(session, cancelled: true);
+
+        Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.WorkoutOpen, _harness.Updater.Status.Problem);
     }
 
     [Fact]

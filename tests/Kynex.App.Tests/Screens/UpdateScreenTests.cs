@@ -181,7 +181,7 @@ public sealed class UpdateScreenTests : IDisposable
         UpdatePanel updates = await OfferAsync();
         await updates.UpdateCommand.ExecuteAsync();
 
-        _workspace.Services.Updates!.OnInstallerFinished(cancelled: true);
+        _workspace.Services.Updates!.OnInstallerFinished(_workspace.Updates.Device.LastSession, cancelled: true);
         updates.Refresh();
 
         Assert.Equal("[UpdateInstallCancelled]", updates.Status);

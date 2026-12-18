@@ -103,6 +103,44 @@ public sealed class GitHubApkDownloadTests : IDisposable
         Assert.Empty(_github.Requests);
     }
 
+    /// <summary>Review finding: each redirect is checked before Kynex follows it (R23).</summary>
+    [Fact]
+    public async Task ARedirectToTheGitHubAssetHostIsFollowed()
+    {
+        _github.Redirect("https://release-assets.githubusercontent.com/github-production-release-asset/1/kynex-0.3.0.apk?sig=x");
+        _github.Answer(Apk);
+
+        Assert.Equal(DownloadOutcome.Done, await _source.DownloadAsync(Asset(), ApkPath, new Recorder([]), Cancel));
+        Assert.Equal(2, _github.Requests.Count);
+        Assert.Equal("release-assets.githubusercontent.com", _github.Requests[1].RequestUri!.Host);
+        Assert.Null(_github.Requests[1].Headers.Authorization);
+    }
+
+    [Theory]
+    [InlineData("https://example.com/kynex-0.3.0.apk")]
+    [InlineData("http://release-assets.githubusercontent.com/kynex-0.3.0.apk")]
+    [InlineData("https://githubusercontent.com.example.com/kynex-0.3.0.apk")]
+    [InlineData("/relative/kynex-0.3.0.apk")]
+    public async Task ARedirectAwayFromGitHubIsRefusedWithoutARequest(string location)
+    {
+        _github.Redirect(location);
+
+        Assert.Equal(DownloadOutcome.Failed, await _source.DownloadAsync(Asset(), ApkPath, new Recorder([]), Cancel));
+        _ = Assert.Single(_github.Requests);
+    }
+
+    [Fact]
+    public async Task TooManyRedirectsFail()
+    {
+        for (int index = 0; index < 6; index++)
+        {
+            _github.Redirect("https://github.com/daniel-kindl/kynex/releases/download/v0.3.0/kynex-0.3.0.apk");
+        }
+
+        Assert.Equal(DownloadOutcome.Failed, await _source.DownloadAsync(Asset(), ApkPath, new Recorder([]), Cancel));
+        Assert.Equal(5, _github.Requests.Count);
+    }
+
     [Fact]
     public async Task AnHttpErrorIsAFailedDownload()
     {

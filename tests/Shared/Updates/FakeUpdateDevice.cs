@@ -23,15 +23,28 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
 
     public List<string> Inspected { get; } = [];
 
+    /// <summary>Gets or sets a gate that holds the inspection until a test opens it.</summary>
+    public TaskCompletionSource? HoldInspect { get; set; }
+
+    public TaskCompletionSource InspectStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int LastSession { get; private set; }
+
     public InstalledApp? ReadInstalled()
     {
         return App;
     }
 
-    public Task<ApkFacts?> InspectAsync(string path, CancellationToken cancellationToken)
+    public async Task<ApkFacts?> InspectAsync(string path, CancellationToken cancellationToken)
     {
         Inspected.Add(path);
-        return Task.FromResult(Facts);
+        InspectStarted.TrySetResult();
+        if (HoldInspect is { } hold)
+        {
+            await hold.Task.ConfigureAwait(false);
+        }
+
+        return Facts;
     }
 
     public void OpenInstallSettings()
@@ -39,13 +52,15 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
         SettingsOpened++;
     }
 
-    public Task<bool> InstallAsync(string path, CancellationToken cancellationToken)
+    public Task<int?> InstallAsync(string path, CancellationToken cancellationToken)
     {
-        if (InstallStarts)
+        if (!InstallStarts)
         {
-            Installed = path;
+            return Task.FromResult<int?>(null);
         }
 
-        return Task.FromResult(InstallStarts);
+        Installed = path;
+        LastSession++;
+        return Task.FromResult<int?>(LastSession);
     }
 }
