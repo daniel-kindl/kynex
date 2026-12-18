@@ -69,6 +69,14 @@ internal static class SettingsJson
         }
 
         writer.WriteEndArray();
+        WriteOptionalSeconds(writer, "leadIn", settings.LeadIn);
+        writer.WriteStartArray("overtimeExercises");
+        foreach (Guid exercise in settings.OvertimeExercises.Order())
+        {
+            writer.WriteStringValue(StoredValue.ToText(exercise));
+        }
+
+        writer.WriteEndArray();
         writer.WriteEndObject();
     }
 
@@ -113,6 +121,22 @@ internal static class SettingsJson
             }
         }
 
-        return new BackupSettings(units, OptionalRest(element, "globalRest"), zones, rests, favorites);
+        // A file of an older build has neither key, so each is optional: no lead-in and no exercise that counts on.
+        TimeSpan? leadIn = element.TryGetProperty("leadIn", out JsonElement leadInValue) && leadInValue.ValueKind != JsonValueKind.Null
+            ? TimeSpan.FromSeconds(leadInValue.GetInt32())
+            : null;
+        HashSet<Guid> overtime = [];
+        if (element.TryGetProperty("overtimeExercises", out JsonElement overtimeValue))
+        {
+            foreach (JsonElement exercise in Array(element, "overtimeExercises"))
+            {
+                if (!overtime.Add(Guid.ParseExact(exercise.GetString() ?? string.Empty, "D")))
+                {
+                    throw new InvalidDataException("A backup exercise counts on two times.");
+                }
+            }
+        }
+
+        return new BackupSettings(units, OptionalRest(element, "globalRest"), zones, rests, favorites, leadIn, overtime);
     }
 }

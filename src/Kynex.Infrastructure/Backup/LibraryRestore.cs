@@ -110,13 +110,21 @@ internal sealed class LibraryRestore(SqliteSessionUnit unit, RestoreRows rows, I
             rows.DeleteDisplayUnits();
         }
 
+        rows.DeleteTrainingSettings();
         if (settings.GlobalRest is { } rest)
         {
             unit.SaveGlobalRest(rest);
         }
-        else
+
+        if (settings.LeadIn is { } leadIn)
         {
-            rows.DeleteGlobalRest();
+            unit.SaveLeadIn(leadIn);
+        }
+
+        rows.DeleteExerciseTimers();
+        foreach (Guid exercise in settings.OvertimeExercises)
+        {
+            unit.SaveExerciseOvertime(exercise, countsOn: true);
         }
 
         if (settings.Zones is { } zones)

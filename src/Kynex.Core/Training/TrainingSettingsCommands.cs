@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Progress;
@@ -10,6 +12,8 @@ public sealed class TrainingSettingsCommands
 {
     private const string READ_REST_DEFAULT = "read-rest-default";
     private const string SET_REST_DEFAULT = "set-rest-default";
+    private const string READ_LEAD_IN = "read-lead-in";
+    private const string SET_LEAD_IN = "set-lead-in";
     private const string READ_DISPLAY_UNITS = "read-display-units";
     private const string SET_DISPLAY_UNITS = "set-display-units";
     private const string READ_ZONE_SETTINGS = "read-zone-settings";
@@ -27,6 +31,41 @@ public sealed class TrainingSettingsCommands
 
     /// <summary>Gets the rest after a set when no routine activity or exercise override applies (P-003): 90 seconds.</summary>
     public static TimeSpan ShippedRestDefault { get; } = TimeSpan.FromSeconds(90);
+
+    /// <summary>Gets the lead-in before a timed set when the user set none (R24): 3 seconds.</summary>
+    public static TimeSpan ShippedLeadIn { get; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>Gets the lead-ins that the user can select (R24): 0, 3, 5 and 10 seconds.</summary>
+    public static IReadOnlyList<TimeSpan> LeadInChoices { get; } = [TimeSpan.Zero, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
+
+    /// <summary>Reads the lead-in before a timed set.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The lead-in that the user set, or <see cref="ShippedLeadIn"/>.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<TimeSpan> GetLeadInAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(READ_LEAD_IN, static unit => unit.FindLeadIn() ?? ShippedLeadIn, cancellationToken);
+    }
+
+    /// <summary>Changes the lead-in before a timed set. A timed set that runs keeps its lead-in.</summary>
+    /// <param name="leadIn">One of <see cref="LeadInChoices"/>.</param>
+    /// <param name="cancellationToken">Cancels the command before it starts.</param>
+    /// <returns>A task that completes when the store committed the change.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The lead-in is not one of the choices.</exception>
+    /// <exception cref="WorkoutStoreException">The store could not write.</exception>
+    public Task SetLeadInAsync(TimeSpan leadIn, CancellationToken cancellationToken)
+    {
+        return !LeadInChoices.Contains(leadIn)
+            ? throw new ArgumentOutOfRangeException(nameof(leadIn), leadIn, "A lead-in is 0, 3, 5 or 10 seconds.")
+            : _repository.UpdateAsync(
+                SET_LEAD_IN,
+                unit =>
+                {
+                    unit.SaveLeadIn(leadIn);
+                    return true;
+                },
+                cancellationToken);
+    }
 
     /// <summary>Reads the global rest default.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>

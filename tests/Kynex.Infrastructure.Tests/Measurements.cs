@@ -14,6 +14,11 @@ internal static class Measurements
         return measurement;
     }
 
+    public static SetMeasurement Hold(int seconds)
+    {
+        return Of(MeasurementForm.Duration, kilograms: null, repetitions: null, seconds);
+    }
+
     public static SetMeasurement Of(MeasurementForm form, decimal? kilograms, int? repetitions, int? seconds)
     {
         Weight? weight = null;

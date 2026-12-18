@@ -42,6 +42,22 @@ internal sealed class BackupRows(Func<SqliteCommand> createCommand)
         return rests;
     }
 
+    /// <summary>Reads the exercises that count on past the target of a timed set.</summary>
+    /// <returns>The exercise identifiers.</returns>
+    public HashSet<Guid> ListOvertimeExercises()
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText = "SELECT exercise_id FROM exercise_timer WHERE overtime = 1 ORDER BY exercise_id;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        HashSet<Guid> exercises = [];
+        while (reader.Read())
+        {
+            _ = exercises.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return exercises;
+    }
+
     /// <summary>Reads the identifiers of the completed workouts, oldest first.</summary>
     /// <returns>The identifiers.</returns>
     public List<Guid> ListCompletedIds()
