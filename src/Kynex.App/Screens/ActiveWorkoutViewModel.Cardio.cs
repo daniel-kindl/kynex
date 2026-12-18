@@ -13,6 +13,12 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets the current cardio block.</summary>
     public CardioPanel Cardio { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether the primary action is Next or Finish workout: the current cardio block stopped. A strength
+    /// exercise never has it, because it always allows another set.
+    /// </summary>
+    public bool ShowsCardioNextStep => IsCardioSelected && Cardio.IsStopped;
+
     /// <summary>Gets the command that starts the current cardio block now.</summary>
     public AsyncCommand StartCardioCommand { get; }
 
@@ -54,18 +60,25 @@ internal sealed partial class ActiveWorkoutViewModel
 
     private async Task SaveCardioAsync()
     {
+        _ = await TrySaveCardioAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Saves the typed distance and resistance of the current cardio block.</summary>
+    /// <returns>True when the store saved them. False when a value is not valid or the store failed.</returns>
+    private async Task<bool> TrySaveCardioAsync()
+    {
         if (Selected is not { IsCardio: true } selected)
         {
-            return;
+            return false;
         }
 
         if (Cardio.CreateSave(Context.Services.Sessions, SessionId, selected.ActivityId) is not { } save)
         {
             RejectInput(Context.Formatter.Format(TextKey.STATUS_INVALID_CARDIO));
-            return;
+            return false;
         }
 
-        _ = await RunAsync(save).ConfigureAwait(true);
+        return await RunAsync(save).ConfigureAwait(true);
     }
 
     private string CardioDetail(SessionActivity activity)

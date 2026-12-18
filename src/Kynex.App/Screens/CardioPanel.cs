@@ -17,6 +17,8 @@ namespace Kynex.App.Screens;
 internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
 {
     private Guid? _activityId;
+    private string _storedDistance = string.Empty;
+    private string _storedResistance = string.Empty;
     private DistanceUnit _unit = DistanceUnit.Kilometres;
 
     /// <summary>Gets a value indicating whether the block did not start yet.</summary>
@@ -37,8 +39,49 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
     public bool IsStopped
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(IsValuesExpanded));
+                OnPropertyChanged(nameof(ShowsValuesToggle));
+            }
+        }
     }
+
+    /// <summary>Gets a value indicating whether the user opened the collapsed values. A new activity closes them.</summary>
+    public bool IsValuesOpen
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(IsValuesExpanded));
+                OnPropertyChanged(nameof(ValuesToggleName));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the inputs of the values show: after Stop, or when the user opened them.</summary>
+    public bool IsValuesExpanded => IsStopped || IsValuesOpen;
+
+    /// <summary>Gets a value indicating whether the row that opens and closes the values shows. After Stop, the values are open and have no row.</summary>
+    public bool ShowsValuesToggle => !IsStopped;
+
+    /// <summary>Gets the accessible name of the row of the values, with its state: collapsed or expanded.</summary>
+    public string ValuesToggleName => formatter.Format(IsValuesOpen ? TextKey.CARDIO_VALUES_EXPANDED : TextKey.CARDIO_VALUES_COLLAPSED);
+
+    /// <summary>Gets the line under the row of the values: what is recorded, or that nothing is.</summary>
+    public string ValuesSummary
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the typed values differ from the stored ones, so leaving the block would lose them.</summary>
+    public bool HasPendingValues => _activityId is not null
+        && (!string.Equals(DistanceText.Trim(), _storedDistance, StringComparison.Ordinal) || !string.Equals(ResistanceText.Trim(), _storedResistance, StringComparison.Ordinal));
 
     /// <summary>Gets the state of the block as text.</summary>
     public string StateText
@@ -92,6 +135,15 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Tells whether an activity is a cardio block that stopped.</summary>
+    /// <param name="activity">The activity.</param>
+    /// <returns>True for a stopped cardio block.</returns>
+    public static bool IsDone(SessionActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        return activity.CardioPeriod is { End: not null };
+    }
+
     /// <summary>Gets the state text of a cardio block, for the activity list.</summary>
     /// <param name="formatter">The value formatter.</param>
     /// <param name="activity">The cardio activity.</param>
@@ -120,8 +172,18 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         OnPropertyChanged(nameof(DistanceLabel));
         if (activity is not { IsCardio: true } cardio)
         {
+            // Without a cardio block, no state shows, so the buttons of an earlier block never stay.
             _activityId = null;
+            IsNotStarted = false;
+            IsRunning = false;
+            IsStopped = false;
+            IsValuesOpen = false;
             return;
+        }
+
+        if (_activityId != cardio.Id)
+        {
+            IsValuesOpen = false;
         }
 
         _activityId = cardio.Id;
@@ -131,10 +193,15 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         StateText = StateOf(formatter, cardio);
         DistanceShown = formatter.Distance(cardio.Cardio.Distance, unit);
         ResistanceShown = cardio.Cardio.Resistance is { } resistance ? formatter.Count(resistance.Level) : formatter.Format(TextKey.VALUE_ABSENT);
+        _storedDistance = cardio.Cardio.Distance is { } stored ? formatter.DistanceNumber(stored, unit) : string.Empty;
+        _storedResistance = cardio.Cardio.Resistance is { } storedLevel ? storedLevel.Level.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        ValuesSummary = cardio.Cardio.Distance is not null || cardio.Cardio.Resistance is not null
+            ? formatter.Format(TextKey.CARDIO_VALUES_SUMMARY, DistanceShown, ResistanceShown)
+            : formatter.Format(TextKey.CARDIO_VALUES_NONE);
         if (fillInputs)
         {
-            DistanceText = cardio.Cardio.Distance is { } distance ? formatter.DistanceNumber(distance, unit) : string.Empty;
-            ResistanceText = cardio.Cardio.Resistance is { } level ? level.Level.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            DistanceText = _storedDistance;
+            ResistanceText = _storedResistance;
         }
     }
 

@@ -38,7 +38,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             SetOpen(id: null);
             return Task.CompletedTask;
         }, () => HasOpenSet && !IsWriting);
-        NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep && !IsWriting);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => (ShowsNextStep || ShowsCardioNextStep) && !IsWriting);
         Entry = new SetEntry(context.Formatter, RefreshPlannedSets);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
@@ -672,6 +672,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
         {
             TargetCount = activity.IsCardio ? 0 : activity.Targets.Count,
+            IsDone = CardioPanel.IsDone(activity),
             ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
             ToggleActionsCommand = new AsyncCommand(() =>
             {

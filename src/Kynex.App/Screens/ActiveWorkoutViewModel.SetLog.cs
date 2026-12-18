@@ -134,12 +134,30 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets the command of the Next or Finish button.</summary>
     public AsyncCommand NextStepCommand { get; }
 
+    /// <summary>
+    /// The activity that Next selects: the one after the current activity. After a cardio block, it is the first later
+    /// activity that is not done, so a cardio block that already stopped is not offered again.
+    /// </summary>
     private ActivityItem? NextActivity
     {
         get
         {
             int index = Selected is { } selected ? Activities.IndexOf(selected) : -1;
-            return index >= 0 && index + 1 < Activities.Count ? Activities[index + 1] : null;
+            if (index < 0)
+            {
+                return null;
+            }
+
+            bool skipsDone = Selected is { IsCardio: true };
+            for (int next = index + 1; next < Activities.Count; next++)
+            {
+                if (!skipsDone || !Activities[next].IsDone)
+                {
+                    return Activities[next];
+                }
+            }
+
+            return null;
         }
     }
 
@@ -189,6 +207,7 @@ internal sealed partial class ActiveWorkoutViewModel
         OnPropertyChanged(nameof(ShowsNextStep));
         OnPropertyChanged(nameof(IsAheadVisible));
         OnPropertyChanged(nameof(NextStepLabel));
+        OnPropertyChanged(nameof(ShowsCardioNextStep));
         NextStepCommand.RaiseCanExecuteChanged();
     }
 
@@ -259,8 +278,21 @@ internal sealed partial class ActiveWorkoutViewModel
         }
     }
 
-    private Task NextStepAsync()
+    private async Task NextStepAsync()
     {
-        return NextActivity is { } next ? SelectAsync(next.ActivityId) : AskFinishAsync();
+        // Leaving a cardio block reloads the inputs from the store, so typed values are saved first. An invalid value stays on the block.
+        if (IsCardioSelected && Cardio.HasPendingValues && !await TrySaveCardioAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
+        if (NextActivity is { } next)
+        {
+            await SelectAsync(next.ActivityId).ConfigureAwait(true);
+        }
+        else
+        {
+            await AskFinishAsync().ConfigureAwait(true);
+        }
     }
 }
