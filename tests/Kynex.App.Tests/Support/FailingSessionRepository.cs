@@ -19,6 +19,12 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
     /// <summary>Gets or sets a value indicating whether a read of one session by its identifier fails.</summary>
     public bool FailFinds { get; set; }
 
+    /// <summary>
+    /// Gets or sets a task that the next update waits for, or null. After the wait, the update fails when
+    /// <see cref="FailUpdates"/> is set at that moment.
+    /// </summary>
+    public Task? HeldUpdate { get; set; }
+
     /// <summary>Gets or sets a task that the next read of one session by its identifier waits for, or null.</summary>
     public Task? HeldFind { get; set; }
 
@@ -30,6 +36,12 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
 
     public Task<TResult> UpdateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
     {
+        if (HeldUpdate is { } hold)
+        {
+            HeldUpdate = null;
+            return UpdateAfterAsync(hold, operation, work, cancellationToken);
+        }
+
         return FailUpdates
             ? Task.FromException<TResult>(new WorkoutStoreException("The test store failed."))
             : inner.UpdateAsync(operation, work, cancellationToken);
@@ -45,6 +57,14 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
 
         Task<TResult> read = inner.ReadAsync(operation, work, cancellationToken);
         return HeldReads.Remove(operation, out Task? hold) ? HoldAsync(read, hold) : read;
+    }
+
+    private async Task<TResult> UpdateAfterAsync<TResult>(Task hold, string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
+    {
+        await hold.ConfigureAwait(false);
+        return FailUpdates
+            ? throw new WorkoutStoreException("The test store failed.")
+            : await inner.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<TResult> HoldAsync<TResult>(Task<TResult> read, Task hold)
