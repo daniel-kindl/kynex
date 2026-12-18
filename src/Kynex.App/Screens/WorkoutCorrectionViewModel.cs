@@ -483,7 +483,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
             set.Id,
             numberText,
             Context.Formatter.SetValues(set.Measurement, _units.Weight),
-            Context.Formatter.Format(TextKey.CORRECT_SET_NAME, numberText),
+            Context.Formatter.Format(TextKey.CORRECT_SET_NAME, numberText, Context.Formatter.SetValues(set.Measurement, _units.Weight)),
             Context.Formatter.Format(TextKey.REMOVE_SET_NAME, numberText),
             new AsyncCommand(() =>
             {

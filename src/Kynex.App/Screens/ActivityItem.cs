@@ -38,6 +38,15 @@ internal sealed class ActivityItem(
     /// <summary>Gets a value indicating whether the activity is cardio.</summary>
     public bool IsCardio { get; } = isCardio;
 
+    /// <summary>Gets the number of planned sets (targets) of the activity. It is 0 when nothing is planned.</summary>
+    public int TargetCount { get; init; }
+
+    /// <summary>Gets a value indicating whether the plain sets icon shows before the detail. A progress text names the sets itself.</summary>
+    public bool ShowsSetsIcon => !IsCardio && TargetCount == 0;
+
+    /// <summary>Gets a value indicating whether all planned sets are recorded.</summary>
+    public bool IsPlanDone => TargetCount > 0 && Sets.Count >= TargetCount;
+
     /// <summary>Gets the recorded sets.</summary>
     public IReadOnlyList<SetItem> Sets { get; } = sets;
 

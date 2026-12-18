@@ -37,4 +37,5 @@
     <StreamGeometry x:Key="IconSkip">M4 5v14l12 -7z M20 5l0 14</StreamGeometry>
     <StreamGeometry x:Key="IconSets">M12 4l-8 4l8 4l8 -4l-8 -4 M4 12l8 4l8 -4 M4 16l8 4l8 -4</StreamGeometry>
     <StreamGeometry x:Key="IconRest">M6.5 7h11 M6.5 17h11 M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z</StreamGeometry>
+    <StreamGeometry x:Key="IconLoader">M12 3a9 9 0 1 0 9 9</StreamGeometry>
 </ResourceDictionary>

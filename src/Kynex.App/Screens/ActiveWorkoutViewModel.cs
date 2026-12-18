@@ -31,9 +31,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         : base(context)
     {
         SessionId = sessionId;
-        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false });
-        CancelEditCommand = new AsyncCommand(CancelEditAsync, () => IsCorrecting);
+        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet);
+        CloseOpenSetCommand = new AsyncCommand(() =>
+        {
+            Status = null;
+            SetOpen(id: null);
+            return Task.CompletedTask;
+        }, () => HasOpenSet);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep);
         Entry = new SetEntry(context.Formatter);
+        Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
         Live = new LiveHeartRate(context);
@@ -140,25 +147,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets the inputs of the next set or of the set that they correct.</summary>
     public SetEntry Entry { get; }
 
-    /// <summary>Gets the set that the inputs correct, or null when the inputs record a new set.</summary>
-    public SetItem? EditingSet
-    {
-        get;
-        private set
-        {
-            if (SetProperty(ref field, value))
-            {
-                OnPropertyChanged(nameof(IsCorrecting));
-                OnPropertyChanged(nameof(CompleteSetLabel));
-                OnPropertyChanged(nameof(EntryTitle));
-                CancelEditCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
-
-    /// <summary>Gets a value indicating whether the inputs correct a recorded set.</summary>
-    public bool IsCorrecting => EditingSet is not null;
-
     /// <summary>
     /// Gets or sets a value indicating whether the next set is a warm-up set (R4). A warm-up set adds no volume and no
     /// record. The value turns off after each recorded set, so that a working set is never a warm-up by mistake.
@@ -168,14 +156,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         get;
         set => SetProperty(ref field, value);
     }
-
-    /// <summary>Gets the label of the primary action: Complete set, or Save correction.</summary>
-    public string CompleteSetLabel => Context.Formatter.Format(IsCorrecting ? TextKey.SAVE_CORRECTION : TextKey.COMPLETE_SET);
-
-    /// <summary>Gets the title of the inputs: the next set number, or the set that the inputs correct.</summary>
-    public string EntryTitle => EditingSet is { } set
-        ? Context.Formatter.Format(TextKey.CORRECTING_SET, set.Number)
-        : Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count((Selected?.Sets.Count ?? 0) + 1));
 
     /// <summary>Gets a value indicating whether a rest timer exists.</summary>
     public bool HasRest => _session?.Rest is not null;
@@ -276,14 +256,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether the workout shows: no question and no picker covers it.</summary>
     public bool ShowsWorkout => Confirmation is null && !IsPickerOpen;
 
-    /// <summary>Gets a value indicating whether the current strength exercise has no set yet.</summary>
-    public bool HasNoSets => Selected is { IsCardio: false, Sets.Count: 0 };
-
-    /// <summary>Gets the command that records the typed set, or saves the correction.</summary>
+    /// <summary>Gets the command that records the typed set.</summary>
     public AsyncCommand CompleteSetCommand { get; }
-
-    /// <summary>Gets the command that stops a correction and changes nothing.</summary>
-    public AsyncCommand CancelEditCommand { get; }
 
     /// <summary>Gets the command that adds 15 seconds to the rest.</summary>
     public AsyncCommand AddRestCommand { get; }
@@ -363,7 +337,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     }
 
     /// <inheritdoc/>
-    public override bool HasOverlay => !ShowsWorkout || IsSheetOpen;
+    public override bool HasOverlay => !ShowsWorkout || IsSheetOpen || HasOpenSet;
 
     /// <inheritdoc/>
     public override bool TryCloseOverlay()
@@ -381,7 +355,19 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return true;
         }
 
-        return Picker.Close();
+        if (Picker.Close())
+        {
+            return true;
+        }
+
+        if (HasOpenSet)
+        {
+            Status = null;
+            SetOpen(id: null);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Adds a strength exercise as the last activity and makes it the current one.</summary>
@@ -425,7 +411,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task CompleteSetAsync()
     {
-        if (Selected is not { IsCardio: false } selected)
+        if (Selected is not { IsCardio: false } selected || HasOpenSet)
         {
             return;
         }
@@ -436,31 +422,21 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return;
         }
 
-        if (EditingSet is { } editing)
-        {
-            if (await RunAsync(() => Context.Services.Sessions.CorrectSetAsync(SessionId, editing.SetId, measurement, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
-            {
-                EditingSet = null;
-                await ReloadAsync(prefill: true).ConfigureAwait(true);
-            }
-
-            return;
-        }
-
         Guid setId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         bool isWarmup = IsWarmup;
-        if (await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true))
+        _savingNumber = selected.Sets.Count + 1;
+        IsSaving = true;
+        try
         {
-            IsWarmup = false;
+            if (await RunAsync(() => Context.Services.Sessions.RecordSetAsync(SessionId, selected.ActivityId, setId, measurement, isWarmup, ScreenContext.NoCancel)).ConfigureAwait(true))
+            {
+                IsWarmup = false;
+            }
         }
-    }
-
-    private Task CancelEditAsync()
-    {
-        EditingSet = null;
-        Status = null;
-        Prefill();
-        return Task.CompletedTask;
+        finally
+        {
+            IsSaving = false;
+        }
     }
 
     /// <summary>Opens the question to finish, as Finish does.</summary>
@@ -603,6 +579,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         _selectedId = selected?.ActivityId;
         Selected = selected;
+        ApplyOpenSet();
         await LastTime.ShowAsync(_session.Activities.FirstOrDefault(activity => activity.Id == selected?.ActivityId), _units.Weight).ConfigureAwait(true);
         ReloadCardio(prefill);
         OnStateChanged();
@@ -633,9 +610,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         OnPropertyChanged(nameof(HasRest));
         OnPropertyChanged(nameof(IsRestRunning));
         OnPropertyChanged(nameof(ShowsRest));
-        OnPropertyChanged(nameof(EntryTitle));
-        OnPropertyChanged(nameof(HasNoSets));
         Entry.Configure(Selected is { IsCardio: false } ? CurrentForm : null, _units.Weight);
+        Editor.Configure(Selected is { IsCardio: false } ? CurrentForm : null, _units.Weight);
+        RefreshSetLog();
         foreach (AsyncCommand command in new[] { CompleteSetCommand, AddRestCommand, SubtractRestCommand, SkipRestCommand, PauseCommand, ResumeCommand })
         {
             command.RaiseCanExecuteChanged();
@@ -676,8 +653,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return new ActivityItem(
             activityId,
             name,
-            activity.IsCardio ? CardioDetail(activity) : Context.Formatter.Count(sets.Count),
-            activity.IsCardio ? null : Context.Formatter.Format(TextKey.DETAIL_SETS) + " " + Context.Formatter.Count(sets.Count),
+            activity.IsCardio ? CardioDetail(activity) : SetsDetail(sets.Count, activity.Targets.Count),
+            activity.IsCardio || activity.Targets.Count > 0 ? null : Context.Formatter.Format(TextKey.DETAIL_SETS) + " " + Context.Formatter.Count(sets.Count),
             activity.IsCardio,
             sets,
             (
@@ -691,6 +668,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
         {
+            TargetCount = activity.IsCardio ? 0 : activity.Targets.Count,
             ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
             ToggleActionsCommand = new AsyncCommand(() =>
             {
@@ -720,21 +698,16 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private SetItem ToSetItem(WorkingSet set, int number)
     {
-        string numberText = Context.Formatter.Format(set.IsWarmup ? TextKey.SET_NUMBER_WARM_UP : TextKey.SET_NUMBER, Context.Formatter.Count(number));
-        SetItem? item = null;
-        item = new SetItem(
+        string count = Context.Formatter.Count(number);
+        string numberText = Context.Formatter.Format(set.IsWarmup ? TextKey.SET_NUMBER_WARM_UP : TextKey.SET_NUMBER, count);
+        string values = Context.Formatter.SetValues(set.Measurement, _units.Weight);
+        return new SetItem(
             set.Id,
             numberText,
-            Context.Formatter.SetValues(set.Measurement, _units.Weight),
-            Context.Formatter.Format(TextKey.CORRECT_SET_NAME, numberText),
+            values,
+            Context.Formatter.Format(TextKey.CORRECT_SET_NAME, numberText, values),
             Context.Formatter.Format(TextKey.REMOVE_SET_NAME, numberText),
-            new AsyncCommand(() =>
-            {
-                EditingSet = item;
-                Status = null;
-                Entry.Fill(set.Measurement);
-                return Task.CompletedTask;
-            }),
+            new AsyncCommand(() => ToggleSetAsync(set)),
             new AsyncCommand(() =>
             {
                 Confirmation = Ask(
@@ -744,17 +717,21 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     isDestructive: true,
                     async () =>
                     {
-                        if (EditingSet?.SetId == set.Id)
+                        if (_openSetId == set.Id)
                         {
-                            EditingSet = null;
+                            _openSetId = null;
                         }
 
                         _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel)).ConfigureAwait(true);
                     },
                     numberText);
                 return Task.CompletedTask;
-            }));
-        return item;
+            }))
+        {
+            Editor = Editor,
+            SaveLabel = Context.Formatter.Format(TextKey.SAVE_SET, count),
+            SaveCommand = new AsyncCommand(() => SaveSetAsync(set.Id)),
+        };
     }
 
     private Task AskRemoveActivityAsync(Guid activityId, string name)
@@ -769,7 +746,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 if (_selectedId == activityId)
                 {
                     _selectedId = null;
-                    EditingSet = null;
+                    _openSetId = null;
                 }
 
                 _ = await RunAsync(() => Context.Services.Sessions.RemoveActivityAsync(SessionId, activityId, ScreenContext.NoCancel)).ConfigureAwait(true);
@@ -782,7 +759,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     {
         IsSheetOpen = false;
         _selectedId = activityId;
-        EditingSet = null;
+        _openSetId = null;
         await ReloadAsync(prefill: true).ConfigureAwait(true);
     }
 }

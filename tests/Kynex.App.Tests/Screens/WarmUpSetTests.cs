@@ -43,9 +43,9 @@ public sealed class WarmUpSetTests : IDisposable
         await RecordAsync(active, "60", isWarmup: true);
 
         await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
-        Assert.True(active.IsCorrecting);
-        active.Entry.WeightText = "65";
-        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.True(active.HasOpenSet);
+        active.Editor.WeightText = "65";
+        await active.Selected.Sets[0].SaveCommand!.ExecuteAsync();
 
         WorkingSet set = Assert.Single(Assert.Single((await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!.Activities).Sets);
         Assert.True(set.IsWarmup);
