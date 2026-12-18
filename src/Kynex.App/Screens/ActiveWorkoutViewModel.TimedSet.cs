@@ -103,6 +103,12 @@ internal sealed partial class ActiveWorkoutViewModel
         {
             activity.SelectCommand.RaiseCanExecuteChanged();
         }
+
+        // A removed set would renumber the set that the timer runs, so a set cannot be removed while it runs.
+        foreach (SetItem item in Selected?.Sets ?? [])
+        {
+            item.RemoveCommand.RaiseCanExecuteChanged();
+        }
     }
 
     /// <summary>Takes the saving state from the runner, which is the source of truth, after the screen showed again. The save may have ended while another screen covered this one.</summary>

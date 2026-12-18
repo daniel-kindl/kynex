@@ -820,7 +820,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     },
                     numberText);
                 return Task.CompletedTask;
-            }, () => !IsWriting))
+            }, () => !IsWriting && !Timed.IsLocked))
         {
             Editor = Editor,
             SaveLabel = Context.Formatter.Format(TextKey.SAVE_SET, count),

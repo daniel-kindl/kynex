@@ -341,7 +341,8 @@ pinned certificate, and Android refuses an update with another signer.
   shows keeps its full outcome. The next screen applies it as an on-screen
   end does. A saved warm-up ends the mark. A failed save returns the
   weight, the time and the mark as a draft. While a timed set starts, runs or
-  saves, the workout takes no new exercise and no cardio block. A new
+  saves, the workout takes no new exercise and no cardio block. No done set
+  can be removed then, because that would renumber the running set. A new
   workout screen shows the weight, the target and the warm-up mark that the
   running set started with.
   The timer signals its lead-in seconds, its last three seconds, its target

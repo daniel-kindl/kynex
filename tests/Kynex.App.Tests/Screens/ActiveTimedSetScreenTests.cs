@@ -370,6 +370,27 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         Assert.True(lastSeen, "The last change notice of Start said that it is off.");
     }
 
+    [Fact]
+    public async Task ADoneSetCannotBeRemovedWhileATimedSetRuns()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10").ConfigureAwait(true);
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        Advance(active, 3 + 10);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+        SetItem done = active.Selected!.Sets[0];
+        bool lastSeen = true;
+        done.RemoveCommand.CanExecuteChanged += (_, _) => lastSeen = done.RemoveCommand.CanExecute(parameter: null);
+        active.Entry.DurationText = "0:10";
+
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+
+        Assert.False(done.RemoveCommand.CanExecute(parameter: null));
+        Assert.False(lastSeen, "The last change notice of Remove said that it is on.");
+        Advance(active, 3 + 10);
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+        Assert.True(active.Selected!.Sets[0].RemoveCommand.CanExecute(parameter: null));
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();
