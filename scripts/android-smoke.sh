@@ -85,9 +85,11 @@ if [[ ! -f "$PROJECT" ]]; then
 fi
 
 echo "== Build ($FRAMEWORK, Release)"
-dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" \
-  -warnaserror -p:ApplicationId="$PACKAGE" \
-  -p:OutputPath="bin/Release-smoke/$FRAMEWORK/" -p:IntermediateOutputPath="obj/Release-smoke/$FRAMEWORK/" | tee "$OUT_DIR/build.log" | tail -3
+# The smoke build has its own output folders, so a later build of the app does not reuse its app ID. They are
+# environment variables, not -p: properties, so the SDK still adds the framework and runtime folders.
+OutputPath="bin/Release-smoke/" IntermediateOutputPath="obj/Release-smoke/" \
+  dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" \
+  -warnaserror -p:ApplicationId="$PACKAGE" | tee "$OUT_DIR/build.log" | tail -3
 APK=$(find "src/Kynex.Android/bin/Release-smoke/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 1; }
 

@@ -63,6 +63,7 @@ exit 0
 
 const FAKE_DOTNET = `#!/usr/bin/env bash
 echo "$*" >> "$FAKE_STATE/dotnet.log"
+if [[ "$1" == "build" ]]; then echo "env OutputPath=\${OutputPath:-} IntermediateOutputPath=\${IntermediateOutputPath:-}" >> "$FAKE_STATE/dotnet.log"; fi
 if [[ "$1" == "--version" ]]; then echo 11.0.100; exit 0; fi
 if [[ "$1" == "build" ]]; then
   mkdir -p src/Kynex.Android/bin/Release-smoke/net11.0-android
@@ -138,8 +139,8 @@ test("a device that locks during the cold starts stops the run and records no fa
 
 test("the smoke build has its own output folders, so a later build of the app does not reuse its app ID", () => {
   const run1 = run([]);
-  assert.match(run1.dotnet, /^build .*-p:ApplicationId=dev\.danielkindl\.kynex\.smoke /m);
-  assert.match(run1.dotnet, /-p:OutputPath=bin\/Release-smoke\/net11\.0-android\/ -p:IntermediateOutputPath=obj\/Release-smoke\/net11\.0-android\//);
+  assert.match(run1.dotnet, /^build .*-p:ApplicationId=dev\.danielkindl\.kynex\.smoke$/m);
+  assert.match(run1.dotnet, /^env OutputPath=bin\/Release-smoke\/ IntermediateOutputPath=obj\/Release-smoke\/$/m);
 });
 
 test("an unlocked device runs each operation, and the reconnect is NOT RUN without --reconnect", () => {

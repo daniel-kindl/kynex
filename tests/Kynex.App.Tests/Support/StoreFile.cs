@@ -34,6 +34,17 @@ internal static class StoreFile
         return [.. tables.SelectMany(table => ReadTable(connection, table)).Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>Clears the stored UTC offset of each workout, as a store from before the offset column has.</summary>
+    /// <param name="path">The path of the store file.</param>
+    public static void ClearOffsets(string path)
+    {
+        using SqliteConnection connection = new(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        connection.Open();
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = "UPDATE workout_session SET utc_offset_minutes = NULL;";
+        _ = command.ExecuteNonQuery();
+    }
+
     [SuppressMessage(
         "Security",
         "CA2100:Review SQL queries for security vulnerabilities",

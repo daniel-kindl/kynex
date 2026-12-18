@@ -14,7 +14,7 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class HistoryViewModel : Screen
 {
-    private long? _shownRevision;
+    private (long Revision, TimeZoneInfo Zone)? _shown;
 
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -55,13 +55,14 @@ internal sealed class HistoryViewModel : Screen
 
     /// <inheritdoc/>
     /// <remarks>
-    /// Back from the detail shows this same screen again. When no workout changed since the last read, the rows stay,
-    /// so the list does not read and build every workout again.
+    /// Back from the detail shows this same screen again. When no workout changed and the zone of the device is the same
+    /// since the last read, the rows stay, so the list does not read and build every workout again.
     /// </remarks>
     public override async Task ActivateAsync()
     {
         long revision = Context.Services.Sessions.Revision;
-        if (revision == _shownRevision)
+        TimeZoneInfo zone = Context.TimeZone;
+        if (_shown is { } shown && shown.Revision == revision && shown.Zone.Equals(zone))
         {
             return;
         }
@@ -70,15 +71,15 @@ internal sealed class HistoryViewModel : Screen
         {
             IReadOnlyList<WorkoutSummary> summaries = await Context.Services.Sessions.ListSummariesAsync(ScreenContext.NoCancel).ConfigureAwait(true);
             List<object> rows = [];
-            foreach (WorkoutDay day in WorkoutCalendar.Group(summaries, Context.TimeZone))
+            foreach (WorkoutDay day in WorkoutCalendar.Group(summaries, zone))
             {
                 rows.Add(new HistoryHeading(day.Date, rows.Count == 0, Context.Formatter));
-                rows.AddRange(day.Workouts.Select(ToItem));
+                rows.AddRange(day.Workouts.Select(workout => ToItem(workout, zone)));
             }
 
             Rows = rows;
             IsEmpty = rows.Count == 0;
-            _shownRevision = revision;
+            _shown = (revision, zone);
         }
         catch (WorkoutStoreException)
         {
@@ -86,9 +87,9 @@ internal sealed class HistoryViewModel : Screen
         }
     }
 
-    private HistoryItem ToItem(WorkoutSummary workout)
+    private HistoryItem ToItem(WorkoutSummary workout, TimeZoneInfo zone)
     {
-        return new HistoryItem(workout, Context, sessionId =>
+        return new HistoryItem(workout, Context, zone, sessionId =>
         {
             LastOpened = sessionId;
             return Context.Navigator.ShowDetailAsync(sessionId);

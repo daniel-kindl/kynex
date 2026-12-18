@@ -15,17 +15,20 @@ internal sealed class HistoryItem
 {
     private readonly WorkoutSummary _workout;
     private readonly ScreenContext _context;
+    private readonly TimeZoneInfo _zone;
     private readonly Func<Guid, Task> _open;
 
     /// <summary>Initializes a new instance of the <see cref="HistoryItem"/> class.</summary>
     /// <param name="workout">The finished workout.</param>
     /// <param name="context">The screen context, for the text.</param>
+    /// <param name="zone">The zone of the device when the list read the workouts, so each row and its date heading agree.</param>
     /// <param name="open">Opens the detail of a session.</param>
-    public HistoryItem(WorkoutSummary workout, ScreenContext context, Func<Guid, Task> open)
+    public HistoryItem(WorkoutSummary workout, ScreenContext context, TimeZoneInfo zone, Func<Guid, Task> open)
     {
         ArgumentNullException.ThrowIfNull(workout);
         _workout = workout;
         _context = context;
+        _zone = zone;
         _open = open;
         OpenCommand = new AsyncCommand(() => _open(SessionId));
     }
@@ -61,8 +64,8 @@ internal sealed class HistoryItem
 
     private RowText Format()
     {
-        string date = SessionText.Date(_context, _workout);
-        string time = SessionText.Times(_context, _workout);
+        string date = SessionText.Date(_context, _workout, _zone);
+        string time = SessionText.Times(_context, _workout, _zone);
         string duration = _context.Formatter.Duration(_workout.ActiveDuration);
         string size = SessionText.Size(_context, _workout);
         string names = _workout.Activities.Count == 0
