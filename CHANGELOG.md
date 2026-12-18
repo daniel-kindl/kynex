@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0
+
 Kynex now focuses on logging. The [specification](docs/specifications/kynex.md) replaces v0.5 and the v0.6 plan. Later entries of this section that mention the weekly schedule, reminders, Health Connect, the Progress screen or the updater describe features that are now removed.
 
 - Three tabs: Train, History and Settings. Train starts a routine, a free workout or a repeat. Settings holds the rest timer, the heart rate sensor, the zones, backup and Export database.

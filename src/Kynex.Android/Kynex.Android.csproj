@@ -4,8 +4,8 @@
     <SupportedOSPlatformVersion>35</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
     <ApplicationId>dev.danielkindl.kynex</ApplicationId>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>200</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RootNamespace>Kynex.Android</RootNamespace>
