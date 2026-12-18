@@ -121,19 +121,16 @@ public sealed class ActiveStrengthTests : IDisposable
 
         _workspace.Clock.Advance(TimeSpan.FromSeconds(89));
         active.Tick();
-        Assert.Equal(0, _workspace.RestAlert.Plays);
+        Assert.Equal(0, _workspace.TimerAlert.Plays);
+
+        // The rest of 90 s is over at 90 s.
+        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+        active.Tick();
+        Assert.Equal(1, _workspace.TimerAlert.Plays);
 
         _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
         active.Tick();
-        Assert.Equal(0, _workspace.RestAlert.Plays);
-
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
-        active.Tick();
-        Assert.Equal(1, _workspace.RestAlert.Plays);
-
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
-        active.Tick();
-        Assert.Equal(1, _workspace.RestAlert.Plays);
+        Assert.Equal(1, _workspace.TimerAlert.Plays);
     }
 
     [Fact]
@@ -147,7 +144,7 @@ public sealed class ActiveStrengthTests : IDisposable
         active.Tick();
 
         Assert.True(active.IsRestOver);
-        Assert.Equal(0, _workspace.RestAlert.Plays);
+        Assert.Equal(0, _workspace.TimerAlert.Plays);
     }
 
     [Fact]
@@ -162,7 +159,7 @@ public sealed class ActiveStrengthTests : IDisposable
         _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
         active.Tick();
 
-        Assert.Equal(0, _workspace.RestAlert.Plays);
+        Assert.Equal(0, _workspace.TimerAlert.Plays);
     }
 
     [Fact]

@@ -4,6 +4,8 @@
 
 - The screen stays on and does not lock while a workout is active and Kynex shows, so you can read it between sets and during cardio. A pause, a finish or a discard lets the screen turn off again. The power button still locks the phone.
 
+- At the end of a rest, the phone vibrates twice and plays its notification sound, as the sound mode of the phone allows. This works while Kynex shows. Kynex now has the `VIBRATE` permission for it, which Android grants at install.
+
 - The rest bar above Complete set hides when the rest is over. Before, it stayed at 0:00 with "Rest is over" until the next set.
 
 ## 0.4.0

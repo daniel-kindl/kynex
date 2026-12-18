@@ -7,6 +7,8 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <!-- The vibration at the end of a rest (R6). A normal permission: Android grants it at install. -->
+  <uses-permission android:name="android.permission.VIBRATE" />
   <!-- The updater only: the check and the download from GitHub, and the handoff to the Android installer (R20 to R23). -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

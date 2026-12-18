@@ -145,7 +145,9 @@ device check can prove.
   The user adds or removes time or skips. Pause freezes it. It survives a
   restart. Kynex writes it only at these changes, never per second. Each set
   stores the initial duration of the timer it started. When the time is
-  over, the rest bar hides.
+  over, the rest bar hides. When the rest ends while Kynex shows, the phone
+  vibrates and plays a short sound, as its sound mode allows. A skip or a
+  rest that ended in the background plays nothing.
   AC: remaining time is correct after pause, resume and restart (unit and
   integration tests).
 - **R7. Cardio.** A cardio activity has a type: indoor cycling, running,

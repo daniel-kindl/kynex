@@ -55,8 +55,8 @@ public sealed class AppServices(
     /// <summary>Gets the updater, or null when the host has none. The Android host sets it.</summary>
     public Updater? Updates { get; init; }
 
-    /// <summary>Gets the alert at the end of a rest, or null when the host has none. The Android host sets it.</summary>
-    public IRestAlert? RestAlert { get; init; }
+    /// <summary>Gets the alert at the end of a timer, such as a rest, or null when the host has none. The Android host sets it.</summary>
+    public ITimerAlert? TimerAlert { get; init; }
 
     /// <summary>Gets the version of the app, as the user sees it. The Android host sets it from the installed package.</summary>
     public string Version { get; init; } = string.Empty;

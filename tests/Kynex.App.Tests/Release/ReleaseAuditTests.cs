@@ -27,6 +27,7 @@ public sealed partial class ReleaseAuditTests
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R16)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R13)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R13)",
+        ["android.permission.VIBRATE"] = "the vibration at the end of a rest (R6)",
         ["android.permission.INTERNET"] = "the update check and the APK download, only to GitHub (R20, R21, R23)",
         ["android.permission.REQUEST_INSTALL_PACKAGES"] = "hand a verified update to the Android installer, which asks the user (R22)",
     };

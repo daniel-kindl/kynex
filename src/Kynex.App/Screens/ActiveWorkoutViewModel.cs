@@ -18,7 +18,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 {
     private static readonly TimeSpan s_restStep = TimeSpan.FromSeconds(15);
 
+    /// <summary>The longest gap between two ticks that still counts as a rest that the screen saw end.</summary>
+    private static readonly TimeSpan s_alertGap = TimeSpan.FromSeconds(3);
+
     private WorkoutSession? _session;
+    private DateTimeOffset? _restRunningAt;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
     private bool _hasLoaded;
@@ -296,9 +300,32 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         TimeSpan? remaining = session.GetRestRemaining(now);
         RestText = remaining is { } value ? Context.Formatter.Duration(Ceiling(value)) : string.Empty;
         IsRestOver = remaining == TimeSpan.Zero;
+        AlertAtRestEnd(remaining, now);
         RestProgress = remaining is { } left && session.Rest is { Duration.Ticks: > 0 } rest ? Math.Clamp(1 - (left / rest.Duration), 0, 1) : 0;
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         TickCardio(session, now);
+    }
+
+    /// <summary>
+    /// Plays the rest alert once, when the rest ends while the screen ticks. A rest that ended while the screen did not
+    /// tick, for example in the background, plays nothing when the screen comes back. A skip ends the rest with no alert.
+    /// </summary>
+    /// <param name="remaining">The remaining rest time, or null when no rest exists.</param>
+    /// <param name="now">The time of the tick.</param>
+    private void AlertAtRestEnd(TimeSpan? remaining, DateTimeOffset now)
+    {
+        if (remaining > TimeSpan.Zero)
+        {
+            _restRunningAt = now;
+            return;
+        }
+
+        if (remaining == TimeSpan.Zero && _restRunningAt is { } before && now - before <= s_alertGap)
+        {
+            Context.Services.TimerAlert?.Play();
+        }
+
+        _restRunningAt = null;
     }
 
     /// <inheritdoc/>

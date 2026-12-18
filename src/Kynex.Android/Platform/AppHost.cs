@@ -132,6 +132,7 @@ internal static class AppHost
         {
             Backup = BackupHost.Create(store),
             Version = version,
+            TimerAlert = new AndroidTimerAlert(global::Android.App.Application.Context),
             Updates = UpdateHost.Create(sessions, version),
         };
     }
