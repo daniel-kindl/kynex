@@ -35,6 +35,11 @@
             <Setter Property="Grid.ColumnSpan" Value="2" />
             <Setter Property="Margin" Value="0,24,0,0" />
         </Style>
+        <!-- The ring size is a style, not a local value, so the landscape query below can make it smaller. -->
+        <Style Selector="Panel#RingBox">
+            <Setter Property="Width" Value="220" />
+            <Setter Property="Height" Value="220" />
+        </Style>
         <!-- A window at least 640 dp wide, such as a phone in landscape: the side pane is next to the main pane. Each pane is
              then at least 292 dp wide, wider than the content of the narrowest phone window. -->
         <ContainerQuery Name="workout" Query="min-width:640">
@@ -429,7 +434,7 @@
                                 <!-- The ring of a timed set replaces the duration stepper while the timer runs. Its name says the seconds left or
                                      over. The caption below the time changes only with the state, so it is the live region and the time is not. -->
                                 <StackPanel x:Name="TimedRing" Spacing="{StaticResource Space2}" HorizontalAlignment="Center" IsVisible="{Binding Timed.ShowsRing}">
-                                    <Panel x:Name="RingBox" Width="220" Height="220" AutomationProperties.Name="{Binding Timed.RingName}">
+                                    <Panel x:Name="RingBox" AutomationProperties.Name="{Binding Timed.RingName}">
                                         <views:CountdownRing x:Name="Ring" Classes="ring" Classes.over="{Binding Timed.IsOvertime}" Progress="{Binding Timed.Progress}" />
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                             <TextBlock Classes="ring-time tabular" Text="{Binding Timed.BigText}" HorizontalAlignment="Center" />

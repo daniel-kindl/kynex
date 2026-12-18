@@ -116,6 +116,13 @@ public sealed class ActiveTimedSetViewTests : IDisposable
             Point? origin = ring.TranslatePoint(new Point(ring.Bounds.Width / 2, 0), window);
             _ = Assert.NotNull(origin);
             Assert.True(origin.Value.X < window.Width / 2, "The ring is in the left pane.");
+            Assert.Equal(168, ring.Bounds.Width);
+            Point? ringBottom = ring.TranslatePoint(new Point(0, ring.Bounds.Height), window);
+            Button stop = UiTree.Find<Button>(window, "Stop set 1");
+            Point? stopTop = stop.TranslatePoint(new Point(0, 0), window);
+            _ = Assert.NotNull(ringBottom);
+            _ = Assert.NotNull(stopTop);
+            Assert.True(ringBottom.Value.Y <= stopTop.Value.Y, "The running ring scrolls into view above the bottom bar.");
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Active-timed-running-914x411-100");
