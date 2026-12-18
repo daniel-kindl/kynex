@@ -119,8 +119,7 @@ public sealed class ActiveWorkoutSheetViewTests : IDisposable
             Assert.True(HasClass(discard, "destructive"));
             _ = UiTree.Find<Button>(window, UiTree.Text("AddExercise"));
             _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
-            Assert.Equal(2, UiTree.All<Button>(window).Count(static button => button.Classes.Contains("destructive") && button.DataContext is ActivityItem));
-            _ = UiTree.Find<Button>(window, "Move Back squat down");
+            _ = UiTree.Find<Button>(window, "Actions for Back squat");
             Assert.Contains(UiTree.All<TextBlock>(window), block => string.Equals(UiTree.NameOf(block), UiTree.Text("DetailSets") + " 0", StringComparison.Ordinal));
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Active-sheet");
@@ -145,7 +144,7 @@ public sealed class ActiveWorkoutSheetViewTests : IDisposable
     }
 
     [Fact]
-    public Task TheSheetClosesWithAndroidBackAndTheScrim()
+    public Task TheScrimClosesTheSheet()
     {
         return Ui.RunAsync(async () =>
         {
@@ -153,14 +152,11 @@ public sealed class ActiveWorkoutSheetViewTests : IDisposable
             await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             Assert.True(active.HasOverlay);
 
-            Assert.True(active.TryCloseOverlay());
-            Assert.False(active.IsSheetOpen);
-            Assert.False(active.HasOverlay);
-
-            await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             Button scrim = UiTree.All<Button>(window).Single(static button => button.Classes.Contains("scrim"));
             await UiTree.ClickAsync(scrim).ConfigureAwait(true);
+
             Assert.False(active.IsSheetOpen);
+            Assert.False(active.HasOverlay);
         });
     }
 

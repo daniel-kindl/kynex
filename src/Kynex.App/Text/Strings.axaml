@@ -188,6 +188,10 @@
     <x:String x:Key="RestOver">Rest over</x:String>
     <x:String x:Key="OpenWorkoutSheet">Exercises of this workout</x:String>
     <x:String x:Key="SelectActivityName">Show {0}</x:String>
+    <x:String x:Key="ActionsName">Actions for {0}</x:String>
+    <x:String x:Key="RowMoveUp">Move up</x:String>
+    <x:String x:Key="RowMoveDown">Move down</x:String>
+    <x:String x:Key="RowRemove">Remove</x:String>
     <x:String x:Key="MoveUpName">Move {0} up</x:String>
     <x:String x:Key="MoveDownName">Move {0} down</x:String>
     <x:String x:Key="RemoveActivityName">Remove {0}</x:String>

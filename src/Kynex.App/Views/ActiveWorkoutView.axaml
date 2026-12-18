@@ -55,6 +55,11 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="Padding" Value="16,0" />
         </Style>
+        <!-- While the sheet is open, the page behind it is out of the control and content views of the accessibility tree.
+             The value does not inherit, so each control of the page gets it. -->
+        <Style Selector="Grid#Page.behind-sheet, Grid#Page.behind-sheet :is(Control)">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+        </Style>
         <!-- The title of the screen opens the workout sheet: a flat button with the title and a chevron. -->
         <Style Selector="Button.title">
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -121,7 +126,7 @@
     </UserControl.Styles>
     <Grid>
     <!-- The workout. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
-    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}" IsEnabled="{Binding !IsSheetOpen}">
+    <Grid x:Name="Page" RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}" IsEnabled="{Binding !IsSheetOpen}" Classes.behind-sheet="{Binding IsSheetOpen}">
         <!-- The header: only the active time and the heart rate. Back is the system gesture, and Pause is in the bottom
              bar. Finish and Discard are in the workout sheet. A cardio activity shows both in its own cards. Only a live
              value shows a number, a stale one shows a dash and the warning icon (R15). The zone strip is under them. -->
@@ -527,29 +532,62 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="screens:ActivityItem">
                                         <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                            <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
-                                            <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
-                                                <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
-                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
-                                                            <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
-                                                            <TextBlock Classes="secondary tabular" Text="{Binding Detail}" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
+                                            <StackPanel>
+                                                <!-- The menu button sits next to the text, or under it when both do not fit, as with the largest font setting. -->
+                                                <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
+                                                    <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+                                                                <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
+                                                                <TextBlock Classes="secondary tabular" Text="{Binding Detail}" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
+                                                            </StackPanel>
                                                         </StackPanel>
-                                                    </StackPanel>
-                                                </Button>
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <Button Classes="icon" Command="{Binding MoveUpCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}" AutomationProperties.Name="{Binding MoveUpName}">
-                                                        <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
                                                     </Button>
-                                                    <Button Classes="icon" Command="{Binding MoveDownCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}" AutomationProperties.Name="{Binding MoveDownName}">
-                                                        <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
+                                                    <Button Classes="icon" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding ToggleActionsCommand}" AutomationProperties.Name="{Binding ActionsName}">
+                                                        <Path Classes="icon" Data="{StaticResource IconDotsVertical}" />
                                                     </Button>
-                                                    <Button Classes="icon destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                                        <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                                </views:LabelValuePanel>
+                                                <!-- The menu: move up, move down and remove. It opens in the row, so it works the same on a phone and in a test. -->
+                                                <WrapPanel Margin="8,0,8,8" ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}" IsVisible="{Binding IsActionsOpen}">
+                                                    <Button Command="{Binding MoveUpCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}">
+                                                        <AutomationProperties.Name>
+                                                            <MultiBinding StringFormat="{}{0} {1}">
+                                                                <Binding Source="{StaticResource RowMoveUp}" />
+                                                                <Binding Path="Name" />
+                                                            </MultiBinding>
+                                                        </AutomationProperties.Name>
+                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                                            <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
+                                                            <TextBlock Text="{StaticResource RowMoveUp}" VerticalAlignment="Center" />
+                                                        </StackPanel>
                                                     </Button>
-                                                </StackPanel>
-                                            </views:LabelValuePanel>
+                                                    <Button Command="{Binding MoveDownCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}">
+                                                        <AutomationProperties.Name>
+                                                            <MultiBinding StringFormat="{}{0} {1}">
+                                                                <Binding Source="{StaticResource RowMoveDown}" />
+                                                                <Binding Path="Name" />
+                                                            </MultiBinding>
+                                                        </AutomationProperties.Name>
+                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                                            <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
+                                                            <TextBlock Text="{StaticResource RowMoveDown}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Classes="destructive" Command="{Binding RemoveCommand}">
+                                                        <AutomationProperties.Name>
+                                                            <MultiBinding StringFormat="{}{0} {1}">
+                                                                <Binding Source="{StaticResource RowRemove}" />
+                                                                <Binding Path="Name" />
+                                                            </MultiBinding>
+                                                        </AutomationProperties.Name>
+                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                                            <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                                            <TextBlock Text="{StaticResource RowRemove}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </WrapPanel>
+                                            </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

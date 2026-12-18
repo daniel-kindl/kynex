@@ -203,7 +203,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public bool IsSheetOpen
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value) && !value)
+            {
+                CloseActions();
+            }
+        }
     }
 
     /// <summary>Gets the command that opens the workout sheet.</summary>
@@ -683,7 +689,33 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 new AsyncCommand(() => SelectAsync(activityId)),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
-                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))));
+                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
+        {
+            ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
+            ToggleActionsCommand = new AsyncCommand(() =>
+            {
+                ToggleActions(activityId);
+                return Task.CompletedTask;
+            }),
+        };
+    }
+
+    /// <summary>Opens the menu of an activity and closes the menu of each other one. A second tap closes it.</summary>
+    /// <param name="activityId">The activity.</param>
+    private void ToggleActions(Guid activityId)
+    {
+        foreach (ActivityItem item in Activities)
+        {
+            item.IsActionsOpen = item.ActivityId == activityId && !item.IsActionsOpen;
+        }
+    }
+
+    private void CloseActions()
+    {
+        foreach (ActivityItem item in Activities)
+        {
+            item.IsActionsOpen = false;
+        }
     }
 
     private SetItem ToSetItem(WorkingSet set, int number)
