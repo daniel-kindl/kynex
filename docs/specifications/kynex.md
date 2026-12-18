@@ -337,7 +337,10 @@ pinned certificate, and Android refuses an update with another signer.
   draft. A pause freezes the timer before the store writes it. The runner
   is the source of truth for the saving state, so a save that ends under
   another screen leaves nothing locked. The warm-up mark is fixed from
-  Start until the set is saved. While a timed set starts, runs or
+  Start until the set is saved. A set that ends while no workout screen
+  shows keeps its full outcome. The next screen applies it as an on-screen
+  end does. A saved warm-up ends the mark. A failed save returns the
+  weight, the time and the mark as a draft. While a timed set starts, runs or
   saves, the workout takes no new exercise and no cardio block. A new
   workout screen shows the weight, the target and the warm-up mark that the
   running set started with.

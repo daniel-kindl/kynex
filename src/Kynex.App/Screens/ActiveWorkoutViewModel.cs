@@ -314,9 +314,10 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         Timed.Attach();
         ReconcileTimedSaving();
-        if (Timed.RunningActivityId is { } running)
+        Guid? ended = Timed.Reconcile();
+        if ((Timed.RunningActivityId ?? ended) is { } running)
         {
-            // A timer that kept running while the screen was away belongs to its activity.
+            // A timer that kept running, or a set that ended, while the screen was away belongs to its activity.
             _selectedId = running;
         }
 

@@ -23,6 +23,7 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     private readonly TimedSetRunner _runner;
     private bool _restWasRunning;
     private bool _draftShown;
+    private TimedSetOutcome? _pending;
 
     /// <summary>Initializes a new instance of the <see cref="TimedSetPanel"/> class and shows the timer of the process.</summary>
     /// <param name="context">The screen context.</param>
@@ -102,19 +103,8 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     /// <summary>Gets the activity that the timer runs for, or null while the timer is idle.</summary>
     public Guid? ActivityId => _runner.ActivityId;
 
-    /// <summary>Gets the activity of a timer that runs or of a set that was not saved, so a screen that opens later selects it.</summary>
-    public Guid? RunningActivityId => _runner.IsBusy && _runner.SessionId == _sessionId
-        ? _runner.ActivityId
-        : UnsavedActivityId;
-
-    private Guid? UnsavedActivityId
-    {
-        get
-        {
-            (Guid SessionId, Guid ActivityId, int Seconds)? unsaved = _runner.Unsaved;
-            return unsaved?.SessionId == _sessionId ? unsaved?.ActivityId : null;
-        }
-    }
+    /// <summary>Gets the activity of a timer that runs, so a screen that opens later selects it.</summary>
+    public Guid? RunningActivityId => _runner.IsBusy && _runner.SessionId == _sessionId ? _runner.ActivityId : null;
 
     /// <summary>Gets a value indicating whether the store saves the set that ended.</summary>
     public bool IsSaving => _runner.IsSaving;
@@ -283,19 +273,46 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     }
 
     /// <summary>
-    /// Shows again what a new screen lost: the weight, the target and the warm-up mark of a running set, which the set keeps from
-    /// Start, or the time that the store did not save while no screen showed it, as a draft in the duration input.
+    /// Takes the outcome of a set that ended while no screen showed it, and applies the part that comes before the workout is read
+    /// again: a saved warm-up set ends the warm-up mark, as an on-screen end does. The rest started in the store at the save.
+    /// </summary>
+    /// <returns>The activity of the set, so the screen selects it, or null.</returns>
+    public Guid? Reconcile()
+    {
+        _pending = _runner.TakeOutcome(_sessionId);
+        if (_pending is { IsSaved: true, IsWarmup: true })
+        {
+            _host.IsWarmup = false;
+        }
+
+        return _pending?.ActivityId;
+    }
+
+    /// <summary>
+    /// Shows again what a new screen lost, after the workout is read: the weight, the target and the warm-up mark of a running
+    /// set, or the full values of a set that the store did not save while no screen showed it, as a draft.
     /// </summary>
     public void Restore()
     {
+        TimedSetOutcome? pending = _pending;
+        _pending = null;
         if (_runner.IsBusy && _runner.SessionId == _sessionId && _runner.Template is { } template)
         {
             _entry.Fill(template);
             _host.IsWarmup = _runner.IsWarmup;
         }
-        else if (_runner.TakeUnsaved(_sessionId, _host.TimedActivityId) is { } seconds)
+        else if (pending is { IsSaved: false })
         {
-            _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(seconds));
+            if (pending.Measurement is { } measurement)
+            {
+                _entry.Fill(measurement);
+            }
+            else
+            {
+                _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(pending.Seconds));
+            }
+
+            _host.IsWarmup = pending.IsWarmup;
             _host.Fail(_formatter.Format(TextKey.STATUS_SAVE_FAILED));
             _draftShown = true;
         }

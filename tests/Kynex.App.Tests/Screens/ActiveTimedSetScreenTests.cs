@@ -245,6 +245,81 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         Assert.True(active.CanToggleWarmup);
     }
 
+    [Fact]
+    public async Task AWarmUpSavedUnderTheSensorScreenResetsTheMarkAndOffersTheNextSet()
+    {
+        (Navigator navigator, ActiveWorkoutViewModel active) = await StartCoveredAsync(s_plank, "0:10", warmUp: true).ConfigureAwait(true);
+
+        await TickPastTargetAsync(navigator).ConfigureAwait(true);
+        Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
+
+        Assert.False(active.IsWarmup);
+        Assert.True(active.IsRestRunning);
+        Assert.Equal("0:10", active.Entry.DurationText);
+        Assert.False(active.HasStatus);
+        WorkoutSession session = (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel).ConfigureAwait(true))!;
+        Assert.True(Assert.Single(session.Activities.Single().Sets).IsWarmup);
+    }
+
+    [Fact]
+    public async Task AFailedSaveUnderTheSensorScreenKeepsTheWeightAndTheWarmUpMarkInTheDraft()
+    {
+        ActiveWorkoutViewModel first = await StartWithAsync(s_carry, "0:10").ConfigureAwait(true);
+        first.Entry.WeightText = "20";
+        await first.CompleteSetCommand.ExecuteAsync().ConfigureAwait(true);
+        first.Entry.WeightText = "24";
+        first.Entry.DurationText = "0:10";
+        first.IsWarmup = true;
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(true);
+        await navigator.ShowActiveAsync(first.SessionId).ConfigureAwait(true);
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        active.Entry.WeightText = "24";
+        active.Entry.DurationText = "0:10";
+        active.IsWarmup = true;
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        await navigator.ShowSensorsAsync().ConfigureAwait(true);
+        _workspace.Sessions.FailUpdates = true;
+
+        await TickPastTargetAsync(navigator).ConfigureAwait(true);
+        _workspace.Sessions.FailUpdates = false;
+        Assert.True(await navigator.GoBackAsync().ConfigureAwait(true));
+
+        Assert.Equal("24", active.Entry.WeightText);
+        Assert.Equal("0:10", active.Entry.DurationText);
+        Assert.True(active.IsWarmup);
+        Assert.True(active.HasStatus);
+    }
+
+    private async Task<(Navigator Navigator, ActiveWorkoutViewModel Active)> StartCoveredAsync(Guid exercise, string target, bool warmUp)
+    {
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(true);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(true);
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        await active.AddExerciseAsync(exercise).ConfigureAwait(true);
+        active.Entry.DurationText = target;
+        active.IsWarmup = warmUp;
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        await navigator.ShowSensorsAsync().ConfigureAwait(true);
+        return (navigator, active);
+    }
+
+    private async Task TickPastTargetAsync(Navigator navigator)
+    {
+        ShellViewModel shell = new(navigator);
+        for (int second = 0; second < 3 + 10; second++)
+        {
+            _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+            shell.Tick();
+        }
+
+        for (int attempt = 0; attempt < 200 && _workspace.Services.TimedRunner.IsSaving; attempt++)
+        {
+            await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
+        }
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();
