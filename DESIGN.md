@@ -218,7 +218,7 @@ Settings has three groups: Training, Data and About. Each group is one surface w
 
 The screen for a store that does not open says first that the data is safe, in medium weight. The cause follows in secondary text, then what to do. The warning not to uninstall has the warning icon. The actions sit under the text, and the result of a save has a check or a warning icon.
 
-The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left. The sets and the heart rate are on the right. The bottom bar and its rest strip keep the full width. The exercises are in the workout sheet, which opens over both panes.
+The view becomes shorter when the keyboard shows, so the bottom action stays above the keyboard. Top-level screens keep one column and the bottom navigation bar in landscape. From 640 dp wide, the active workout has two panes. The inputs are on the left, and the sets are on the right. A strength workout keeps the heart rate in the full-width header. A cardio activity shows it in the left pane. The bottom bar and its rest strip keep the full width. The exercises are in the workout sheet, which opens over both panes.
 
 ## Elevation & Depth
 
@@ -265,7 +265,7 @@ A minus button and a plus button next to a numeric field, each 56 by 56 dp on Ra
 ### Heart rate visuals
 
 - **Header:** on the canvas with a row line below, above the content. It shows the active time and the heart rate with its unit. Without a live value it shows a dash with the warning icon, or "No sensor". A cardio activity shows both in its own cards, so it has no header.
-- **Zone strip:** under the header of a strength workout. The text "Zone N" is on the left, and the zone bar fills the rest of the width. Without a live value, the strip says why in secondary text, and it offers Allow Bluetooth when the permission is off. A pause, a cardio activity, no sensor and no configured zones hide it.
+- **Zone strip:** under the header of a strength workout. The text "Zone N" is on the left, and the zone bar fills the rest of the width. Without a live value, the strip says why in secondary text, and it offers Allow Bluetooth when the permission is off. A pause, a cardio activity and no sensor hide it. Without configured zones, only the zone bar hides, and a sensor problem still shows.
 - **Zone bar:** five steps 10 dp high in the zone colors with 4 dp gaps. The other zones are dimmed to 35 %. The current zone is at full strength. It has a 2 dp Chalk White ring 2 dp outside it, a bold number and a marker above it. The gap keeps the ring visible on the light zone hues. Without a live value, all steps are dimmed, with no ring and no marker.
 - **Trend:** the last 5 minutes as a 2 dp Chalk White line, 56 dp high, with a dot on a live value. A time with no value is hatched in the Row Line color. The line never bridges it.
 - **Chart:** the heart rate over the workout, 200 dp high, on the zone bands at a quarter strength. The line keeps at least 3:1 on each band. The zone limits are on the left, the zone numbers on the right and the minutes below. A text under it explains the hatching.
