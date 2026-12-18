@@ -19,6 +19,8 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
     private Guid? _activityId;
     private string _storedDistance = string.Empty;
     private string _storedResistance = string.Empty;
+    private Distance? _storedDistanceValue;
+    private Resistance? _storedResistanceValue;
     private DistanceUnit _unit = DistanceUnit.Kilometres;
 
     /// <summary>Gets a value indicating whether the block did not start yet.</summary>
@@ -195,6 +197,8 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         StateText = StateOf(formatter, cardio);
         DistanceShown = formatter.Distance(cardio.Cardio.Distance, unit);
         ResistanceShown = cardio.Cardio.Resistance is { } resistance ? formatter.Count(resistance.Level) : formatter.Format(TextKey.VALUE_ABSENT);
+        _storedDistanceValue = cardio.Cardio.Distance;
+        _storedResistanceValue = cardio.Cardio.Resistance;
         _storedDistance = cardio.Cardio.Distance is { } stored ? formatter.DistanceNumber(stored, unit) : string.Empty;
         _storedResistance = cardio.Cardio.Resistance is { } storedLevel ? storedLevel.Level.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
         ValuesSummary = cardio.Cardio.Distance is not null || cardio.Cardio.Resistance is not null
@@ -236,8 +240,28 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
     {
         distance = null;
         resistance = null;
-        bool distanceValid = string.IsNullOrWhiteSpace(DistanceText) || formatter.TryParseDistance(DistanceText, _unit, out distance);
-        bool resistanceValid = string.IsNullOrWhiteSpace(ResistanceText) || TryParseResistance(ResistanceText, out resistance);
+
+        // An input that still shows what the store gave keeps the stored value. The text is rounded, so reading it back would change the value.
+        bool distanceValid = true;
+        if (_activityId is not null && string.Equals(DistanceText.Trim(), _storedDistance, StringComparison.Ordinal))
+        {
+            distance = _storedDistanceValue;
+        }
+        else
+        {
+            distanceValid = string.IsNullOrWhiteSpace(DistanceText) || formatter.TryParseDistance(DistanceText, _unit, out distance);
+        }
+
+        bool resistanceValid = true;
+        if (_activityId is not null && string.Equals(ResistanceText.Trim(), _storedResistance, StringComparison.Ordinal))
+        {
+            resistance = _storedResistanceValue;
+        }
+        else
+        {
+            resistanceValid = string.IsNullOrWhiteSpace(ResistanceText) || TryParseResistance(ResistanceText, out resistance);
+        }
+
         return distanceValid && resistanceValid;
     }
 

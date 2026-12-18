@@ -183,6 +183,64 @@ public sealed class ActiveCardioValuesSafetyTests : IDisposable
         Assert.False(active.Cardio.HasPendingValues);
     }
 
+    [Fact]
+    public async Task ChangingOnlyTheResistanceThenNextKeepsTheStoredDistanceThatTheInputRounded()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await StoreDistanceAsync(active, metres: 5234);
+        await RunAndStopAsync(active);
+        Assert.Equal("5.23", active.Cardio.DistanceText);
+
+        active.Cardio.ResistanceText = "8";
+        await active.NextStepCommand.ExecuteAsync();
+
+        Assert.Equal("Bench press", active.Selected!.Name);
+        CardioEntry entry = (await SessionAsync(active)).Activities[0].Cardio!;
+        Assert.Equal((5234, 8), (entry.Distance!.Metres, entry.Resistance!.Level));
+    }
+
+    [Fact]
+    public async Task ChangingOnlyTheResistanceThenSaveKeepsTheStoredDistanceAndChangingOnlyTheDistanceKeepsTheResistance()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await StoreDistanceAsync(active, metres: 5234);
+        active.Cardio.ResistanceText = "8";
+
+        await active.SaveCardioCommand.ExecuteAsync();
+
+        CardioEntry entry = (await SessionAsync(active)).Activities[0].Cardio!;
+        Assert.Equal((5234, 8), (entry.Distance!.Metres, entry.Resistance!.Level));
+        active.Cardio.DistanceText = "6";
+
+        await active.SaveCardioCommand.ExecuteAsync();
+
+        entry = (await SessionAsync(active)).Activities[0].Cardio!;
+        Assert.Equal((6000, 8), (entry.Distance!.Metres, entry.Resistance!.Level));
+    }
+
+    [Fact]
+    public async Task ChangingOnlyTheResistanceThenFinishKeepsTheStoredDistance()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await StoreDistanceAsync(active, metres: 5234);
+        await RunAndStopAsync(active);
+        active.Cardio.ResistanceText = "8";
+
+        await active.FinishCommand.ExecuteAsync();
+
+        Assert.Equal(5234, (await SessionAsync(active)).Activities[0].Cardio!.Distance!.Metres);
+    }
+
+    private async Task StoreDistanceAsync(ActiveWorkoutViewModel active, int metres)
+    {
+        Assert.True(Distance.TryFromMetres(metres, out Distance? distance));
+        Guid activityId = active.Activities[0].ActivityId;
+        _ = await _workspace.Services.Sessions.RecordCardioAsync(active.SessionId, activityId, distance, resistance: null, TestWorkspace.Cancel).ConfigureAwait(false);
+        await active.Activities[0].SelectCommand.ExecuteAsync().ConfigureAwait(false);
+    }
+
     private static async Task RunAndStopAsync(ActiveWorkoutViewModel active)
     {
         await active.StartCardioCommand.ExecuteAsync().ConfigureAwait(false);
