@@ -109,6 +109,27 @@ public sealed class RestAlertTests : IDisposable
         Assert.Equal(0, _workspace.TimerAlert.Plays);
     }
 
+    [Fact]
+    public async Task ARestThatEndsWhileTheScreenReadsTheSessionAfterARefusedSkipPlaysTheAlert()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        _workspace.Clock.Advance(TimeSpan.FromSeconds(89));
+        active.Tick();
+
+        // The store refuses the skip, and the read of the session after it waits while the rest reaches zero.
+        _workspace.Sessions.FailUpdates = true;
+        TaskCompletionSource read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldFind = read.Task;
+        Task skip = active.SkipRestCommand.ExecuteAsync();
+        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+        active.Tick();
+        read.SetResult();
+        await skip.ConfigureAwait(true);
+
+        Assert.Equal(1, _workspace.TimerAlert.Plays);
+    }
+
     private static async Task CompleteAsync(ActiveWorkoutViewModel active, string weight, string reps)
     {
         active.Entry.WeightText = weight;
