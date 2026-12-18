@@ -85,6 +85,29 @@ internal sealed partial class ActiveWorkoutViewModel
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the store writes a change of the set log: a new set, a correction or a delete.
+    /// While it does, no done set opens, and Complete set and Next are off, so no draft is lost to the reload that follows.
+    /// </summary>
+    public bool IsWriting
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                CompleteSetCommand.RaiseCanExecuteChanged();
+                NextStepCommand.RaiseCanExecuteChanged();
+                foreach (SetItem item in Selected?.Sets ?? [])
+                {
+                    item.EditCommand.RaiseCanExecuteChanged();
+                    item.RemoveCommand.RaiseCanExecuteChanged();
+                    item.SaveCommand?.RaiseCanExecuteChanged();
+                }
+            }
+        }
+    }
+
     /// <summary>Gets the label of the primary action: Complete set, or Saving set N while the store commits.</summary>
     public string CompleteSetLabel => IsSaving
         ? Context.Formatter.Format(TextKey.SAVING_SET, Context.Formatter.Count(_savingNumber))
@@ -200,10 +223,18 @@ internal sealed partial class ActiveWorkoutViewModel
             return;
         }
 
-        if (await RunAsync(() => Context.Services.Sessions.CorrectSetAsync(SessionId, setId, measurement, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+        IsWriting = true;
+        try
         {
-            _openSetId = null;
-            await ReloadAsync(prefill: false).ConfigureAwait(true);
+            if (await RunAsync(() => Context.Services.Sessions.CorrectSetAsync(SessionId, setId, measurement, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
+            {
+                _openSetId = null;
+                await ReloadAsync(prefill: false).ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            IsWriting = false;
         }
     }
 

@@ -31,14 +31,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         : base(context)
     {
         SessionId = sessionId;
-        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet);
+        CompleteSetCommand = new AsyncCommand(CompleteSetAsync, () => IsActive && Selected is { IsCardio: false } && !HasOpenSet && !IsWriting);
         CloseOpenSetCommand = new AsyncCommand(() =>
         {
             Status = null;
             SetOpen(id: null);
             return Task.CompletedTask;
         }, () => HasOpenSet);
-        NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep);
+        NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep && !IsWriting);
         Entry = new SetEntry(context.Formatter);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
@@ -101,6 +101,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             if (field?.ActivityId != value?.ActivityId)
             {
                 ClearInputStatus();
+
+                // A warm-up mark belongs to the next set of one exercise, so it never carries to another one.
+                IsWarmup = false;
             }
 
             if (SetProperty(ref field, value))
@@ -425,6 +428,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Guid setId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         bool isWarmup = IsWarmup;
         _savingNumber = selected.Sets.Count + 1;
+        IsWriting = true;
         IsSaving = true;
         try
         {
@@ -436,6 +440,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         finally
         {
             IsSaving = false;
+            IsWriting = false;
         }
     }
 
@@ -707,7 +712,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             values,
             Context.Formatter.Format(TextKey.CORRECT_SET_NAME, numberText, values),
             Context.Formatter.Format(TextKey.REMOVE_SET_NAME, numberText),
-            new AsyncCommand(() => ToggleSetAsync(set)),
+            new AsyncCommand(() => ToggleSetAsync(set), () => !IsWriting),
             new AsyncCommand(() =>
             {
                 Confirmation = Ask(
@@ -717,20 +722,25 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     isDestructive: true,
                     async () =>
                     {
-                        if (_openSetId == set.Id)
+                        // The open set stays open until the store has deleted it. A failure keeps the editor and its values.
+                        IsWriting = true;
+                        try
                         {
-                            _openSetId = null;
+                            _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel)).ConfigureAwait(true);
                         }
-
-                        _ = await RunAsync(() => Context.Services.Sessions.RemoveSetAsync(SessionId, set.Id, ScreenContext.NoCancel)).ConfigureAwait(true);
+                        finally
+                        {
+                            IsWriting = false;
+                        }
                     },
                     numberText);
                 return Task.CompletedTask;
-            }))
+            }, () => !IsWriting))
         {
             Editor = Editor,
             SaveLabel = Context.Formatter.Format(TextKey.SAVE_SET, count),
-            SaveCommand = new AsyncCommand(() => SaveSetAsync(set.Id)),
+            CloseName = Context.Formatter.Format(TextKey.CLOSE_SET_NAME, numberText),
+            SaveCommand = new AsyncCommand(() => SaveSetAsync(set.Id), () => !IsWriting),
         };
     }
 

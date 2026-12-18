@@ -47,6 +47,9 @@ internal sealed class SetItem(Guid setId, string number, string values, string e
     /// <summary>Gets the inputs of the set while it is open. They belong to the screen, so a reload keeps the typed values.</summary>
     public SetEntry? Editor { get; init; }
 
+    /// <summary>Gets the accessible name of the header of the open set, which closes it, such as "Close Set 2".</summary>
+    public string CloseName { get; init; } = string.Empty;
+
     /// <summary>Gets the text of the save action of an open set, such as "Save set 2".</summary>
     public string SaveLabel { get; init; } = string.Empty;
 

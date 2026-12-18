@@ -68,6 +68,19 @@
                 <Setter Property="ColumnSpacing" Value="{StaticResource Space6}" />
             </Style>
         </ContainerQuery>
+        <!-- The loader icon of Complete set turns while the store saves. The class is on only then, so the animation stops with the save. -->
+        <Style Selector="Path.spinner.saving">
+            <Style.Animations>
+                <Animation Duration="0:0:1" IterationCount="INFINITE">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="RotateTransform.Angle" Value="360" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
         <!-- A set card: a surface with a 2 dp border. The current set has the action color. -->
         <Style Selector="Border.card">
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
@@ -327,7 +340,7 @@
                                         </Button>
                                         <Border Classes="card" Margin="8" IsVisible="{Binding IsOpen}">
                                             <StackPanel Spacing="{StaticResource Space4}">
-                                                <Button Classes="row" Padding="0" Background="{StaticResource TransparentBrush}" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
+                                                <Button Classes="row" Padding="0" Background="{StaticResource TransparentBrush}" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding CloseName}">
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
                                                         <TextBlock Classes="heading" Text="{Binding Number}" VerticalAlignment="Center" />
                                                         <Path Grid.Column="1" Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
@@ -553,7 +566,7 @@
                         <Button x:Name="CompleteSet" Classes="primary" Command="{Binding CompleteSetCommand}" IsVisible="{Binding IsStrengthSelected}" AutomationProperties.Name="{Binding CompleteSetLabel}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" HorizontalAlignment="Center">
                                 <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding !IsSaving}" />
-                                <Path Classes="icon" Data="{StaticResource IconLoader}" IsVisible="{Binding IsSaving}" />
+                                <Path Classes="icon spinner" Classes.saving="{Binding IsSaving}" Data="{StaticResource IconLoader}" IsVisible="{Binding IsSaving}" />
                                 <TextBlock Grid.Column="1" Text="{Binding CompleteSetLabel}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
                             </Grid>
                         </Button>

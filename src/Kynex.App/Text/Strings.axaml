@@ -168,6 +168,7 @@
     <x:String x:Key="SavingSet">Saving set {0}</x:String>
     <x:String x:Key="SaveSet">Save set {0}</x:String>
     <x:String x:Key="DeleteSet">Delete</x:String>
+    <x:String x:Key="CloseSetName">Close {0}</x:String>
     <x:String x:Key="SetInProgress">{0} · in progress</x:String>
     <x:String x:Key="PlannedSetName">{0}, planned, {1}</x:String>
     <x:String x:Key="ExercisePosition">Exercise {0} of {1}</x:String>

@@ -346,6 +346,111 @@ public sealed class ActiveSetLogTests : IDisposable
         Assert.Equal("0 of 1 set", active.Activities[0].Detail);
     }
 
+    [Fact]
+    public async Task WhileASaveRunsNoDoneSetOpensAndCompleteSetAndNextAreOffAndTheDraftSurvives()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(2);
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await CompleteAsync(active, "100", "5");
+        await CompleteAsync(active, "100", "5");
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
+        active.Editor.WeightText = "105";
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task saving = active.Selected.Sets[0].SaveCommand!.ExecuteAsync();
+
+        Assert.False(active.Selected.Sets[1].EditCommand.CanExecute(parameter: null));
+        Assert.False(active.CompleteSetCommand.CanExecute(parameter: null));
+        Assert.False(active.NextStepCommand.CanExecute(parameter: null));
+        await active.Selected.Sets[1].EditCommand.ExecuteAsync();
+        Assert.Same(active.Selected.Sets[0], active.OpenSet);
+        Assert.Equal("105", active.Editor.WeightText);
+
+        gate.SetResult();
+        await saving.ConfigureAwait(true);
+
+        Assert.False(active.HasOpenSet);
+        Assert.Equal(105m, Assert.Single((await SessionAsync(active)).Activities, static activity => activity.Sets.Count == 2).Sets[0].Measurement.Weight!.Kilograms);
+        Assert.True(active.Selected!.Sets[1].EditCommand.CanExecute(parameter: null));
+        Assert.True(active.CompleteSetCommand.CanExecute(parameter: null));
+        Assert.True(active.NextStepCommand.CanExecute(parameter: null));
+    }
+
+    [Fact]
+    public async Task WhileADeleteRunsNoOtherDoneSetOpens()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        await CompleteAsync(active, "105", "4");
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
+        await active.Selected.Sets[0].RemoveCommand.ExecuteAsync();
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task deleting = active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.False(active.Selected.Sets[1].EditCommand.CanExecute(parameter: null));
+        Assert.False(active.CompleteSetCommand.CanExecute(parameter: null));
+        gate.SetResult();
+        await deleting.ConfigureAwait(true);
+        Assert.False(active.HasOpenSet);
+        Assert.Equal(["105 kg × 4"], active.Selected!.Sets.Select(static set => set.Values), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFailedDeleteKeepsTheEditorOpenWithItsValuesAndARetryDuringRestDeletes()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
+        await CompleteAsync(active, "100", "5");
+        Assert.True(active.IsRestRunning);
+        await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
+        active.Editor.WeightText = "111";
+        await active.Selected.Sets[0].RemoveCommand.ExecuteAsync();
+        _workspace.Sessions.FailUpdates = true;
+
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.True(active.HasStatus);
+        Assert.True(active.HasOpenSet);
+        Assert.True(active.Selected!.Sets[0].IsOpen);
+        Assert.Equal("111", active.Editor.WeightText);
+        _ = Assert.Single(Assert.Single((await SessionAsync(active)).Activities).Sets);
+
+        _workspace.Sessions.FailUpdates = false;
+        Assert.True(active.IsRestRunning);
+        await active.Selected.Sets[0].RemoveCommand.ExecuteAsync();
+        await active.Confirmation!.ConfirmCommand.ExecuteAsync();
+
+        Assert.False(active.HasOpenSet);
+        Assert.Empty(active.Selected!.Sets);
+        Assert.Empty(Assert.Single((await SessionAsync(active)).Activities).Sets);
+    }
+
+    [Fact]
+    public async Task WarmUpTurnsOffWhenTheExerciseChangesThroughNextAndThroughTheSheet()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(1);
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await CompleteAsync(active, "100", "5");
+        active.IsWarmup = true;
+
+        await active.NextStepCommand.ExecuteAsync();
+
+        Assert.Equal("Bench press", active.Selected!.Name);
+        Assert.False(active.IsWarmup);
+
+        active.IsWarmup = true;
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+
+        Assert.False(active.IsWarmup);
+        active.IsWarmup = true;
+        await active.AddRestCommand.ExecuteAsync();
+        Assert.True(active.IsWarmup);
+    }
+
     private static async Task CompleteAsync(ActiveWorkoutViewModel active, string weight, string reps)
     {
         active.Entry.WeightText = weight;

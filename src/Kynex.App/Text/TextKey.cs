@@ -86,6 +86,9 @@ internal static class TextKey
     /// <summary>The action that saves an open set. {0} is the set number.</summary>
     internal const string SAVE_SET = "SaveSet";
 
+    /// <summary>The accessible name of the header of an open set, which closes it. {0} is the set number text.</summary>
+    internal const string CLOSE_SET_NAME = "CloseSetName";
+
     /// <summary>The one-line row of the current set while a done set is open. {0} is the set number text.</summary>
     internal const string SET_IN_PROGRESS = "SetInProgress";
 

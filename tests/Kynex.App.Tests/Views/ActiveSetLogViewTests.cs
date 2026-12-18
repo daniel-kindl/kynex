@@ -145,7 +145,8 @@ public sealed class ActiveSetLogViewTests : IDisposable
             await CompleteAsync(window, active).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, "Edit Set 1, 100 kg × 5")).ConfigureAwait(true);
 
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Edit Set 1, 100 kg × 5")).ConfigureAwait(true);
+            Assert.False(UiTree.Has<Button>(window, "Edit Set 1, 100 kg × 5"));
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Close Set 1")).ConfigureAwait(true);
             Assert.False(active.HasOpenSet);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, "Edit Set 1, 100 kg × 5")).ConfigureAwait(true);
