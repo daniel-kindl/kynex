@@ -316,10 +316,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     {
         DateTimeOffset? before = _skippedRestStart;
         _skippedRestStart = _session?.Rest?.StartedAt;
-        if (!await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)).ConfigureAwait(true))
+        bool applied = await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true);
+        if (!applied)
         {
+            // Before the read, so a rest that ends during the read still plays its alert.
             _skippedRestStart = before;
         }
+
+        await ReloadAsync(prefill: applied).ConfigureAwait(true);
     }
 
     /// <summary>
