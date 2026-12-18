@@ -30,7 +30,7 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 - Android host: `src/Kynex.Android` is outside `Kynex.slnx`. Build it with the `android` workload. Run the device smoke checks with `scripts/android-smoke.sh`.
 - Format: `dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info`
 - Coverage: the project has no coverage command yet.
-- Repository checks: the scripts in [scripts](scripts). The [CI workflow](.github/workflows/verify.yml) lists each check and its arguments.
+- Repository checks: the scripts in [scripts](scripts). Before a push, run every `node` check that the [CI workflow](.github/workflows/verify.yml) lists, with its arguments, not a subset. `check-evidence-ledger.mjs` fails when a new test cites a requirement that its ledger row does not list.
 
 ### Folders and docs
 
