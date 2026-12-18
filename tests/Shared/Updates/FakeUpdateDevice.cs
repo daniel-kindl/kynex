@@ -31,6 +31,9 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
 
     public int LastSession { get; private set; }
 
+    /// <summary>Gets or sets an action that runs after the commit, before the install returns, as an early installer broadcast does.</summary>
+    public Action<int>? OnCommitted { get; set; }
+
     public InstalledApp? ReadInstalled()
     {
         return App;
@@ -63,6 +66,7 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
         Installed = path;
         LastSession++;
         committing(LastSession);
+        OnCommitted?.Invoke(LastSession);
         return Task.FromResult(true);
     }
 }

@@ -293,6 +293,18 @@ public sealed class UpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task AnInstallerResultBeforeTheHandoffReturnsKeepsItsReason()
+    {
+        await _harness.OfferAsync("v0.3.0");
+        _harness.Device.OnCommitted = session => _harness.Updater.OnInstallerFinished(session, cancelled: true);
+
+        await _harness.Updater.UpdateAsync(Cancel);
+
+        Assert.Equal(UpdatePhase.Available, _harness.Updater.Status.Phase);
+        Assert.Equal(UpdateProblem.InstallCancelled, _harness.Updater.Status.Problem);
+    }
+
+    [Fact]
     public async Task UpdateWithoutAnOfferDoesNothing()
     {
         await _harness.Updater.UpdateAsync(Cancel);
