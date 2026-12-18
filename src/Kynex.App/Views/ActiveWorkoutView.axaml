@@ -469,16 +469,16 @@
         </Border>
 
         <!-- The primary workout action stays at the bottom, in reach of one thumb. While a rest runs, it sits above
-             Complete set, so the time shows without a scroll. The rest counts down without a store write. -->
+             Complete set, so the time shows without a scroll. The rest counts down without a store write, and the bar
+             hides when the rest is over. -->
         <Border Grid.Row="3" Classes="bar" IsVisible="{Binding IsStrengthSelected}">
             <StackPanel Spacing="{StaticResource Space2}">
-                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasRest}">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding ShowsRest}">
                     <Button Classes="icon stepper small" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}">
                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                     </Button>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="72">
-                        <Path Classes="icon" Data="{StaticResource IconRest}" Stroke="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" IsVisible="{Binding !IsRestOver}" />
-                        <TextBlock Classes="label" Text="{StaticResource RestOver}" HorizontalAlignment="Center" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
+                        <Path Classes="icon" Data="{StaticResource IconRest}" Stroke="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
                         <TextBlock Classes="title tabular" Text="{Binding RestText}" HorizontalAlignment="Center">
                             <AutomationProperties.Name>
                                 <MultiBinding StringFormat="{}{0} {1}">
@@ -495,13 +495,13 @@
                         <Path Classes="icon" Data="{StaticResource IconSkip}" />
                     </Button>
                 </Grid>
-                <ProgressBar Classes="rest" Minimum="0" Maximum="1" Value="{Binding RestProgress}" IsVisible="{Binding HasRest}" AutomationProperties.Name="{StaticResource RestTitle}" />
+                <ProgressBar Classes="rest" Minimum="0" Maximum="1" Value="{Binding RestProgress}" IsVisible="{Binding ShowsRest}" AutomationProperties.Name="{StaticResource RestTitle}" />
                 <!-- During a rest: the change of the heart rate since the set. The status line above shows the value and
                      its zone. Only a live value has a change (R15). -->
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
                     <Grid.IsVisible>
                         <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="HasRest" />
+                            <Binding Path="ShowsRest" />
                             <Binding Path="Live.HasRecovery" />
                         </MultiBinding>
                     </Grid.IsVisible>

@@ -180,7 +180,6 @@
     <x:String x:Key="FinishShort">Finish</x:String>
     <x:String x:Key="Discard">Discard workout</x:String>
     <x:String x:Key="RestTitle">Rest</x:String>
-    <x:String x:Key="RestOver">Rest is over</x:String>
     <x:String x:Key="AddRest">Add 15 seconds of rest</x:String>
     <x:String x:Key="SubtractRest">Take away 15 seconds of rest</x:String>
     <x:String x:Key="SkipRest">Skip rest</x:String>

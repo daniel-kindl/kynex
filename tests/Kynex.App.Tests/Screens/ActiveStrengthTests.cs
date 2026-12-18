@@ -103,12 +103,14 @@ public sealed class ActiveStrengthTests : IDisposable
     {
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
         await CompleteAsync(active, "100", "5");
+        Assert.True(active.ShowsRest);
 
         _workspace.Clock.Advance(TimeSpan.FromSeconds(91));
         active.Tick();
 
         Assert.True(active.IsRestOver);
         Assert.Equal("0:00", active.RestText);
+        Assert.False(active.ShowsRest);
     }
 
     [Fact]

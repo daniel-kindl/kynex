@@ -62,6 +62,27 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     }
 
     [Fact]
+    public Task TheRestBarHidesWhenTheRestIsOver()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+            Assert.True(UiTree.Find<Button>(window, UiTree.Text("SkipRest")).IsEffectivelyVisible);
+
+            _workspace.Clock.Advance(System.TimeSpan.FromSeconds(91));
+            active.Tick();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("SkipRest")));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<ProgressBar>(), static bar => bar.Classes.Contains("rest") && bar.IsEffectivelyVisible);
+            Assert.True(CompleteSet(window).IsEffectivelyVisible);
+        });
+    }
+
+    [Fact]
     public Task CompleteSetIsAtLeast56DpHighAndOutsideTheScrollArea()
     {
         return Ui.RunAsync(async () =>

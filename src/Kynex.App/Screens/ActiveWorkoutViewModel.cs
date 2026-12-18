@@ -161,6 +161,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether a rest timer exists.</summary>
     public bool HasRest => _session?.Rest is not null;
 
+    /// <summary>Gets a value indicating whether the rest bar shows: a rest runs and its time is not over.</summary>
+    public bool ShowsRest => HasRest && !IsRestOver;
+
     /// <summary>Gets the remaining rest time.</summary>
     public string RestText
     {
@@ -179,7 +182,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public bool IsRestOver
     {
         get;
-        private set => SetProperty(ref field, value);
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(ShowsRest));
+            }
+        }
     }
 
     /// <summary>Gets the question that waits for an answer, or null.</summary>
@@ -550,6 +559,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         OnPropertyChanged(nameof(IsPaused));
         OnPropertyChanged(nameof(StateText));
         OnPropertyChanged(nameof(HasRest));
+        OnPropertyChanged(nameof(ShowsRest));
         OnPropertyChanged(nameof(EntryTitle));
         OnPropertyChanged(nameof(HasNoSets));
         Entry.Configure(Selected is { IsCardio: false } ? CurrentForm : null, _units.Weight);
