@@ -280,7 +280,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
 
-    <!-- An action that deletes data, such as Discard or Remove. It is red, and it asks a named question first. -->
+    <!-- An action that deletes data, such as Discard or Remove. It is red. One that deletes training data asks a named question first. -->
     <Style Selector="Button.destructive">
         <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
     </Style>

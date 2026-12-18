@@ -95,8 +95,9 @@ public sealed partial class ZoneBar : Control
 
             if (current)
             {
-                const double INSET = RING_GAP + (OUTLINE / 2);
-                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), area.Inflate(INSET), RADIUS + INSET, RADIUS + INSET);
+                Rect ring = RingLine(zone, Bounds.Width);
+                double radius = RADIUS + ((ring.Width - area.Width) / 2);
+                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), ring, radius, radius);
             }
 
             FormattedText label = Label(zone.ToString(CultureInfo.CurrentCulture), current);
@@ -137,7 +138,25 @@ public sealed partial class ZoneBar : Control
     /// <returns>The outer edge of the ring.</returns>
     internal static Rect RingBounds(int zone, double width)
     {
-        return StepArea(zone, width).Inflate(RING_SPACE);
+        return RingLine(zone, width).Inflate(OUTLINE / 2);
+    }
+
+    /// <summary>Gets the inner edge of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The inner edge of the ring stroke.</returns>
+    internal static Rect RingInnerEdge(int zone, double width)
+    {
+        return RingLine(zone, width).Deflate(OUTLINE / 2);
+    }
+
+    /// <summary>Gets the center line of the ring stroke, which the bar draws.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The rectangle of the stroke center.</returns>
+    private static Rect RingLine(int zone, double width)
+    {
+        return StepArea(zone, width).Inflate(RING_GAP + (OUTLINE / 2));
     }
 
     /// <summary>Gets the horizontal place of the marker tip.</summary>

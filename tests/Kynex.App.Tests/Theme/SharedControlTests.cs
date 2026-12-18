@@ -110,6 +110,36 @@ public sealed class SharedControlTests
         });
     }
 
+    [Theory]
+    [InlineData(":pressed")]
+    [InlineData(":pointerover")]
+    public Task APressedDestructiveActionStaysRed(string state)
+    {
+        return Ui.RunAsync(() =>
+        {
+            Button button = new() { Content = "Delete", Classes = { "quiet", "destructive" } };
+            ((IPseudoClasses)button.Classes).Set(state, value: true);
+
+            Show(button);
+
+            Assert.Equal(Resources.Color("DangerTextColor"), Assert.IsType<ISolidColorBrush>(Label(button).Foreground, exactMatch: false).Color);
+        });
+    }
+
+    [Fact]
+    public Task ADisabledDestructiveIconIsNotRed()
+    {
+        return Ui.RunAsync(() =>
+        {
+            Avalonia.Controls.Shapes.Path icon = new() { Classes = { "icon" } };
+            Button button = new() { Content = icon, Classes = { "icon", "destructive" }, IsEnabled = false };
+
+            Show(button);
+
+            Assert.Equal(Resources.Color("TextDisabledColor"), Assert.IsType<ISolidColorBrush>(icon.Stroke, exactMatch: false).Color);
+        });
+    }
+
     [Fact]
     public Task APrimaryActionIsNotRed()
     {

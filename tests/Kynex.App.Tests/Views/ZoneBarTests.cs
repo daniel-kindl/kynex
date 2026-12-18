@@ -33,12 +33,15 @@ public sealed class ZoneBarTests
         Assert.True(x >= ZoneBar.MarkerHalfWidth && x + ZoneBar.MarkerHalfWidth <= width, string.Create(CultureInfo.InvariantCulture, $"Marker at {x} in width {width}."));
     }
 
-    [Fact]
-    public void TheRingDoesNotTouchItsStep()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void TheRingKeepsAGapToItsStep(int zone)
     {
-        Rect step = ZoneBar.StepArea(3, 288);
-        Rect ring = ZoneBar.RingBounds(3, 288);
+        Rect step = ZoneBar.StepArea(zone, 288);
+        Rect inner = ZoneBar.RingInnerEdge(zone, 288);
 
-        Assert.True(ring.Left < step.Left && ring.Right > step.Right && ring.Top < step.Top && ring.Bottom > step.Bottom);
+        Assert.True(step.Left - inner.Left >= 2 && inner.Right - step.Right >= 2 && step.Top - inner.Top >= 2 && inner.Bottom - step.Bottom >= 2, $"Step {step}, ring {inner}.");
     }
 }

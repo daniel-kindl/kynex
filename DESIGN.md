@@ -166,7 +166,7 @@ The palette is a cool near-black neutral scale with one soft blue accent, three 
 - **Done Green** (success): the done icon of a recorded set or a saved change.
 - **Caution Amber** (warning): the alert icon of a warning, such as a heart rate gap or a missing permission.
 - **Danger Red** (danger): errors and the confirm button of a destructive question.
-- **Danger Text** (danger-text): the text and the icon of an action that deletes data, such as Discard workout or a remove button. Danger Red is too dark for text on Raised Slate (3.7:1), so this lighter red is used for text. It passes 4.5:1 on each surface.
+- **Danger Text** (danger-text): the text and the icon of an action that deletes data, such as Discard workout or a remove button. Danger Red is too dark for text on Raised Slate (3.7:1), so this lighter red is used for text. It passes 4.5:1 on Night Canvas, Slate Surface and Raised Slate, not on Pressed Slate, so a pressed red action uses Raised Slate.
 
 ### Heart rate zones
 
@@ -178,7 +178,7 @@ The palette is a cool near-black neutral scale with one soft blue accent, three 
 
 **The Token Only Rule.** Each color value is in `Tokens.axaml`. Each other file refers to a brush by name. `TokenContrastTests` measures each pair that a style uses.
 
-**The Calm Finish Rule.** An ordinary Finish Workout is never red. Red is only for an action that deletes data. The action uses Danger Text and asks a named question. Its confirm button uses Danger Red.
+**The Calm Finish Rule.** An ordinary Finish Workout is never red. Red is only for an action that deletes data. The action uses Danger Text. When it deletes training data, it asks a named question, and the confirm button uses Danger Red.
 
 **The Not By Color Alone Rule.** Each status also has text and an icon. Color only supports them.
 

@@ -70,6 +70,21 @@ public sealed class ViewPatternTests
         Assert.Empty(findings);
     }
 
+    /// <summary>Finish is never red. Restore is red only when it replaces data.</summary>
+    [Fact]
+    public void FinishIsNeverRedAndRestoreIsRedOnlyForReplace()
+    {
+        XElement[] buttons = [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.AppSource, "Views"), "*.axaml")
+            .SelectMany(path => XDocument.Load(path).Descendants().Where(element => string.Equals(element.Name.LocalName, "Button", StringComparison.Ordinal)))];
+        XElement[] finish = [.. buttons.Where(button => string.Equals((string?)button.Attribute("Command"), "{Binding FinishCommand}", StringComparison.Ordinal))];
+        XElement restore = Assert.Single(buttons, button => string.Equals((string?)button.Attribute("Command"), "{Binding Restore.RestoreCommand}", StringComparison.Ordinal));
+
+        Assert.NotEmpty(finish);
+        Assert.All(finish, button => Assert.DoesNotContain("destructive", (string?)button.Attribute("Classes") ?? string.Empty, StringComparison.Ordinal));
+        Assert.Equal("{Binding Restore.IsReplace}", (string?)restore.Attribute("Classes.destructive"));
+        Assert.Equal("{Binding !Restore.IsReplace}", (string?)restore.Attribute("Classes.primary"));
+    }
+
     private static bool HasWarningIcon(XElement block)
     {
         return block.Parent is { } row
