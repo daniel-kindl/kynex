@@ -10,26 +10,31 @@ namespace Kynex.Core.Recording;
 /// The recording of the open session (R16). The UI and the Android recording service share one instance
 /// per process. It keeps the heart rate capture and the workout notification in step with the open session: after
 /// each committed session change it reads the open session again, so a change from either surface shows on both.
-/// Finish and discard stop the capture first, so the heart rate ledger ends inside the workout.
+/// Finish and discard stop the capture first, so the heart rate ledger ends inside the workout. While the open session
+/// is active, the screen stays on; a pause, a finish or a discard lets it turn off.
 /// </summary>
 public sealed class WorkoutRecording : IDisposable
 {
     private readonly WorkoutSessionCommands _sessions;
     private readonly HeartRateCapture _capture;
     private readonly IWorkoutNotificationController _notifications;
+    private readonly IScreenWake _screen;
     private readonly Lock _gate = new();
     private Task _tail = Task.CompletedTask;
     private bool _shown;
+    private bool _screenOn;
 
     /// <summary>Creates the recording. It records nothing until a session changes or <see cref="SyncAsync"/> runs.</summary>
     /// <param name="sessions">The session commands of the process.</param>
     /// <param name="capture">The heart rate capture of the process.</param>
     /// <param name="notifications">The workout notification of the platform.</param>
-    public WorkoutRecording(WorkoutSessionCommands sessions, HeartRateCapture capture, IWorkoutNotificationController notifications)
+    /// <param name="screen">Keeps the screen on while the open session is active.</param>
+    public WorkoutRecording(WorkoutSessionCommands sessions, HeartRateCapture capture, IWorkoutNotificationController notifications, IScreenWake screen)
     {
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _capture = capture ?? throw new ArgumentNullException(nameof(capture));
         _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+        _screen = screen ?? throw new ArgumentNullException(nameof(screen));
         _sessions.Changed += OnSessionChanged;
     }
 
@@ -188,6 +193,7 @@ public sealed class WorkoutRecording : IDisposable
                 _notifications.Hide();
             }
 
+            KeepScreenOn(keepOn: false);
             return;
         }
 
@@ -207,6 +213,20 @@ public sealed class WorkoutRecording : IDisposable
 
         _shown = true;
         _notifications.Show(open);
+        KeepScreenOn(open.State == WorkoutSessionState.Active);
+    }
+
+    /// <summary>Tells the platform only about a change, so a set or a rest does not touch the window.</summary>
+    /// <param name="keepOn">True while the open session is active.</param>
+    private void KeepScreenOn(bool keepOn)
+    {
+        if (_screenOn == keepOn)
+        {
+            return;
+        }
+
+        _screenOn = keepOn;
+        _screen.KeepOn(keepOn);
     }
 
     private Task<bool> Enqueue(Func<Task> work)

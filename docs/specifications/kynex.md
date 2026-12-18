@@ -195,9 +195,12 @@ device check can prove.
   AC: a workout completes with Bluetooth permission denied (device check).
 - **R16. Screen off.** A foreground service keeps the open workout recording
   while the screen is off. The notification pauses and resumes. Finish
-  happens in the app.
+  happens in the app. While the workout is active and Kynex shows, the
+  screen stays on and does not lock. A pause, a finish or a discard lets it
+  turn off again.
   AC: a 30-minute screen-off workout on the reference device records samples
-  with only explained gaps (device check).
+  with only explained gaps (device check). The screen stays on only while the
+  workout is active (integration test).
 
 ### Data ownership
 

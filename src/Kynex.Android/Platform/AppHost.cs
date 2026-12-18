@@ -42,6 +42,9 @@ internal static class AppHost
     /// <summary>Gets the one notification permission request of the process, for the workout notification. The activity attaches itself.</summary>
     public static ActivityNotificationAccess NotificationAccess { get; } = new();
 
+    /// <summary>Gets the keep-screen-on state of the process, for the active workout. The activity attaches itself.</summary>
+    public static ActivityScreenWake ScreenWake { get; } = new();
+
     /// <summary>Gets the log of the recording service.</summary>
     public static RecordingLog RecordingLog { get; } = new(new AndroidLogger<RecordingLog>());
 
@@ -60,6 +63,7 @@ internal static class AppHost
     {
         BluetoothAccess.Attach(activity);
         NotificationAccess.Attach(activity);
+        ScreenWake.Attach(activity);
     }
 
     /// <summary>Reports the result of a permission request of the app to the request that waits for it.</summary>
@@ -114,7 +118,7 @@ internal static class AppHost
         // The check sends each fault to the capture log, so the task of the timer never faults.
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         WorkoutSessionCommands sessions = new(store, Clock);
-        Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess));
+        Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess), ScreenWake);
         string version = InstalledVersion();
         return new AppServices(
             sessions,

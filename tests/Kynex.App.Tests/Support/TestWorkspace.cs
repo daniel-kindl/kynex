@@ -46,6 +46,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeNotificationController Notifications { get; } = new();
 
+    public FakeScreenWake Screen { get; } = new();
+
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -113,7 +115,7 @@ internal sealed class TestWorkspace : IDisposable
         _capture = new HeartRateCapture(HeartRateSource, HeartRateStore, Clock, new RecordingCaptureListener());
         _recording?.Dispose();
         WorkoutSessionCommands sessions = new(Sessions, Clock);
-        _recording = new WorkoutRecording(sessions, _capture, Notifications);
+        _recording = new WorkoutRecording(sessions, _capture, Notifications, Screen);
         return new AppServices(
             sessions,
             new RoutineCommands(Sessions),
