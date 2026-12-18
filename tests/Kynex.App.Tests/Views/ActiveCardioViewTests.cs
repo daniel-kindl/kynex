@@ -61,8 +61,9 @@ public sealed class ActiveCardioViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, ActiveWorkoutViewModel active) = await CardioScreen.StartRunningAsync(_workspace, UiTree.NARROW, 640, 1).ConfigureAwait(true);
-            string collapsedName = active.Cardio.ValuesToggleName;
-            ToggleButton row = UiTree.Find<ToggleButton>(window, collapsedName);
+            const string COLLAPSED_NAME = "Distance and resistance, collapsed";
+            Assert.Equal(COLLAPSED_NAME, active.Cardio.ValuesToggleName);
+            ToggleButton row = UiTree.Find<ToggleButton>(window, COLLAPSED_NAME);
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("SaveCardio")));
             Assert.True(row.Bounds.Height >= 48);
 
@@ -70,14 +71,15 @@ public sealed class ActiveCardioViewTests : IDisposable
 
             Assert.True(active.Cardio.IsValuesExpanded);
             _ = UiTree.Find<Button>(window, UiTree.Text("SaveCardio"));
-            ToggleButton open = UiTree.Find<ToggleButton>(window, active.Cardio.ValuesToggleName);
-            Assert.False(string.Equals(collapsedName, Avalonia.Automation.AutomationProperties.GetName(open), StringComparison.Ordinal));
+            ToggleButton open = UiTree.Find<ToggleButton>(window, "Distance and resistance, expanded");
+            Assert.Equal("Distance and resistance, expanded", Avalonia.Automation.AutomationProperties.GetName(open));
             Assert.True(open.IsChecked);
             Assert.Empty(TargetAudit.Run(window));
 
             await CardioScreen.ToggleAsync(open).ConfigureAwait(true);
 
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("SaveCardio")));
+            Assert.Equal("Distance and resistance, collapsed", Avalonia.Automation.AutomationProperties.GetName(UiTree.Find<ToggleButton>(window, "Distance and resistance, collapsed")));
         });
     }
 

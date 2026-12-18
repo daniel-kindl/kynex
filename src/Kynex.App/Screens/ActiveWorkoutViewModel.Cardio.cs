@@ -33,6 +33,11 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddCardioAsync(CardioType type)
     {
+        if (!await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         Guid activityId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         if (await RunAsync(() => Context.Services.Sessions.AddCardioActivityAsync(SessionId, activityId, type, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
@@ -78,7 +83,31 @@ internal sealed partial class ActiveWorkoutViewModel
             return false;
         }
 
-        return await RunAsync(save).ConfigureAwait(true);
+        if (!await RunAsync(save).ConfigureAwait(true))
+        {
+            return false;
+        }
+
+        Cardio.FillFromStored();
+        return true;
+    }
+
+    /// <summary>
+    /// Saves typed distance and resistance before the screen leaves the current cardio block, because a reload of another
+    /// activity replaces the inputs. A value that is not valid shows its status and keeps the user on the block.
+    /// </summary>
+    /// <returns>True when nothing is pending or the store saved it, so the screen may leave the block.</returns>
+    private async Task<bool> KeepCardioValuesAsync()
+    {
+        if (!IsCardioSelected || !Cardio.HasPendingValues || await TrySaveCardioAsync().ConfigureAwait(true))
+        {
+            return true;
+        }
+
+        // The sheet and the picker cover the status, so they close to show it.
+        IsSheetOpen = false;
+        _ = Picker.Close();
+        return false;
     }
 
     private string CardioDetail(SessionActivity activity)

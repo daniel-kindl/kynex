@@ -178,9 +178,11 @@ device check can prove.
   AC: a cardio activity completes with no optional value and no sensor
   (integration test).
   AC: after Stop, the primary action is Next with the name of the next
-  activity that is not done. On the last activity, it is Finish workout,
-  with the question of the workout sheet. Typed values are saved first, and
-  a value that is not valid keeps the user on the activity (screen test).
+  activity that is not done. Without a later one, it names an earlier
+  cardio block that is not done. With none left, it is Finish workout,
+  with the question of the workout sheet. Typed values survive Pause and Resume. Next, Finish, another
+  activity and a new activity save them first. A value that is not valid
+  keeps the user on the activity (screen test).
   AC: distance and resistance are one collapsed row until Stop, and open
   after Stop (screen test).
 - **R8. Edits during the workout.** The user adds, removes, reorders and

@@ -181,6 +181,8 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
             return;
         }
 
+        // A reload of the same block, such as Pause or Resume, keeps what the user typed and did not save.
+        bool keepTyped = _activityId == cardio.Id && HasPendingValues;
         if (_activityId != cardio.Id)
         {
             IsValuesOpen = false;
@@ -198,11 +200,17 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         ValuesSummary = cardio.Cardio.Distance is not null || cardio.Cardio.Resistance is not null
             ? formatter.Format(TextKey.CARDIO_VALUES_SUMMARY, DistanceShown, ResistanceShown)
             : formatter.Format(TextKey.CARDIO_VALUES_NONE);
-        if (fillInputs)
+        if (fillInputs && !keepTyped)
         {
-            DistanceText = _storedDistance;
-            ResistanceText = _storedResistance;
+            FillFromStored();
         }
+    }
+
+    /// <summary>Shows the stored values in the inputs, as the store formats them. Typed text is replaced.</summary>
+    public void FillFromStored()
+    {
+        DistanceText = _storedDistance;
+        ResistanceText = _storedResistance;
     }
 
     /// <summary>Updates the times from the session times.</summary>

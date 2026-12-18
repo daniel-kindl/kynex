@@ -157,6 +157,16 @@ internal sealed partial class ActiveWorkoutViewModel
                 }
             }
 
+            for (int earlier = 0; skipsDone && earlier < index; earlier++)
+            {
+                // A cardio block before the current one that did not stop is still left to log. A strength exercise before it is not,
+                // because the user moved on, so a cardio block at the end can still end the workout.
+                if (Activities[earlier].IsCardio && !Activities[earlier].IsDone)
+                {
+                    return Activities[earlier];
+                }
+            }
+
             return null;
         }
     }
@@ -278,21 +288,9 @@ internal sealed partial class ActiveWorkoutViewModel
         }
     }
 
-    private async Task NextStepAsync()
+    private Task NextStepAsync()
     {
-        // Leaving a cardio block reloads the inputs from the store, so typed values are saved first. An invalid value stays on the block.
-        if (IsCardioSelected && Cardio.HasPendingValues && !await TrySaveCardioAsync().ConfigureAwait(true))
-        {
-            return;
-        }
-
-        if (NextActivity is { } next)
-        {
-            await SelectAsync(next.ActivityId).ConfigureAwait(true);
-        }
-        else
-        {
-            await AskFinishAsync().ConfigureAwait(true);
-        }
+        // Selecting and finishing save the typed cardio values first, and stay on the block when one is not valid.
+        return NextActivity is { } next ? SelectAsync(next.ActivityId) : AskFinishAsync();
     }
 }

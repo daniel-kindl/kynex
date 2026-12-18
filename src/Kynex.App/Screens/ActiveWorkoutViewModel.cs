@@ -390,6 +390,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddExerciseAsync(Guid exerciseId)
     {
+        if (!await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         Guid activityId = Guid.CreateVersion7(Context.Services.Clock.GetUtcNow());
         if (await RunAsync(() => Context.Services.Sessions.AddActivityAsync(SessionId, activityId, exerciseId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true))
         {
@@ -458,8 +463,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     /// <summary>Opens the question to finish, as Finish does.</summary>
     /// <returns>A task that completes when the question shows.</returns>
-    public Task AskFinishAsync()
+    public async Task AskFinishAsync()
     {
+        if (!await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         Confirmation = Ask(
             TextKey.FINISH_TITLE,
             TextKey.FINISH_MESSAGE,
@@ -479,7 +489,6 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                     HeartRate.Refresh();
                 }
             });
-        return Task.CompletedTask;
     }
 
     /// <summary>Opens the question to discard, as Discard does.</summary>
@@ -772,6 +781,11 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
     private async Task SelectAsync(Guid activityId)
     {
+        if (Selected?.ActivityId != activityId && !await KeepCardioValuesAsync().ConfigureAwait(true))
+        {
+            return;
+        }
+
         IsSheetOpen = false;
         _selectedId = activityId;
         _openSetId = null;
