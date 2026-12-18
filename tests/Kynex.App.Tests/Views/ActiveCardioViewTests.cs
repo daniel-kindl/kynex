@@ -83,6 +83,34 @@ public sealed class ActiveCardioViewTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task TheValuesInputsAndSaveAreDisabledWhileTheSaveWrites()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await CardioScreen.StartRunningAsync(_workspace, UiTree.NARROW, 640, 1).ConfigureAwait(true);
+            await CardioScreen.ToggleAsync(UiTree.Find<ToggleButton>(window, "Distance and resistance, collapsed")).ConfigureAwait(true);
+            active.Cardio.DistanceText = "5.2";
+            TextBox[] inputs = [.. UiTree.All<TextBox>(window)];
+            Assert.Equal(2, inputs.Length);
+            Assert.All(inputs, static input => Assert.True(input.IsEffectivelyEnabled));
+            TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _workspace.Sessions.UpdateGate = gate.Task;
+
+            Task saving = active.SaveCardioCommand.ExecuteAsync();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.All(inputs, static input => Assert.False(input.IsEffectivelyEnabled));
+            Assert.False(UiTree.Find<Button>(window, UiTree.Text("SaveCardio")).IsEffectivelyEnabled);
+            gate.SetResult();
+            await saving.ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.All(inputs, static input => Assert.True(input.IsEffectivelyEnabled));
+            Assert.True(UiTree.Find<Button>(window, UiTree.Text("SaveCardio")).IsEffectivelyEnabled);
+        });
+    }
+
     private static double Top(Control control, Visual root)
     {
         return control.TranslatePoint(default, root)!.Value.Y;

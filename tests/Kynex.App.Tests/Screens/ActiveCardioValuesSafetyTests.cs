@@ -278,6 +278,41 @@ public sealed class ActiveCardioValuesSafetyTests : IDisposable
         Assert.Null((await SessionAsync(active)).Activities[0].Cardio!.Distance);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhileASaveWritesTheActionsAreOffBackIsConsumedAndTheyComeBackAfterwardsAlsoAfterAFailure(bool fails)
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await RunAndStopAsync(active);
+        active.Cardio.DistanceText = "5.2";
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task saving = active.SaveCardioCommand.ExecuteAsync();
+
+        Assert.True(active.IsWriting);
+        Assert.True(active.HasOverlay);
+        Assert.True(active.TryCloseOverlay());
+        Assert.False(active.SaveCardioCommand.CanExecute(parameter: null));
+        Assert.False(active.NextStepCommand.CanExecute(parameter: null));
+        Assert.False(active.FinishCommand.CanExecute(parameter: null));
+        Assert.False(active.Activities[1].SelectCommand.CanExecute(parameter: null));
+        _workspace.Sessions.FailUpdates = fails;
+        gate.SetResult();
+        await saving.ConfigureAwait(true);
+
+        Assert.False(active.IsWriting);
+        Assert.True(active.SaveCardioCommand.CanExecute(parameter: null));
+        Assert.True(active.NextStepCommand.CanExecute(parameter: null));
+        Assert.True(active.FinishCommand.CanExecute(parameter: null));
+        Assert.True(active.Activities[1].SelectCommand.CanExecute(parameter: null));
+        Assert.Equal("5.2", active.Cardio.DistanceText);
+        Assert.Equal(fails ? null : 5200, (await SessionAsync(active)).Activities[0].Cardio!.Distance?.Metres);
+    }
+
     private async Task StoreDistanceAsync(ActiveWorkoutViewModel active, int metres)
     {
         Assert.True(Distance.TryFromMetres(metres, out Distance? distance));

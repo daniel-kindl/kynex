@@ -52,7 +52,7 @@ internal sealed partial class ActiveWorkoutViewModel
         return (
             new AsyncCommand(() => RunOnCardioAsync(id => Context.Services.Sessions.StartCardioAsync(SessionId, id, ScreenContext.NoCancel)), () => IsActive && IsCardioSelected && Cardio.IsNotStarted),
             new AsyncCommand(() => RunOnCardioAsync(id => Context.Services.Sessions.StopCardioAsync(SessionId, id, ScreenContext.NoCancel)), () => IsCardioSelected && Cardio.IsRunning),
-            new AsyncCommand(SaveCardioAsync, () => IsActive && IsCardioSelected));
+            new AsyncCommand(SaveCardioAsync, () => IsActive && IsCardioSelected && !IsWriting));
     }
 
     private async Task RunOnCardioAsync(Func<Guid, Task<SessionCommandResult>> command)
@@ -84,19 +84,29 @@ internal sealed partial class ActiveWorkoutViewModel
         }
 
         object? before = _session;
-        if (!await RunAsync(save).ConfigureAwait(true))
-        {
-            return false;
-        }
 
-        // The save took what it wrote as the baseline, also when the reload failed. The inputs show the stored text only after a
-        // reload that read the session again. After a failed read the typed text stays as the user wrote it.
-        if (!ReferenceEquals(before, _session))
+        // The inputs stay locked until the reload ends and they show the stored text, so a newer edit is never replaced.
+        IsWriting = true;
+        try
         {
-            Cardio.FillFromStored();
-        }
+            if (!await RunAsync(save).ConfigureAwait(true))
+            {
+                return false;
+            }
 
-        return true;
+            // The save took what it wrote as the baseline, also when the reload failed. The inputs show the stored text only after a
+            // reload that read the session again. After a failed read the typed text stays as the user wrote it.
+            if (!ReferenceEquals(before, _session))
+            {
+                Cardio.FillFromStored();
+            }
+
+            return true;
+        }
+        finally
+        {
+            IsWriting = false;
+        }
     }
 
     /// <summary>

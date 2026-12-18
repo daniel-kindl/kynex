@@ -67,7 +67,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         SkipRestCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel)), () => HasRest);
         PauseCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.PauseAsync(SessionId, ScreenContext.NoCancel)), () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
-        FinishCommand = new AsyncCommand(AskFinishAsync);
+        FinishCommand = new AsyncCommand(AskFinishAsync, () => !IsWriting);
         DiscardCommand = new AsyncCommand(AskDiscardAsync);
         Picker = ExercisePicker.ForCatalog(
             Context,
@@ -675,7 +675,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
                 Context.Formatter.Format(TextKey.MOVE_DOWN_NAME, name),
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
-                new AsyncCommand(() => SelectAsync(activityId)),
+                new AsyncCommand(() => SelectAsync(activityId), () => !IsWriting),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
                 new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))

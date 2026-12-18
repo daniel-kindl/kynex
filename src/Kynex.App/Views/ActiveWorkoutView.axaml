@@ -511,7 +511,7 @@
                                 <Path Grid.Column="1" Classes="icon" Data="{StaticResource IconChevronDown}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding Cardio.IsValuesOpen}" />
                             </Grid>
                         </ToggleButton>
-                        <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding Cardio.IsValuesExpanded}">
+                        <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding Cardio.IsValuesExpanded}" IsEnabled="{Binding !IsWriting}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource Space3}">
                                 <StackPanel>
                                     <TextBlock Classes="label" Text="{StaticResource DistanceTitle}" />

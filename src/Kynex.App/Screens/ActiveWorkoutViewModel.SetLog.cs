@@ -87,7 +87,8 @@ internal sealed partial class ActiveWorkoutViewModel
 
     /// <summary>
     /// Gets a value indicating whether the store writes a change of the set log: a new set, a correction or a delete.
-    /// While it does, no done set opens, and Complete set and Next are off, so no draft is lost to the reload that follows.
+    /// While it does, no done set opens, and Complete set, Next, Finish, Save and the cardio inputs are off, so no draft is lost to
+    /// the reload that follows.
     /// </summary>
     public bool IsWriting
     {
@@ -101,7 +102,14 @@ internal sealed partial class ActiveWorkoutViewModel
                 Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
                 NextStepCommand.RaiseCanExecuteChanged();
+                SaveCardioCommand.RaiseCanExecuteChanged();
+                FinishCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                foreach (ActivityItem activity in Activities)
+                {
+                    activity.SelectCommand.RaiseCanExecuteChanged();
+                }
+
                 foreach (SetItem item in Selected?.Sets ?? [])
                 {
                     item.EditCommand.RaiseCanExecuteChanged();
