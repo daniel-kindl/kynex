@@ -280,6 +280,22 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
     </Style>
 
+    <!-- An action that deletes data, such as Discard or Remove. It is red. One that deletes training data asks a named question first. -->
+    <Style Selector="Button.destructive">
+        <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+    </Style>
+    <!-- Raised Slate behind a pressed red action: Danger Text keeps 4.5:1 there, but not on Pressed Slate. -->
+    <Style Selector="Button.destructive:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.destructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
+    </Style>
+    <Style Selector="Button.destructive Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource DangerTextBrush}" />
+    </Style>
+    <Style Selector="Button.destructive:disabled Path.icon">
+        <Setter Property="Stroke" Value="{StaticResource TextDisabledBrush}" />
+    </Style>
+
     <!-- A stepper next to a numeric input. -->
     <Style Selector="Button.stepper">
         <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />

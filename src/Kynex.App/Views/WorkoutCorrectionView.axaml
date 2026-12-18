@@ -86,7 +86,7 @@
                                             <Button Classes="icon" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{Binding MoveDownName}">
                                                 <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
                                             </Button>
-                                            <Button Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                            <Button Classes="icon destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
                                                 <Path Classes="icon" Data="{StaticResource IconDelete}" />
                                             </Button>
                                         </StackPanel>
@@ -129,7 +129,7 @@
                                                 <Button Classes="icon" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding EditName}">
                                                     <Path Classes="icon" Data="{StaticResource IconEdit}" />
                                                 </Button>
-                                                <Button Classes="icon" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                                <Button Classes="icon destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
                                                     <Path Classes="icon" Data="{StaticResource IconDelete}" />
                                                 </Button>
                                             </StackPanel>

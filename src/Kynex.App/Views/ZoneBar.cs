@@ -27,6 +27,16 @@ public sealed partial class ZoneBar : Control
     private const double OUTLINE = 2;
     private const double LABEL_GAP = 4;
 
+    /// <summary>The gap between the current step and its ring, so the ring keeps its contrast on a light zone color.</summary>
+    private const double RING_GAP = 2;
+    private const double RING_SPACE = RING_GAP + OUTLINE;
+
+    /// <summary>The horizontal inset of the first and the last step, so the ring and the marker stay inside the bar.</summary>
+    private const double EDGE = MARKER_HEIGHT * 0.75;
+
+    /// <summary>The strength of the other zones, so the current zone is the only one at full strength.</summary>
+    private const double DIMMED = 0.35;
+
     static ZoneBar()
     {
         AffectsRender<ZoneBar>(ZoneProperty, PositionProperty);
@@ -57,7 +67,7 @@ public sealed partial class ZoneBar : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
-        return new Size(width, MARKER_HEIGHT + STEP_HEIGHT + LABEL_GAP + Label("5", bold: false).Height);
+        return new Size(width, MARKER_HEIGHT + (2 * RING_SPACE) + STEP_HEIGHT + LABEL_GAP + Label("5", bold: false).Height);
     }
 
     /// <inheritdoc/>
@@ -66,28 +76,39 @@ public sealed partial class ZoneBar : Control
         ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         int count = ZoneSettings.ZoneCount;
-        double step = (Bounds.Width - (STEP_GAP * (count - 1))) / count;
+        double step = StepWidth(Bounds.Width);
         if (step <= 0)
         {
             return;
         }
 
-        const double TOP = MARKER_HEIGHT;
+        const double TOP = MARKER_HEIGHT + RING_SPACE;
         for (int zone = 1; zone <= count; zone++)
         {
-            double left = (zone - 1) * (step + STEP_GAP);
-            Rect area = new(left, TOP, step, STEP_HEIGHT);
+            Rect area = StepArea(zone, Bounds.Width);
+            double left = area.Left;
             bool current = zone == Zone;
-            context.DrawRectangle(Brush(BrushKey(zone)), current ? new Pen(Brush("TextPrimaryBrush"), OUTLINE) : null, area, RADIUS, RADIUS);
+            using (context.PushOpacity(current ? 1 : DIMMED))
+            {
+                context.DrawRectangle(Brush(BrushKey(zone)), pen: null, area, RADIUS, RADIUS);
+            }
+
+            if (current)
+            {
+                Rect ring = RingLine(zone, Bounds.Width);
+                double radius = RADIUS + ((ring.Width - area.Width) / 2);
+                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), ring, radius, radius);
+            }
+
             FormattedText label = Label(zone.ToString(CultureInfo.CurrentCulture), current);
-            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + STEP_HEIGHT + LABEL_GAP));
+            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + STEP_HEIGHT + RING_SPACE + LABEL_GAP));
         }
 
         if (Zone >= 1 && Zone <= count)
         {
             // The marker sits in the step of the zone, at the place of the value within the zone.
             double within = Math.Clamp((Math.Clamp(Position, 0, 1) * count) - (Zone - 1), 0, 1);
-            double x = ((Zone - 1) * (step + STEP_GAP)) + (within * step);
+            double x = MarkerX(Zone, within, Bounds.Width);
             StreamGeometry marker = new();
             using (StreamGeometryContext stream = marker.Open())
             {
@@ -99,6 +120,63 @@ public sealed partial class ZoneBar : Control
 
             context.DrawGeometry(Brush("TextPrimaryBrush"), pen: null, marker);
         }
+    }
+
+    /// <summary>Gets the area of the step of a zone in a bar of a width.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The area of the step, without its ring.</returns>
+    internal static Rect StepArea(int zone, double width)
+    {
+        double step = StepWidth(width);
+        return new Rect(EDGE + ((zone - 1) * (step + STEP_GAP)), MARKER_HEIGHT + RING_SPACE, step, STEP_HEIGHT);
+    }
+
+    /// <summary>Gets the area of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The outer edge of the ring.</returns>
+    internal static Rect RingBounds(int zone, double width)
+    {
+        return RingLine(zone, width).Inflate(OUTLINE / 2);
+    }
+
+    /// <summary>Gets the inner edge of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The inner edge of the ring stroke.</returns>
+    internal static Rect RingInnerEdge(int zone, double width)
+    {
+        return RingLine(zone, width).Deflate(OUTLINE / 2);
+    }
+
+    /// <summary>Gets the center line of the ring stroke, which the bar draws.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The rectangle of the stroke center.</returns>
+    private static Rect RingLine(int zone, double width)
+    {
+        return StepArea(zone, width).Inflate(RING_GAP + (OUTLINE / 2));
+    }
+
+    /// <summary>Gets the horizontal place of the marker tip.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="within">The place of the value within the zone, from 0 to 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The x of the marker tip.</returns>
+    internal static double MarkerX(int zone, double within, double width)
+    {
+        Rect area = StepArea(zone, width);
+        return area.Left + (within * area.Width);
+    }
+
+    /// <summary>Gets the half width of the marker.</summary>
+    internal static double MarkerHalfWidth => MARKER_HEIGHT * 0.75;
+
+    private static double StepWidth(double width)
+    {
+        int count = ZoneSettings.ZoneCount;
+        return (width - (2 * EDGE) - (STEP_GAP * (count - 1))) / count;
     }
 
     private FormattedText Label(string text, bool bold)

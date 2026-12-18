@@ -22,12 +22,13 @@ colors:
   warning: "#F59E0B"
   danger: "#EF4444"
   on-danger: "#0B0D11"
-  # Heart rate zones: Signal Blue at five strengths on Slate Surface.
-  zone-1: "#2C3E57"
-  zone-2: "#3A547A"
-  zone-3: "#4A6DA2"
-  zone-4: "#5C89CE"
-  zone-5: "#6FA8FF"
+  danger-text: "#F87171"
+  # Heart rate zones: five hues from blue to red.
+  zone-1: "#60A5FA"
+  zone-2: "#4ADE80"
+  zone-3: "#FACC15"
+  zone-4: "#FB923C"
+  zone-5: "#F87171"
 # Type roles. One px is one dp, and sizes follow the OS font scale.
 typography:
   title:
@@ -140,7 +141,7 @@ The owner rejected gamification pressure, glass effects, neon gradients, decorat
 
 ## Colors
 
-The palette is a cool near-black neutral scale with one soft blue accent and three status colors.
+The palette is a cool near-black neutral scale with one soft blue accent, three status colors and five heart rate zone hues.
 
 ### Primary
 
@@ -164,19 +165,20 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 
 - **Done Green** (success): the done icon of a recorded set or a saved change.
 - **Caution Amber** (warning): the alert icon of a warning, such as a heart rate gap or a missing permission.
-- **Danger Red** (danger): errors and confirmed destructive actions only.
+- **Danger Red** (danger): errors and the confirm button of a destructive question.
+- **Danger Text** (danger-text): the text and the icon of an action that deletes data, such as Discard workout or a remove button. Danger Red is too dark for text on Raised Slate (3.7:1), so this lighter red is used for text. It passes 4.5:1 on Night Canvas, Slate Surface and Raised Slate, not on Pressed Slate, so a pressed red action uses Raised Slate.
 
 ### Heart rate zones
 
-- **Zone 1 to Zone 5** (zone-1 to zone-5): Signal Blue at five strengths, from faint to full. They fill the zone bar, the zone swatch, the zone bands of a chart and the time-in-zone bars. Zone 1 and zone 2 are below 3:1 on Slate Surface, so the zone number always shows with them.
+- **Zone 1 to Zone 5** (zone-1 to zone-5): blue, green, yellow, orange and red. They fill the zone bar, the zone swatch, the zone bands of a chart and the time-in-zone bars. Each passes 3:1 on Night Canvas and on Slate Surface. The zone number always shows with them, so a zone never depends on color alone. Each zone hue differs from each status color. Zone 5 has the value of Danger Text, which marks an action, never a zone.
 
 ### Named Rules
 
-**The One Accent Rule.** Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration. The zone colors are strengths of the same blue and show only a heart rate zone.
+**The One Accent Rule.** Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration. The zone hues are the one exception, and they show only a heart rate zone.
 
 **The Token Only Rule.** Each color value is in `Tokens.axaml`. Each other file refers to a brush by name. `TokenContrastTests` measures each pair that a style uses.
 
-**The Calm Finish Rule.** An ordinary Finish Workout is never red. Danger Red is only for an action that deletes data, after a named confirmation.
+**The Calm Finish Rule.** An ordinary Finish Workout is never red. Red is only for an action that deletes data. The action uses Danger Text. When it deletes training data, it asks a named question, and the confirm button uses Danger Red.
 
 **The Not By Color Alone Rule.** Each status also has text and an icon. Color only supports them.
 
@@ -238,8 +240,9 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 - **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save.
 - **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
 - **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
-- **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.
+- **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Cancel.
 - **Danger:** Danger Red with Night Canvas text. Use it only to confirm a destructive action.
+- **Destructive:** a quiet or icon button with Danger Text for its text and its icon (`Button.destructive`). Use it for each action that deletes data. An action that deletes a workout, a set, an exercise or a routine asks a named question first. Forget sensor acts at once, because it deletes no training data.
 - **Icon:** no background, with a 24 dp icon and 12 dp padding, so the target is 48 dp. Each icon button has an accessible name.
 
 ### Steppers
@@ -263,9 +266,9 @@ A minus button and a plus button next to a numeric field, each 56 by 56 dp on Ra
 
 - **Status line:** under the header of a strength workout, on the canvas with a row line below. It shows the active time, the live heart rate and a zone chip. It stays while the screen scrolls.
 - **Zone chip:** a 12 dp swatch in the zone color and the text "Zone N", with a Control Edge outline and an 8 dp radius.
-- **Zone bar:** five steps 10 dp high in the zone colors with 4 dp gaps. The current zone has a 2 dp Chalk White outline, a bold number and a marker above it. Without a live value it has no outline and no marker.
+- **Zone bar:** five steps 10 dp high in the zone colors with 4 dp gaps. The other zones are dimmed to 35 %. The current zone is at full strength. It has a 2 dp Chalk White ring 2 dp outside it, a bold number and a marker above it. The gap keeps the ring visible on the light zone hues. Without a live value, all steps are dimmed, with no ring and no marker.
 - **Trend:** the last 5 minutes as a 2 dp Chalk White line, 56 dp high, with a dot on a live value. A time with no value is hatched in the Row Line color. The line never bridges it.
-- **Chart:** the heart rate over the workout, 200 dp high, on the zone bands at half strength. The zone limits are on the left, the zone numbers on the right and the minutes below. A text under it explains the hatching.
+- **Chart:** the heart rate over the workout, 200 dp high, on the zone bands at a quarter strength. The line keeps at least 3:1 on each band. The zone limits are on the left, the zone numbers on the right and the minutes below. A text under it explains the hatching.
 - **Time-in-zone bar:** the zone name, the time and the share on one line, then a bar 12 dp high in the zone color.
 - **Rest bar:** the rest time in the title size and a 6 dp bar of the passed share in Signal Blue. Under them is the change of the heart rate since the set.
 
@@ -294,7 +297,7 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 ### Don't:
 
 - **Don't** add a shadow, a glow, a gradient or a glass effect.
-- **Don't** use Danger Red for Finish Workout.
+- **Don't** use Danger Red or Danger Text for Finish Workout.
 - **Don't** use a status color as decoration.
 - **Don't** add a second accent color or a second typeface.
 - **Don't** use emoji as icons.
@@ -312,3 +315,18 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 - 2026-12-18, rejected: an exercise tab strip with the status in the bottom bar (mockup 3B).
 - 2026-12-18, approved: the detail shows a line chart on zone bands and a bar for each zone (mockup 4A).
 - 2026-12-18, rejected: a zone timeline with one stacked bar in the detail (mockup 4B).
+- 2026-12-18, approved: heart rate zones in five hues: blue, green, yellow, orange and red. The other zones are dimmed, and the current zone has a ring with a gap.
+- 2026-12-18, superseded: heart rate zones as Signal Blue at five strengths.
+- 2026-12-18, superseded: the rejection of a five-hue zone ramp. The owner chose the hues.
+- 2026-12-18, approved: each action that deletes data is red (Danger Text). Its confirm button stays Danger Red.
+- 2026-12-18, approved: the active workout uses the set log (A1). It shows the done sets, the current set with its steppers and the planned sets as gray ghosts. A done set opens in place to edit or delete it.
+- 2026-12-18, approved: the active workout header has only the time and the heart rate. The zone strip under it spans the width (H2). It is shown for strength only, and hidden on pause and without a sensor. A stale value shows a dash with the warning icon, and the reason in the strip.
+- 2026-12-18, approved: Back, Pause and Finish leave the header (P1). Back is the system gesture. Pause is a 56 dp square beside the primary action. Finish, Discard and the exercises are in a workout sheet that opens from the title.
+- 2026-12-18, superseded: the status line under the header (mockup 3A). The header strip replaces it.
+- 2026-12-18, approved: the rest strip is one row: the time, the bar, −15, +15 and Skip. "Rest over" shows for 10 s, then the strip hides.
+- 2026-12-18, superseded: the change of the heart rate since the set in the rest bar (mockup 2B).
+- 2026-12-18, approved: after the last planned set, Complete set stays the primary action, and a Next or Finish workout button shows in the body (E1). The primary action becomes Finish workout only when nothing is left to log.
+- 2026-12-18, rejected: the primary action turns into Next exercise after the last planned set (E2).
+- 2026-12-18, approved: cardio shows a large heart rate, a large zone bar and the trend, with no header strip. Distance and resistance are collapsed until Stop (K2).
+- 2026-12-18, rejected: distance and resistance only after Stop (K1). Rejected: the focus-set layout (B) and the rest in the status line (C).
+- 2026-12-18, approved: a timed set has a lead-in, a countdown ring and Stop. At the target it saves the set, or with overtime set on the exercise, it counts on until Stop. A timed set and a rest end with ticks, a vibration and a tone, as set in Timer alerts.

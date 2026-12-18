@@ -29,7 +29,10 @@ public sealed partial class HeartRateChart : Control
     private const double LABEL_GAP = 4;
     private const double LOWEST_SPAN = 20;
     private const double MARGIN_BPM = 5;
-    private const double BAND_OPACITY = 0.5;
+    private const double BAND_OPACITY = 0.25;
+
+    /// <summary>Gets the strength at which the chart draws the zone bands.</summary>
+    internal static double BandOpacity => BAND_OPACITY;
 
     static HeartRateChart()
     {
@@ -181,7 +184,7 @@ public sealed partial class HeartRateChart : Control
                 continue;
             }
 
-            // The bands stay behind the line: at half strength the line keeps its contrast on the top zone.
+            // The bands stay behind the line: at a quarter strength the line keeps its contrast on the light zone hues.
             using (context.PushOpacity(BAND_OPACITY))
             {
                 context.DrawRectangle(Brush(ZoneBar.BrushKey(zone + 1)), pen: null, new Rect(plot.Left, upper, plot.Width, lower - upper));
