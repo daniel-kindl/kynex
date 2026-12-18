@@ -22,8 +22,8 @@ internal interface ITimedSetHost
     /// <summary>Gets a value indicating whether the workout is paused.</summary>
     bool IsWorkoutPaused { get; }
 
-    /// <summary>Gets a value indicating whether the next set is a warm-up set.</summary>
-    bool IsWarmup { get; }
+    /// <summary>Gets or sets a value indicating whether the next set is a warm-up set.</summary>
+    bool IsWarmup { get; set; }
 
     /// <summary>Gets a value indicating whether the workout is open, active or paused.</summary>
     bool IsWorkoutOpen { get; }

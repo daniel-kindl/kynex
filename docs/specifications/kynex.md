@@ -332,6 +332,11 @@ pinned certificate, and Android refuses an update with another signer.
   Stop and Cancel are off while the workout is paused, so the user resumes
   first. The timer measures time with the monotonic clock, so a change of the
   wall clock changes nothing. Each set that ends is saved exactly once.
+  A save that fails while no workout screen shows keeps its time. The next
+  workout screen shows it as a draft. While a timed set starts, runs or
+  saves, the workout takes no new exercise and no cardio block. A new
+  workout screen shows the weight, the target and the warm-up mark that the
+  running set started with.
   The timer signals its lead-in seconds, its last three seconds, its target
   and the end of a rest through one seam (`ITimerCues`). This version has no
   sound, vibration or notification.
@@ -352,6 +357,9 @@ pinned certificate, and Android refuses an update with another signer.
   AC: a timer that runs while another screen shows saves at its target, and a
   new workout screen shows it. A step of the wall clock changes no time
   (view-model and unit tests).
+  AC: a failed save off-screen shows as a draft on the next screen. No
+  exercise is added while the timer starts, runs or saves. A new screen
+  shows the weight, the target and the warm-up mark (view-model tests).
   AC: Start locks the conflicting commands until the marker is stored
   (view-model test).
   AC: the ring has the name "N seconds left" or "N seconds over", and only

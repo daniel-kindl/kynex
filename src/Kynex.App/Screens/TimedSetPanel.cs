@@ -22,6 +22,7 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     private readonly ITimedSetHost _host;
     private readonly TimedSetRunner _runner;
     private bool _restWasRunning;
+    private bool _draftShown;
 
     /// <summary>Initializes a new instance of the <see cref="TimedSetPanel"/> class and shows the timer of the process.</summary>
     /// <param name="context">The screen context.</param>
@@ -101,8 +102,22 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     /// <summary>Gets the activity that the timer runs for, or null while the timer is idle.</summary>
     public Guid? ActivityId => _runner.ActivityId;
 
-    /// <summary>Gets the activity of a timer that runs, so a screen that opens later selects it.</summary>
-    public Guid? RunningActivityId => _runner.IsBusy && _runner.SessionId == _sessionId ? _runner.ActivityId : null;
+    /// <summary>Gets the activity of a timer that runs or of a set that was not saved, so a screen that opens later selects it.</summary>
+    public Guid? RunningActivityId => _runner.IsBusy && _runner.SessionId == _sessionId
+        ? _runner.ActivityId
+        : UnsavedActivityId;
+
+    private Guid? UnsavedActivityId
+    {
+        get
+        {
+            (Guid SessionId, Guid ActivityId, int Seconds)? unsaved = _runner.Unsaved;
+            return unsaved?.SessionId == _sessionId ? unsaved?.ActivityId : null;
+        }
+    }
+
+    /// <summary>Gets a value indicating whether a screen must not add an exercise or end the workout: the timer starts, runs or saves.</summary>
+    public bool IsLocked => _runner.IsLocked;
 
     /// <summary>Gets the number of the set that the timer runs for.</summary>
     public int SetNumber => _runner.SetNumber;
@@ -229,13 +244,39 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         _runner.Abandon();
     }
 
-    /// <summary>Shows a time that the store did not save while no screen showed it, as a draft in the duration input.</summary>
-    public void ShowUnsaved()
+    /// <summary>Lets go of the screen when the navigator drops it, so the runner does not tell it anything more.</summary>
+    public void Detach()
     {
-        if (_runner.TakeUnsaved() is { } seconds)
+        if (ReferenceEquals(_runner.Presenter, this))
+        {
+            _runner.Presenter = null;
+        }
+    }
+
+    /// <summary>Holds the timer while the workout ends, so a set does not reach its target in the middle of the end.</summary>
+    /// <returns>A task that completes when a set that ended has been saved.</returns>
+    public async Task HoldAsync()
+    {
+        await _runner.SettleAsync().ConfigureAwait(true);
+        _runner.Pause();
+    }
+
+    /// <summary>
+    /// Shows again what a new screen lost: the weight, the target and the warm-up mark of a running set, which the set keeps from
+    /// Start, or the time that the store did not save while no screen showed it, as a draft in the duration input.
+    /// </summary>
+    public void Restore()
+    {
+        if (_runner.IsBusy && _runner.SessionId == _sessionId && _runner.Template is { } template)
+        {
+            _entry.Fill(template);
+            _host.IsWarmup = _runner.IsWarmup;
+        }
+        else if (_runner.TakeUnsaved(_sessionId, _host.TimedActivityId) is { } seconds)
         {
             _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(seconds));
             _host.Fail(_formatter.Format(TextKey.STATUS_SAVE_FAILED));
+            _draftShown = true;
         }
     }
 
@@ -243,7 +284,7 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     /// <returns>A task that completes when the store answered.</returns>
     public async Task LoadNoticeAsync()
     {
-        if (IsBusy || _runner.IsSaving)
+        if (IsBusy || _runner.IsSaving || _draftShown)
         {
             return;
         }
@@ -466,7 +507,11 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
 
         public bool IsWorkoutPaused => _workout.IsPaused;
 
-        public bool IsWarmup => _workout.IsWarmup;
+        public bool IsWarmup
+        {
+            get => _workout.IsWarmup;
+            set => _workout.IsWarmup = value;
+        }
 
         public bool IsWorkoutOpen => _workout.IsWorkoutOpen;
 

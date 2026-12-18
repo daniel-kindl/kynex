@@ -33,6 +33,13 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddCardioAsync(CardioType type)
     {
+        if (Timed.IsLocked)
+        {
+            // A timed set starts, runs or saves, so the exercise stays the same until it ends.
+            _ = Picker.Close();
+            return;
+        }
+
         if (!await KeepCardioValuesAsync().ConfigureAwait(true))
         {
             return;

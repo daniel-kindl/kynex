@@ -18,8 +18,6 @@ namespace Kynex.App;
 /// <param name="cues">The signals of the timer.</param>
 internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCommands timedSets, TimeProvider clock, ITimerCues cues)
 {
-    private SetMeasurement? _template;
-    private bool _isWarmup;
     private Task _saving = Task.CompletedTask;
     private bool _saveStarted;
 
@@ -41,8 +39,17 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
     /// <summary>Gets a value indicating whether the store saves the set that ended.</summary>
     public bool IsSaving { get; private set; }
 
-    /// <summary>Gets the measured time of a set that the store did not save while no screen showed, or null.</summary>
-    public int? UnsavedSeconds { get; private set; }
+    /// <summary>Gets the time of a set that the store did not save while no screen showed it, with its workout and activity, or null.</summary>
+    public (Guid SessionId, Guid ActivityId, int Seconds)? Unsaved { get; private set; }
+
+    /// <summary>Gets the values that the running set took at Start, or null while no set runs.</summary>
+    public SetMeasurement? Template { get; private set; }
+
+    /// <summary>Gets a value indicating whether the running set is a warm-up set.</summary>
+    public bool IsWarmup { get; private set; }
+
+    /// <summary>Gets a value indicating whether a screen must not add an exercise or end the workout: the timer starts, runs or saves.</summary>
+    public bool IsLocked => IsStarting || IsSaving || IsBusy;
 
     /// <summary>Gets a value indicating whether a timer runs: the lead-in, the run, the overtime or a pause of them.</summary>
     public bool IsBusy => Timer.State is not (TimedSetState.Idle or TimedSetState.Done);
@@ -88,7 +95,7 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
         }
 
         (SessionId, ActivityId, SetNumber) = (marker.SessionId, marker.ActivityId, marker.SetNumber);
-        (_template, _isWarmup, _saveStarted, UnsavedSeconds) = (template, isWarmup, false, null);
+        (Template, IsWarmup, _saveStarted, Unsaved) = (template, isWarmup, false, null);
         Presenter?.TimerChanged();
         return true;
     }
@@ -157,13 +164,19 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
         Clear();
     }
 
-    /// <summary>Gives the unsaved time to the screen that shows it, once.</summary>
+    /// <summary>Gives the unsaved time to the screen that shows its activity, once.</summary>
+    /// <param name="sessionId">The workout of the screen.</param>
+    /// <param name="activityId">The activity of the screen.</param>
     /// <returns>The measured time, or null.</returns>
-    public int? TakeUnsaved()
+    public int? TakeUnsaved(Guid sessionId, Guid? activityId)
     {
-        int? seconds = UnsavedSeconds;
-        UnsavedSeconds = null;
-        return seconds;
+        if (Unsaved is not { } unsaved || unsaved.SessionId != sessionId || unsaved.ActivityId != activityId)
+        {
+            return null;
+        }
+
+        Unsaved = null;
+        return unsaved.Seconds;
     }
 
     private void Change(Action change)
@@ -196,14 +209,14 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
         (Guid? sessionId, Guid? activityId, int setNumber) = (SessionId, ActivityId, SetNumber);
         Presenter?.SaveStarted(setNumber);
         SessionCommandOutcome outcome = SessionCommandOutcome.StoreFailed;
-        if (sessionId is { } session && activityId is { } activity && _template is { } template
+        if (sessionId is { } session && activityId is { } activity && Template is { } template
             && Duration.TryFromSeconds(result.Seconds, out Duration? duration)
             && SetMeasurement.TryCreate(template.Form, template.Weight, template.Repetitions, duration, out SetMeasurement? measurement))
         {
             try
             {
                 Guid setId = Guid.CreateVersion7(clock.GetUtcNow());
-                outcome = (await sessions.RecordSetAsync(session, activity, setId, measurement, _isWarmup, CancellationToken.None).ConfigureAwait(true)).Outcome;
+                outcome = (await sessions.RecordSetAsync(session, activity, setId, measurement, IsWarmup, CancellationToken.None).ConfigureAwait(true)).Outcome;
             }
             catch (WorkoutStoreException)
             {
@@ -211,19 +224,22 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
             }
         }
 
-        UnsavedSeconds = outcome == SessionCommandOutcome.Applied ? null : result.Seconds;
         Clear();
         if (Presenter is { } presenter)
         {
-            UnsavedSeconds = null;
             await presenter.SaveFinishedAsync(outcome, result.Seconds).ConfigureAwait(true);
+        }
+        else if (outcome != SessionCommandOutcome.Applied && sessionId is { } failedSession && activityId is { } failedActivity)
+        {
+            // No screen shows the set, so the time waits here for the next workout screen of this activity.
+            Unsaved = (failedSession, failedActivity, result.Seconds);
         }
     }
 
     private void Clear()
     {
         Timer.Reset();
-        (SessionId, ActivityId, SetNumber, _template, IsSaving, _saveStarted) = (null, null, 0, null, false, false);
+        (SessionId, ActivityId, SetNumber, Template, IsWarmup, IsSaving, _saveStarted) = (null, null, 0, null, false, false, false);
         _saving = Task.CompletedTask;
         Presenter?.TimerChanged();
     }

@@ -69,18 +69,20 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         PauseCommand = new AsyncCommand(PauseAsync, () => IsActive);
         ResumeCommand = new AsyncCommand(() => RunAsync(() => Context.Services.Sessions.ResumeAsync(SessionId, ScreenContext.NoCancel)), () => IsPaused);
         FinishCommand = new AsyncCommand(AskFinishAsync, () => !IsWriting);
-        DiscardCommand = new AsyncCommand(AskDiscardAsync);
+        DiscardCommand = new AsyncCommand(AskDiscardAsync, () => !IsWriting);
         Picker = ExercisePicker.ForCatalog(
             Context,
             AddExerciseAsync,
             AddCardioAsync,
             () => Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED),
             OnPickerOpenChanged);
-        OpenPickerCommand = new AsyncCommand(() =>
-        {
-            IsSheetOpen = false;
-            return Picker.OpenAsync();
-        });
+        OpenPickerCommand = new AsyncCommand(
+            () =>
+            {
+                IsSheetOpen = false;
+                return Picker.OpenAsync();
+            },
+            () => !Timed.IsLocked);
         BackCommand = CreateBackCommand();
     }
 
@@ -317,7 +319,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await ReloadAsync(prefill: true).ConfigureAwait(true);
-        Timed.ShowUnsaved();
+        Timed.Restore();
         await Timed.LoadNoticeAsync().ConfigureAwait(true);
         if (Recording.IsHeld)
         {
@@ -353,6 +355,12 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         RefreshZoneStrip();
         TickCardio(session, now);
         Timed.Tick(IsRestRunning, IsRestOver);
+    }
+
+    /// <inheritdoc/>
+    public override void Deactivate()
+    {
+        Timed.Detach();
     }
 
     /// <inheritdoc/>
@@ -400,6 +408,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <returns>A task that completes when the screen shows the result.</returns>
     public async Task AddExerciseAsync(Guid exerciseId)
     {
+        if (Timed.IsLocked)
+        {
+            // A timed set starts, runs or saves, so the exercise stays the same until it ends.
+            _ = Picker.Close();
+            return;
+        }
+
         if (!await KeepCardioValuesAsync().ConfigureAwait(true))
         {
             return;
@@ -508,6 +523,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: false,
             async () =>
             {
+                await Timed.HoldAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Recording.FinishAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     Timed.Abandon();
@@ -534,6 +550,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             isDestructive: true,
             async () =>
             {
+                await Timed.HoldAsync().ConfigureAwait(true);
                 if (await RunAsync(() => Recording.DiscardAsync(SessionId), reload: false).ConfigureAwait(true))
                 {
                     Timed.Abandon();

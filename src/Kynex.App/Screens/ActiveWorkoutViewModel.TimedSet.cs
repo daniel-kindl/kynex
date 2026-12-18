@@ -94,6 +94,7 @@ internal sealed partial class ActiveWorkoutViewModel
         OnPropertyChanged(nameof(ShowsCompleteSet));
         CompleteSetCommand.RaiseCanExecuteChanged();
         NextStepCommand.RaiseCanExecuteChanged();
+        OpenPickerCommand.RaiseCanExecuteChanged();
         foreach (ActivityItem activity in Activities)
         {
             activity.SelectCommand.RaiseCanExecuteChanged();

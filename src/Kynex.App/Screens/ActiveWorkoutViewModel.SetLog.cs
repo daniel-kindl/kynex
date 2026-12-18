@@ -105,6 +105,8 @@ internal sealed partial class ActiveWorkoutViewModel
                 SaveCardioCommand.RaiseCanExecuteChanged();
                 FinishCommand.RaiseCanExecuteChanged();
                 CloseOpenSetCommand.RaiseCanExecuteChanged();
+                DiscardCommand.RaiseCanExecuteChanged();
+                OpenPickerCommand.RaiseCanExecuteChanged();
                 foreach (ActivityItem activity in Activities)
                 {
                     activity.SelectCommand.RaiseCanExecuteChanged();

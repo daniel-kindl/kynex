@@ -167,6 +167,7 @@ internal sealed class Navigator : ObservableObject
             return false;
         }
 
+        _stack[^1].Deactivate();
         _stack.RemoveAt(_stack.Count - 1);
         if (_stack.Count == 1)
         {
@@ -180,6 +181,11 @@ internal sealed class Navigator : ObservableObject
 
     private Task ResetAsync(Screen screen)
     {
+        foreach (Screen dropped in _stack)
+        {
+            dropped.Deactivate();
+        }
+
         _stack.Clear();
         if (screen is not TrainViewModel)
         {
