@@ -1,7 +1,7 @@
 # Read a Kynex database
 
 Open an exported copy of the database in a SQLite browser. The schema
-version is `PRAGMA user_version`. Kynex writes schema 25 at this time.
+version is `PRAGMA user_version`. Kynex writes schema 26 at this time.
 
 Start with the [example queries](sql/). Bind the parameters in each header.
 All examples use the current revision of completed workouts. A correction

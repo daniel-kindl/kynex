@@ -104,7 +104,7 @@ public sealed class ExerciseQueryTests : IDisposable
 
         IReadOnlyList<ExerciseDefinition> found = await Catalog().SearchAsync("  SQUAT ", Cancel);
 
-        Assert.Equal(["Back squat", "Front squat", "Goblet squat", "Split squat"], Names(found), StringComparer.Ordinal);
+        Assert.Equal(["Back squat", "Bodyweight squat", "Bulgarian split squat", "Front squat", "Goblet squat", "Pistol squat", "Split squat"], Names(found), StringComparer.Ordinal);
     }
 
     [Fact]
