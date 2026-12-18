@@ -31,7 +31,7 @@ A release needs PASS for each requirement. This ledger has 19 PASS, 5 PORTABLE P
 | R3 | `StoredSetTests`, `WorkoutSessionPersistenceTests` | [offline workouts](offline-workouts.md) | PARTIAL: the sets of the old build survived the upgrade on the SM-A146P, Android 15 (build `6949642`). A process kill in a workout of the current build is NOT RUN | PORTABLE PASS |
 | R4 | `DurationTests`, `RepetitionsTests`, `SetMeasurementTests`, `StoredMeasurementTests`, `WarmUpSetTests`, `WeightTests`, `HeartRateZonesViewTests` | none | NONE (`UT`) | PASS |
 | R5 | `SetCarryForwardTests`, `ActiveCarryForwardTests`, `ActiveStrengthTests`, `LastTimeScreenTests`, `LastTimeTests`, `ActiveSetLogTests`, `ActiveSetLogViewTests`, `ActiveSetLogFocusViewTests` | none | PASS SM-A146P, Android 15: the starting values and Last time of an exercise came from the last workout (build `7c918aa`) | PASS |
-| R6 | `MonotonicClockTests`, `RestDefaultTests`, `RestTimerTests`, `StoredRestTests`, `ActiveRestStripTests` | [workout UI](workout-ui.md) | NONE (`UT`, `IT`) | PASS |
+| R6 | `MonotonicClockTests`, `RestDefaultTests`, `RestTimerTests`, `StoredRestTests`, `ActiveRestStripTests`, `TimerCueSchedulerTests`, `TimerAlertPlanTests` | [workout UI](workout-ui.md) | NONE (`UT`, `IT`) | PASS |
 | R7 | `ActiveCardioTests`, `ActiveCardioActionTests`, `ActiveCardioValuesSafetyTests`, `ActiveCardioViewTests`, `ActiveCardioActionViewTests`, `CardioActivityTests`, `CardioEntryTests`, `StoredCardioTests` | [offline workouts](offline-workouts.md) | NONE (`IT`) | PASS |
 | R8 | `HeartRateLedgerTests`, `StoredActivityEditTests`, `WorkoutSessionCommandsTests`, `WorkoutSessionEditTests`, `ActiveStrengthTests`, `ActiveSetLogTests`, `ActiveSetLogViewTests`, `ActiveSetLogFocusViewTests` | none | NONE (`IT`) | PASS |
 | R9 | `WorkoutCorrectionRowTests`, `WorkoutCorrectionScreenTests`, `WorkoutCorrectionStoreTests`, `WorkoutCorrectionTests`, `WorkoutCorrectionViewTests`, `WorkoutTimeStoreTests` | [workout history](workout-history.md) | NONE (`IT`) | PASS |
@@ -49,7 +49,7 @@ A release needs PASS for each requirement. This ledger has 19 PASS, 5 PORTABLE P
 | R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress, through the GitHub redirect, and passed the size and digest checks (build `414fcdc`) | PASS |
 | R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
 | R23 | `GitHubReleaseFeedTests`, `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
-| R24 | `TimedSetTimerTests`, `TimedSetStoreTests`, `TimedSetMigrationTests`, `ActiveTimedSetTests`, `ActiveTimedSetScreenTests`, `ActiveTimedSetViewTests`, `RoutineEditorTimerViewTests` | none | NOT RUN: a timed set, a pause and a killed process on the SM-A146P with the current build | PORTABLE PASS |
+| R24 | `TimedSetTimerTests`, `TimerCueSchedulerTests`, `TimerAlertPlanTests`, `TimedSetStoreTests`, `TimedSetMigrationTests`, `ActiveTimedSetTests`, `ActiveTimedSetScreenTests`, `ActiveTimedSetViewTests`, `RoutineEditorTimerViewTests` | none | NOT RUN: a timed set, a pause and a killed process on the SM-A146P with the current build | PORTABLE PASS |
 
 ## Device runs
 

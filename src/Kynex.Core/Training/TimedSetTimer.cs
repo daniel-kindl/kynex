@@ -11,24 +11,22 @@ namespace Kynex.Core.Training;
 public sealed class TimedSetTimer
 {
     private const int MAXIMUM_SECONDS = 86_400;
-    private const int COUNTDOWN_SECONDS = 3;
 
     private readonly TimeProvider _clock;
-    private readonly ITimerCues _cues;
+    private readonly TimerCueScheduler _cues;
     private long _last;
     private TimeSpan _leadInLeft;
     private TimedSetState _pausedFrom;
-    private int _lastLeadInCue;
-    private int _lastCountdownCue;
 
     /// <summary>Initializes a new instance of the <see cref="TimedSetTimer"/> class.</summary>
     /// <param name="clock">The clock. The timer reads only its monotonic timestamp, never the wall clock.</param>
     /// <param name="cues">The signals, or null for none.</param>
-    public TimedSetTimer(TimeProvider clock, ITimerCues? cues = null)
+    /// <param name="alerts">The setting Timer alerts, or null for always on.</param>
+    public TimedSetTimer(TimeProvider clock, ITimerCues? cues = null, TimerAlertPreference? alerts = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
-        _cues = cues ?? NoTimerCues.Instance;
+        _cues = new TimerCueScheduler(cues, alerts);
     }
 
     /// <summary>Gets the state of the timer.</summary>
@@ -66,6 +64,15 @@ public sealed class TimedSetTimer
 
     /// <summary>Gets the share of the target that the run passed, from 0 to 1. It is 0 in the lead-in and 1 from the target on.</summary>
     public double Progress => Target > TimeSpan.Zero ? Math.Clamp(Elapsed / Target, 0, 1) : 0;
+
+    /// <summary>Gets the time until the next cue is due, or null when no cue is left: nothing runs, or the timer is paused or past the target.</summary>
+    public TimeSpan? UntilNextCue => State switch
+    {
+        TimedSetState.LeadIn => TimerCueScheduler.UntilNextCue(_leadInLeft),
+        TimedSetState.Running => TimerCueScheduler.UntilNextCue(Remaining),
+        TimedSetState.Idle or TimedSetState.Overtime or TimedSetState.Paused or TimedSetState.Done => null,
+        _ => null,
+    };
 
     /// <summary>Gets the result of the set that ended, or null while the timer is not done.</summary>
     public TimedSetResult? Result { get; private set; }
@@ -174,8 +181,7 @@ public sealed class TimedSetTimer
         Elapsed = TimeSpan.Zero;
         Target = TimeSpan.Zero;
         _leadInLeft = TimeSpan.Zero;
-        _lastLeadInCue = 0;
-        _lastCountdownCue = int.MaxValue;
+        _cues.ResetTimedSet();
     }
 
     private void Advance()
@@ -225,25 +231,8 @@ public sealed class TimedSetTimer
         State = TimedSetState.Done;
     }
 
-    /// <summary>Gives each signal that is due and was not given: the lead-in seconds, the last three seconds and the target.</summary>
     private void Signal()
     {
-        if (State == TimedSetState.LeadIn && LeadInSecondsLeft is > 0 and int leadIn && leadIn != _lastLeadInCue)
-        {
-            _lastLeadInCue = leadIn;
-            _cues.LeadInTick(leadIn);
-        }
-
-        if (State == TimedSetState.Running && SecondsLeft is >= 1 and <= COUNTDOWN_SECONDS && SecondsLeft < _lastCountdownCue)
-        {
-            _lastCountdownCue = SecondsLeft;
-            _cues.CountdownTick(SecondsLeft);
-        }
-
-        if (_lastCountdownCue != 0 && (State == TimedSetState.Overtime || (State == TimedSetState.Done && Result is { ReachedTarget: true })))
-        {
-            _lastCountdownCue = 0;
-            _cues.Finished();
-        }
+        _cues.ObserveTimedSet(State, LeadInSecondsLeft, SecondsLeft, Result is { ReachedTarget: true });
     }
 }

@@ -168,9 +168,15 @@ device check can prove.
   restart. Kynex writes it only at these changes, never per second. Each set
   stores the initial duration of the timer it started. When the time is
   over, the rest strip says that the rest is over for 10 s, and then it
-  hides.
+  hides. The rest gives the alerts of R24: ticks at 3, 2 and 1 s before its
+  end, then the long vibration and a tone. A rest that is over when a screen
+  or the process starts gives no alert. Adding time to a rest arms its alerts
+  again for the new end.
   AC: remaining time is correct after pause, resume and restart (unit and
   integration tests).
+  AC: a rest ticks at 3, 2 and 1 s and ends with one alert, also when a late
+  check skips the ticks. A pause, a skip and the setting Off give none (unit
+  tests).
 - **R7. Cardio.** A cardio activity has a type: indoor cycling, running,
   walking or generic. It has its own start and stop. The user can enter a
   distance, a resistance, and an average and peak heart rate. An absent
@@ -346,11 +352,25 @@ pinned certificate, and Android refuses an update with another signer.
   can be removed then, because that would renumber the running set. A new
   workout screen shows the weight, the target and the warm-up mark that the
   running set started with.
-  The timer signals its lead-in seconds, its last three seconds, its target
-  and the end of a rest through one seam (`ITimerCues`). This version has no
-  sound, vibration or notification.
+  Alerts: the last 3, 2 and 1 s of the lead-in and of the run each give a
+  short vibration and a tick. The target gives a long vibration and a tone.
+  With overtime the target alert comes once and the count goes on. A rest
+  gives the same ticks and end alert (R6). A timer gives each alert at most
+  once per run. A late check, for example after a long sleep, skips the ticks
+  that are past and still gives the end alert once. A pause gives no alert.
+  The timers signal through one seam (`ITimerCues`), and a cue scheduler in
+  Kynex.Core decides which cue falls due.
+  The ringer mode caps the alerts. With the normal mode they give sound and
+  vibration. With the vibrate mode they give vibration only. With the silent
+  mode they give nothing, because Android drops the vibration of a
+  notification then. The setting Timer alerts caps them further.
   AC: the lead-in is 3 s by default and 0, 3, 5 or 10 s by setting. It
   survives a restart and a backup (view-model, store and backup tests).
+  AC: a lead-in of 0 gives no tick. A lead-in of 3, 5 or 10 s ticks only the
+  last 3 s. The target gives one end alert, also after a late check or in the
+  overtime mode (unit tests with a manual clock).
+  AC: the alert plan follows the setting and the ringer mode: sound and
+  vibration, vibration only, or nothing (unit test).
   AC: the timer passes Idle, LeadIn, Running, Overtime, Paused and Done as
   described, with the pause in the lead-in and in the run (unit test).
   AC: the set saves at the target with the target time, and a rest starts. In
