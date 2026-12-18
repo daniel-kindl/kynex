@@ -1,6 +1,6 @@
 # Evidence ledger
 
-This ledger traces each requirement R1 to R23 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
+This ledger traces each requirement R1 to R24 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
 
 - Date: 2026-12-17.
 - Tests: the full portable test run on commit `fe68a74` passed: 1,714 tests, of which 1,713 passed and 1 was skipped (an explicit benchmark). A pull request must pass the `Verify` check, which runs the tests again.
@@ -20,7 +20,7 @@ This ledger traces each requirement R1 to R23 of the [Kynex specification](../sp
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the requirement needs no device check, for example a unit test (`UT`) or an integration test (`IT`) requirement.
 
-A release needs PASS for each requirement. This ledger has 19 PASS, 4 PORTABLE PASS and 0 NOT RUN. The 4 PORTABLE PASS rows need a device check of the current build: R3, R13, R15 and R16.
+A release needs PASS for each requirement. This ledger has 19 PASS, 5 PORTABLE PASS and 0 NOT RUN. The 5 PORTABLE PASS rows need a device check of the current build: R3, R13, R15, R16 and R24.
 
 ## Requirements
 
@@ -49,6 +49,7 @@ A release needs PASS for each requirement. This ledger has 19 PASS, 4 PORTABLE P
 | R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress, through the GitHub redirect, and passed the size and digest checks (build `414fcdc`) | PASS |
 | R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
 | R23 | `GitHubReleaseFeedTests`, `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
+| R24 | `TimedSetTimerTests` | none | NOT RUN: a timed set, a pause and a killed process on the SM-A146P with the current build | PORTABLE PASS |
 
 ## Device runs
 

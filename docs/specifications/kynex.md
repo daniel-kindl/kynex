@@ -298,6 +298,51 @@ pinned certificate, and Android refuses an update with another signer.
   updater only.
   AC: the permission and source audit (unit tests).
 
+### Timed sets
+
+- **R24. Timed sets.** A timed set belongs to an exercise with the form
+  duration or weight and duration, such as a plank or a farmer's carry. The
+  current timed set shows Start as the primary action, with the 56 dp Pause
+  square beside it. A lead-in counts down first. Its length is 0, 3, 5 or
+  10 s, set in Settings, Training, next to the rest default. The default is
+  3 s. Cancel ends the lead-in and saves nothing.
+  After the lead-in, a countdown ring runs from the target time to 0, with
+  the remaining time in its center. It replaces the duration stepper, and the
+  primary action becomes Stop with the name of the set. By default the set
+  saves itself at the target with the target time, as Complete set does, and
+  the rest starts. An exercise can count on past the target ("Count on past
+  the target", in the routine editor, for the timed forms only). Its ring
+  fills at the target, and the time counts up as "+0:12" until Stop. Stop
+  saves the real total time. Stop before the target saves the real time. A
+  run of less than one second is no set.
+  Pause freezes the lead-in and the run, and Resume continues them. It is
+  the same Pause square as the workout pause. The weight stays editable
+  before Start and locks while the timer runs. The weight and the target time
+  carry forward as in R5. The saving state and the write locks of the set log
+  apply. Kynex stores a marker of the running set (workout, activity and set
+  number) at Start and removes it at save, Stop, Cancel or discard. It never
+  stores the ticking time (R6). If the process ends while a timed set runs, no
+  set is saved. The workout then says "Set N was not saved" until the user
+  dismisses it, and it does not come back after that.
+  The timer signals its lead-in seconds, its last three seconds, its target
+  and the end of a rest through one seam (`ITimerCues`). This version has no
+  sound, vibration or notification.
+  AC: the lead-in is 3 s by default and 0, 3, 5 or 10 s by setting. It
+  survives a restart and a backup (view-model, store and backup tests).
+  AC: the timer passes Idle, LeadIn, Running, Overtime, Paused and Done as
+  described, with the pause in the lead-in and in the run (unit test).
+  AC: the set saves at the target with the target time, and a rest starts. In
+  the overtime mode it saves the real total time at Stop. A Stop before the
+  target saves the real time (view-model test).
+  AC: Pause freezes the timer, and Resume continues it. The weight is locked
+  while the timer runs and editable before Start (view-model test).
+  AC: after a killed process, a new workout screen says "Set N was not
+  saved". Dismissing it removes the marker (view-model and store tests).
+  AC: the ring has the name "N seconds left" or "N seconds over", and only
+  a change of state is announced (view test).
+  AC: the toggle shows only for the timed forms, and the flag is stored per
+  exercise and in a backup (view, store and backup tests).
+
 ## 6. Data model and semantics
 
 SQLite is the only store. [The database guide](../database.md) documents each
@@ -362,6 +407,10 @@ table. These rules hold for every table:
   large bar has 20 dp segments and a 32 dp current segment. Distance and
   resistance are one collapsed row until Stop. After Stop, the primary
   action is Next, or Finish workout on the last activity.
+- A timed set shows its lead-in as a large number, then a 220 dp countdown ring
+  with the remaining time in its center. The ring is in the action color. In
+  overtime it is amber and the time reads "+0:12". Stop replaces Complete set.
+  In landscape the ring is in the left pane.
 - A rest shows its time and its passed share, with no heart rate. Only a
   live value has a zone (R15).
 - The workout detail shows the heart rate from the start to the end of the
