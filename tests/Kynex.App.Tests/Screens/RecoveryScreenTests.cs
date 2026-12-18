@@ -252,6 +252,21 @@ public sealed class RecoveryScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLineGoesAndTheNotificationShowsWhenTheUserAllowsNotifications()
+    {
+        _workspace.Notifications.IsBlocked = true;
+        (ActiveWorkoutViewModel active, Navigator _) = await StartFreeAsync();
+
+        int shown = _workspace.Notifications.Shown.Count;
+        _workspace.Notifications.IsBlocked = false;
+        active.Tick();
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+
+        Assert.False(active.Recording.IsNotificationBlocked);
+        Assert.Equal(WorkoutSessionState.Active, Assert.Single(_workspace.Notifications.Shown.Skip(shown)));
+    }
+
+    [Fact]
     public async Task AllowedNotificationsShowNoLine()
     {
         (ActiveWorkoutViewModel active, Navigator _) = await StartFreeAsync();

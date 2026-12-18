@@ -133,12 +133,28 @@ internal sealed class RecordingPanel(ScreenContext context) : ObservableObject
         return context.Services.Recording.DiscardAsync(sessionId, ScreenContext.NoCancel);
     }
 
+    /// <summary>
+    /// Reads the notification state again. The screen calls it once a second, so the line goes and the notification
+    /// shows soon after the user allows notifications in the system settings.
+    /// </summary>
+    public void RefreshNotificationState()
+    {
+        bool blocked = context.Services.Recording.IsNotificationBlocked;
+        if (IsNotificationBlocked && !blocked)
+        {
+            // Android posted no notification while the user blocked it. A sync shows it now.
+            context.Services.Recording.SyncLater();
+        }
+
+        IsNotificationBlocked = blocked;
+    }
+
     /// <summary>Reads the gaps of a session and the notification state.</summary>
     /// <param name="sessionId">The session.</param>
     /// <returns>A task that completes when the panel shows them.</returns>
     public async Task LoadAsync(Guid sessionId)
     {
-        IsNotificationBlocked = context.Services.Recording.IsNotificationBlocked;
+        RefreshNotificationState();
         IReadOnlyList<HeartRateEntry> ledger;
         try
         {

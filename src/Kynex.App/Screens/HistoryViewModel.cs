@@ -14,6 +14,8 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class HistoryViewModel : Screen
 {
+    private (long Revision, TimeZoneInfo Zone)? _shown;
+
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
     public HistoryViewModel(ScreenContext context)
@@ -52,22 +54,32 @@ internal sealed class HistoryViewModel : Screen
     public AsyncCommand StartFreeCommand { get; }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Back from the detail shows this same screen again. When no workout changed and the zone of the device is the same
+    /// since the last read, the rows stay, so the list does not read and build every workout again.
+    /// </remarks>
     public override async Task ActivateAsync()
     {
+        long revision = Context.Services.Sessions.Revision;
+        TimeZoneInfo zone = Context.TimeZone;
+        if (_shown is { } shown && shown.Revision == revision && shown.Zone.Equals(zone))
+        {
+            return;
+        }
+
         try
         {
             IReadOnlyList<WorkoutSummary> summaries = await Context.Services.Sessions.ListSummariesAsync(ScreenContext.NoCancel).ConfigureAwait(true);
-            Dictionary<DateOnly, IReadOnlyList<HistoryItem>> workouts = WorkoutCalendar.Group(summaries, Context.TimeZone)
-                .ToDictionary(static day => day.Date, day => (IReadOnlyList<HistoryItem>)[.. day.Workouts.Select(ToItem)]);
             List<object> rows = [];
-            foreach (DateOnly date in workouts.Keys.OrderDescending())
+            foreach (WorkoutDay day in WorkoutCalendar.Group(summaries, zone))
             {
-                rows.Add(new HistoryHeading(Context.Formatter.LongDate(date), rows.Count == 0));
-                rows.AddRange(workouts.GetValueOrDefault(date, []));
+                rows.Add(new HistoryHeading(day.Date, rows.Count == 0, Context.Formatter));
+                rows.AddRange(day.Workouts.Select(workout => ToItem(workout, zone)));
             }
 
             Rows = rows;
             IsEmpty = rows.Count == 0;
+            _shown = (revision, zone);
         }
         catch (WorkoutStoreException)
         {
@@ -75,29 +87,12 @@ internal sealed class HistoryViewModel : Screen
         }
     }
 
-    private HistoryItem ToItem(WorkoutSummary workout)
+    private HistoryItem ToItem(WorkoutSummary workout, TimeZoneInfo zone)
     {
-        Guid sessionId = workout.Id;
-        string date = SessionText.Date(Context, workout);
-        string time = SessionText.Times(Context, workout);
-        string duration = Context.Formatter.Duration(workout.ActiveDuration);
-        string size = SessionText.Size(Context, workout);
-        string names = workout.Activities.Count == 0
-            ? Context.Formatter.Format(TextKey.HISTORY_NO_EXERCISES)
-            : string.Join(Context.Formatter.Format(TextKey.NAME_SEPARATOR), workout.Activities.Select(activity => activity.ExerciseName ?? CardioNames.Of(Context.Formatter, activity.CardioType ?? CardioType.GenericCardio)));
-        return new HistoryItem(
-            sessionId,
-            date,
-            names,
-            time,
-            duration,
-            size,
-            Context.Formatter.Format(TextKey.HISTORY_ROW_DETAIL, time, workout.SetCount),
-            Context.Formatter.Format(TextKey.HISTORY_ROW, date, time, duration, size, names),
-            new AsyncCommand(() =>
-            {
-                LastOpened = sessionId;
-                return Context.Navigator.ShowDetailAsync(sessionId);
-            }));
+        return new HistoryItem(workout, Context, zone, sessionId =>
+        {
+            LastOpened = sessionId;
+            return Context.Navigator.ShowDetailAsync(sessionId);
+        });
     }
 }

@@ -14,6 +14,8 @@ Kynex now focuses on logging. The [specification](docs/specifications/kynex.md) 
 - Remove the weekly schedule and the workout reminders. Schema step 22 drops their tables. A backup file from an older version still restores, and Kynex ignores its schedule.
 - Remove Health Connect export and import. Your existing Health Connect tables stay in the database, and Kynex no longer writes or shows them.
 - Remove the Progress screen. The [example queries](docs/sql/) answer the same questions from the database.
+- History and the workout detail open faster with a long history. On the Galaxy A14 5G with 1,000 workouts, the PERF-001 navigation p95 fell from 213 ms to 158 ms. It still misses the 150 ms limit. See [PERF-001 on the SM-A146P](docs/evidence/perf-001-sm-a146p.md).
+- The line "Notifications are off" goes, and the workout notification shows, within a second after you allow notifications. Before, both waited for a restart of the app.
 
 - Set up the portable .NET project and repository checks.
 - Move all projects to .NET 11 (SDK 11.0.100) and the repository checks to Node.js 26.14.0 LTS.

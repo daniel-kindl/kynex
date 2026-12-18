@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
@@ -167,6 +168,37 @@ public sealed class WorkoutDetailTests : IDisposable
         HistoryItem target = Assert.IsType<HistoryItem>(history.FocusTarget);
         Assert.Equal(second, target.SessionId);
         Assert.Contains(target, history.Workouts());
+    }
+
+    [Fact]
+    public async Task BackFromTheDetailWithNoChangeKeepsTheHistoryRows()
+    {
+        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);
+        HistoryViewModel history = await ShowHistoryAsync();
+        IReadOnlyList<object> rows = history.Rows;
+        await history.Workouts().Single(item => item.SessionId == sessionId).OpenCommand.ExecuteAsync();
+
+        await Assert.IsType<WorkoutDetailViewModel>(_navigator.Current).BackCommand.ExecuteAsync();
+
+        Assert.Same(rows, history.Rows);
+    }
+
+    [Fact]
+    public async Task BackFromTheDetailAfterAZoneChangeShowsTheNewDate()
+    {
+        // A workout that the store kept without an offset shows in the zone of the device, so a zone change can move it.
+        Guid sessionId = await _workspace.FinishedWorkoutAsync(sets: 1);
+        StoreFile.ClearOffsets(_workspace.StorePath);
+
+        HistoryViewModel history = await ShowHistoryAsync();
+        Assert.Equal(_workspace.Context(_navigator).Formatter.LongDate(new DateOnly(2026, 12, 5)), history.Rows.OfType<HistoryHeading>().Single().Text);
+        await history.Workouts().Single(item => item.SessionId == sessionId).OpenCommand.ExecuteAsync();
+
+        _workspace.Clock.Zone = TimeZoneInfo.CreateCustomTimeZone("Test/Plus8", TimeSpan.FromHours(8), "Plus 8", "Plus 8");
+        await Assert.IsType<WorkoutDetailViewModel>(_navigator.Current).BackCommand.ExecuteAsync();
+
+        Assert.Equal(_workspace.Context(_navigator).Formatter.LongDate(new DateOnly(2026, 12, 6)), history.Rows.OfType<HistoryHeading>().Single().Text);
+        Assert.Equal(_workspace.Context(_navigator).Formatter.Date(new DateOnly(2026, 12, 6)), history.Workouts().Single().Date);
     }
 
     private async Task<ActiveWorkoutViewModel> StartFreeAsync()

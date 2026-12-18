@@ -133,9 +133,12 @@ fi
 require_unlocked
 
 echo "== Build ($FRAMEWORK, Release, clean)"
-dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" --no-incremental \
+# The smoke build has its own output folders, so a later build of the app does not reuse its app ID. They are
+# environment variables, not -p: properties, so the SDK still adds the framework and runtime folders.
+OutputPath="bin/Release-smoke/" IntermediateOutputPath="obj/Release-smoke/" \
+  dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" --no-incremental \
   -warnaserror -p:ApplicationId="$PACKAGE" > "$OUT_DIR/build.log" 2>&1 || { tail -20 "$OUT_DIR/build.log" >&2; exit 2; }
-APK=$(find "src/Kynex.Android/bin/Release/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
+APK=$(find "src/Kynex.Android/bin/Release-smoke/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 2; }
 tools=$(ls -d "${ANDROID_HOME:?set ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
 "$tools/aapt2" dump badging "$APK" > "$OUT_DIR/badging.txt"

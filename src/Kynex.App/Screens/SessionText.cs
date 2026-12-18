@@ -61,20 +61,22 @@ internal static class SessionText
     /// <summary>Gets the date of a finished workout: the local date of its start.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="workout">The workout.</param>
+    /// <param name="zone">The zone of the device when the list read the workouts.</param>
     /// <returns>For example "12/5/2026".</returns>
-    public static string Date(ScreenContext context, WorkoutSummary workout)
+    public static string Date(ScreenContext context, WorkoutSummary workout, TimeZoneInfo zone)
     {
-        return context.Formatter.Date(DateOnly.FromDateTime(WorkoutCalendar.LocalStart(workout, context.TimeZone).DateTime));
+        return context.Formatter.Date(DateOnly.FromDateTime(WorkoutCalendar.LocalStart(workout, zone).DateTime));
     }
 
     /// <summary>Gets the start and the end time of a finished workout, with "next day" when it ends on a later date.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="workout">The workout.</param>
+    /// <param name="zone">The zone of the device when the list read the workouts.</param>
     /// <returns>For example "23:30 to 00:40 (next day)".</returns>
-    public static string Times(ScreenContext context, WorkoutSummary workout)
+    public static string Times(ScreenContext context, WorkoutSummary workout, TimeZoneInfo zone)
     {
-        DateTimeOffset start = WorkoutCalendar.LocalStart(workout, context.TimeZone);
-        DateTimeOffset end = WorkoutCalendar.LocalEnd(workout, context.TimeZone);
+        DateTimeOffset start = WorkoutCalendar.LocalStart(workout, zone);
+        DateTimeOffset end = WorkoutCalendar.LocalEnd(workout, zone);
         string range = context.Formatter.Format(TextKey.TIME_RANGE, context.Formatter.TimeOfDay(start), context.Formatter.TimeOfDay(end));
         return end.Date > start.Date ? context.Formatter.Format(TextKey.TIME_NEXT_DAY, range) : range;
     }

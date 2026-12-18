@@ -124,6 +124,21 @@ public sealed class WorkoutCalendarTests
         }
     }
 
+    [Theory]
+    [InlineData(-60)]
+    [InlineData(60)]
+    public void AStoredOffsetAtTheEdgeOfTheCalendarGivesTheZoneResult(int offsetMinutes)
+    {
+        // A restored workout can start at the first or last instant that DateTimeOffset holds. The stored offset then
+        // moves the local start out of range, and the zone conversion keeps it at the edge.
+        TimeSpan offset = TimeSpan.FromMinutes(offsetMinutes);
+        DateTimeOffset start = offsetMinutes < 0 ? new DateTimeOffset(1, 1, 1, 0, 30, 0, TimeSpan.Zero) : new DateTimeOffset(9999, 12, 31, 23, 30, 0, TimeSpan.Zero);
+        WorkoutSummary edge = new(Guid.CreateVersion7(), start, start, TimeSpan.Zero, offset, ActivityCount: 0, SetCount: 0, []);
+        TimeZoneInfo stored = TimeZoneInfo.CreateCustomTimeZone("Test/Stored", offset, "Stored", "Stored");
+
+        Assert.Equal(TimeZoneInfo.ConvertTime(start, stored), WorkoutCalendar.LocalStart(edge, s_newYorkZone));
+    }
+
     private static WorkoutSummary[] Summaries(params WorkoutSession[] sessions)
     {
         return Array.ConvertAll(sessions, WorkoutSummary.Of);
