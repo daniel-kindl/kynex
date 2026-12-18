@@ -24,6 +24,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     private WorkoutSession? _session;
     private DateTimeOffset? _restRunningAt;
     private DateTimeOffset? _skippedRestStart;
+    private bool _skipping;
+    private bool _alertHeld;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
     private bool _hasLoaded;
@@ -308,21 +310,36 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     }
 
     /// <summary>
-    /// Skips the rest. The alert of that rest stays silent from the tap on: during the skip, during the read of the
-    /// session after it, and when that read fails. A skip that the store refuses makes the alert possible again.
+    /// Skips the rest. While the store writes the skip, an alert that comes due waits. A stored skip drops it and keeps
+    /// the alert of that rest silent, also during the read of the session after it and when that read fails. A skip that
+    /// the store refuses plays the waiting alert.
     /// </summary>
     /// <returns>A task that completes when the skip ran.</returns>
     private async Task SkipRestAsync()
     {
-        DateTimeOffset? before = _skippedRestStart;
-        _skippedRestStart = _session?.Rest?.StartedAt;
-        bool applied = await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true);
-        if (!applied)
+        DateTimeOffset? restStart = _session?.Rest?.StartedAt;
+        _skipping = true;
+        _alertHeld = false;
+        bool applied;
+        try
         {
-            // Before the read, so a rest that ends during the read still plays its alert.
-            _skippedRestStart = before;
+            applied = await RunAsync(() => Context.Services.Sessions.SkipRestAsync(SessionId, ScreenContext.NoCancel), reload: false).ConfigureAwait(true);
+        }
+        finally
+        {
+            _skipping = false;
         }
 
+        if (applied)
+        {
+            _skippedRestStart = restStart;
+        }
+        else if (_alertHeld)
+        {
+            Context.Services.TimerAlert?.Play();
+        }
+
+        _alertHeld = false;
         await ReloadAsync(prefill: applied).ConfigureAwait(true);
     }
 
@@ -337,7 +354,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     {
         if (restStart is not null && restStart == _skippedRestStart)
         {
-            // The skip is stored, but a failed read left the old rest on the screen.
+            // The skip is stored, but the screen still has the old rest: its read runs or failed.
             _restRunningAt = null;
             return;
         }
@@ -350,7 +367,14 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
 
         if (remaining == TimeSpan.Zero && _restRunningAt is { } before && now - before <= s_alertGap)
         {
-            Context.Services.TimerAlert?.Play();
+            if (_skipping)
+            {
+                _alertHeld = true;
+            }
+            else
+            {
+                Context.Services.TimerAlert?.Play();
+            }
         }
 
         _restRunningAt = null;
