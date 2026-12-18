@@ -19,6 +19,9 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
     /// <summary>Gets or sets a value indicating whether a read of one session by its identifier fails.</summary>
     public bool FailFinds { get; set; }
 
+    /// <summary>Gets or sets a task that the next read of one session by its identifier waits for, or null.</summary>
+    public Task? HeldFind { get; set; }
+
     public ISet<string> FailedReads { get; } = new HashSet<string>(StringComparer.Ordinal);
 
     public List<string> Reads { get; } = [];
@@ -53,6 +56,12 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
 
     public Task<WorkoutSession?> FindAsync(Guid sessionId, CancellationToken cancellationToken)
     {
+        if (HeldFind is { } hold)
+        {
+            HeldFind = null;
+            return HoldAsync(inner.FindAsync(sessionId, cancellationToken), hold);
+        }
+
         return FailFinds
             ? Task.FromException<WorkoutSession?>(new WorkoutStoreException("The test store failed."))
             : inner.FindAsync(sessionId, cancellationToken);
