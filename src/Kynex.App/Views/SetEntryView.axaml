@@ -10,7 +10,7 @@
                 <Button Classes="icon stepper" Command="{Binding DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
                     <Path Classes="icon" Data="{StaticResource IconMinus}" />
                 </Button>
-                <TextBox Grid.Column="1" Classes="metric" Text="{Binding WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
+                <TextBox Grid.Column="1" Classes="metric" Classes.changed="{Binding WeightChanged}" AutomationProperties.HelpText="{Binding WeightChange}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
                 <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
                     <Path Classes="icon" Data="{StaticResource IconPlus}" />
                 </Button>
@@ -23,7 +23,7 @@
                 <Button Classes="icon stepper" Command="{Binding DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
                     <Path Classes="icon" Data="{StaticResource IconMinus}" />
                 </Button>
-                <TextBox Grid.Column="1" Classes="metric" Text="{Binding RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
+                <TextBox Grid.Column="1" Classes="metric" Classes.changed="{Binding RepsChanged}" AutomationProperties.HelpText="{Binding RepsChange}" Text="{Binding RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
                 <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
                     <Path Classes="icon" Data="{StaticResource IconPlus}" />
                 </Button>
@@ -36,7 +36,7 @@
                 <Button Classes="icon stepper" Command="{Binding DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
                     <Path Classes="icon" Data="{StaticResource IconMinus}" />
                 </Button>
-                <TextBox Grid.Column="1" Classes="metric" Text="{Binding DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
+                <TextBox Grid.Column="1" Classes="metric" Classes.changed="{Binding DurationChanged}" AutomationProperties.HelpText="{Binding DurationChange}" Text="{Binding DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
                 <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
                     <Path Classes="icon" Data="{StaticResource IconPlus}" />
                 </Button>

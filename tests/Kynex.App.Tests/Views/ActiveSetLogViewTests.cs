@@ -52,6 +52,46 @@ public sealed class ActiveSetLogViewTests : IDisposable
     }
 
     [Fact]
+    public Task AChangedValueIsOutlinedWithAHelpTextUntilTheSaveAndThePlannedRowsFollow()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            _ = await _workspace.FinishedWorkoutAsync(sets: 3).ConfigureAwait(true);
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+            TextBox weight = UiTree.Find<TextBox>(window, "Weight (kg)");
+            TextBox reps = UiTree.Find<TextBox>(window, UiTree.Text("LabelReps"));
+            Assert.False(HasClass(weight, "changed"));
+            Assert.Equal(string.Empty, AutomationProperties.GetHelpText(weight));
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("IncreaseWeight"))).ConfigureAwait(true);
+
+            Assert.Equal("102.5", weight.Text);
+            Assert.True(HasClass(weight, "changed"));
+            Assert.False(HasClass(reps, "changed"));
+            Assert.Equal("Changed from 100 kg", AutomationProperties.GetHelpText(weight));
+            Assert.Equal(string.Empty, AutomationProperties.GetHelpText(reps));
+            Assert.Equal(2, weight.BorderThickness.Left);
+            Assert.Equal(1, reps.BorderThickness.Left);
+            _ = UiTree.Find<TextBlock>(window, "Set 2, planned, 102.5 kg × 5");
+            _ = UiTree.Find<TextBlock>(window, "Set 3, planned, 102.5 kg × 5");
+            Assert.Empty(TargetAudit.Run(window));
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Active-carry-320x640-100");
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CompleteSet"))).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal("102.5", weight.Text);
+            Assert.False(HasClass(weight, "changed"));
+            Assert.Equal(string.Empty, AutomationProperties.GetHelpText(weight));
+            Assert.Equal(1, weight.BorderThickness.Left);
+            _ = UiTree.Find<TextBlock>(window, "Set 3, planned, 102.5 kg × 5");
+            Assert.False(UiTree.Has<TextBlock>(window, "Set 2, planned, 102.5 kg × 5"));
+            Assert.Equal("Set 2", active.EntryTitle);
+        });
+    }
+
+    [Fact]
     public Task APlannedSetIsNeverCheckedOrAControl()
     {
         return Ui.RunAsync(async () =>

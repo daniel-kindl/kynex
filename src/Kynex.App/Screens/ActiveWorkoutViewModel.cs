@@ -39,7 +39,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return Task.CompletedTask;
         }, () => HasOpenSet && !IsWriting);
         NextStepCommand = new AsyncCommand(NextStepAsync, () => ShowsNextStep && !IsWriting);
-        Entry = new SetEntry(context.Formatter);
+        Entry = new SetEntry(context.Formatter, RefreshPlannedSets);
         Editor = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
@@ -157,7 +157,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     public bool IsWarmup
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RefreshPlannedSets();
+            }
+        }
     }
 
     /// <summary>Gets a value indicating whether a rest timer exists.</summary>
@@ -639,21 +645,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
             return;
         }
 
-        Entry.Fill(NextValues(activity));
-    }
-
-    /// <summary>Gets the values for the next set: the next target, else the last set, else the last target.</summary>
-    /// <param name="activity">The strength activity.</param>
-    /// <returns>The values, or null when the activity has no set and no target.</returns>
-    private static SetMeasurement? NextValues(SessionActivity activity)
-    {
-        return activity switch
-        {
-            _ when activity.Sets.Count < activity.Targets.Count => activity.Targets[activity.Sets.Count],
-            { Sets.Count: > 0 } => activity.Sets[^1].Measurement,
-            { Targets.Count: > 0 } => activity.Targets[^1],
-            _ => null,
-        };
+        Entry.Offer(SetCarryForward.NextValues(activity));
     }
 
     private ActivityItem ToItem(SessionActivity activity, int index, int count)

@@ -178,17 +178,7 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Builds the planned sets and tells the view what changed after a reload.</summary>
     private void RefreshSetLog()
     {
-        SessionActivity? activity = Selected is { IsCardio: false } selected ? _session?.Activities.FirstOrDefault(candidate => candidate.Id == selected.ActivityId) : null;
-        Replace(
-            PlannedSets,
-            activity is null
-                ? []
-                : activity.Targets.Skip(activity.Sets.Count + 1).Select((target, index) =>
-                {
-                    string number = Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(activity.Sets.Count + 2 + index));
-                    string values = Context.Formatter.SetValues(target, _units.Weight);
-                    return new PlannedSetItem(number, values, Context.Formatter.Format(TextKey.PLANNED_SET_NAME, number, values));
-                }));
+        RefreshPlannedSets();
         OnPropertyChanged(nameof(EntryTitle));
         OnPropertyChanged(nameof(CollapsedSetText));
         OnPropertyChanged(nameof(PositionText));
@@ -200,6 +190,29 @@ internal sealed partial class ActiveWorkoutViewModel
         OnPropertyChanged(nameof(IsAheadVisible));
         OnPropertyChanged(nameof(NextStepLabel));
         NextStepCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Builds the planned sets from the targets after the current set. They follow the values in the inputs at once, as the
+    /// carry-forward rule says, so the ghosts show what the next sets will offer. A warm-up or an unreadable input is no
+    /// reference, and then the last working set is.
+    /// </summary>
+    private void RefreshPlannedSets()
+    {
+        SessionActivity? activity = Selected is { IsCardio: false } selected ? _session?.Activities.FirstOrDefault(candidate => candidate.Id == selected.ActivityId) : null;
+        SetMeasurement? typed = !IsWarmup && Entry.TryRead(out SetMeasurement? measurement) ? measurement : null;
+        Replace(
+            PlannedSets,
+            activity is null
+                ? []
+                : SetCarryForward.Targets(activity, typed).Skip(activity.Sets.Count + 1).Select((target, index) =>
+                {
+                    string number = Context.Formatter.Format(TextKey.SET_NUMBER, Context.Formatter.Count(activity.Sets.Count + 2 + index));
+                    string values = Context.Formatter.SetValues(target, _units.Weight);
+                    return new PlannedSetItem(number, values, Context.Formatter.Format(TextKey.PLANNED_SET_NAME, number, values));
+                }));
+        OnPropertyChanged(nameof(HasPlannedSets));
+        OnPropertyChanged(nameof(IsAheadVisible));
     }
 
     private Task ToggleSetAsync(WorkingSet set)
