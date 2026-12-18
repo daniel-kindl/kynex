@@ -89,8 +89,8 @@ internal sealed partial class ActiveWorkoutViewModel
             return false;
         }
 
-        // Only a reload that read the session again holds the saved values. After a failed read the typed text stays, because it is
-        // what the store holds now, and the remembered stored values are still the old ones.
+        // The save took what it wrote as the baseline, also when the reload failed. The inputs show the stored text only after a
+        // reload that read the session again. After a failed read the typed text stays as the user wrote it.
         if (!ReferenceEquals(before, _session))
         {
             Cardio.FillFromStored();

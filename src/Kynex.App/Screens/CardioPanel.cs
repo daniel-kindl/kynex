@@ -210,6 +210,20 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Takes the values that the store just wrote as the stored baseline, with the text that shows them. The write succeeded, so
+    /// the store holds them, also when the read that follows fails.
+    /// </summary>
+    /// <param name="distance">The distance that was written, or null when absent.</param>
+    /// <param name="resistance">The resistance that was written, or null when absent.</param>
+    private void MarkSaved(Distance? distance, Resistance? resistance)
+    {
+        _storedDistanceValue = distance;
+        _storedResistanceValue = resistance;
+        _storedDistance = distance is null ? string.Empty : formatter.DistanceNumber(distance, _unit);
+        _storedResistance = resistance is null ? string.Empty : resistance.Level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Shows the stored values in the inputs, as the store formats them. Typed text is replaced.</summary>
     public void FillFromStored()
     {
@@ -274,8 +288,18 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(sessions);
         return TryRead(out Distance? distance, out Resistance? resistance)
-            ? () => sessions.RecordCardioAsync(sessionId, activityId, distance, resistance, System.Threading.CancellationToken.None)
-            : null;
+            ? async () =>
+            {
+                SessionCommandResult result = await sessions.RecordCardioAsync(sessionId, activityId, distance, resistance, System.Threading.CancellationToken.None).ConfigureAwait(true);
+                if (result.Outcome == SessionCommandOutcome.Applied)
+                {
+                    // The store holds what was written, whatever the read after it gives.
+                    MarkSaved(distance, resistance);
+                }
+
+                return result;
+            }
+        : null;
     }
 
     private bool TryParseResistance(string text, [NotNullWhen(true)] out Resistance? resistance)

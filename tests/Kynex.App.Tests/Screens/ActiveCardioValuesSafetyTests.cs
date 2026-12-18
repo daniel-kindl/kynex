@@ -255,6 +255,27 @@ public sealed class ActiveCardioValuesSafetyTests : IDisposable
         Assert.Equal((5200, 8), (entry.Distance!.Metres, entry.Resistance!.Level));
     }
 
+    [Fact]
+    public async Task AFailedReloadAfterASaveStillCountsTheSavedValuesAsTheBaselineSoClearingThemIsSaved()
+    {
+        ActiveWorkoutViewModel active = await StartCardioAsync();
+        await active.AddExerciseAsync(TestWorkspace.Bench);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        await RunAndStopAsync(active);
+        active.Cardio.DistanceText = "5.2";
+        _workspace.Sessions.FailFind = true;
+        await active.SaveCardioCommand.ExecuteAsync();
+        Assert.False(active.Cardio.HasPendingValues);
+        _workspace.Sessions.FailFind = false;
+
+        active.Cardio.DistanceText = string.Empty;
+        Assert.True(active.Cardio.HasPendingValues);
+        await active.NextStepCommand.ExecuteAsync();
+
+        Assert.Equal("Bench press", active.Selected!.Name);
+        Assert.Null((await SessionAsync(active)).Activities[0].Cardio!.Distance);
+    }
+
     private async Task StoreDistanceAsync(ActiveWorkoutViewModel active, int metres)
     {
         Assert.True(Distance.TryFromMetres(metres, out Distance? distance));
