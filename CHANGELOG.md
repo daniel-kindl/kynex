@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The rest bar above Complete set hides when the rest is over. Before, it stayed at 0:00 with "Rest is over" until the next set.
+
 ## 0.4.0
 
 - Switch the icons to Tabler Icons (MIT). An icon replaces the word Sets in History and in the exercise rows, and the word Rest above the rest timer. A screen reader still reads the words.

@@ -144,7 +144,8 @@ device check can prove.
   override, else the exercise override, else the global default (90 s).
   The user adds or removes time or skips. Pause freezes it. It survives a
   restart. Kynex writes it only at these changes, never per second. Each set
-  stores the initial duration of the timer it started.
+  stores the initial duration of the timer it started. When the time is
+  over, the rest bar hides.
   AC: remaining time is correct after pause, resume and restart (unit and
   integration tests).
 - **R7. Cardio.** A cardio activity has a type: indoor cycling, running,

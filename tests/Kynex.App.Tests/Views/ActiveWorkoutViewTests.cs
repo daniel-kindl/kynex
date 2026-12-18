@@ -76,7 +76,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             active.Tick();
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Assert.False(UiTree.Find<Button>(window, UiTree.Text("SkipRest")).IsEffectivelyVisible);
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("SkipRest")));
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<ProgressBar>(), static bar => bar.Classes.Contains("rest") && bar.IsEffectivelyVisible);
             Assert.True(CompleteSet(window).IsEffectivelyVisible);
         });
