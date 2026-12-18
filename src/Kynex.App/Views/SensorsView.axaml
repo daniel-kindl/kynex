@@ -58,10 +58,11 @@
                         </ItemsControl>
                     </Border>
                     <TextBlock Classes="label hint" Text="{Binding PreferredName, StringFormat={StaticResource SensorPreferredAway}}" IsVisible="{Binding ShowsPreferredName}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="-16,0,0,0">
+                    <!-- The quiet actions wrap to a second line when both do not fit, as with the largest font setting. -->
+                    <WrapPanel Margin="-16,0,0,0">
                         <Button Classes="quiet" Command="{Binding SearchCommand}" IsVisible="{Binding CanSearch}" Content="{StaticResource SensorsSearch}" />
                         <Button Classes="quiet" Command="{Binding ForgetCommand}" IsVisible="{Binding HasPreferred}" Content="{StaticResource SensorsForget}" />
-                    </StackPanel>
+                    </WrapPanel>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

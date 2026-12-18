@@ -4,6 +4,15 @@
              xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.WorkoutDetailView"
              x:DataType="screens:WorkoutDetailViewModel">
+    <UserControl.Styles>
+        <!-- The share of a zone: a bar 12 dp high in the zone color on a dark track. -->
+        <Style Selector="ProgressBar.share">
+            <Setter Property="MinHeight" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
+        </Style>
+    </UserControl.Styles>
     <Grid>
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsDetail}">
@@ -78,8 +87,34 @@
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <!-- The heart rate from the start to the end, on the zone bands. Hatching marks each time with no heart rate, a pause too:
+                         the line never bridges it (R15). The chart has a name for a screen reader. -->
+                    <views:HeartRateChart Margin="0,8,0,0" Data="{Binding HeartRate.Chart}" ShowBands="True" ShowAxes="True" ChartHeight="200" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding HeartRate.HasChart}" AutomationProperties.Name="{Binding HeartRate.ChartName}" />
+                    <TextBlock Classes="secondary" Text="{StaticResource HeartRateChartGaps}" IsVisible="{Binding HeartRate.HasGaps}" TextWrapping="Wrap" />
                     <TextBlock Classes="subheading" Margin="0,8,0,0" Text="{StaticResource ZoneTimesTitle}" IsVisible="{Binding HeartRate.HasZones}" AutomationProperties.HeadingLevel="3" />
-                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}" IsVisible="{Binding !!HeartRate.Zones.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <!-- Each zone: its name, time and share on one line, then a bar of the share in the zone color. The text
+                         carries each value, so the bars do not depend on color. -->
+                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}" IsVisible="{Binding !!HeartRate.Zones.Count}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space3}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:ZoneShare">
+                                <StackPanel Spacing="{StaticResource Space1}">
+                                    <views:LabelValuePanel Spacing="{StaticResource Space2}">
+                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" HorizontalAlignment="Right">
+                                            <TextBlock Classes="tabular" Text="{Binding Value}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="secondary tabular" Text="{Binding ShareText}" MinWidth="40" TextAlignment="Right" />
+                                        </StackPanel>
+                                    </views:LabelValuePanel>
+                                    <ProgressBar Classes="share" Minimum="0" Maximum="100" Value="{Binding Share}" Foreground="{Binding Level, Converter={x:Static views:ZoneBrushConverter.Instance}}" AutomationProperties.Name="{Binding Label}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" IsVisible="{Binding !!HeartRate.ZonesText.Length}" TextWrapping="Wrap" />
                     <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding HeartRate.Status}" IsVisible="{Binding HeartRate.HasStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />

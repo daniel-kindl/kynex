@@ -71,6 +71,9 @@ internal sealed class HeartRatePanel : ObservableObject
     /// <summary>Gets a value indicating whether a sensor is set up, so a workout shows the full heart rate card.</summary>
     public bool HasSensorState => !IsNoSensor;
 
+    /// <summary>Gets a value indicating whether a sensor is set up and gives no live value, so a workout says why.</summary>
+    public bool HasProblem => HasSensorState && !IsLive;
+
     /// <summary>Gets a value indicating whether the Bluetooth permission is off, so the user can allow it.</summary>
     public bool IsPermissionDenied
     {
@@ -115,6 +118,7 @@ internal sealed class HeartRatePanel : ObservableObject
         IsPermissionDenied = state.Status == HeartRateStatus.PermissionDenied;
         IsNoSensor = state.Status == HeartRateStatus.NoSensor;
         OnPropertyChanged(nameof(HasSensorState));
+        OnPropertyChanged(nameof(HasProblem));
         ValueText = IsLive
             ? formatter.Format(TextKey.HEART_RATE_BPM, formatter.Count(state.BeatsPerMinute!.Value))
             : formatter.Format(TextKey.HEART_RATE_UNAVAILABLE);

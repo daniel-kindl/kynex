@@ -66,6 +66,36 @@ public sealed class WorkoutHeartRateTests : IDisposable
     }
 
     [Fact]
+    public async Task TheChartShowsTheCoveredTimeAndMarksTheGapAndEachZoneHasItsShare()
+    {
+        await _workspace.SaveMaximumAsync(200);
+        Guid sessionId = await _workspace.FinishedWithReadingsAsync();
+
+        WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
+
+        // 150 bpm covers 0 to 2 s, the disconnect leaves 2 to 5 s uncovered, and 165 bpm covers 5 to 10 s.
+        Assert.True(detail.HeartRate.HasChart);
+        Assert.Equal([150, 165], detail.HeartRate.Chart!.Points.Select(static point => point.BeatsPerMinute));
+        Assert.Equal(TimeSpan.FromSeconds(3), detail.HeartRate.Chart.Points[1].Start - detail.HeartRate.Chart.Points[0].End);
+        Assert.True(detail.HeartRate.HasGaps);
+        Assert.Equal([100, 120, 140, 160, 180, 200], detail.HeartRate.Chart.Boundaries);
+        Assert.NotEmpty(detail.HeartRate.ChartName);
+        Assert.Equal([0, 0, 2 / 7d * 100, 5 / 7d * 100, 0, 0], detail.HeartRate.Zones.Select(static zone => zone.Share), new ShareComparer());
+        Assert.Equal([1, 2, 3, 4, 5, 0], detail.HeartRate.Zones.Select(static zone => zone.Level));
+    }
+
+    [Fact]
+    public async Task AWorkoutWithoutReadingsHasNoChart()
+    {
+        Guid sessionId = await _workspace.FinishedWithSensorOnlyAsync();
+
+        WorkoutDetailViewModel detail = await OpenDetailAsync(sessionId);
+
+        Assert.False(detail.HeartRate.HasChart);
+        Assert.False(detail.HeartRate.HasGaps);
+    }
+
+    [Fact]
     public async Task ConfiguredZonesWithoutCoverageShowThatZoneTimesAreUnavailable()
     {
         await _workspace.SaveMaximumAsync(200);
@@ -143,5 +173,18 @@ public sealed class WorkoutHeartRateTests : IDisposable
         await _navigator.StartAsync(_workspace.Context(_navigator)).ConfigureAwait(false);
         await _navigator.ShowDetailAsync(sessionId).ConfigureAwait(false);
         return Assert.IsType<WorkoutDetailViewModel>(_navigator.Current);
+    }
+
+    private sealed class ShareComparer : System.Collections.Generic.IEqualityComparer<double>
+    {
+        public bool Equals(double x, double y)
+        {
+            return Math.Abs(x - y) < 0.001;
+        }
+
+        public int GetHashCode(double obj)
+        {
+            return 0;
+        }
     }
 }

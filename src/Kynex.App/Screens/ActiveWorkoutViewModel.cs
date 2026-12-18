@@ -35,6 +35,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Entry = new SetEntry(context.Formatter);
         Cardio = new CardioPanel(context.Formatter);
         HeartRate = HeartRatePanel.For(context);
+        Live = new LiveHeartRate(context);
         Recording = new RecordingPanel(context);
         LastTime = new LastTimePanel(context);
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
@@ -167,6 +168,13 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         private set => SetProperty(ref field, value);
     } = string.Empty;
 
+    /// <summary>Gets the share of the rest that has passed, from 0 to 1.</summary>
+    public double RestProgress
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
     /// <summary>Gets a value indicating whether the rest time is over.</summary>
     public bool IsRestOver
     {
@@ -259,6 +267,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         await SyncRecordingAsync().ConfigureAwait(true);
+        await LoadLiveAsync().ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -278,6 +287,8 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         TimeSpan? remaining = session.GetRestRemaining(now);
         RestText = remaining is { } value ? Context.Formatter.Duration(Ceiling(value)) : string.Empty;
         IsRestOver = remaining == TimeSpan.Zero;
+        RestProgress = remaining is { } left && session.Rest is { Duration.Ticks: > 0 } rest ? Math.Clamp(1 - (left / rest.Duration), 0, 1) : 0;
+        Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         TickCardio(session, now);
     }
 
@@ -520,6 +531,15 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         }
 
         Tick();
+    }
+
+    /// <summary>Starts the heart rate trend from the ledger and takes the zones of the workout.</summary>
+    private async Task LoadLiveAsync()
+    {
+        if (await Live.LoadAsync(SessionId).ConfigureAwait(true))
+        {
+            Tick();
+        }
     }
 
     private void OnStateChanged()

@@ -298,6 +298,43 @@ public sealed class HeartRateMetricsTests
         Assert.Equal(before, ledger);
     }
 
+    [Fact]
+    public void TheIntervalsStopAtADisconnectSoAChartNeverBridgesTheGap()
+    {
+        WorkoutSession session = Completed(0, 20);
+        HeartRateEntry[] ledger = [Sample(0, 110), Sample(1, 112), Event(HeartRateEntryKind.Disconnected, 2), Sample(12, 130)];
+
+        HeartRatePoint[] intervals = [.. HeartRateMetrics.Intervals(session, ledger, Second(20))];
+
+        Assert.Equal(
+            [new HeartRatePoint(Second(0), Second(1), 110), new HeartRatePoint(Second(1), Second(2), 112), new HeartRatePoint(Second(12), Second(17), 130)],
+            intervals);
+    }
+
+    [Fact]
+    public void TheIntervalsLeaveOutAPause()
+    {
+        WorkoutSession session = WithPause(0, 4, 7, 10);
+        HeartRateEntry[] ledger = [.. Enumerable.Range(0, 10).Select(static second => Sample(second, 130))];
+
+        HeartRatePoint[] intervals = [.. HeartRateMetrics.Intervals(session, ledger, Second(10))];
+
+        Assert.DoesNotContain(intervals, static point => point.Start < Second(7) && point.End > Second(4));
+        Assert.Equal(Second(4), intervals[3].End);
+        Assert.Equal(Second(7), intervals[4].Start);
+    }
+
+    [Fact]
+    public void TheIntervalsCoverTheSameTimeAsTheSummary()
+    {
+        WorkoutSession session = Completed(0, 30);
+        HeartRateEntry[] ledger = [Sample(0, 100), Sample(10, 140), Event(HeartRateEntryKind.Stale, 12), Sample(20, 150), Sample(21, 0)];
+
+        TimeSpan covered = HeartRateMetrics.Intervals(session, ledger, Second(30)).Aggregate(TimeSpan.Zero, static (sum, point) => sum + (point.End - point.Start));
+
+        Assert.Equal(HeartRateMetrics.Calculate(session, ledger, s_zones, Second(30)).Covered, covered);
+    }
+
     private static ZoneSettings Settings(int? age, int? maximum)
     {
         Assert.True(ZoneSettings.TryCreate(age, maximum, ZoneSettings.DefaultPercents, out ZoneSettings? settings));

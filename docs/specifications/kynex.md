@@ -13,7 +13,9 @@ local-first Android app for strength and cardio training.
   two and puts the phone away.
 - The data is the long-term asset. Years later, the owner opens the database
   with ordinary tools and answers questions that nobody planned for.
-- Visualization comes later and reads the same data.
+- Visualization reads the same data. A workout shows the heart rate zone
+  and a short trend, and the history shows the heart rate over time. Wider
+  analysis comes later.
 
 The primary user is the owner. Kynex has no account, no server and no
 subscription, and it works without a network for as long as Android runs it.
@@ -302,6 +304,16 @@ table. These rules hold for every table:
 - Dark first, one accent color, high contrast, tabular numerals for values,
   few borders and no decoration. The visual tokens are in
   [DESIGN.md](../../DESIGN.md).
+- A status line under the header of a strength workout shows the active
+  time, the live heart rate and its zone. It stays while the screen
+  scrolls.
+- A cardio activity shows the zone bar and the heart rate of the last 5
+  minutes. A rest shows its passed share and the change of the heart rate
+  since the set. Only a live value has a zone and a change (R15).
+- The workout detail shows the heart rate from the start to the end of the
+  workout on the zone bands. It shows the time in each zone as a bar. A
+  pause has no heart rate, so it is hatched as well. A chart follows the coverage
+  rules of HR-001: a gap is hatched and the line never bridges it.
 - No onboarding, no dashboard, no motivational text.
 
 ## 9. Privacy

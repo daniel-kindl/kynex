@@ -723,4 +723,22 @@ internal static class TextKey
 
     /// <summary>The status after the user cancelled the Android installer.</summary>
     internal const string UPDATE_INSTALL_CANCELLED = "UpdateInstallCancelled";
+
+    /// <summary>A point on the time axis of a heart rate chart. {0} is the minutes since the start.</summary>
+    internal const string CHART_MINUTES = "ChartMinutes";
+
+    /// <summary>The name of a heart rate chart for a screen reader. {0} is the time that it shows.</summary>
+    internal const string HEART_RATE_CHART = "HeartRateChart";
+
+    /// <summary>The name of the zone bar for a screen reader. {0} is the zone, {1} is the number of zones.</summary>
+    internal const string ZONE_OF = "ZoneOf";
+
+    /// <summary>The share of the time in a zone. {0} is the percent.</summary>
+    internal const string ZONE_SHARE = "ZoneShare";
+
+    /// <summary>The fall of the heart rate since the set ended. {0} is the fall in bpm.</summary>
+    internal const string HEART_RATE_DROP = "HeartRateDrop";
+
+    /// <summary>The rise of the heart rate since the set ended. {0} is the rise in bpm.</summary>
+    internal const string HEART_RATE_RISE = "HeartRateRise";
 }

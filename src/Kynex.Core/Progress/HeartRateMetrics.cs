@@ -30,19 +30,47 @@ public static class HeartRateMetrics
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(ledger);
         ArgumentNullException.ThrowIfNull(zones);
-        ActiveSpan[] periods = [.. session.ActivePeriods.Select(period => new ActiveSpan(period.Start, period.End ?? now)).Where(static period => period.End > period.Start)];
+        ActiveSpan[] periods = Spans(session, now);
         Accumulator total = new(zones);
+        foreach (HeartRatePoint point in Cover(ledger, periods))
+        {
+            total.Add(point.BeatsPerMinute, (point.End - point.Start).Ticks);
+        }
+
+        return total.ToSummary(periods.Sum(static period => (period.End - period.Start).Ticks));
+    }
+
+    /// <summary>
+    /// Gives the covered intervals of a workout in time order, by the same rules as <see cref="Calculate"/>. A chart
+    /// draws them, so it never bridges an interval that the summary does not count.
+    /// </summary>
+    /// <param name="session">The workout. Its active periods limit the intervals.</param>
+    /// <param name="ledger">The heart rate ledger of the workout, in the order of receipt.</param>
+    /// <param name="now">The end of an active period that has not ended.</param>
+    /// <returns>The covered intervals. Each has a strictly positive length, and none overlaps the one before.</returns>
+    public static IReadOnlyList<HeartRatePoint> Intervals(WorkoutSession session, IReadOnlyList<HeartRateEntry> ledger, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(ledger);
+        return [.. Cover(ledger, Spans(session, now))];
+    }
+
+    private static ActiveSpan[] Spans(WorkoutSession session, DateTimeOffset now)
+    {
+        return [.. session.ActivePeriods.Select(period => new ActiveSpan(period.Start, period.End ?? now)).Where(static period => period.End > period.Start)];
+    }
+
+    private static IEnumerable<HeartRatePoint> Cover(IReadOnlyList<HeartRateEntry> ledger, ActiveSpan[] periods)
+    {
         DateTimeOffset coveredUntil = DateTimeOffset.MinValue;
         for (int index = 0; index < ledger.Count; index++)
         {
             if (TryCover(ledger, index, periods, coveredUntil, out DateTimeOffset start, out DateTimeOffset end))
             {
-                total.Add(ledger[index].BeatsPerMinute!.Value, (end - start).Ticks);
+                yield return new HeartRatePoint(start, end, ledger[index].BeatsPerMinute!.Value);
                 coveredUntil = end;
             }
         }
-
-        return total.ToSummary(periods.Sum(static period => (period.End - period.Start).Ticks));
     }
 
     /// <summary>Tells if an entry is a valid sample: a value from 20 to 300 bpm, and no report of missing skin contact.</summary>

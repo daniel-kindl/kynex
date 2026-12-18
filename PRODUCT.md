@@ -16,7 +16,7 @@ The user records sets during a workout, looks at history after it, and corrects 
 
 ## Product Purpose
 
-Kynex is the workout logger that you barely notice using. Logging is the product: the user records each set in a second or two and puts the phone away. The database is the long-term asset, so the owner can answer questions with ordinary tools years later. Visualization comes later and reads the same data.
+Kynex is the workout logger that you barely notice using. Logging is the product: the user records each set in a second or two and puts the phone away. The database is the long-term asset, so the owner can answer questions with ordinary tools years later. Visualization reads the same data. A workout shows the zone and a short trend of the heart rate, and the history shows the heart rate over time. Wider analysis comes later.
 
 Success means no lost acknowledged sets, no fabricated heart rate in gaps, and every workout flow usable offline. The specification gives the requirements and the journeys with their targets (sections 4 and 5).
 
