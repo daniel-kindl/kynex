@@ -108,7 +108,7 @@ public static class SetCarryForward
     {
         // A later target takes the value of the source only when its own field equals the field of the target at the source.
         SetMeasurement target = targets[index];
-        if (source is not { } reference || index <= reference.Position || reference.Position >= targets.Count)
+        if (source is not { } reference || reference.Position < 0 || index <= reference.Position || reference.Position >= targets.Count)
         {
             return field(target);
         }

@@ -49,6 +49,16 @@ public sealed class SetCarryForwardTests
     }
 
     [Fact]
+    public void ANegativePositionLeavesTheTargetsUnchanged()
+    {
+        SetMeasurement[] targets = [Lift(100, 5), Lift(100, 5)];
+
+        SetMeasurement[] carried = [.. SetCarryForward.Apply(targets, -1, Lift(102.5m, 8))];
+
+        Assert.Equal(targets, carried);
+    }
+
+    [Fact]
     public void ARevertedValueCarriesTheTargetAgain()
     {
         SetMeasurement[] targets = [Lift(100, 5), Lift(100, 5), Lift(100, 5)];
