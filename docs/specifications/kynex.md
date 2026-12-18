@@ -324,6 +324,14 @@ pinned certificate, and Android refuses an update with another signer.
   stores the ticking time (R6). If the process ends while a timed set runs, no
   set is saved. The workout then says "Set N was not saved" until the user
   dismisses it, and it does not come back after that.
+  The timer belongs to the process, not to a screen. It keeps running and
+  saves at the target while another screen shows, and a new workout screen
+  shows the same timer. The "not saved" message follows only a real end of
+  the process. The set keeps the weight and the warm-up mark that it had at
+  Start, also through a pause. A pause at the target saves the set first.
+  Stop and Cancel are off while the workout is paused, so the user resumes
+  first. The timer measures time with the monotonic clock, so a change of the
+  wall clock changes nothing. Each set that ends is saved exactly once.
   The timer signals its lead-in seconds, its last three seconds, its target
   and the end of a rest through one seam (`ITimerCues`). This version has no
   sound, vibration or notification.
@@ -338,6 +346,14 @@ pinned certificate, and Android refuses an update with another signer.
   while the timer runs and editable before Start (view-model test).
   AC: after a killed process, a new workout screen says "Set N was not
   saved". Dismissing it removes the marker (view-model and store tests).
+  AC: a pause exactly at the target saves the set once. A changed weight
+  survives a pause. Stop is off while paused, in the run and in the overtime
+  (view-model tests).
+  AC: a timer that runs while another screen shows saves at its target, and a
+  new workout screen shows it. A step of the wall clock changes no time
+  (view-model and unit tests).
+  AC: Start locks the conflicting commands until the marker is stored
+  (view-model test).
   AC: the ring has the name "N seconds left" or "N seconds over", and only
   a change of state is announced (view test).
   AC: the toggle shows only for the timed forms, and the flag is stored per

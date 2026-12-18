@@ -13,17 +13,17 @@ namespace Kynex.App.Screens;
 /// and it announces only a change of state: the caption of the ring changes at the lead-in, the run, the overtime and the
 /// pause, and never every second.
 /// </summary>
-internal sealed class TimedSetPanel : ObservableObject
+internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
 {
     private readonly ValueFormatter _formatter;
     private readonly ScreenContext _context;
     private readonly Guid _sessionId;
     private readonly SetEntry _entry;
     private readonly ITimedSetHost _host;
-    private bool _ended;
+    private readonly TimedSetRunner _runner;
     private bool _restWasRunning;
 
-    /// <summary>Initializes a new instance of the <see cref="TimedSetPanel"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="TimedSetPanel"/> class and shows the timer of the process.</summary>
     /// <param name="context">The screen context.</param>
     /// <param name="sessionId">The open session.</param>
     /// <param name="entry">The inputs of the current set.</param>
@@ -35,9 +35,10 @@ internal sealed class TimedSetPanel : ObservableObject
         _sessionId = sessionId;
         _entry = entry;
         _host = host;
-        Timer = new TimedSetTimer(context.Services.Clock, context.Services.TimerCues);
-        StartCommand = new AsyncCommand(StartAsync, () => IsIdle && host.CanStartTimed);
-        StopCommand = new AsyncCommand(StopAsync, () => IsBusy);
+        _runner = context.Services.TimedRunner;
+        _runner.Presenter = this;
+        StartCommand = new AsyncCommand(StartAsync, () => IsIdle && !_runner.IsStarting && !_runner.IsSaving && host.CanStartTimed);
+        StopCommand = new AsyncCommand(_runner.StopAsync, () => IsBusy && Timer.State != TimedSetState.Paused);
         DismissNoticeCommand = new AsyncCommand(DismissNoticeAsync, () => HasNotice);
         Refresh();
     }
@@ -94,14 +95,17 @@ internal sealed class TimedSetPanel : ObservableObject
     /// <summary>Gets the label of Cancel during the lead-in.</summary>
     public string CancelLabel => _formatter.Format(TextKey.TIMED_CANCEL, _formatter.Count(SetNumber));
 
-    /// <summary>Gets the state machine.</summary>
-    public TimedSetTimer Timer { get; }
+    /// <summary>Gets the state machine of the process.</summary>
+    public TimedSetTimer Timer => _runner.Timer;
 
     /// <summary>Gets the activity that the timer runs for, or null while the timer is idle.</summary>
-    public Guid? ActivityId { get; private set; }
+    public Guid? ActivityId => _runner.ActivityId;
+
+    /// <summary>Gets the activity of a timer that runs, so a screen that opens later selects it.</summary>
+    public Guid? RunningActivityId => _runner.IsBusy && _runner.SessionId == _sessionId ? _runner.ActivityId : null;
 
     /// <summary>Gets the number of the set that the timer runs for.</summary>
-    public int SetNumber { get; private set; }
+    public int SetNumber => _runner.SetNumber;
 
     /// <summary>Gets a value indicating whether the timer is idle, so the set waits for Start.</summary>
     public bool IsIdle => Timer.State == TimedSetState.Idle;
@@ -178,54 +182,68 @@ internal sealed class TimedSetPanel : ObservableObject
     /// <summary>Gets a value indicating whether the message that a set was not saved shows.</summary>
     public bool HasNotice => Notice is not null;
 
-    /// <summary>Moves the timer to the time of the clock, and saves a set that reached its target in the first mode.</summary>
+    /// <summary>Shows the timer at the time of the clock. The runner already moved it, and saves a set that ended.</summary>
     /// <param name="restRunning">True when a rest counts down.</param>
     /// <param name="restOver">True when the rest time is over.</param>
     public void Tick(bool restRunning, bool restOver)
     {
         TickRest(restRunning, restOver);
-        if (!IsBusy)
-        {
-            return;
-        }
-
-        (TimedSetState state, TimedSetState phase) = (Timer.State, Timer.Phase);
-        Timer.Tick();
-        Refresh();
-        if (Timer.State == TimedSetState.Done && !_ended && Timer.Result is { } result)
-        {
-            _ended = true;
-            Detached.Run(SaveAsync(result));
-        }
-
-        if (state != Timer.State || phase != Timer.Phase)
-        {
-            Changed();
-        }
-    }
-
-    /// <summary>Follows the workout after a reload: a timer of another exercise ends, and the timer pauses and resumes with the workout.</summary>
-    public void Sync()
-    {
-        if (IsBusy && ActivityId != _host.TimedActivityId)
-        {
-            Clear();
-            Detached.Run(EndMarkerAsync());
-        }
-
-        if (_host.IsWorkoutPaused ? Timer.Pause() : Timer.Resume())
+        _runner.Tick();
+        if (IsBusy)
         {
             Refresh();
         }
+    }
 
+    /// <summary>Follows the workout after a reload: a timer of a removed activity ends, and the timer pauses and resumes with the workout.</summary>
+    public void Sync()
+    {
+        if (IsBusy && _runner.SessionId == _sessionId && _runner.ActivityId is { } activityId && !_host.HasActivity(activityId))
+        {
+            Detached.Run(_runner.AbortAsync());
+        }
+
+        if (_host.IsWorkoutPaused)
+        {
+            _runner.Pause();
+        }
+        else
+        {
+            _runner.Resume();
+        }
+
+        Refresh();
         Changed();
+    }
+
+    /// <summary>Waits for the save of a set that ends now. A pause at the target calls it first, so the set saves in an active workout.</summary>
+    /// <returns>A task that completes when the store answered.</returns>
+    public Task SettleAsync()
+    {
+        return _runner.SettleAsync();
+    }
+
+    /// <summary>Drops the timer after the workout ended.</summary>
+    public void Abandon()
+    {
+        _runner.Abandon();
+    }
+
+    /// <summary>Shows a time that the store did not save while no screen showed it, as a draft in the duration input.</summary>
+    public void ShowUnsaved()
+    {
+        if (_runner.TakeUnsaved() is { } seconds)
+        {
+            _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(seconds));
+            _host.Fail(_formatter.Format(TextKey.STATUS_SAVE_FAILED));
+        }
     }
 
     /// <summary>Shows the message for a marker that a new process finds: the process ended while a timed set ran.</summary>
     /// <returns>A task that completes when the store answered.</returns>
     public async Task LoadNoticeAsync()
     {
-        if (IsBusy)
+        if (IsBusy || _runner.IsSaving)
         {
             return;
         }
@@ -233,7 +251,7 @@ internal sealed class TimedSetPanel : ObservableObject
         try
         {
             TimedSetMarker? marker = await _context.Services.TimedSets.FindMarkerAsync(_sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
-            if (marker is not null)
+            if (marker is not null && !IsBusy && !_runner.IsSaving)
             {
                 ShowNotice(marker.SetNumber);
             }
@@ -242,6 +260,31 @@ internal sealed class TimedSetPanel : ObservableObject
         {
             _host.Fail(_formatter.Format(TextKey.STATUS_READ_FAILED));
         }
+    }
+
+    /// <inheritdoc/>
+    void ITimedSetPresenter.TimerChanged()
+    {
+        Refresh();
+        Changed();
+    }
+
+    /// <inheritdoc/>
+    void ITimedSetPresenter.SaveStarted(int setNumber)
+    {
+        _host.OnSaveStarted(setNumber);
+    }
+
+    /// <inheritdoc/>
+    async Task ITimedSetPresenter.SaveFinishedAsync(SessionCommandOutcome outcome, int seconds)
+    {
+        if (outcome != SessionCommandOutcome.Applied)
+        {
+            // The measured time stays as a draft that Log set without the timer saves. The store kept nothing of the failed save.
+            _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(seconds));
+        }
+
+        await _host.OnSaveFinishedAsync(outcome).ConfigureAwait(true);
     }
 
     /// <summary>Tells the screen that the typed target changed, so Start names the new time.</summary>
@@ -271,87 +314,49 @@ internal sealed class TimedSetPanel : ObservableObject
             return;
         }
 
-        if (!_entry.TryReadTarget(out Duration? target) || !_entry.TryRead(target, out _))
+        if (!_entry.TryReadTarget(out Duration? target) || !_entry.TryRead(target, out SetMeasurement? template))
         {
             _host.Reject(_formatter.Format(TextKey.STATUS_INVALID_SET));
             return;
         }
 
         TimedSetMarker marker = new(_sessionId, activityId, _host.NextSetNumber);
-        TimedSetStart start;
+        bool started;
+
+        // The inputs and the commands that change the workout are locked until the marker is stored.
+        _host.SetWriting(on: true);
         try
         {
-            start = await _context.Services.TimedSets.BeginAsync(marker, _host.SelectedExerciseId, ScreenContext.NoCancel).ConfigureAwait(true);
+            started = await _runner.StartAsync(
+                marker,
+                _host.SelectedExerciseId,
+                target,
+                template,
+                _host.IsWarmup,
+                () => _host.IsWorkoutOpen && _host.TimedActivityId == activityId && _host.NextSetNumber == marker.SetNumber).ConfigureAwait(true);
         }
         catch (WorkoutStoreException)
         {
             _host.Fail(_formatter.Format(TextKey.STATUS_SAVE_FAILED));
             return;
         }
+        finally
+        {
+            _host.SetWriting(on: false);
+        }
 
-        if (Timer.Start(target.ToTimeSpan(), start.LeadIn, start.CountsOnPastTarget))
+        if (started)
         {
             // The new marker replaces the old one, so a message about a set that was not saved ends here.
             HideNotice();
-            ActivityId = activityId;
-            SetNumber = marker.SetNumber;
-            _ended = false;
             _host.Fail(text: null);
             if (_host.IsWorkoutPaused)
             {
-                _ = Timer.Pause();
+                _runner.Pause();
             }
 
             Refresh();
             Changed();
-        }
-    }
-
-    private async Task StopAsync()
-    {
-        TimedSetResult? result = Timer.Stop();
-        if (result is { } measured)
-        {
-            _ended = true;
-            Refresh();
-            Changed();
-            await SaveAsync(measured).ConfigureAwait(true);
-            return;
-        }
-
-        Clear();
-        await EndMarkerAsync().ConfigureAwait(true);
-    }
-
-    /// <summary>Saves a timed set as Complete set does, with the measured time and the typed weight.</summary>
-    /// <param name="result">The measured time.</param>
-    /// <returns>A task that completes when the store answered.</returns>
-    private async Task SaveAsync(TimedSetResult result)
-    {
-        bool saved = false;
-        if (ActivityId is { } activityId && Duration.TryFromSeconds(result.Seconds, out Duration? duration) && _entry.TryRead(duration, out SetMeasurement? measurement))
-        {
-            saved = await _host.RecordAsync(activityId, measurement).ConfigureAwait(true);
-        }
-
-        if (!saved)
-        {
-            // The measured time stays as a draft that Log set without the timer saves. The store keeps nothing of a failed save.
-            _entry.DurationText = _formatter.Duration(TimeSpan.FromSeconds(result.Seconds));
-        }
-
-        Clear();
-    }
-
-    private async Task EndMarkerAsync()
-    {
-        try
-        {
-            await _context.Services.TimedSets.EndAsync(_sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
-        }
-        catch (WorkoutStoreException)
-        {
-            // The marker stays. The next process says that a set was not saved, which is true of a cancelled set.
         }
     }
 
@@ -387,15 +392,6 @@ internal sealed class TimedSetPanel : ObservableObject
         _restWasRunning = false;
     }
 
-    private void Clear()
-    {
-        Timer.Reset();
-        ActivityId = null;
-        _ended = false;
-        Refresh();
-        Changed();
-    }
-
     /// <summary>Shows that the set of a number was not saved.</summary>
     /// <param name="setNumber">The number of the set.</param>
     public void ShowNotice(int setNumber)
@@ -412,13 +408,15 @@ internal sealed class TimedSetPanel : ObservableObject
 
     private void Refresh()
     {
-        TimedSetState phase = Timer.Phase;
-        (Progress, BigText, CaptionText, HeldText, RingName) = IsBusy ? Describe(phase) : (0.0, string.Empty, string.Empty, string.Empty, string.Empty);
+        (double progress, string big, string caption, string held, string name) = IsBusy ? Describe(Timer.Phase) : (0.0, string.Empty, string.Empty, string.Empty, string.Empty);
+
+        // The caption is final before it is assigned, so a paused timer never flips it and a screen reader announces only a change of state.
         if (IsBusy && Timer.State == TimedSetState.Paused)
         {
-            CaptionText = _formatter.Format(TextKey.TIMED_PAUSED);
+            caption = _formatter.Format(TextKey.TIMED_PAUSED);
         }
 
+        (Progress, BigText, CaptionText, HeldText, RingName) = (progress, big, caption, held, name);
         OnPropertyChanged(nameof(IsIdle));
         OnPropertyChanged(nameof(IsBusy));
         OnPropertyChanged(nameof(IsLeadIn));
@@ -454,7 +452,6 @@ internal sealed class TimedSetPanel : ObservableObject
         return _formatter.Format(seconds == 1 ? oneKey : key, _formatter.Count(seconds));
     }
 
-
     private sealed class WorkoutHost(ActiveWorkoutViewModel workout) : ITimedSetHost
     {
         private readonly ActiveWorkoutViewModel _workout = workout;
@@ -469,9 +466,28 @@ internal sealed class TimedSetPanel : ObservableObject
 
         public bool IsWorkoutPaused => _workout.IsPaused;
 
-        public Task<bool> RecordAsync(Guid activityId, SetMeasurement measurement)
+        public bool IsWarmup => _workout.IsWarmup;
+
+        public bool IsWorkoutOpen => _workout.IsWorkoutOpen;
+
+        public bool HasActivity(Guid activityId)
         {
-            return _workout.RecordTimedAsync(activityId, measurement);
+            return _workout.HasActivity(activityId);
+        }
+
+        public void SetWriting(bool on)
+        {
+            _workout.SetTimedWriting(on);
+        }
+
+        public void OnSaveStarted(int setNumber)
+        {
+            _workout.OnTimedSaveStarted(setNumber);
+        }
+
+        public Task OnSaveFinishedAsync(SessionCommandOutcome outcome)
+        {
+            return _workout.OnTimedSaveFinishedAsync(outcome);
         }
 
         public void Reject(string text)

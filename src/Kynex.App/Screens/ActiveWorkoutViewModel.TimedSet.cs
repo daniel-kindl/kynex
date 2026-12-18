@@ -23,13 +23,54 @@ internal sealed partial class ActiveWorkoutViewModel
     /// <summary>Gets a value indicating whether a timer may start: the workout runs and the store does not write.</summary>
     internal bool CanStartTimed => IsActive && !HasOpenSet && !IsWriting;
 
-    /// <summary>Saves a set that a timer measured, as Complete set does.</summary>
+    /// <summary>Gets a value indicating whether the workout is open, active or paused.</summary>
+    internal bool IsWorkoutOpen => _session?.State is WorkoutSessionState.Active or WorkoutSessionState.Paused;
+
+    /// <summary>Tells whether the workout has an activity.</summary>
     /// <param name="activityId">The activity.</param>
-    /// <param name="measurement">The values.</param>
-    /// <returns>True when the store saved the set.</returns>
-    internal async Task<bool> RecordTimedAsync(Guid activityId, SetMeasurement measurement)
+    /// <returns>True when the activity is in the workout.</returns>
+    internal bool HasActivity(Guid activityId)
     {
-        return Selected is { IsCardio: false } selected && selected.ActivityId == activityId && await RecordSetAsync(selected, measurement).ConfigureAwait(true);
+        return _session?.Activities.Any(activity => activity.Id == activityId) == true;
+    }
+
+    /// <summary>Locks the commands that change the workout while the store writes for the timer, or releases them.</summary>
+    /// <param name="on">True to lock.</param>
+    internal void SetTimedWriting(bool on)
+    {
+        IsWriting = on;
+    }
+
+    /// <summary>Shows the saving state of a timed set, as Complete set does.</summary>
+    /// <param name="setNumber">The number of the set.</param>
+    internal void OnTimedSaveStarted(int setNumber)
+    {
+        _savingNumber = setNumber;
+        IsWriting = true;
+        IsSaving = true;
+    }
+
+    /// <summary>Shows the outcome of the save of a timed set and reads the workout again.</summary>
+    /// <param name="outcome">The outcome.</param>
+    /// <returns>A task that completes when the workout shows the set.</returns>
+    internal async Task OnTimedSaveFinishedAsync(SessionCommandOutcome outcome)
+    {
+        bool saved = outcome == SessionCommandOutcome.Applied;
+        try
+        {
+            Status = saved ? null : StatusFor(outcome);
+            if (saved)
+            {
+                IsWarmup = false;
+            }
+
+            await ReloadAsync(prefill: saved).ConfigureAwait(true);
+        }
+        finally
+        {
+            IsSaving = false;
+            IsWriting = false;
+        }
     }
 
     /// <summary>Shows an input problem at the inputs.</summary>

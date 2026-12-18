@@ -285,8 +285,9 @@ A minus button and a plus button next to a numeric field, each 56 by 56 dp on Ra
 - **Overtime:** an exercise can count on past the target. The ring is then full and amber (Warning), the center says "+0:12", and "Past the target" and the held time ("0:22 held") are under it. The text carries the state, so it never depends on the color.
 - **Accessible name:** the ring says "N seconds left", "N seconds over" or "Starts in N seconds". The caption changes only when the state changes. It is the only polite live region of the ring, so a screen reader does not read every second.
 - **Weight:** the weight is editable before Start and locked while the timer runs.
-- **Pause:** the Pause square pauses the workout and the timer together, and Resume continues both. The caption says "Paused".
-- **Not saved:** if the process ends while a timed set runs, nothing is saved. The next time the workout opens, a row in the warnings group says "Set N was not saved" with a Dismiss button. The row never comes back after a dismissal.
+- **Pause:** the Pause square pauses the workout and the timer together, and Resume continues both. The caption says "Paused" and does not change while it lasts. Stop and Cancel are off while paused, so the user resumes first. A pause at the target saves the set first.
+- **Leaving the screen:** the timer belongs to the process. It keeps running and saves at the target on another screen, such as the sensor screen or another tab. The workout screen shows the same timer when it opens again.
+- **Not saved:** only if the process ends while a timed set runs, nothing is saved. The next time the workout opens, a row in the warnings group says "Set N was not saved" with a Dismiss button. The row never comes back after a dismissal.
 - **Count on past the target:** a check box in the routine editor under Timer, for an exercise measured in time. It is stored for the exercise, not for the routine.
 
 ### Navigation

@@ -35,6 +35,13 @@ internal sealed class Navigator : ObservableObject
         set;
     }
 
+    /// <summary>Moves the work that runs on every screen, and then the current screen. A timed set saves at its target on any screen.</summary>
+    public void Tick()
+    {
+        Context.Services.TimedRunner.Tick();
+        Current.Tick();
+    }
+
     /// <summary>Shows Train.</summary>
     /// <param name="context">The screen context.</param>
     /// <returns>A task that completes when Train has its data.</returns>

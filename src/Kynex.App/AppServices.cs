@@ -48,6 +48,9 @@ public sealed class AppServices(
     /// <summary>Gets the signals of the timers: the lead-in and the end of a timed set, and the end of a rest. The default does nothing. The Android host sets it.</summary>
     public ITimerCues TimerCues { get; init; } = NoTimerCues.Instance;
 
+    /// <summary>Gets the timer of the running timed set. It lives as long as the process and works without a screen.</summary>
+    internal TimedSetRunner TimedRunner => field ??= new TimedSetRunner(Sessions, TimedSets, Clock, TimerCues);
+
     /// <summary>Gets the heart rate capture.</summary>
     public HeartRateCapture HeartRate { get; } = heartRate ?? throw new ArgumentNullException(nameof(heartRate));
 

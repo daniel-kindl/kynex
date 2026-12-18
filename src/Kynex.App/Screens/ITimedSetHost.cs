@@ -22,11 +22,29 @@ internal interface ITimedSetHost
     /// <summary>Gets a value indicating whether the workout is paused.</summary>
     bool IsWorkoutPaused { get; }
 
-    /// <summary>Saves a set as Complete set does.</summary>
+    /// <summary>Gets a value indicating whether the next set is a warm-up set.</summary>
+    bool IsWarmup { get; }
+
+    /// <summary>Gets a value indicating whether the workout is open, active or paused.</summary>
+    bool IsWorkoutOpen { get; }
+
+    /// <summary>Tells whether the workout has an activity.</summary>
     /// <param name="activityId">The activity.</param>
-    /// <param name="measurement">The values.</param>
-    /// <returns>True when the store saved the set.</returns>
-    Task<bool> RecordAsync(Guid activityId, SetMeasurement measurement);
+    /// <returns>True when the activity is in the workout.</returns>
+    bool HasActivity(Guid activityId);
+
+    /// <summary>Locks the commands that change the workout while the store writes for the timer, or releases them.</summary>
+    /// <param name="on">True to lock.</param>
+    void SetWriting(bool on);
+
+    /// <summary>Shows that the store saves the set, as Complete set does.</summary>
+    /// <param name="setNumber">The number of the set.</param>
+    void OnSaveStarted(int setNumber);
+
+    /// <summary>Shows the outcome of the save and reads the workout again.</summary>
+    /// <param name="outcome">The outcome.</param>
+    /// <returns>A task that completes when the screen shows the result.</returns>
+    Task OnSaveFinishedAsync(SessionCommandOutcome outcome);
 
     /// <summary>Shows an input problem at the inputs.</summary>
     /// <param name="text">The text.</param>

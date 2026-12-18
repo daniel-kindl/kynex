@@ -347,13 +347,162 @@ public sealed class ActiveTimedSetTests : IDisposable
         Assert.Equal(0, Count("rest"));
     }
 
+    [Fact]
+    public async Task APauseExactlyAtTheTargetStillSavesTheSetOnce()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + 9);
+
+        // The clock reaches the target, and the user taps Pause before the next tick.
+        _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+        await active.PauseCommand.ExecuteAsync();
+        await WaitForIdleAsync(active);
+
+        Assert.Equal([10], await SavedSecondsAsync(active));
+        Assert.True(active.Timed.IsIdle);
+    }
+
+    [Fact]
+    public async Task AChangedWeightSurvivesAPauseAndAResume()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_carry, "0:10");
+        active.Entry.WeightText = "20";
+        await active.CompleteSetCommand.ExecuteAsync();
+        active.Entry.WeightText = "24";
+        active.Entry.DurationText = "0:10";
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + 2);
+
+        await active.PauseCommand.ExecuteAsync();
+        await active.ResumeCommand.ExecuteAsync();
+        Assert.Equal("24", active.Entry.WeightText);
+        Advance(active, 8);
+        await WaitForIdleAsync(active);
+
+        WorkoutSession session = (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!;
+        Assert.Equal([20m, 24m], session.Activities.Single().Sets.Select(static set => set.Measurement.Weight!.Kilograms));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StopIsOffWhileTheWorkoutIsPaused(bool inOvertime)
+    {
+        _ = await _workspace.Services.TimedSets.SetOvertimeAsync(s_plank, inOvertime, TestWorkspace.Cancel);
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + (inOvertime ? 14 : 5));
+        Assert.Equal(inOvertime, active.Timed.IsOvertime);
+        Assert.True(active.Timed.StopCommand.CanExecute(parameter: null));
+
+        await active.PauseCommand.ExecuteAsync();
+
+        Assert.False(active.Timed.StopCommand.CanExecute(parameter: null));
+        await active.ResumeCommand.ExecuteAsync();
+        Assert.True(active.Timed.StopCommand.CanExecute(parameter: null));
+    }
+
+    [Fact]
+    public async Task ANewScreenShowsTheTimerThatKeepsRunning()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + 4);
+
+        ActiveWorkoutViewModel again = await OpenAsync(active.SessionId);
+
+        Assert.False(again.Timed.HasNotice);
+        Assert.True(again.Timed.ShowsStop);
+        Assert.Equal("0:06", again.Timed.BigText);
+        Assert.Equal("Stop set 1", again.Timed.StopLabel);
+    }
+
+    [Fact]
+    public async Task ATimerThatRunsWhileAnotherScreenShowsSavesAtTheTarget()
+    {
+        Navigator navigator = new();
+        await navigator.StartAsync(_workspace.Context(navigator));
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync();
+        ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+        await active.AddExerciseAsync(s_plank);
+        active.Entry.DurationText = "0:10";
+        await active.Timed.StartCommand.ExecuteAsync();
+        DateTimeOffset started = _workspace.Clock.GetUtcNow();
+        await navigator.ShowSensorsAsync();
+        ShellViewModel shell = new(navigator);
+
+        for (int second = 0; second < 3 + 10; second++)
+        {
+            _workspace.Clock.Advance(TimeSpan.FromSeconds(1));
+            shell.Tick();
+        }
+
+        for (int attempt = 0; attempt < 200 && (await SavedSecondsAsync(active)).Count == 0; attempt++)
+        {
+            await Task.Delay(25, TestWorkspace.Cancel);
+        }
+
+        Assert.Equal([10], await SavedSecondsAsync(active));
+        WorkoutSession session = (await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!;
+        Assert.Equal(started + TimeSpan.FromSeconds(13), session.Rest!.StartedAt);
+        Assert.Null(await _workspace.Services.TimedSets.FindMarkerAsync(active.SessionId, TestWorkspace.Cancel));
+    }
+
+    [Fact]
+    public async Task ThePausedCaptionDoesNotChangeAtEachTick()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(active, 3 + 5);
+        await active.PauseCommand.ExecuteAsync();
+        List<string?> changes = [];
+        active.Timed.PropertyChanged += (_, e) =>
+        {
+            if (string.Equals(e.PropertyName, nameof(TimedSetPanel.CaptionText), StringComparison.Ordinal))
+            {
+                changes.Add(active.Timed.CaptionText);
+            }
+        };
+
+        Advance(active, 5);
+
+        Assert.Empty(changes);
+        Assert.Equal("Paused", active.Timed.CaptionText);
+    }
+
+    [Fact]
+    public async Task AStartThatWaitsForTheMarkerLocksTheConflictingCommands()
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:30");
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+        await active.Activities[0].SelectCommand.ExecuteAsync();
+        active.Entry.DurationText = "0:30";
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.UpdateGate = gate.Task;
+
+        Task start = active.Timed.StartCommand.ExecuteAsync();
+
+        Assert.True(active.IsWriting);
+        Assert.False(active.Activities[1].SelectCommand.CanExecute(parameter: null));
+        Assert.False(active.CompleteSetCommand.CanExecute(parameter: null));
+        Assert.False(active.Timed.StartCommand.CanExecute(parameter: null));
+        Assert.True(active.Entry.IsLocked);
+
+        gate.SetResult();
+        await start.ConfigureAwait(true);
+
+        Assert.True(active.Timed.IsLeadIn);
+        Assert.False(active.IsWriting);
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();
-        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(false);
-        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(false);
+        await navigator.StartAsync(_workspace.Context(navigator)).ConfigureAwait(true);
+        await Assert.IsType<TrainViewModel>(navigator.Current).StartFreeCommand.ExecuteAsync().ConfigureAwait(true);
         ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
-        await active.AddExerciseAsync(exercise).ConfigureAwait(false);
+        await active.AddExerciseAsync(exercise).ConfigureAwait(true);
         active.Entry.WeightText = active.Entry.ShowWeight ? "20" : string.Empty;
         active.Entry.RepsText = active.Entry.ShowReps ? "5" : string.Empty;
         active.Entry.DurationText = active.Entry.ShowDuration ? target : string.Empty;
@@ -364,7 +513,7 @@ public sealed class ActiveTimedSetTests : IDisposable
     {
         Navigator navigator = new();
         ActiveWorkoutViewModel active = new(_workspace.Context(navigator), sessionId);
-        await active.ActivateAsync().ConfigureAwait(false);
+        await active.ActivateAsync().ConfigureAwait(true);
         return active;
     }
 
@@ -386,7 +535,7 @@ public sealed class ActiveTimedSetTests : IDisposable
     {
         for (int attempt = 0; attempt < 200 && (!active.Timed.IsIdle || active.IsSaving); attempt++)
         {
-            await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(false);
+            await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
         }
     }
 
