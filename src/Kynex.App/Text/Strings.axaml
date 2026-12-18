@@ -248,6 +248,24 @@
     <x:String x:Key="ExerciseName.plank">Plank</x:String>
     <x:String x:Key="ExerciseName.dead-hang">Dead hang</x:String>
     <x:String x:Key="ExerciseName.farmers-carry">Farmer's carry</x:String>
+    <x:String x:Key="ExerciseName.neutral-grip-pull-up">Neutral-grip pull-up</x:String>
+    <x:String x:Key="ExerciseName.wide-grip-pull-up">Wide-grip pull-up</x:String>
+    <x:String x:Key="ExerciseName.muscle-up">Muscle-up</x:String>
+    <x:String x:Key="ExerciseName.knee-push-up">Knee push-up</x:String>
+    <x:String x:Key="ExerciseName.incline-push-up">Incline push-up</x:String>
+    <x:String x:Key="ExerciseName.decline-push-up">Decline push-up</x:String>
+    <x:String x:Key="ExerciseName.wide-push-up">Wide push-up</x:String>
+    <x:String x:Key="ExerciseName.diamond-push-up">Diamond push-up</x:String>
+    <x:String x:Key="ExerciseName.pike-push-up">Pike push-up</x:String>
+    <x:String x:Key="ExerciseName.archer-push-up">Archer push-up</x:String>
+    <x:String x:Key="ExerciseName.bodyweight-squat">Bodyweight squat</x:String>
+    <x:String x:Key="ExerciseName.pistol-squat">Pistol squat</x:String>
+    <x:String x:Key="ExerciseName.bulgarian-split-squat">Bulgarian split squat</x:String>
+    <x:String x:Key="ExerciseName.glute-bridge">Glute bridge</x:String>
+    <x:String x:Key="ExerciseName.hanging-knee-raise">Hanging knee raise</x:String>
+    <x:String x:Key="ExerciseName.l-sit">L-sit</x:String>
+    <x:String x:Key="ExerciseName.hollow-hold">Hollow hold</x:String>
+    <x:String x:Key="ExerciseName.side-plank">Side plank</x:String>
 
     <!-- Exercise picker -->
     <x:String x:Key="PickerTitle">Add an exercise</x:String>

@@ -48,6 +48,24 @@ public sealed class BuiltInExercisesTests
             ("Plank", MeasurementForm.Duration),
             ("Dead hang", MeasurementForm.Duration),
             ("Farmer's carry", MeasurementForm.WeightAndDuration),
+            ("Neutral-grip pull-up", MeasurementForm.Bodyweight),
+            ("Wide-grip pull-up", MeasurementForm.Bodyweight),
+            ("Muscle-up", MeasurementForm.Bodyweight),
+            ("Knee push-up", MeasurementForm.Bodyweight),
+            ("Incline push-up", MeasurementForm.Bodyweight),
+            ("Decline push-up", MeasurementForm.Bodyweight),
+            ("Wide push-up", MeasurementForm.Bodyweight),
+            ("Diamond push-up", MeasurementForm.Bodyweight),
+            ("Pike push-up", MeasurementForm.Bodyweight),
+            ("Archer push-up", MeasurementForm.Bodyweight),
+            ("Bodyweight squat", MeasurementForm.Bodyweight),
+            ("Pistol squat", MeasurementForm.Bodyweight),
+            ("Bulgarian split squat", MeasurementForm.Bodyweight),
+            ("Glute bridge", MeasurementForm.Bodyweight),
+            ("Hanging knee raise", MeasurementForm.Reps),
+            ("L-sit", MeasurementForm.Duration),
+            ("Hollow hold", MeasurementForm.Duration),
+            ("Side plank", MeasurementForm.Duration),
         ];
 
         Assert.Equal(approved, BuiltInExercises.All.Select(static exercise => (exercise.Name, exercise.Form)));
@@ -76,12 +94,14 @@ public sealed class BuiltInExercisesTests
     public void ABuiltInExerciseKeepsItsIdentifierAndKey()
     {
         ExerciseDefinition squat = BuiltInExercises.All[0];
-        ExerciseDefinition carry = BuiltInExercises.All[^1];
+        ExerciseDefinition carry = BuiltInExercises.All.Single(static exercise => string.Equals(exercise.BuiltInKey, "farmers-carry", StringComparison.Ordinal));
+        ExerciseDefinition sidePlank = BuiltInExercises.All.Single(static exercise => string.Equals(exercise.BuiltInKey, "side-plank", StringComparison.Ordinal));
 
         Assert.Equal(new Guid(0x6b796e78, 0x0000, 0x8000, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01), squat.Id);
         Assert.Equal("back-squat", squat.BuiltInKey);
         Assert.Equal(new Guid(0x6b796e78, 0x0000, 0x8000, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x24), carry.Id);
         Assert.Equal("farmers-carry", carry.BuiltInKey);
+        Assert.Equal(new Guid(0x6b796e78, 0x0000, 0x8000, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x36), sidePlank.Id);
     }
 
     [Fact]

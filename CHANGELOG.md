@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add 18 built-in bodyweight exercises (schema step 26). Pull: neutral-grip pull-up, wide-grip pull-up, muscle-up. Push: knee, incline, decline, wide, diamond, pike and archer push-up. Legs: bodyweight squat, pistol squat, Bulgarian split squat, glute bridge. Core: hanging knee raise, L-sit, hollow hold, side plank. A custom exercise with the same name stays separate, with its own history.
+
 ## 0.3.0
 
 - Add an in-app updater. Kynex checks GitHub for a newer release at launch and in Settings, Updates, and the Settings tab shows a dot when one is available. Update to X.Y.Z downloads the APK with progress and Cancel, checks its size, digest, package, version and signer, and hands it to the Android installer, which asks you to confirm. Kynex never installs while a workout is open. The app now has the `INTERNET` and `REQUEST_INSTALL_PACKAGES` permissions for the updater only.
