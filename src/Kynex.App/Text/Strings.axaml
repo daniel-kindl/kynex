@@ -124,7 +124,6 @@
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
     <x:String x:Key="HistoryRow">{4}. {0}, {1}. Duration {2}. {3}</x:String>
-    <x:String x:Key="HistoryRowDetail">{0} · Sets:&#160;{1}</x:String>
     <x:String x:Key="HistoryNoExercises">No exercises</x:String>
     <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
     <!-- Sets -->
@@ -172,7 +171,6 @@
     <x:String x:Key="SetsTitle">Sets</x:String>
     <x:String x:Key="NoSetsYet">No sets yet.</x:String>
     <x:String x:Key="ActivitiesTitle">Exercises</x:String>
-    <x:String x:Key="ActivitySets">Sets: {0}</x:String>
     <x:String x:Key="LastTime">Last time {0}</x:String>
     <x:String x:Key="LastTimeSeparator" xml:space="preserve"> · </x:String>
     <x:String x:Key="LastTimeMore">+{0}</x:String>

@@ -45,7 +45,7 @@
                         <TextBlock Classes="heading history" Classes.first="{Binding IsFirst}" Text="{Binding Text}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                     </DataTemplate>
                     <!-- A workout: its exercises first, so two workouts of one day differ at a glance, then the times and
-                         the sets. The active time is on the right, and a chevron says the row opens the detail. -->
+                         the sets, with an icon in place of the word Sets. The active time is on the right, and a chevron says the row opens the detail. -->
                     <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
                         <Button Classes="row history"
                                 Command="{Binding OpenCommand}"
@@ -55,7 +55,20 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
                                 <TextBlock Text="{Binding Names}" FontWeight="Medium" TextWrapping="Wrap" />
                                 <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ItemSpacing="{StaticResource Space3}">
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+                                        <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Classes="secondary tabular" Text="{Binding SetCount}" VerticalAlignment="Center">
+                                            <AutomationProperties.Name>
+                                                <MultiBinding StringFormat="{}{0} {1}">
+                                                    <Binding Source="{StaticResource DetailSets}" />
+                                                    <Binding Path="SetCount" />
+                                                </MultiBinding>
+                                            </AutomationProperties.Name>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </WrapPanel>
                                 <Path Grid.Column="2" Grid.RowSpan="2" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>

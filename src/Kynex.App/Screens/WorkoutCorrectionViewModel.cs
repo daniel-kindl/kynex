@@ -459,7 +459,8 @@ internal sealed class WorkoutCorrectionViewModel : Screen
         return new ActivityItem(
             activityId,
             name,
-            activity.IsCardio ? Context.Formatter.Format(TextKey.FORM_CARDIO) : Context.Formatter.Format(TextKey.ACTIVITY_SETS, Context.Formatter.Count(sets.Count)),
+            activity.IsCardio ? Context.Formatter.Format(TextKey.FORM_CARDIO) : Context.Formatter.Count(sets.Count),
+            activity.IsCardio ? null : Context.Formatter.Format(TextKey.DETAIL_SETS) + " " + Context.Formatter.Count(sets.Count),
             activity.IsCardio,
             sets,
             (

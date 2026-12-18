@@ -414,6 +414,7 @@ internal sealed class RoutineEditorViewModel : Screen
             activity.IsCardio
                 ? Context.Formatter.Format(TextKey.FORM_CARDIO)
                 : Context.Formatter.Format(TextKey.ROUTINE_TARGETS, Context.Formatter.Count(activity.Targets.Count)),
+            detailName: null,
             activity.IsCardio,
             [],
             (

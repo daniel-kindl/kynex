@@ -73,7 +73,10 @@
                                         <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
-                                                <TextBlock Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space1}">
+                                                    <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
+                                                    <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
+                                                </Grid>
                                             </StackPanel>
                                         </Button>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

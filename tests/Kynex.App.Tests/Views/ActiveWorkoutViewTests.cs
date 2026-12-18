@@ -103,7 +103,9 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
 
             TextBlock values = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, "100 kg × 5", System.StringComparison.Ordinal));
             Assert.True(values.IsEffectivelyVisible);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RestTitle"));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RestTitle") + " " + active.RestText);
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DetailSets") + " 1");
+            Assert.True(UiTree.HasIcon(window, "IconRest"));
         });
     }
 
