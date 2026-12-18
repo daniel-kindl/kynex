@@ -1,0 +1,18 @@
+date_utc=2026-12-17T18:01:00Z
+model=samsung SM-A146P
+soc=Mediatek MT6833
+ram=3670708 kB
+release=15
+sdk=35
+abi=arm64-v8a
+build=AP3A.240905.015.A2 A146PXXULEZJ3
+airplane_mode=0
+bluetooth=0
+battery_saver=0
+battery=AC powered=false USB powered=true level=79 temperature=250 
+thermal=Thermal Status: 0
+dotnet_sdk=11.0.100
+avalonia=12.2.1
+commit=e498476c4aee7126383224a1c755b6a816ed8f2d
+apk_sha256=24ac9bb57377401d7679264b8b91758e158ba43695f05aa47b943380025f9fab
+apk_version=0.1.0
