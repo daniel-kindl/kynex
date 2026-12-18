@@ -85,7 +85,9 @@ public sealed partial class ZoneBar : Control
 
         if (Zone >= 1 && Zone <= count)
         {
-            double x = Math.Clamp(Position, 0, 1) * Bounds.Width;
+            // The marker sits in the step of the zone, at the place of the value within the zone.
+            double within = Math.Clamp((Math.Clamp(Position, 0, 1) * count) - (Zone - 1), 0, 1);
+            double x = ((Zone - 1) * (step + STEP_GAP)) + (within * step);
             StreamGeometry marker = new();
             using (StreamGeometryContext stream = marker.Open())
             {

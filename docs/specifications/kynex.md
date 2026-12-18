@@ -310,8 +310,9 @@ table. These rules hold for every table:
 - A cardio activity shows the zone bar and the heart rate of the last 5
   minutes. A rest shows its passed share and the change of the heart rate
   since the set. Only a live value has a zone and a change (R15).
-- The workout detail shows the heart rate over the active time on the zone
-  bands, and the time in each zone as a bar. A chart follows the coverage
+- The workout detail shows the heart rate from the start to the end of the
+  workout on the zone bands. It shows the time in each zone as a bar. A
+  pause has no heart rate, so it is hatched as well. A chart follows the coverage
   rules of HR-001: a gap is hatched and the line never bridges it.
 - No onboarding, no dashboard, no motivational text.
 

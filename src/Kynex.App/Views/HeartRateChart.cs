@@ -23,9 +23,6 @@ namespace Kynex.App.Views;
     Justification = "Control brings the levels from Avalonia. The chart adds no level of its own.")]
 public sealed partial class HeartRateChart : Control
 {
-    /// <summary>The shortest uncovered time that the chart hatches. A shorter one is the time between two readings.</summary>
-    private static readonly TimeSpan s_shortestGap = TimeSpan.FromSeconds(2);
-
     private const double LINE_THICKNESS = 2;
     private const double HATCH_STEP = 6;
     private const double MARK_RADIUS = 4;
@@ -77,7 +74,7 @@ public sealed partial class HeartRateChart : Control
             return;
         }
 
-        HeartRatePoint[] points = [.. data.Points.Where(point => point.End > data.From && point.Start < data.To)];
+        HeartRatePoint[] points = Visible(data);
         bool bands = ShowBands && data.Boundaries.Count == ZoneSettings.ZoneCount + 1;
         (double low, double high) = Range(points, bands ? data.Boundaries : []);
         Typeface typeface = new(TextElement.GetFontFamily(this));
@@ -116,6 +113,18 @@ public sealed partial class HeartRateChart : Control
         {
             DrawAxes(context, data, plot, X, Y, typeface, secondary, bands);
         }
+    }
+
+    /// <summary>
+    /// Selects the intervals in the time range. A live value starts at the end of the range and has no length yet, so the
+    /// range includes its end.
+    /// </summary>
+    /// <param name="data">The chart data.</param>
+    /// <returns>The intervals in time order.</returns>
+    internal static HeartRatePoint[] Visible(HeartRateChartData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return [.. data.Points.Where(point => point.End >= data.From && point.Start <= data.To)];
     }
 
     /// <summary>Finds the area of the line: the bounds without the space of the axis labels.</summary>
@@ -205,7 +214,7 @@ public sealed partial class HeartRateChart : Control
         }
     }
 
-    /// <summary>Finds the gaps of a chart: each time in its range that no interval covers, from the shortest gap up.</summary>
+    /// <summary>Finds the gaps of a chart: each time in its range that no interval covers, however short (HR-001).</summary>
     /// <param name="data">The chart data.</param>
     /// <param name="points">The intervals in the range, in time order.</param>
     /// <returns>The gaps in time order.</returns>
@@ -214,7 +223,7 @@ public sealed partial class HeartRateChart : Control
         DateTimeOffset coveredUntil = data.From;
         foreach (HeartRatePoint point in points)
         {
-            if (point.Start - coveredUntil >= s_shortestGap)
+            if (point.Start > coveredUntil)
             {
                 yield return (coveredUntil, point.Start);
             }
@@ -225,7 +234,7 @@ public sealed partial class HeartRateChart : Control
             }
         }
 
-        if (data.To - coveredUntil >= s_shortestGap)
+        if (data.To > coveredUntil)
         {
             yield return (coveredUntil, data.To);
         }
@@ -272,10 +281,20 @@ public sealed partial class HeartRateChart : Control
     {
         if (bands)
         {
+            // The limits rise, so each label is above the one before. A label that would overlap it, as with a large font
+            // on a low chart, is left out: the zone numbers on the right still name each band.
+            double lastTop = double.MaxValue;
             foreach (int boundary in data.Boundaries.Take(ZoneSettings.ZoneCount))
             {
                 FormattedText label = Text(Count(boundary), typeface, brush);
-                context.DrawText(label, new Point(plot.Left - LABEL_GAP - label.Width, y(boundary) - (label.Height / 2)));
+                double top = y(boundary) - (label.Height / 2);
+                if (top + label.Height > lastTop)
+                {
+                    continue;
+                }
+
+                context.DrawText(label, new Point(plot.Left - LABEL_GAP - label.Width, top));
+                lastTop = top;
             }
         }
 

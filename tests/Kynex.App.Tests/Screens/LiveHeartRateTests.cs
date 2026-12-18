@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
 using Kynex.Core.Training;
@@ -78,11 +79,50 @@ public sealed class LiveHeartRateTests : IDisposable
         live.Show(Live(160), At(10), isActive: true, restStartedAt: null);
         live.Show(Live(130), At(11), isActive: true, restStartedAt: At(10));
 
-        Assert.True(live.HasRecovery);
-        Assert.Contains("30", live.RecoveryText, StringComparison.Ordinal);
+        Assert.Equal("−30 bpm since the set", live.RecoveryText);
 
         live.Show(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), At(12), isActive: true, restStartedAt: At(10));
         Assert.False(live.HasRecovery);
+    }
+
+    [Fact]
+    public async Task ADisconnectBeforeTheEndOfTheSetLeavesNoChangeAfterTheReconnect()
+    {
+        LiveHeartRate live = await LoadAsync();
+
+        live.Show(Live(160), At(8), isActive: true, restStartedAt: null);
+        live.Show(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), At(9), isActive: true, restStartedAt: null);
+        live.Show(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), At(10), isActive: true, restStartedAt: At(10));
+        live.Show(Live(130), At(12), isActive: true, restStartedAt: At(10));
+
+        Assert.False(live.HasRecovery);
+    }
+
+    [Fact]
+    public async Task TheValueAtTheEndOfTheSetStaysForARestLongerThanTheTrend()
+    {
+        LiveHeartRate live = await LoadAsync();
+
+        live.Show(Live(160), At(10), isActive: true, restStartedAt: null);
+        live.Show(Live(158), At(11), isActive: true, restStartedAt: At(10));
+        for (int second = 12; second <= 400; second++)
+        {
+            live.Show(Live(120), At(second), isActive: true, restStartedAt: At(10));
+        }
+
+        Assert.Equal("−40 bpm since the set", live.RecoveryText);
+    }
+
+    [Fact]
+    public async Task TheTrendShowsTheNewestLiveValue()
+    {
+        LiveHeartRate live = await LoadAsync();
+
+        live.Show(Live(150), At(1), isActive: true, restStartedAt: null);
+        live.Show(Live(160), At(2), isActive: true, restStartedAt: null);
+
+        Assert.Equal(160, Assert.IsType<HeartRatePoint[]>(HeartRateChart.Visible(live.Trend!), exactMatch: true)[^1].BeatsPerMinute);
+        Assert.True(live.Trend!.MarksLast);
     }
 
     [Fact]

@@ -87,7 +87,7 @@
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
-                    <!-- The heart rate over the active time, on the zone bands. Hatching marks each time with no heart rate:
+                    <!-- The heart rate from the start to the end, on the zone bands. Hatching marks each time with no heart rate, a pause too:
                          the line never bridges it (R15). The chart has a name for a screen reader. -->
                     <views:HeartRateChart Margin="0,8,0,0" Data="{Binding HeartRate.Chart}" ShowBands="True" ShowAxes="True" ChartHeight="200" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding HeartRate.HasChart}" AutomationProperties.Name="{Binding HeartRate.ChartName}" />
                     <TextBlock Classes="secondary" Text="{StaticResource HeartRateChartGaps}" IsVisible="{Binding HeartRate.HasGaps}" TextWrapping="Wrap" />

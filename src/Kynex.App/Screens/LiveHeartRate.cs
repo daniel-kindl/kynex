@@ -29,6 +29,8 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
     private ZoneSnapshot _zones = ZoneSnapshot.NotConfigured;
     private DateTimeOffset? _workoutStart;
     private bool _broken = true;
+    private DateTimeOffset? _restStartedAt;
+    private int? _setEndBpm;
 
     /// <summary>Gets a value indicating whether the workout has zones, so the zone bar shows.</summary>
     public bool HasZones => _zones.IsConfigured;
@@ -203,6 +205,29 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
         _broken = false;
     }
 
+    /// <summary>
+    /// Finds the value that covers an instant: a value covers the time up to the next value. The last value covers up to
+    /// 5 s while the state stays live. A break before the instant leaves it uncovered.
+    /// </summary>
+    /// <param name="at">The instant.</param>
+    /// <returns>The covering value, or null.</returns>
+    private HeartRatePoint? CoveredAt(DateTimeOffset at)
+    {
+        for (int index = _points.Count - 1; index >= 0; index--)
+        {
+            HeartRatePoint point = _points[index];
+            if (point.Start > at)
+            {
+                continue;
+            }
+
+            bool last = index == _points.Count - 1;
+            return at <= point.End || (last && !_broken && at - point.Start <= s_longestSample) ? point : null;
+        }
+
+        return null;
+    }
+
     private void ShowZone(int? live)
     {
         int zone = live is { } bpm && _zones.ZoneOf(bpm) is { } found ? found : 0;
@@ -219,18 +244,19 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
 
     private string Recovery(int? live, DateTimeOffset? restStartedAt)
     {
-        if (live is not { } now || restStartedAt is not { } at)
+        // The value at the end of the set is kept for the whole rest, so the trend window never drops it.
+        if (restStartedAt != _restStartedAt)
+        {
+            _restStartedAt = restStartedAt;
+            _setEndBpm = restStartedAt is { } at ? CoveredAt(at)?.BeatsPerMinute : null;
+        }
+
+        if (live is not { } now || _setEndBpm is not { } setEnd)
         {
             return string.Empty;
         }
 
-        HeartRatePoint? atSetEnd = _points.LastOrDefault(point => point.Start <= at && at - point.End <= s_longestSample);
-        if (atSetEnd is null)
-        {
-            return string.Empty;
-        }
-
-        int change = now - atSetEnd.BeatsPerMinute;
+        int change = now - setEnd;
         return change < 0
             ? _formatter.Format(TextKey.HEART_RATE_DROP, _formatter.Count(-change))
             : _formatter.Format(TextKey.HEART_RATE_RISE, _formatter.Count(change));

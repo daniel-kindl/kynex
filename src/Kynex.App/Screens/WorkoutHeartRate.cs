@@ -188,7 +188,7 @@ internal sealed class WorkoutHeartRate : ObservableObject
         return new ZoneShare(label, _context.Formatter.Duration(duration), _context.Formatter.Format(TextKey.ZONE_SHARE, _context.Formatter.Count(rounded)), percent, level);
     }
 
-    /// <summary>Shows the heart rate over the active time of the workout, by the coverage rules of the summary.</summary>
+    /// <summary>Shows the heart rate from the start to the end of the workout, by the coverage rules of the summary. A pause has no coverage.</summary>
     /// <param name="progress">The workout with its zones.</param>
     private void ShowChart(WorkoutProgress progress)
     {
