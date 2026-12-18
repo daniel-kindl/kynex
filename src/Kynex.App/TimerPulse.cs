@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Recording;
 using Kynex.Core.Training;
@@ -24,6 +25,7 @@ public sealed class TimerPulse
     private readonly TimeProvider _clock;
     private readonly TimerCueScheduler _restCues;
     private string _key = string.Empty;
+    private bool _wasPaused;
 
     internal TimerPulse(TimedSetRunner runner, WorkoutRecording recording, TimeProvider clock, ITimerCues cues, TimerAlertPreference alerts)
     {
@@ -69,9 +71,14 @@ public sealed class TimerPulse
     /// <summary>Moves the timers to the clock. The shell calls it once a second on every screen, and a host calls it while a timer counts.</summary>
     public void Tick()
     {
-        _runner.Tick();
         WorkoutSession? session = _recording.OpenSession;
-        if (session?.Rest is { } rest)
+        FollowPause(session);
+        _runner.Tick();
+        if (session is { State: WorkoutSessionState.Paused })
+        {
+            // A paused rest is frozen. It gives no cue, and the cues that it gave stay in the history, so the resume goes on from there.
+        }
+        else if (session?.Rest is { } rest)
         {
             DateTimeOffset now = _clock.GetUtcNow();
             _restCues.ObserveRest(session.GetRestRemaining(now), rest.StartedAt, session.GetRestOverrun(now) ?? TimeSpan.Zero);
@@ -85,10 +92,48 @@ public sealed class TimerPulse
     }
 
     /// <summary>Stops the running timed set as the Stop button of the screen does, and cancels the lead-in. A paused or idle timer does nothing.</summary>
+    /// <param name="runId">The run that the action was made for.</param>
     /// <returns>A task that completes when the store answered.</returns>
-    public Task StopTimedSetAsync()
+    public Task StopTimedSetAsync(Guid runId)
     {
-        return _runner.Timer.State is TimedSetState.LeadIn or TimedSetState.Running or TimedSetState.Overtime ? _runner.StopAsync() : Task.CompletedTask;
+        _ = runId;
+        bool isThisRun = runId != Guid.Empty && runId == _runner.RunId;
+        return isThisRun && _runner.Timer.State is TimedSetState.LeadIn or TimedSetState.Running or TimedSetState.Overtime ? _runner.StopAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Pauses the workout as the Pause action of the notification does. The timed set freezes first and saves a set that ends now,
+    /// as the pause of the screen does, so the target cannot pass while the store writes and no set is saved against a paused workout.
+    /// </summary>
+    /// <returns>A task that completes when the workout followed.</returns>
+    public async Task PauseWorkoutAsync()
+    {
+        _runner.Pause();
+        await _runner.SettleAsync().ConfigureAwait(true);
+        await _recording.PauseFromNotificationAsync(CancellationToken.None).ConfigureAwait(true);
+        await _recording.WhenIdleAsync(CancellationToken.None).ConfigureAwait(true);
+        if (_recording.OpenSession is { State: WorkoutSessionState.Active })
+        {
+            // The pause did not happen, so the timer goes on.
+            _runner.Resume();
+        }
+
+        Tick();
+    }
+
+    /// <summary>Resumes the workout as the Resume action of the notification does.</summary>
+    /// <returns>A task that completes when the workout followed.</returns>
+    public async Task ResumeWorkoutAsync()
+    {
+        await _recording.ResumeFromNotificationAsync(CancellationToken.None).ConfigureAwait(true);
+        await _recording.WhenIdleAsync(CancellationToken.None).ConfigureAwait(true);
+        if (_recording.OpenSession is { State: WorkoutSessionState.Active })
+        {
+            // The recording is newer than any screen here, and a screen may sleep with the phone.
+            _runner.Resume();
+        }
+
+        Tick();
     }
 
     private static TimeSpan? Sooner(TimeSpan? first, TimeSpan? second)
@@ -102,10 +147,36 @@ public sealed class TimerPulse
         return first is { } current && current < wait ? current : wait;
     }
 
+    /// <summary>
+    /// Pauses and resumes the timed set with the workout, whoever paused it: the screen, the notification or another path. It acts on the
+    /// change only, so a timer that a screen froze for a moment, for example while the workout ends, is not resumed by a tick. A screen
+    /// that shows the set follows the workout itself, from its own reload, which is newer than the snapshot of the recording, so the
+    /// pulse leaves the change to it and follows only while no screen shows the set.
+    /// </summary>
+    /// <param name="session">The open session as the last sync read it.</param>
+    private void FollowPause(WorkoutSession? session)
+    {
+        bool isPaused = session is { State: WorkoutSessionState.Paused };
+        if (isPaused == _wasPaused || _runner.Presenter is not null)
+        {
+            return;
+        }
+
+        _wasPaused = isPaused;
+        if (isPaused)
+        {
+            _runner.Pause();
+        }
+        else
+        {
+            _runner.Resume();
+        }
+    }
+
     private TimerStatus Timed(WorkoutSession? session, TimerKind kind, TimeSpan time)
     {
         string name = session?.Activities.FirstOrDefault(activity => activity.Id == _runner.ActivityId)?.ExerciseName ?? string.Empty;
-        return new TimerStatus(kind, name, _runner.SetNumber, time);
+        return new TimerStatus(kind, name, _runner.SetNumber, time, _runner.RunId);
     }
 
     private TimerStatus RestStatus(WorkoutSession? session)
@@ -128,7 +199,7 @@ public sealed class TimerPulse
         TimerStatus status = Status;
         string key = status.Kind == TimerKind.Rest && _recording.OpenSession?.Rest is { } rest
             ? string.Create(CultureInfo.InvariantCulture, $"{status.Kind}|{rest.StartedAt.UtcTicks}|{rest.Duration.Ticks}")
-            : string.Create(CultureInfo.InvariantCulture, $"{status.Kind}|{status.Name}|{status.SetNumber}");
+            : string.Create(CultureInfo.InvariantCulture, $"{status.Kind}|{status.Name}|{status.SetNumber}|{status.RunId}");
         if (!string.Equals(key, _key, StringComparison.Ordinal))
         {
             _key = key;

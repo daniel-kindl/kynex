@@ -240,8 +240,13 @@ device check can prove.
   A timed set and a rest keep working with the screen off or locked. The
   service ticks the timers on the main thread of the app, with a partial wake
   lock while one counts. The alerts fire on time, and a set saves at its target.
-  This needs the service, so it needs a Bluetooth permission (see above).
-  Without the service, the timers run only while Kynex shows.
+  The service has the type specialUse for the timers. So a workout without a
+  sensor, or without a Bluetooth permission, gets the same lock-screen timer.
+  With a Bluetooth permission the service has the type connectedDevice too,
+  for the sensor. It takes that type when the permission comes later.
+  A pause or a resume pauses or resumes the timed set, from the notification
+  or from the app. A rest that is paused gives no cue. A Stop action carries
+  the run that it was made for, so a late action never stops another set.
   While a timed set or a rest counts, the notification shows the countdown
   with the system chronometer, so Kynex posts no update for each second. A
   timed set has a Stop action, and Cancel in the lead-in. It stops the set and
@@ -256,6 +261,10 @@ device check can prove.
   timer and its Stop for the notification (unit tests with a manual clock).
   AC: with the screen off, a timed set of 15 s gives its cues on time and
   saves itself. Its notification shows the countdown with Stop (device check).
+  AC: the same run works with the Bluetooth permission revoked (device check).
+  AC: a pause from the notification freezes the timed set with no screen
+  (unit test). A late Stop of an earlier set does not stop the next set (unit
+  test).
 
 ### Data ownership
 

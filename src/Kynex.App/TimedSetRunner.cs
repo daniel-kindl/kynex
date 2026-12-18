@@ -28,6 +28,9 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
     /// <summary>Gets the state machine.</summary>
     public TimedSetTimer Timer { get; } = new(clock, cues, alerts);
 
+    /// <summary>Gets the identity of the running set, or empty while no set runs. A Stop action of a notification carries it, so a late action cannot stop a later set.</summary>
+    public Guid RunId { get; private set; }
+
     /// <summary>Gets the workout of the running set, or null.</summary>
     public Guid? SessionId { get; private set; }
 
@@ -98,7 +101,7 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
             return false;
         }
 
-        (SessionId, ActivityId, SetNumber) = (marker.SessionId, marker.ActivityId, marker.SetNumber);
+        (SessionId, ActivityId, SetNumber, RunId) = (marker.SessionId, marker.ActivityId, marker.SetNumber, Guid.NewGuid());
         (Template, IsWarmup, _saveStarted, LastOutcome) = (template, isWarmup, false, null);
         NotifyChanged();
         return true;
@@ -243,7 +246,7 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
     private void Clear()
     {
         Timer.Reset();
-        (SessionId, ActivityId, SetNumber, Template, IsWarmup, IsSaving, _saveStarted) = (null, null, 0, null, false, false, false);
+        (SessionId, ActivityId, SetNumber, RunId, Template, IsWarmup, IsSaving, _saveStarted) = (null, null, 0, Guid.Empty, null, false, false, false);
         _saving = Task.CompletedTask;
         NotifyChanged();
     }

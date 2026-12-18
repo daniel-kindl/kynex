@@ -9,6 +9,8 @@
   <!-- The service ticks the timers with the screen off, and a partial wake lock keeps the CPU awake while one counts (R16). A normal permission. -->
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- The service keeps the timers going with the screen off also in a workout without a sensor (R16). -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
   <!-- The updater only: the check and the download from GitHub, and the handoff to the Android installer (R20 to R23). -->

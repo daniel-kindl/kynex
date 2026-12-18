@@ -195,7 +195,7 @@ public sealed class TimerPulseTests : IDisposable
         Advance(TimeSpan.FromSeconds(3 + 7));
         Pulse.Tick();
 
-        await Pulse.StopTimedSetAsync();
+        await Pulse.StopTimedSetAsync(Pulse.Status.RunId);
 
         Assert.Equal([7], await SavedSecondsAsync(sessionId));
         await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
@@ -210,7 +210,7 @@ public sealed class TimerPulseTests : IDisposable
         Advance(TimeSpan.FromSeconds(1));
         Pulse.Tick();
 
-        await Pulse.StopTimedSetAsync();
+        await Pulse.StopTimedSetAsync(Pulse.Status.RunId);
 
         Assert.Empty(await SavedSecondsAsync(sessionId));
         Assert.Equal(TimerKind.None, Pulse.Status.Kind);
@@ -220,19 +220,112 @@ public sealed class TimerPulseTests : IDisposable
     public async Task StopDoesNothingWhileTheWorkoutIsPausedOrNothingRuns()
     {
         (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
-        await Pulse.StopTimedSetAsync();
+        await Pulse.StopTimedSetAsync(Guid.Empty);
         Assert.True(active.Timed.IsIdle);
 
         await active.Timed.StartCommand.ExecuteAsync();
         Advance(TimeSpan.FromSeconds(3 + 4));
         Pulse.Tick();
+        Guid runId = Pulse.Status.RunId;
         await active.PauseCommand.ExecuteAsync();
         Assert.Equal(TimerKind.None, Pulse.Status.Kind);
 
-        await Pulse.StopTimedSetAsync();
+        await Pulse.StopTimedSetAsync(runId);
 
         Assert.True(active.Timed.IsBusy);
         Assert.Empty(await SavedSecondsAsync(sessionId));
+    }
+
+    [Fact]
+    public async Task AStopFromTheNotificationOfAnEarlierSetDoesNotStopTheNextSet()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(TimeSpan.FromSeconds(3 + 5));
+        Pulse.Tick();
+        Guid first = Pulse.Status.RunId;
+        Assert.NotEqual(Guid.Empty, first);
+        await Pulse.StopTimedSetAsync(first);
+        await WaitForIdleAsync(active);
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(TimeSpan.FromSeconds(3 + 2));
+        Pulse.Tick();
+        Guid second = Pulse.Status.RunId;
+        Assert.NotEqual(first, second);
+
+        await Pulse.StopTimedSetAsync(first);
+        Assert.Equal(TimerKind.Run, Pulse.Status.Kind);
+        Assert.Equal([5], await SavedSecondsAsync(sessionId));
+
+        await Pulse.StopTimedSetAsync(second);
+        Assert.Equal([5, 2], await SavedSecondsAsync(sessionId));
+    }
+
+    [Fact]
+    public async Task APauseAndAResumeFromTheNotificationHoldAndContinueTheTimedSetWithNoScreen()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(TimeSpan.FromSeconds(3 + 4));
+        Pulse.Tick();
+        active.Deactivate();
+
+        await Pulse.PauseWorkoutAsync();
+        Advance(TimeSpan.FromMinutes(2));
+        Pulse.Tick();
+        await Task.Delay(100, TestWorkspace.Cancel);
+
+        Assert.Equal(TimerKind.None, Pulse.Status.Kind);
+        Assert.Empty(await SavedSecondsAsync(sessionId));
+
+        await Pulse.ResumeWorkoutAsync();
+        TimerStatus resumed = Pulse.Status;
+        Assert.Equal(TimerKind.Run, resumed.Kind);
+        Assert.InRange(resumed.Time, TimeSpan.FromSeconds(25), TimeSpan.FromSeconds(27));
+    }
+
+    [Fact]
+    public async Task APauseOfTheWorkoutFromAnySourceHoldsTheTimedSetWithNoScreen()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(TimeSpan.FromSeconds(3 + 4));
+        Pulse.Tick();
+        active.Deactivate();
+
+        _ = await _workspace.Services.Sessions.PauseAsync(sessionId, TestWorkspace.Cancel);
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        Pulse.Tick();
+        Advance(TimeSpan.FromMinutes(2));
+        Pulse.Tick();
+        await Task.Delay(100, TestWorkspace.Cancel);
+
+        Assert.Equal(TimerKind.None, Pulse.Status.Kind);
+        Assert.Empty(await SavedSecondsAsync(sessionId));
+
+        _ = await _workspace.Services.Sessions.ResumeAsync(sessionId, TestWorkspace.Cancel);
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        Pulse.Tick();
+        Assert.Equal(TimerKind.Run, Pulse.Status.Kind);
+    }
+
+    [Fact]
+    public async Task ARestPausedInsideTheLastThreeSecondsGivesNoCueAndKeepsItsHistory()
+    {
+        (Guid sessionId, _) = await StartRestAsync();
+        Pulse.Tick();
+        Advance(TimeSpan.FromMilliseconds(87_200));
+        _ = await _workspace.Services.Sessions.PauseAsync(sessionId, TestWorkspace.Cancel);
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        _workspace.Cues.Calls.Clear();
+
+        Advance(TimeSpan.FromMinutes(10));
+        Pulse.Tick();
+        Pulse.Tick();
+
+        Assert.Empty(_workspace.Cues.Calls);
     }
 
     [Fact]

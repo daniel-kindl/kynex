@@ -103,8 +103,8 @@ recover the original zone.
   5 or 10. NULL means the shipped 3 s, and the rest default can be NULL too.
   Since schema 28, timer_alert is the setting Timer alerts: `sound-and-vibration`,
   `vibration` or `off`. NULL means the shipped `sound-and-vibration`. The column
-  has no CHECK, because ALTER TABLE ADD COLUMN cannot carry one. Kynex reads a
-  text that it does not know as NULL.
+  has no CHECK, although SQLite allows one on an added column. Kynex checks the
+  text when it reads it and reads a text that it does not know as NULL.
 - **display_setting** (id, weight_unit, distance_unit). Display preferences
   leave stored units unchanged.
 

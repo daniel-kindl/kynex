@@ -27,6 +27,7 @@ public sealed partial class ReleaseAuditTests
         ["android.permission.VIBRATE"] = "the vibration of the timer alerts (R6, R24)",
         ["android.permission.WAKE_LOCK"] = "a partial wake lock while a timer counts with the screen off (R16, R24)",
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R16)",
+        ["android.permission.FOREGROUND_SERVICE_SPECIAL_USE"] = "the foreground service type of the timers in a workout without a sensor (R16)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R13)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R13)",
         ["android.permission.INTERNET"] = "the update check and the APK download, only to GitHub (R20, R21, R23)",
