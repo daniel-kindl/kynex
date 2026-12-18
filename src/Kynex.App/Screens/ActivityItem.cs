@@ -7,7 +7,7 @@ namespace Kynex.App.Screens;
 /// <summary>An activity of the active workout: a strength exercise or a cardio block.</summary>
 /// <param name="activityId">The activity.</param>
 /// <param name="name">The exercise name or the cardio kind.</param>
-/// <param name="detail">The number of sets, or the cardio state.</param>
+/// <param name="detail">The number of sets, which an icon labels, or the cardio state.</param>
 /// <param name="isCardio">True for a cardio activity.</param>
 /// <param name="sets">The recorded sets.</param>
 /// <param name="names">The accessible names of the actions: select, move up, move down and remove.</param>

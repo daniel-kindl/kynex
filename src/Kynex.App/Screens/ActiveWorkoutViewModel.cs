@@ -593,7 +593,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         return new ActivityItem(
             activityId,
             name,
-            activity.IsCardio ? CardioDetail(activity) : Context.Formatter.Format(TextKey.ACTIVITY_SETS, Context.Formatter.Count(sets.Count)),
+            activity.IsCardio ? CardioDetail(activity) : Context.Formatter.Count(sets.Count),
             activity.IsCardio,
             sets,
             (

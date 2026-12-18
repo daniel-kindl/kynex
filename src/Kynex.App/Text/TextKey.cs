@@ -31,8 +31,6 @@ internal static class TextKey
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
 
-    /// <summary>The secondary line of a History row. {0} is the times, {1} is the number of sets.</summary>
-    internal const string HISTORY_ROW_DETAIL = "HistoryRowDetail";
 
     /// <summary>The name line of a History row for a workout with no activities.</summary>
     internal const string HISTORY_NO_EXERCISES = "HistoryNoExercises";
@@ -154,8 +152,6 @@ internal static class TextKey
     /// <summary>The accessible name of a picker choice. {0} is the name.</summary>
     internal const string ADD_ACTIVITY_NAME = "AddActivityName";
 
-    /// <summary>The number of sets of an activity. {0} is the number.</summary>
-    internal const string ACTIVITY_SETS = "ActivitySets";
 
     /// <summary>The accessible name of the select action. {0} is the name.</summary>
     internal const string SELECT_ACTIVITY_NAME = "SelectActivityName";

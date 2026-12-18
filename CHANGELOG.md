@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Switch the icons to Tabler Icons (MIT). Icons replace the words that label a value: the active time, Start, End, Paused time, Exercises and Sets on the workout detail, the number of sets in History and in the exercise rows, and Rest above the rest timer. A screen reader still reads the words.
+
 - Add 18 built-in bodyweight exercises (schema step 26). Pull: neutral-grip pull-up, wide-grip pull-up, muscle-up. Push: knee, incline, decline, wide, diamond, pike and archer push-up. Legs: bodyweight squat, pistol squat, Bulgarian split squat, glute bridge. Core: hanging knee raise, L-sit, hollow hold, side plank. A custom exercise with the same name stays separate, with its own history.
 
 ## 0.3.0

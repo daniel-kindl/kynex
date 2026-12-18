@@ -404,7 +404,10 @@
                                                 <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
-                                                        <TextBlock Classes="secondary tabular" Text="{Binding Detail}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+                                                            <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
+                                                            <TextBlock Classes="secondary tabular" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Button>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -474,9 +477,16 @@
                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                     </Button>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="72">
-                        <TextBlock Classes="label" Text="{StaticResource RestTitle}" HorizontalAlignment="Center" IsVisible="{Binding !IsRestOver}" />
+                        <Path Classes="icon" Data="{StaticResource IconRest}" Stroke="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" IsVisible="{Binding !IsRestOver}" />
                         <TextBlock Classes="label" Text="{StaticResource RestOver}" HorizontalAlignment="Center" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Classes="title tabular" Text="{Binding RestText}" HorizontalAlignment="Center" />
+                        <TextBlock Classes="title tabular" Text="{Binding RestText}" HorizontalAlignment="Center">
+                            <AutomationProperties.Name>
+                                <MultiBinding StringFormat="{}{0} {1}">
+                                    <Binding Source="{StaticResource RestTitle}" />
+                                    <Binding Path="RestText" />
+                                </MultiBinding>
+                            </AutomationProperties.Name>
+                        </TextBlock>
                     </StackPanel>
                     <Button Grid.Column="2" Classes="icon stepper small" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}">
                         <Path Classes="icon" Data="{StaticResource IconPlus}" />

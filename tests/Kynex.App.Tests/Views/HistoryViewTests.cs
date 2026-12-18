@@ -75,7 +75,10 @@ public sealed class HistoryViewTests : IDisposable
             await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            _ = UiTree.Find<TextBlock>(window, "23:30 to 00:40 (next day) · Sets:\u00A00");
+            _ = UiTree.Find<TextBlock>(window, "23:30 to 00:40 (next day)");
+            TextBlock sets = UiTree.Find<TextBlock>(window, UiTree.Text("DetailSets") + " 0");
+            Assert.Equal("0", sets.Text);
+            Assert.True(UiTree.HasIcon(window, "IconSets"));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "History-midnight");
         });
@@ -98,7 +101,7 @@ public sealed class HistoryViewTests : IDisposable
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteWorkout"))).ConfigureAwait(true);
 
-            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("DurationLabel")));
+            Assert.False(UiTree.HasLabeled(window, UiTree.Text("DurationLabel")));
             Button cancel = UiTree.Find<Button>(window, UiTree.Text("Cancel"));
             Assert.Same(cancel, window.FocusManager?.GetFocusedElement());
             Assert.True(cancel.TranslatePoint(new Point(0, cancel.Bounds.Height), window)!.Value.Y <= window.Height, "Cancel is outside the window.");
@@ -108,7 +111,7 @@ public sealed class HistoryViewTests : IDisposable
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-delete-{textScale * 100:F0}"));
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Cancel"))).ConfigureAwait(true);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel"));
+            Assert.True(UiTree.HasLabeled(window, UiTree.Text("DurationLabel")));
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteWorkout"))).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteWorkout"))).ConfigureAwait(true);

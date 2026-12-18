@@ -104,6 +104,25 @@ internal static class UiTree
         return All<T>(root).Any(control => string.Equals(NameOf(control), name, StringComparison.Ordinal));
     }
 
+    /// <summary>Tells whether a visible icon draws the geometry of a resource.</summary>
+    /// <param name="root">The window.</param>
+    /// <param name="key">The key of the icon geometry, for example "IconSets".</param>
+    /// <returns>True when a visible path has the geometry.</returns>
+    public static bool HasIcon(Visual root, string key)
+    {
+        Assert.True(Application.Current!.TryGetResource(key, theme: null, out object? geometry), $"No icon resource {key}.");
+        return All<Avalonia.Controls.Shapes.Path>(root).Any(path => ReferenceEquals(path.Data, geometry));
+    }
+
+    /// <summary>Tells whether a visible control has a name that starts with a label and a space, such as "Rest 1:30".</summary>
+    /// <param name="root">The window.</param>
+    /// <param name="label">The label, for example "Rest".</param>
+    /// <returns>True when a visible text block has such a name.</returns>
+    public static bool HasLabeled(Visual root, string label)
+    {
+        return All<TextBlock>(root).Any(block => NameOf(block)?.StartsWith(label + " ", StringComparison.Ordinal) == true);
+    }
+
     public static string Text(string key)
     {
         Assert.True(Application.Current!.TryGetResource(key, theme: null, out object? value), $"No string resource {key}.");

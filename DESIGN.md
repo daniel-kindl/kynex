@@ -136,7 +136,7 @@ The owner rejected gamification pressure, glass effects, neon gradients, decorat
 - One accent color for actions, selection and focus.
 - Large touch targets: 48 dp for each control, 56 dp for primary workout actions.
 - Tabular digits for each number that changes.
-- Outline icons with a 2 dp stroke on a 24 dp grid.
+- Outline icons from Tabler Icons with a 2 dp stroke on a 24 dp grid.
 
 ## Colors
 
@@ -179,6 +179,8 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 **The Calm Finish Rule.** An ordinary Finish Workout is never red. Danger Red is only for an action that deletes data, after a named confirmation.
 
 **The Not By Color Alone Rule.** Each status also has text and an icon. Color only supports them.
+
+**The Icon Label Rule.** An icon replaces a word only where it labels a value. These values are the active time, the start, the end and the paused time. The number of exercises, the number of sets and the rest time also have an icon. The word stays in the accessible name of the value, for example "Sets 3". Actions, destructive actions, confirmations, warnings and field labels with a unit keep their words.
 
 ## Typography
 

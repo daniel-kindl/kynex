@@ -51,8 +51,8 @@ internal sealed class HistoryItem
     /// <summary>Gets the number of exercises and sets, as text.</summary>
     public string Size => Text.Size;
 
-    /// <summary>Gets the times and the number of sets, as one secondary line of the row.</summary>
-    public string Detail => Text.Detail;
+    /// <summary>Gets the number of sets, for example "3". An icon shows what it counts.</summary>
+    public string SetCount => Text.SetCount;
 
     /// <summary>Gets the text that a screen reader reads for the row.</summary>
     public string AccessibleName => Text.AccessibleName;
@@ -77,9 +77,9 @@ internal sealed class HistoryItem
             time,
             duration,
             size,
-            _context.Formatter.Format(TextKey.HISTORY_ROW_DETAIL, time, _workout.SetCount),
+            _context.Formatter.Count(_workout.SetCount),
             _context.Formatter.Format(TextKey.HISTORY_ROW, date, time, duration, size, names));
     }
 
-    private sealed record RowText(string Date, string Names, string Times, string Duration, string Size, string Detail, string AccessibleName);
+    private sealed record RowText(string Date, string Names, string Times, string Duration, string Size, string SetCount, string AccessibleName);
 }
