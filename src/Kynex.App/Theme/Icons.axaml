@@ -1,36 +1,36 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
-        Outline icons on a 24 dp grid with a 2 dp stroke. The paths follow Lucide (ISC license,
+        Outline icons on a 24 dp grid with a 2 dp stroke. The paths are Tabler Icons 3.31.0 (MIT license,
         see Icons.LICENSE). Draw each one with a Path of the class "icon".
     -->
-    <StreamGeometry x:Key="IconWorkouts">M14.4 14.4 9.6 9.6 M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z M21.5 21.5l-1.4-1.4 M3.9 3.9 2.5 2.5 M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z</StreamGeometry>
-    <StreamGeometry x:Key="IconHistory">M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2</StreamGeometry>
-    <StreamGeometry x:Key="IconBack">M15 18l-6-6 6-6</StreamGeometry>
-    <StreamGeometry x:Key="IconPlus">M5 12h14 M12 5v14</StreamGeometry>
-    <StreamGeometry x:Key="IconMinus">M5 12h14</StreamGeometry>
-    <StreamGeometry x:Key="IconCheck">M20 6 9 17l-5-5</StreamGeometry>
-    <StreamGeometry x:Key="IconClose">M18 6 6 18 M6 6l12 12</StreamGeometry>
-    <StreamGeometry x:Key="IconMoveUp">M5 12l7-7 7 7 M12 19V5</StreamGeometry>
-    <StreamGeometry x:Key="IconMoveDown">M12 5v14 M19 12l-7 7-7-7</StreamGeometry>
-    <StreamGeometry x:Key="IconDelete">M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2</StreamGeometry>
-    <StreamGeometry x:Key="IconEdit">M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z</StreamGeometry>
-    <StreamGeometry x:Key="IconPause">M14 4h4v16h-4z M6 4h4v16H6z</StreamGeometry>
-    <StreamGeometry x:Key="IconPlay">M6 3l14 9-14 9z</StreamGeometry>
-    <StreamGeometry x:Key="IconFinish">M4 22v-7 M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z</StreamGeometry>
-    <StreamGeometry x:Key="IconTimer">M10 2h4 M12 14l3-3 M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0z</StreamGeometry>
-    <StreamGeometry x:Key="IconHeartRate">M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2</StreamGeometry>
-    <StreamGeometry x:Key="IconSettings">M20 7h-9 M14 17H5 M17 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z</StreamGeometry>
-    <StreamGeometry x:Key="IconDone">M21.801 10A10 10 0 1 1 17 3.335 M9 11l3 3L22 4</StreamGeometry>
-    <StreamGeometry x:Key="IconAlert">M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 8v4 M12 16h.01</StreamGeometry>
-    <StreamGeometry x:Key="IconGear">M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z</StreamGeometry>
-    <StreamGeometry x:Key="IconChevronRight">M9 18l6-6-6-6</StreamGeometry>
-    <StreamGeometry x:Key="IconRepeat">M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3</StreamGeometry>
-    <StreamGeometry x:Key="IconSave">M11 12H3 M16 6H3 M16 18H3 M18 9v6 M21 12h-6</StreamGeometry>
-    <StreamGeometry x:Key="IconArchive">M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4</StreamGeometry>
-    <StreamGeometry x:Key="IconDatabase">M21 5a9 3 0 1 1-18 0 9 3 0 0 1 18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0</StreamGeometry>
-    <StreamGeometry x:Key="IconStop">M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z</StreamGeometry>
-    <StreamGeometry x:Key="IconRefresh">M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16 M8 16H3v5</StreamGeometry>
-    <StreamGeometry x:Key="IconDownload">M12 15V3 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5</StreamGeometry>
-    <StreamGeometry x:Key="IconSkip">M5 4l10 8-10 8z M19 5v14</StreamGeometry>
+    <StreamGeometry x:Key="IconWorkouts">M2 12h1 M6 8h-2a1 1 0 0 0 -1 1v6a1 1 0 0 0 1 1h2 M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1z M9 12h6 M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1 -1v-10a1 1 0 0 0 -1 -1h-1a1 1 0 0 0 -1 1z M18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-2 M22 12h-1</StreamGeometry>
+    <StreamGeometry x:Key="IconHistory">M12 8l0 4l2 2 M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5</StreamGeometry>
+    <StreamGeometry x:Key="IconBack">M15 6l-6 6l6 6</StreamGeometry>
+    <StreamGeometry x:Key="IconPlus">M12 5l0 14 M5 12l14 0</StreamGeometry>
+    <StreamGeometry x:Key="IconMinus">M5 12l14 0</StreamGeometry>
+    <StreamGeometry x:Key="IconCheck">M5 12l5 5l10 -10</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M18 6l-12 12 M6 6l12 12</StreamGeometry>
+    <StreamGeometry x:Key="IconMoveUp">M12 5l0 14 M18 11l-6 -6 M6 11l6 -6</StreamGeometry>
+    <StreamGeometry x:Key="IconMoveDown">M12 5l0 14 M18 13l-6 6 M6 13l6 6</StreamGeometry>
+    <StreamGeometry x:Key="IconDelete">M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3</StreamGeometry>
+    <StreamGeometry x:Key="IconEdit">M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4</StreamGeometry>
+    <StreamGeometry x:Key="IconPause">M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z</StreamGeometry>
+    <StreamGeometry x:Key="IconPlay">M7 4v16l13 -8z</StreamGeometry>
+    <StreamGeometry x:Key="IconFinish">M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9z M5 21v-7</StreamGeometry>
+    <StreamGeometry x:Key="IconTimer">M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0z M14.5 10.5l-2.5 2.5 M17 8l1 -1 M14 3h-4</StreamGeometry>
+    <StreamGeometry x:Key="IconHeartRate">M19.5 13.572l-7.5 7.428l-2.896 -2.868m-6.117 -8.104a5 5 0 0 1 9.013 -3.022a5 5 0 1 1 7.5 6.572 M3 13h2l2 3l2 -6l1 3h3</StreamGeometry>
+    <StreamGeometry x:Key="IconSettings">M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 6l8 0 M16 6l4 0 M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 12l2 0 M10 12l10 0 M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M4 18l11 0 M19 18l1 0</StreamGeometry>
+    <StreamGeometry x:Key="IconDone">M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M9 12l2 2l4 -4</StreamGeometry>
+    <StreamGeometry x:Key="IconAlert">M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0 M12 8v4 M12 16h.01</StreamGeometry>
+    <StreamGeometry x:Key="IconGear">M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronRight">M9 6l6 6l-6 6</StreamGeometry>
+    <StreamGeometry x:Key="IconRepeat">M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3 M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3</StreamGeometry>
+    <StreamGeometry x:Key="IconSave">M19 8h-14 M5 12h9 M11 16h-6 M15 16h6 M18 13v6</StreamGeometry>
+    <StreamGeometry x:Key="IconArchive">M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10 M10 12l4 0</StreamGeometry>
+    <StreamGeometry x:Key="IconDatabase">M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0 M4 6v6a8 3 0 0 0 16 0v-6 M4 12v6a8 3 0 0 0 16 0v-6</StreamGeometry>
+    <StreamGeometry x:Key="IconStop">M5 5m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z</StreamGeometry>
+    <StreamGeometry x:Key="IconRefresh">M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4 M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4</StreamGeometry>
+    <StreamGeometry x:Key="IconDownload">M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2 M7 11l5 5l5 -5 M12 4l0 12</StreamGeometry>
+    <StreamGeometry x:Key="IconSkip">M4 5v14l12 -7z M20 5l0 14</StreamGeometry>
 </ResourceDictionary>
