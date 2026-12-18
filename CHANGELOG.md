@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The screen stays on and does not lock while a workout is active and Kynex shows, so you can read it between sets and during cardio. A pause, a finish or a discard lets the screen turn off again. The power button still locks the phone.
+
 ## 0.4.0
 
 - Switch the icons to Tabler Icons (MIT). An icon replaces the word Sets in History and in the exercise rows, and the word Rest above the rest timer. A screen reader still reads the words.
