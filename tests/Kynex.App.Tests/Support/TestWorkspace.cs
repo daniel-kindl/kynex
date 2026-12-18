@@ -48,6 +48,8 @@ internal sealed class TestWorkspace : IDisposable
 
     public FakeScreenWake Screen { get; } = new();
 
+    public FakeRestAlert RestAlert { get; } = new();
+
     public HeartRateStore HeartRateStore { get; private set; } = null!;
 
     public FailingSessionRepository Sessions { get; private set; } = null!;
@@ -128,6 +130,7 @@ internal sealed class TestWorkspace : IDisposable
         {
             Backup = BackupKit.Create(store, Clock),
             Version = Version,
+            RestAlert = RestAlert,
             Updates = HasUpdater ? Updates.Create(sessions) : null,
         };
     }
