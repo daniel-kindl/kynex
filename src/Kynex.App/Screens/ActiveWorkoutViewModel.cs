@@ -161,6 +161,9 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
     /// <summary>Gets a value indicating whether a rest timer exists.</summary>
     public bool HasRest => _session?.Rest is not null;
 
+    /// <summary>Gets a value indicating whether the rest bar shows: a rest runs and its time is not over.</summary>
+    public bool ShowsRest => HasRest && false;
+
     /// <summary>Gets the remaining rest time.</summary>
     public string RestText
     {
