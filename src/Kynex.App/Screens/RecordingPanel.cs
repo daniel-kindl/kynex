@@ -134,12 +134,19 @@ internal sealed class RecordingPanel(ScreenContext context) : ObservableObject
     }
 
     /// <summary>
-    /// Reads the notification state again. The screen calls it once a second, so the line goes soon after the user
-    /// allows notifications in the system settings.
+    /// Reads the notification state again. The screen calls it once a second, so the line goes and the notification
+    /// shows soon after the user allows notifications in the system settings.
     /// </summary>
     public void RefreshNotificationState()
     {
-        IsNotificationBlocked = context.Services.Recording.IsNotificationBlocked;
+        bool blocked = context.Services.Recording.IsNotificationBlocked;
+        if (IsNotificationBlocked && !blocked)
+        {
+            // Android posted no notification while the user blocked it. A sync shows it now.
+            context.Services.Recording.SyncLater();
+        }
+
+        IsNotificationBlocked = blocked;
     }
 
     /// <summary>Reads the gaps of a session and the notification state.</summary>
