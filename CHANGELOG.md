@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0
+
 - Add an in-app updater. Kynex checks GitHub for a newer release at launch and in Settings, Updates, and the Settings tab shows a dot when one is available. Update to X.Y.Z downloads the APK with progress and Cancel, checks its size, digest, package, version and signer, and hands it to the Android installer, which asks you to confirm. Kynex never installs while a workout is open. The app now has the `INTERNET` and `REQUEST_INSTALL_PACKAGES` permissions for the updater only.
 
 ## 0.2.0
