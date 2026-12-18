@@ -50,6 +50,26 @@ public sealed class ViewPatternTests
         Assert.Empty(findings);
     }
 
+    /// <summary>Each action that deletes data is red text or a red icon (the owner decision of 2026-12-18).</summary>
+    [Fact]
+    public void EachDestructiveActionIsRed()
+    {
+        string[] commands = ["{Binding DiscardCommand}", "{Binding DeleteCommand}", "{Binding RemoveCommand}", "{Binding ForgetCommand}"];
+        (string File, XElement Button)[] actions = [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.AppSource, "Views"), "*.axaml")
+            .SelectMany(path => XDocument.Load(path, LoadOptions.SetLineInfo)
+                .Descendants()
+                .Where(element => string.Equals(element.Name.LocalName, "Button", StringComparison.Ordinal)
+                    && commands.Contains((string?)element.Attribute("Command"), StringComparer.Ordinal))
+                .Select(element => (Path.GetFileName(path), element)))];
+
+        string[] findings = [.. actions
+            .Where(entry => !((string?)entry.Button.Attribute("Classes") ?? string.Empty).Split(' ').Contains("destructive", StringComparer.Ordinal))
+            .Select(entry => string.Create(CultureInfo.InvariantCulture, $"{entry.File}:{((System.Xml.IXmlLineInfo)entry.Button).LineNumber}"))];
+
+        Assert.NotEmpty(actions);
+        Assert.Empty(findings);
+    }
+
     private static bool HasWarningIcon(XElement block)
     {
         return block.Parent is { } row

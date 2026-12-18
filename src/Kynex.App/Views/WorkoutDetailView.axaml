@@ -137,7 +137,7 @@
                             <TextBlock Text="{StaticResource SaveAsRoutine}" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </DockPanel>
                     </Button>
-                    <Button x:Name="DeleteButton" HorizontalAlignment="Left" Margin="-16,8,0,0" Classes="quiet" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
+                    <Button x:Name="DeleteButton" HorizontalAlignment="Left" Margin="-16,8,0,0" Classes="quiet destructive" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

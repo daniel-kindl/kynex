@@ -27,6 +27,13 @@ public sealed partial class ZoneBar : Control
     private const double OUTLINE = 2;
     private const double LABEL_GAP = 4;
 
+    /// <summary>The gap between the current step and its ring, so the ring keeps its contrast on a light zone color.</summary>
+    private const double RING_GAP = 2;
+    private const double RING_SPACE = RING_GAP + OUTLINE;
+
+    /// <summary>The strength of the other zones, so the current zone is the only one at full strength.</summary>
+    private const double DIMMED = 0.35;
+
     static ZoneBar()
     {
         AffectsRender<ZoneBar>(ZoneProperty, PositionProperty);
@@ -57,7 +64,7 @@ public sealed partial class ZoneBar : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         double width = double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width;
-        return new Size(width, MARKER_HEIGHT + STEP_HEIGHT + LABEL_GAP + Label("5", bold: false).Height);
+        return new Size(width, MARKER_HEIGHT + (2 * RING_SPACE) + STEP_HEIGHT + LABEL_GAP + Label("5", bold: false).Height);
     }
 
     /// <inheritdoc/>
@@ -66,28 +73,38 @@ public sealed partial class ZoneBar : Control
         ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         int count = ZoneSettings.ZoneCount;
-        double step = (Bounds.Width - (STEP_GAP * (count - 1))) / count;
+        double step = (Bounds.Width - (2 * RING_SPACE) - (STEP_GAP * (count - 1))) / count;
         if (step <= 0)
         {
             return;
         }
 
-        const double TOP = MARKER_HEIGHT;
+        const double TOP = MARKER_HEIGHT + RING_SPACE;
         for (int zone = 1; zone <= count; zone++)
         {
-            double left = (zone - 1) * (step + STEP_GAP);
+            double left = RING_SPACE + ((zone - 1) * (step + STEP_GAP));
             Rect area = new(left, TOP, step, STEP_HEIGHT);
             bool current = zone == Zone;
-            context.DrawRectangle(Brush(BrushKey(zone)), current ? new Pen(Brush("TextPrimaryBrush"), OUTLINE) : null, area, RADIUS, RADIUS);
+            using (context.PushOpacity(current ? 1 : DIMMED))
+            {
+                context.DrawRectangle(Brush(BrushKey(zone)), pen: null, area, RADIUS, RADIUS);
+            }
+
+            if (current)
+            {
+                const double INSET = RING_GAP + (OUTLINE / 2);
+                context.DrawRectangle(brush: null, new Pen(Brush("TextPrimaryBrush"), OUTLINE), area.Inflate(INSET), RADIUS + INSET, RADIUS + INSET);
+            }
+
             FormattedText label = Label(zone.ToString(CultureInfo.CurrentCulture), current);
-            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + STEP_HEIGHT + LABEL_GAP));
+            context.DrawText(label, new Point(left + ((step - label.Width) / 2), TOP + STEP_HEIGHT + RING_SPACE + LABEL_GAP));
         }
 
         if (Zone >= 1 && Zone <= count)
         {
             // The marker sits in the step of the zone, at the place of the value within the zone.
             double within = Math.Clamp((Math.Clamp(Position, 0, 1) * count) - (Zone - 1), 0, 1);
-            double x = ((Zone - 1) * (step + STEP_GAP)) + (within * step);
+            double x = RING_SPACE + ((Zone - 1) * (step + STEP_GAP)) + (within * step);
             StreamGeometry marker = new();
             using (StreamGeometryContext stream = marker.Open())
             {

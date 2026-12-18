@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the heart rate zones in five colors: blue, green, yellow, orange and red for zones 1 to 5. The zone bar dims the other zones, so the current zone stands out, and the chart bands are softer, so the line stays readable.
+- Show each action that deletes data in red: Discard workout, Delete workout, Delete routine, Forget sensor and each remove button. Each one still asks before it deletes.
 - The screen stays on and does not lock while a workout is active and Kynex shows, so you can read it between sets and during cardio. A pause, a finish or a discard lets the screen turn off again. The power button still locks the phone.
 
 - The rest bar above Complete set hides when the rest is over. Before, it stayed at 0:00 with "Rest is over" until the next set.

@@ -306,7 +306,9 @@ table. These rules hold for every table:
   set first. Complete set is at least 56 dp tall and in thumb reach. Each
   touch target is at least 48 x 48 dp.
 - Dark first, one accent color, high contrast, tabular numerals for values,
-  few borders and no decoration. The visual tokens are in
+  few borders and no decoration. The heart rate zones are the one
+  exception: five hues from blue to red, always with the zone number. An
+  action that deletes data is red. The visual tokens are in
   [DESIGN.md](../../DESIGN.md).
 - A status line under the header of a strength workout shows the active
   time, the live heart rate and its zone. It stays while the screen

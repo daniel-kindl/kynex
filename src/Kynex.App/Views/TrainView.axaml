@@ -19,7 +19,7 @@
                         <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" IsVisible="{Binding IsRecovering}" />
                         <Button x:Name="InitialFocus" Classes="primary" Command="{Binding ResumeCommand}" Content="{StaticResource ResumeWorkout}" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Finish}" />
-                        <Button HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding DiscardCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Discard}" />
+                        <Button HorizontalAlignment="Stretch" Classes="quiet destructive" Command="{Binding DiscardCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Discard}" />
                     </StackPanel>
                 </Border>
 
