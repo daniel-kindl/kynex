@@ -303,9 +303,19 @@ table. These rules hold for every table:
 - Three destinations: **Train**, **History**, **Settings**. Train starts a
   routine, a free workout or a repeat, resumes the open workout and manages
   routines and exercises. The active workout is its own focused screen.
-- The active workout shows the current exercise, the set inputs and Complete
+- The active workout shows the current exercise, the set log and Complete
   set first. Complete set is at least 56 dp tall and in thumb reach. Each
   touch target is at least 48 x 48 dp.
+- The set log lists the done sets with a check. Then it shows the current
+  set as a card with its inputs and a Warm-up toggle. The planned sets (targets)
+  follow as gray rows with no check. A plan never looks like a record.
+  While the store commits a set, Complete set says "Saving set N". The row
+  shows only after the commit. A tap on a done set opens it in place.
+  It has its inputs, Save set N, Cancel and a red Delete that asks first.
+  One set is open at a time. The current set is one line, Complete set is
+  off, and Android back closes the set first. After the last planned set,
+  Complete set stays the primary action. A Next button, or Finish workout on
+  the last activity, sits in the body.
 - Dark first, one accent color, high contrast, tabular numerals for values,
   few borders and no decoration. The heart rate zones are the one
   exception: five hues from blue to red, always with the zone number. An

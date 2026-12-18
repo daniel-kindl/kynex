@@ -8,13 +8,16 @@ namespace Kynex.App.Tests.Support;
 
 /// <summary>
 /// Passes each call to the store and keeps the name of each read. When the test sets <see cref="FailUpdates"/>, each
-/// update fails as a broken store does. A read whose name is in <see cref="FailedReads"/> fails in the same way. The next
+/// update fails as a broken store does. A test can hold each update with <see cref="UpdateGate"/>, and the update then also fails when <see cref="FailUpdates"/> is set while it waits. A read whose name is in <see cref="FailedReads"/> fails in the same way. The next
 /// read whose name is in <see cref="HeldReads"/> ends only after its task, so a test can make reads end out of order.
 /// </summary>
 /// <param name="inner">The real store.</param>
 internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) : IWorkoutSessionRepository
 {
     public bool FailUpdates { get; set; }
+
+    /// <summary>Gets or sets a task that each update waits for before the store commits it. Null means no wait.</summary>
+    public Task? UpdateGate { get; set; }
 
     public ISet<string> FailedReads { get; } = new HashSet<string>(StringComparer.Ordinal);
 
@@ -26,7 +29,23 @@ internal sealed class FailingSessionRepository(IWorkoutSessionRepository inner) 
     {
         return FailUpdates
             ? Task.FromException<TResult>(new WorkoutStoreException("The test store failed."))
-            : inner.UpdateAsync(operation, work, cancellationToken);
+            : UpdateAfterGateAsync(operation, work, cancellationToken);
+    }
+
+    private async Task<TResult> UpdateAfterGateAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)
+    {
+        if (UpdateGate is { } gate)
+        {
+            await gate.ConfigureAwait(false);
+
+            // A store can fail after a write started, so a test can set the failure while the write waits.
+            if (FailUpdates)
+            {
+                throw new WorkoutStoreException("The test store failed.");
+            }
+        }
+
+        return await inner.UpdateAsync(operation, work, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<TResult> ReadAsync<TResult>(string operation, Func<IWorkoutSessionUnit, TResult> work, CancellationToken cancellationToken)

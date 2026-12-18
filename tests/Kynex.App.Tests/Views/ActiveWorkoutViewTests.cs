@@ -289,7 +289,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
 
             TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
-            TextBlock sets = SetsHeading(window);
+            Button sets = SetRow(window);
             ScrollViewer scroll = Assert.IsType<ScrollViewer>(sets.FindAncestorOfType<ScrollViewer>());
             Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), scroll);
             Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), scroll);
@@ -325,7 +325,8 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await RecordSetAsync(window, active).ConfigureAwait(true);
             AssertSetsBesideInputs(window, beside: false);
 
             window.Width = 914;
@@ -350,7 +351,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Assert.True(Pane(window, "SidePane").Bounds.Width > window.Bounds.Width / 2, "The empty workout uses only one pane.");
+            Assert.True(UiTree.Find<TextBlock>(window, UiTree.Text("ActiveEmpty")).Bounds.Width > window.Bounds.Width / 2, "The empty workout uses only one pane.");
             Assert.Empty(TargetAudit.Run(window));
             UiTree.Capture(window, "Active-empty-914x411");
         });
@@ -381,48 +382,22 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     }
 
     [Fact]
-    public Task ANarrowWindowShowsTheSetsBelowTheInputs()
+    public Task ANarrowWindowShowsTheDoneSetsAboveTheCurrentSetAndThePlannedSetsBelowIt()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            _ = await _workspace.FinishedWorkoutAsync(sets: 3).ConfigureAwait(true);
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await RecordSetAsync(window, active).ConfigureAwait(true);
 
-            TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
-            TextBlock sets = SetsHeading(window);
-            Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), window);
-            Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), window);
+            Border done = UiTree.All<Border>(window).Single(static border => string.Equals(border.Name, "DoneSets", System.StringComparison.Ordinal));
+            StackPanel current = UiTree.All<StackPanel>(window).Single(static panel => string.Equals(panel.Name, "CurrentSet", System.StringComparison.Ordinal));
+            StackPanel ahead = UiTree.All<StackPanel>(window).Single(static panel => string.Equals(panel.Name, "AheadSets", System.StringComparison.Ordinal));
 
-            _ = Assert.NotNull(setsOrigin);
-            _ = Assert.NotNull(weightOrigin);
-            Assert.True(setsOrigin.Value.Y > weightOrigin.Value.Y + weight.Bounds.Height, "The sets are not below the inputs.");
-        });
-    }
-
-    [Fact]
-    public Task ANarrowWindowKeepsTheSpaceBetweenTheInputsAndTheSets()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
-
-            StackPanel main = Pane(window, "MainPane");
-            StackPanel side = Pane(window, "SidePane");
-
-            Assert.Equal(Resources.Size("Space8"), side.Bounds.Y - main.Bounds.Bottom, 3);
-        });
-    }
-
-    [Fact]
-    public Task AnEmptyNarrowWorkoutAddsNoSpaceAboveTheSidePane()
-    {
-        return Ui.RunAsync(async () =>
-        {
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640).ConfigureAwait(true);
-            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
-            _ = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
-            await UiTree.WaitAsync().ConfigureAwait(true);
-
-            Assert.Equal(0, Pane(window, "SidePane").Bounds.Y, 3);
+            Assert.True(done.Bounds.Bottom <= current.Bounds.Y, "The done sets are not above the current set.");
+            Assert.True(current.Bounds.Bottom <= ahead.Bounds.Y, "The planned sets are not below the current set.");
+            Assert.Equal(Resources.Size("Space6"), current.Bounds.Y - done.Bounds.Bottom, 3);
+            Assert.Equal(Resources.Size("Space6"), ahead.Bounds.Y - current.Bounds.Bottom, 3);
         });
     }
 
@@ -442,14 +417,16 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         });
     }
 
-    private static StackPanel Pane(Window window, string name)
+    private static Button SetRow(Window window)
     {
-        return UiTree.All<StackPanel>(window).Single(panel => string.Equals(panel.Name, name, System.StringComparison.Ordinal));
+        return UiTree.Find<Button>(window, "Edit Set 1, 100 kg × 5");
     }
 
-    private static TextBlock SetsHeading(Window window)
+    private static async Task RecordSetAsync(Window window, ActiveWorkoutViewModel active)
     {
-        return UiTree.All<TextBlock>(window).Single(static block => block.IsEffectivelyVisible && string.Equals(block.Text, UiTree.Text("SetsTitle"), System.StringComparison.Ordinal));
+        active.Entry.WeightText = "100";
+        active.Entry.RepsText = "5";
+        await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
     }
 
     private static Button CompleteSet(Window window)
@@ -460,7 +437,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
     private static void AssertSetsBesideInputs(Window window, bool beside)
     {
         TextBox weight = UiTree.All<TextBox>(window).First(static box => box.IsEffectivelyVisible);
-        TextBlock sets = SetsHeading(window);
+        Button sets = SetRow(window);
         Point? setsOrigin = sets.TranslatePoint(new Point(0, 0), window);
         Point? weightOrigin = weight.TranslatePoint(new Point(0, 0), window);
         _ = Assert.NotNull(setsOrigin);

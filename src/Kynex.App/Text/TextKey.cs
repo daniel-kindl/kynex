@@ -80,6 +80,36 @@ internal static class TextKey
     /// <summary>The primary action that records a set.</summary>
     internal const string COMPLETE_SET = "CompleteSet";
 
+    /// <summary>The primary action while the store saves a set. {0} is the set number.</summary>
+    internal const string SAVING_SET = "SavingSet";
+
+    /// <summary>The action that saves an open set. {0} is the set number.</summary>
+    internal const string SAVE_SET = "SaveSet";
+
+    /// <summary>The accessible name of the header of an open set, which closes it. {0} is the set number text.</summary>
+    internal const string CLOSE_SET_NAME = "CloseSetName";
+
+    /// <summary>The one-line row of the current set while a done set is open. {0} is the set number text.</summary>
+    internal const string SET_IN_PROGRESS = "SetInProgress";
+
+    /// <summary>The accessible name of a planned set. {0} is the set number text, {1} the target values.</summary>
+    internal const string PLANNED_SET_NAME = "PlannedSetName";
+
+    /// <summary>The position of the current exercise. {0} is its number, {1} the number of activities.</summary>
+    internal const string EXERCISE_POSITION = "ExercisePosition";
+
+    /// <summary>The button that goes to the next activity. {0} is its name.</summary>
+    internal const string NEXT_ACTIVITY = "NextActivity";
+
+    /// <summary>The progress of an exercise with targets. {0} is the sets done, {1} the number of targets.</summary>
+    internal const string PROGRESS_SETS = "ProgressSets";
+
+    /// <summary>The progress of an exercise with one target. {0} is the sets done, {1} is 1.</summary>
+    internal const string PROGRESS_SETS_ONE = "ProgressSetsOne";
+
+    /// <summary>The label of the button that finishes the workout.</summary>
+    internal const string FINISH_WORKOUT = "Finish";
+
     /// <summary>The primary action that saves a corrected set.</summary>
     internal const string SAVE_CORRECTION = "SaveCorrection";
 
@@ -168,10 +198,10 @@ internal static class TextKey
     /// <summary>The accessible name of the remove action. {0} is the name.</summary>
     internal const string REMOVE_ACTIVITY_NAME = "RemoveActivityName";
 
-    /// <summary>The accessible name of the correct action of a set. {0} is the set number text.</summary>
+    /// <summary>The accessible name of the edit action of a set. {0} is the set number text, {1} the values.</summary>
     internal const string CORRECT_SET_NAME = "CorrectSetName";
 
-    /// <summary>The accessible name of the remove action of a set. {0} is the set number text.</summary>
+    /// <summary>The accessible name of the delete action of a set. {0} is the set number text.</summary>
     internal const string REMOVE_SET_NAME = "RemoveSetName";
 
     /// <summary>What a set of the weight and reps form records.</summary>

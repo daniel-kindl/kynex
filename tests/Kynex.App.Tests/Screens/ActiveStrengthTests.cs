@@ -168,12 +168,12 @@ public sealed class ActiveStrengthTests : IDisposable
         SetItem first = active.Selected!.Sets[0];
 
         await first.EditCommand.ExecuteAsync();
-        Assert.Same(first, active.EditingSet);
-        Assert.True(active.IsCorrecting);
-        active.Entry.WeightText = "105";
-        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.Same(first, active.OpenSet);
+        Assert.True(active.HasOpenSet);
+        active.Editor.WeightText = "105";
+        await first.SaveCommand!.ExecuteAsync();
 
-        Assert.False(active.IsCorrecting);
+        Assert.False(active.HasOpenSet);
         WorkingSet[] sets = [.. Assert.Single((await SessionAsync(active)).Activities).Sets];
         Assert.Equal(first.SetId, sets[0].Id);
         Assert.Equal(105m, sets[0].Measurement.Weight!.Kilograms);
@@ -186,11 +186,11 @@ public sealed class ActiveStrengthTests : IDisposable
         ActiveWorkoutViewModel active = await StartWithAsync(TestWorkspace.Squat);
         await CompleteAsync(active, "100", "5");
         await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
-        active.Entry.WeightText = "500";
+        active.Editor.WeightText = "500";
 
-        await active.CancelEditCommand.ExecuteAsync();
+        await active.CloseOpenSetCommand.ExecuteAsync();
 
-        Assert.False(active.IsCorrecting);
+        Assert.False(active.HasOpenSet);
         Assert.Equal(100m, Assert.Single(Assert.Single((await SessionAsync(active)).Activities).Sets).Measurement.Weight!.Kilograms);
     }
 
@@ -366,8 +366,8 @@ public sealed class ActiveStrengthTests : IDisposable
         await CompleteAsync(active, "100", "3");
         await CompleteAsync(active, "100", "1");
         await active.Selected!.Sets[0].EditCommand.ExecuteAsync();
-        active.Entry.WeightText = "110";
-        await active.CompleteSetCommand.ExecuteAsync();
+        active.Editor.WeightText = "110";
+        await active.Selected.Sets[0].SaveCommand!.ExecuteAsync();
         await active.Selected.Sets[2].RemoveCommand.ExecuteAsync();
         await active.Confirmation!.ConfirmCommand.ExecuteAsync();
 

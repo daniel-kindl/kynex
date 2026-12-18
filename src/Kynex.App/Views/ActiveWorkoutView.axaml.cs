@@ -22,6 +22,7 @@ public sealed partial class ActiveWorkoutView : UserControl
 {
     private ActiveWorkoutViewModel? _screen;
     private bool _sheetClosed;
+    private Guid? _openedSetId;
 
     /// <summary>Initializes a new instance of the <see cref="ActiveWorkoutView"/> class.</summary>
     public ActiveWorkoutView()
@@ -46,11 +47,35 @@ public sealed partial class ActiveWorkoutView : UserControl
             _sheetClosed = true;
         }
 
+        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.OpenSet), StringComparison.Ordinal))
+        {
+            // A set that opens takes the focus into its editor. When it closes, the focus goes back to its row.
+            Guid? closed = _screen?.OpenSet is null ? _openedSetId : null;
+            _openedSetId = _screen?.OpenSet?.SetId;
+            Dispatcher.UIThread.Post(() => MoveFocusForSet(_openedSetId, closed), DispatcherPriority.Loaded);
+        }
+
         if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal)
             || string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
         }
+    }
+
+    private void MoveFocusForSet(Guid? opened, Guid? closed)
+    {
+        Button? target = null;
+        if (opened is { } open)
+        {
+            target = this.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.IsEffectivelyVisible && border.DataContext is SetItem { IsOpen: true } item && item.SetId == open)
+                ?.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.Classes.Contains("stepper") && button.IsEffectivelyVisible && button.IsEffectivelyEnabled);
+        }
+        else if (closed is { } close)
+        {
+            target = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Classes.Contains("row") && button.IsEffectivelyVisible && button.IsEffectivelyEnabled && button.DataContext is SetItem item && item.SetId == close);
+        }
+
+        _ = target?.Focus(NavigationMethod.Unspecified);
     }
 
     private void MoveFocus()
