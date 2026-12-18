@@ -31,6 +31,10 @@ A release of the production key cannot update a build of the debug key. So this 
 | Update | PASS. After Update, Play Protect asked to scan the unknown debug app. After "Install without scanning", Android installed 0.2.1 (version code 201). |
 | After the update | PASS. Check for updates on 0.2.1 against GitHub said "Kynex is up to date." |
 
+## Manual redirects
+
+Build `414fcdc` follows the download redirects by hand. The run against the real release repeated on the device. The download showed 23% and then 78% and passed the size and digest checks. It ended with the same refusal of the wrong package.
+
 ## Not run on the device
 
 - The workout guard. `UpdaterTests` and `UpdateScreenTests` cover it.
