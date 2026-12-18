@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,7 +39,7 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
     public async Task<ApkFacts?> InspectAsync(string path, CancellationToken cancellationToken)
     {
         Inspected.Add(path);
-        InspectStarted.TrySetResult();
+        _ = InspectStarted.TrySetResult();
         if (HoldInspect is { } hold)
         {
             await hold.Task.ConfigureAwait(false);
@@ -52,15 +53,16 @@ internal sealed class FakeUpdateDevice(string apkPath) : IUpdateDevice
         SettingsOpened++;
     }
 
-    public Task<int?> InstallAsync(string path, CancellationToken cancellationToken)
+    public Task<bool> InstallAsync(string path, Action<int> committing, CancellationToken cancellationToken)
     {
         if (!InstallStarts)
         {
-            return Task.FromResult<int?>(null);
+            return Task.FromResult(false);
         }
 
         Installed = path;
         LastSession++;
-        return Task.FromResult<int?>(LastSession);
+        committing(LastSession);
+        return Task.FromResult(true);
     }
 }

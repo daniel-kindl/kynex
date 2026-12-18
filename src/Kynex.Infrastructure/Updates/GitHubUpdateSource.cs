@@ -17,7 +17,8 @@ namespace Kynex.Infrastructure.Updates;
 /// <summary>
 /// The GitHub side of the updater (R20, R21, R23). It reads the latest release of daniel-kindl/kynex with one
 /// unauthenticated request to the GitHub API, and it downloads an APK only from an HTTPS address on github.com. GitHub
-/// redirects that address to its asset host. A request carries no token and no identifier of the user.
+/// redirects that address to its asset host, and Kynex follows only a redirect to HTTPS on a GitHub host. A request
+/// carries no token and no identifier of the user.
 /// </summary>
 /// <param name="client">The HTTP client. The host owns it.</param>
 /// <param name="appVersion">The installed version, for the User-Agent header that GitHub requires.</param>
@@ -25,6 +26,8 @@ public sealed class GitHubUpdateSource(HttpClient client, string appVersion) : I
 {
     private const string DOWNLOAD_HOST = "github.com";
     private const int BUFFER_SIZE = 81920;
+    private const int MAX_REQUESTS = 5;
+    private const string ASSET_HOST_SUFFIX = ".githubusercontent.com";
     private static readonly Uri s_latest = new("https://api.github.com/repos/daniel-kindl/kynex/releases/latest");
 
     private readonly HttpClient _client = client ?? throw new ArgumentNullException(nameof(client));
@@ -76,12 +79,10 @@ public sealed class GitHubUpdateSource(HttpClient client, string appVersion) : I
             return DownloadOutcome.Failed;
         }
 
-        using HttpRequestMessage request = new(HttpMethod.Get, asset.DownloadUrl);
-        request.Headers.UserAgent.Add(_agent);
         try
         {
-            using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
+            using HttpResponseMessage? response = await FollowAsync(asset.DownloadUrl, cancellationToken).ConfigureAwait(false);
+            if (response is not { IsSuccessStatusCode: true })
             {
                 return DownloadOutcome.Failed;
             }
@@ -100,6 +101,45 @@ public sealed class GitHubUpdateSource(HttpClient client, string appVersion) : I
         {
             return DownloadOutcome.Failed;
         }
+    }
+
+    /// <summary>
+    /// Sends the request and follows each redirect by hand, so Kynex checks each address before it asks it. The host
+    /// client does not follow redirects. Each address must be HTTPS on github.com or a host of githubusercontent.com.
+    /// </summary>
+    /// <param name="address">The first address, on github.com.</param>
+    /// <param name="cancellationToken">Cancels the requests.</param>
+    /// <returns>The last answer, or null when a redirect leaves GitHub or there are too many.</returns>
+    private async Task<HttpResponseMessage?> FollowAsync(Uri address, CancellationToken cancellationToken)
+    {
+        Uri next = address;
+        for (int hop = 0; hop < MAX_REQUESTS; hop++)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Get, next);
+            request.Headers.UserAgent.Add(_agent);
+            HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            if ((int)response.StatusCode is < 300 or > 399)
+            {
+                return response;
+            }
+
+            Uri? location = response.Headers.Location;
+            response.Dispose();
+            if (location is not { IsAbsoluteUri: true, Scheme: "https" } || !IsGitHubHost(location.Host))
+            {
+                return null;
+            }
+
+            next = location;
+        }
+
+        return null;
+    }
+
+    private static bool IsGitHubHost(string host)
+    {
+        return string.Equals(host, DOWNLOAD_HOST, StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(ASSET_HOST_SUFFIX, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<DownloadOutcome> SaveAsync(Stream body, ReleaseAsset asset, string path, IProgress<double> progress, CancellationToken cancellationToken)

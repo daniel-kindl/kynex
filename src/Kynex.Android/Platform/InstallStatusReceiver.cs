@@ -20,26 +20,27 @@ public sealed class InstallStatusReceiver : BroadcastReceiver
     public override void OnReceive(Context? context, Intent? intent)
     {
         PackageInstallStatus status = (PackageInstallStatus)(intent?.GetIntExtra(PackageInstaller.ExtraStatus, (int)PackageInstallStatus.Failure) ?? (int)PackageInstallStatus.Failure);
+        int session = intent?.GetIntExtra(PackageInstaller.ExtraSessionId, -1) ?? -1;
         if (status == PackageInstallStatus.PendingUserAction)
         {
-            Confirm(context, intent);
+            Confirm(context, intent, session);
         }
         else if (status != PackageInstallStatus.Success)
         {
-            // A success replaces the app. Each other status leaves the app and the data as they were.
-            UpdateHost.Updater?.OnInstallerFinished(cancelled: status == PackageInstallStatus.FailureAborted);
+            // A success replaces the app. Each other status leaves the app and the data as they were. The updater
+            // ignores the result of a session that already ended, such as one that the workout guard abandoned.
+            UpdateHost.Updater?.OnInstallerFinished(session, cancelled: status == PackageInstallStatus.FailureAborted);
         }
     }
 
-    private void Confirm(Context? context, Intent? intent)
+    private void Confirm(Context? context, Intent? intent, int session)
     {
         if (context is null || intent?.GetParcelableExtra(Intent.ExtraIntent, Java.Lang.Class.FromType(typeof(Intent))) is not Intent confirm)
         {
-            UpdateHost.Updater?.OnInstallerFinished(cancelled: false);
+            UpdateHost.Updater?.OnInstallerFinished(session, cancelled: false);
             return;
         }
 
-        int session = intent.GetIntExtra(PackageInstaller.ExtraSessionId, -1);
         PendingResult? pending = GoAsync();
         _ = Task.Run(async () =>
         {
@@ -67,7 +68,7 @@ public sealed class InstallStatusReceiver : BroadcastReceiver
         bool allowed = false;
         try
         {
-            allowed = UpdateHost.Updater is { } updater && await updater.MayConfirmInstallAsync(CancellationToken.None).ConfigureAwait(false);
+            allowed = UpdateHost.Updater is { } updater && await updater.MayConfirmInstallAsync(session, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -89,7 +90,7 @@ public sealed class InstallStatusReceiver : BroadcastReceiver
         {
             UpdateHost.OnHostFailed("install confirm", exception);
             Abandon(context, session);
-            UpdateHost.Updater?.OnInstallerFinished(cancelled: false);
+            UpdateHost.Updater?.OnInstallerFinished(session, cancelled: false);
         }
     }
 

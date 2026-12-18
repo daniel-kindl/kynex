@@ -5,6 +5,7 @@ using Kynex.Core.Training;
 using Kynex.Core.Updates;
 using Kynex.Infrastructure.Updates;
 using Microsoft.Extensions.Logging;
+using Xamarin.Android.Net;
 
 namespace Kynex.Android.Platform;
 
@@ -16,6 +17,9 @@ internal static partial class UpdateHost
 {
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
     private static readonly ILogger s_logger = new AndroidLogger<Updater>();
+
+    /// <summary>Gets the HTTP handler of the updater. The process owns it until the process ends.</summary>
+    private static AndroidMessageHandler? Handler { get; set; }
 
     /// <summary>Gets the HTTP client of the updater. The process owns it until the process ends.</summary>
     private static HttpClient? Client { get; set; }
@@ -37,9 +41,11 @@ internal static partial class UpdateHost
             AndroidUpdateDevice device = new(global::Android.App.Application.Context);
             File.Delete(device.ApkPath);
 
-            // One client for the process. The download reads its body after the headers, so the timeout covers the
-            // wait for an answer, not the whole download.
-            Client ??= new HttpClient { Timeout = s_timeout };
+            // One client for the process. It follows no redirect, so the source checks each address first (R23). The
+            // download reads its body after the headers, so the timeout covers the wait for an answer, not the download.
+            // The Android handler uses the TLS and certificate checks of the platform.
+            Handler ??= new AndroidMessageHandler { AllowAutoRedirect = false };
+            Client ??= new HttpClient(Handler, disposeHandler: false) { Timeout = s_timeout };
             GitHubUpdateSource github = new(Client, version);
             Updater = new Updater(github, github, device, new SessionWorkoutProbe(sessions));
             return Updater;

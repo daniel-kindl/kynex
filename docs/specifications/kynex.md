@@ -237,7 +237,8 @@ pinned certificate, and Android refuses an update with another signer.
   AC: the offer, each refusal and each failure (unit and integration tests).
 - **R21. Download.** Kynex downloads the APK only after the user taps Update.
   The asset address must be HTTPS on `github.com`. Settings shows the
-  progress and a Cancel button. Kynex keeps the file only when its size
+  progress and a Cancel button. Cancel also stops the verification, until
+  the handoff. Kynex keeps the file only when its size
   equals the size of the asset. When GitHub gives a SHA-256 digest, the
   digest of the file must equal it. It never writes more than the size of the asset.
   AC: progress, cancel, a short file, a long file, a wrong digest and a
@@ -254,7 +255,8 @@ pinned certificate, and Android refuses an update with another signer.
   handoff (device check).
 - **R23. Network limits.** Only the updater makes network requests, and only
   to `api.github.com`, `github.com` and the asset host that GitHub redirects
-  to. A request carries no account, token or identifier of the user. The
+  to. Kynex follows a redirect only to HTTPS on `github.com` or a host of
+  `githubusercontent.com`. A request carries no account, token or identifier of the user. The
   app has the `INTERNET` and `REQUEST_INSTALL_PACKAGES` permissions for the
   updater only.
   AC: the permission and source audit (unit tests).

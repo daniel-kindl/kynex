@@ -25,6 +25,8 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
     private CancellationTokenSource? _download;
     private int _launchChecked;
     private int _busy;
+    private const int NO_SESSION = -1;
+    private int _session = NO_SESSION;
 
     /// <summary>Occurs after each change of <see cref="Status"/>, on the thread of the change.</summary>
     public event EventHandler? Changed;
@@ -102,34 +104,54 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
 
     /// <summary>
     /// Checks again, just before Android asks the user, that no workout is open. The installer copied the APK after the
-    /// last check, and the user can start a workout in that time.
+    /// last check, and the user can start a workout in that time. A session that is not the current one may not ask.
     /// </summary>
+    /// <param name="session">The installer session that wants to ask.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>True when Android may ask the user to install.</returns>
-    public async Task<bool> MayConfirmInstallAsync(CancellationToken cancellationToken)
+    public async Task<bool> MayConfirmInstallAsync(int session, CancellationToken cancellationToken)
     {
+        if (!IsCurrent(session))
+        {
+            return false;
+        }
+
         if (!await IsWorkoutOpenAsync(cancellationToken).ConfigureAwait(false))
         {
             return true;
         }
 
-        Offer(UpdateProblem.WorkoutOpen);
+        EndSession(session, UpdateProblem.WorkoutOpen);
         return false;
     }
 
-    /// <summary>Takes the result of an installer that ended without the update. A success replaces the app instead.</summary>
+    /// <summary>
+    /// Takes the result of an installer session that ended without the update. A success replaces the app instead. The
+    /// result of a session that already ended, or of an earlier one, changes nothing.
+    /// </summary>
+    /// <param name="session">The installer session.</param>
     /// <param name="cancelled">True when the user cancelled the installer.</param>
-    public void OnInstallerFinished(bool cancelled)
+    public void OnInstallerFinished(int session, bool cancelled)
     {
-        Offer(cancelled ? UpdateProblem.InstallCancelled : UpdateProblem.InstallFailed);
+        EndSession(session, cancelled ? UpdateProblem.InstallCancelled : UpdateProblem.InstallFailed);
     }
 
-    private void Offer(UpdateProblem problem)
+    private bool IsCurrent(int session)
     {
-        UpdateStatus status = Status;
-        if (status.Offer is not null)
+        return session != NO_SESSION && Volatile.Read(ref _session) == session && Status.Phase == UpdatePhase.Installing;
+    }
+
+    private void EndSession(int session, UpdateProblem problem)
+    {
+        if (Interlocked.CompareExchange(ref _session, NO_SESSION, session) != session || session == NO_SESSION)
         {
-            Set(new UpdateStatus(UpdatePhase.Available, status.Offer, 0, problem));
+            return;
+        }
+
+        UpdateStatus status = Status;
+        if (status is { Phase: UpdatePhase.Installing, Offer: { } offer })
+        {
+            Set(new UpdateStatus(UpdatePhase.Available, offer, 0, problem));
         }
     }
 
@@ -209,12 +231,20 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
     private async Task<UpdateProblem> DownloadAndInstallAsync(UpdateOffer offer, InstalledApp installed, CancellationToken cancellationToken)
     {
         Set(new UpdateStatus(UpdatePhase.Downloading, offer, 0, UpdateProblem.None));
+
+        // Cancel shows until the handoff, so it stops the download, the verification and the workout check.
         using CancellationTokenSource download = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Volatile.Write(ref _download, download);
-        DownloadOutcome outcome;
         try
         {
-            outcome = await _downloader.DownloadAsync(offer.Apk, _device.ApkPath, new DownloadProgress(this, offer), download.Token).ConfigureAwait(false);
+            UpdateProblem problem = await DownloadAndVerifyAsync(offer, installed, download.Token).ConfigureAwait(false);
+            if (problem != UpdateProblem.None)
+            {
+                return problem;
+            }
+
+            download.Token.ThrowIfCancellationRequested();
+            Set(new UpdateStatus(UpdatePhase.Installing, offer, 1, UpdateProblem.None));
         }
         catch (OperationCanceledException) when (download.IsCancellationRequested)
         {
@@ -225,6 +255,18 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
             Volatile.Write(ref _download, null);
         }
 
+        if (await _device.InstallAsync(_device.ApkPath, session => Volatile.Write(ref _session, session), cancellationToken).ConfigureAwait(false))
+        {
+            return UpdateProblem.None;
+        }
+
+        Volatile.Write(ref _session, NO_SESSION);
+        return UpdateProblem.InstallFailed;
+    }
+
+    private async Task<UpdateProblem> DownloadAndVerifyAsync(UpdateOffer offer, InstalledApp installed, CancellationToken cancellationToken)
+    {
+        DownloadOutcome outcome = await _downloader.DownloadAsync(offer.Apk, _device.ApkPath, new DownloadProgress(this, offer), cancellationToken).ConfigureAwait(false);
         if (outcome != DownloadOutcome.Done)
         {
             return outcome == DownloadOutcome.Mismatch ? UpdateProblem.FileMismatch : UpdateProblem.DownloadFailed;
@@ -236,13 +278,8 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
             return problem;
         }
 
-        if (await IsWorkoutOpenAsync(cancellationToken).ConfigureAwait(false))
-        {
-            return UpdateProblem.WorkoutOpen;
-        }
-
-        Set(new UpdateStatus(UpdatePhase.Installing, offer, 1, UpdateProblem.None));
-        return await _device.InstallAsync(_device.ApkPath, cancellationToken).ConfigureAwait(false) ? UpdateProblem.None : UpdateProblem.InstallFailed;
+        cancellationToken.ThrowIfCancellationRequested();
+        return await IsWorkoutOpenAsync(cancellationToken).ConfigureAwait(false) ? UpdateProblem.WorkoutOpen : UpdateProblem.None;
     }
 
     private async Task<bool> IsWorkoutOpenAsync(CancellationToken cancellationToken)

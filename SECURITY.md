@@ -10,7 +10,7 @@ A backup file with a password uses AES-256-GCM in chunks of 1 MiB. The key comes
 
 ## Releases
 
-A release is a signed APK on GitHub Releases. The in-app updater reads the latest release from the GitHub API over HTTPS with no token. It downloads the APK only from an HTTPS address on `github.com`. It keeps the file only when its size, and the SHA-256 digest when GitHub gives one, match the release. It hands the APK to the Android installer only when the package name, the version code and the one signing certificate match the installed app. Android asks the user to confirm each install. Only the owner approves the signing, and the release workflow checks that the APK has the pinned signing certificate. Check the certificate SHA-256 of an APK before you install it. See the [release workflow](docs/release/release-workflow.md).
+A release is a signed APK on GitHub Releases. The in-app updater reads the latest release from the GitHub API over HTTPS with no token. It downloads the APK only from an HTTPS address on `github.com`. It keeps the file only when its size, and the SHA-256 digest when GitHub gives one, match the release. It follows a redirect only to HTTPS on a GitHub host. Before the Android installer gets the APK, its package name and its one signing certificate must match the installed app. Its version code must match the offered release. Android asks the user to confirm each install. Only the owner approves the signing, and the release workflow checks that the APK has the pinned signing certificate. Check the certificate SHA-256 of an APK before you install it. See the [release workflow](docs/release/release-workflow.md).
 
 ## Database export
 

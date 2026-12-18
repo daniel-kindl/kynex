@@ -68,9 +68,9 @@ internal sealed class AndroidUpdateDevice(Context context) : IUpdateDevice
     }
 
     /// <inheritdoc/>
-    public Task<bool> InstallAsync(string path, CancellationToken cancellationToken)
+    public Task<bool> InstallAsync(string path, Action<int> committing, CancellationToken cancellationToken)
     {
-        return Task.Run(() => Install(path), cancellationToken);
+        return Task.Run(() => Install(path, committing), cancellationToken);
     }
 
     private static List<string> Signers(PackageInfo info)
@@ -98,7 +98,7 @@ internal sealed class AndroidUpdateDevice(Context context) : IUpdateDevice
         }
     }
 
-    private bool Install(string path)
+    private bool Install(string path, Action<int> committing)
     {
         PackageInstaller? installer = context.PackageManager?.PackageInstaller;
         if (installer is null)
@@ -120,6 +120,7 @@ internal sealed class AndroidUpdateDevice(Context context) : IUpdateDevice
                 Write(session, path, length);
                 using Intent result = new(context, typeof(InstallStatusReceiver));
                 using PendingIntent status = PendingIntent.GetBroadcast(context, sessionId, result, PendingIntentFlags.Mutable | PendingIntentFlags.UpdateCurrent)!;
+                committing(sessionId);
                 session.Commit(status.IntentSender);
                 return true;
             }

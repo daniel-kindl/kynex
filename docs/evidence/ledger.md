@@ -48,7 +48,7 @@ A release needs PASS for each requirement. This ledger has 19 PASS, 4 PORTABLE P
 | R20 | `UpdateOfferTests`, `UpdaterTests`, `GitHubReleaseFeedTests`, `UpdateScreenTests`, `UpdateViewTests`, `WorkoutAppReadyTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the launch check found the GitHub release 0.2.0 and showed the dot (build `9c6becf`) | PASS |
 | R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress and passed the size and digest checks (build `9c6becf`) | PASS |
 | R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
-| R23 | `GitHubReleaseFeedTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
+| R23 | `GitHubReleaseFeedTests`, `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
 
 ## Device runs
 

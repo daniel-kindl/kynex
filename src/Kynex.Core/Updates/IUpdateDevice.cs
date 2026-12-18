@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -27,10 +28,11 @@ public interface IUpdateDevice
 
     /// <summary>
     /// Gives the APK to the Android installer in a session that needs the user action, so Android always asks. The result
-    /// comes later through <see cref="Updater.OnInstallerFinished"/>.
+    /// comes later through <see cref="Updater.OnInstallerFinished"/>, with the same session.
     /// </summary>
     /// <param name="path">The verified APK file.</param>
+    /// <param name="committing">Gets the session before the commit, so its first result already finds it.</param>
     /// <param name="cancellationToken">Cancels the wait.</param>
     /// <returns>True when the installer has the APK.</returns>
-    Task<bool> InstallAsync(string path, CancellationToken cancellationToken);
+    Task<bool> InstallAsync(string path, Action<int> committing, CancellationToken cancellationToken);
 }
