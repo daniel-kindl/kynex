@@ -2,7 +2,7 @@
 
 This page tells the owner how to set up and run the release workflow, [release.yml](../../.github/workflows/release.yml), and how to keep the APK signing key safe.
 
-Only the owner starts a release and approves the signing. One run prepares the version, builds the APK and signs it. Then it pushes one `chore(release): X.Y.Z` commit and the `vX.Y.Z` tag to `main` with a deploy key. It publishes the release with one asset, the signed APK `kynex-X.Y.Z.apk`. The run needs one approval. Kynex has no in-app updater. A user installs a newer APK from the GitHub Release by hand. Android accepts it only when the signing certificate is the same.
+Only the owner starts a release and approves the signing. One run prepares the version, builds the APK and signs it. Then it pushes one `chore(release): X.Y.Z` commit and the `vX.Y.Z` tag to `main` with a deploy key. It publishes the release with one asset, the signed APK `kynex-X.Y.Z.apk`. The run needs one approval. The in-app updater offers a release only with the tag `vX.Y.Z` and exactly one asset `kynex-X.Y.Z.apk`. It skips a draft or a pre-release. So keep that tag and asset name. Android accepts the update only when the signing certificate is the same.
 
 ## Trust rules
 

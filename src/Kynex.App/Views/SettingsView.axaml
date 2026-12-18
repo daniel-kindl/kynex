@@ -93,6 +93,50 @@
                 </Border>
             </StackPanel>
 
+            <!-- Updates (R20 to R22): one status line, then the action of the current step. The group has its own data
+                 context, so its bindings never see a missing updater. -->
+            <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasUpdates}">
+                <Border Classes="divider" Margin="0,0,0,8" />
+                <TextBlock Classes="heading" Text="{StaticResource SettingsUpdatesTitle}" AutomationProperties.HeadingLevel="2" />
+                <StackPanel Spacing="{StaticResource Space3}" DataContext="{Binding Updates}" x:DataType="screens:UpdatePanel">
+                    <!-- The icon brings its own gap, so a line without an icon starts at the edge of the heading. -->
+                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasStatus}">
+                        <Path Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Top" Margin="0,0,8,0" IsVisible="{Binding StatusIsSuccess}" />
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" Margin="0,0,8,0" IsVisible="{Binding StatusIsProblem}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                    <Border Classes="group">
+                        <StackPanel>
+                            <Button Classes="row entry" Command="{Binding CheckCommand}" IsVisible="{Binding ShowsCheck}" AutomationProperties.Name="{StaticResource UpdateCheck}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconRefresh}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{StaticResource UpdateCheck}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <Button Classes="row entry" Command="{Binding UpdateCommand}" IsVisible="{Binding ShowsUpdate}" AutomationProperties.Name="{Binding UpdateLabel}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconDownload}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding UpdateLabel}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                            <!-- The download: the percent above the bar, then Cancel. -->
+                            <Border Padding="{StaticResource RowPadding}" IsVisible="{Binding ShowsProgress}">
+                                <StackPanel Spacing="{StaticResource Space2}">
+                                    <TextBlock x:Name="UpdateProgressLabel" Classes="tabular" Text="{Binding ProgressText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Foreground="{StaticResource ActionBrush}" AutomationProperties.LabeledBy="{Binding #UpdateProgressLabel}" />
+                                </StackPanel>
+                            </Border>
+                            <Button Classes="row entry" Command="{Binding CancelCommand}" IsVisible="{Binding ShowsProgress}" AutomationProperties.Name="{StaticResource UpdateCancel}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconClose}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{StaticResource UpdateCancel}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasVersion}">
                 <Border Classes="divider" Margin="0,0,0,8" />
                 <TextBlock Classes="heading" Text="{StaticResource SettingsAboutTitle}" AutomationProperties.HeadingLevel="2" />

@@ -11,7 +11,7 @@ const RUNS = "\n## Device runs\n\n| Build | Branch | Date | Device | Evidence |\
 
 function rows(change = {}) {
   const lines = [];
-  for (let n = 1; n <= 19; n++) {
+  for (let n = 1; n <= 23; n++) {
     lines.push(change[n] ?? `| R${n} | \`Alpha${n}Tests\` | none | NONE | PORTABLE PASS |`);
   }
   return HEADER + lines.join("\n") + "\n" + RUNS;
@@ -19,7 +19,7 @@ function rows(change = {}) {
 
 function classes(extra = []) {
   const names = new Map(extra.map((name) => [name, new Set()]));
-  for (let n = 1; n <= 19; n++) names.set(`Alpha${n}Tests`, new Set([`R${n}`]));
+  for (let n = 1; n <= 23; n++) names.set(`Alpha${n}Tests`, new Set([`R${n}`]));
   return names;
 }
 
@@ -43,9 +43,14 @@ test("a requirement out of order fails", () => {
   assert.match(check(text), /out of order/);
 });
 
-test("a row after R19 fails", () => {
-  const text = rows() + "| R20 | `Alpha1Tests` | none | NONE | PORTABLE PASS |\n";
-  assert.match(check(text), /R20 is past R19/);
+test("a row after R23 fails", () => {
+  const text = rows() + "| R24 | `Alpha1Tests` | none | NONE | PORTABLE PASS |\n";
+  assert.match(check(text), /R24 is past R23/);
+});
+
+test("a citation of R20 to R23 counts, and R24 does not", () => {
+  const map = testClasses([["UpdateTests.cs", "class UpdateTests { // R20 R23 R24 }"]]);
+  assert.deepEqual([...map.get("UpdateTests")].sort(), ["R20", "R23"]);
 });
 
 test("a row with the wrong number of cells fails", () => {
@@ -107,7 +112,7 @@ test("a file's citations belong to the class named like the file", () => {
   const names = testClasses([
     ["tests/A/StoreTests.cs", "/// R14 and R3: the store.\ninternal sealed class Helper { }\npublic sealed class StoreTests\n{\n}"],
     ["tests/A/Other.cs", "/// R2 in a window.\npublic sealed class First { }\npublic sealed class Second { }"],
-    ["tests/A/Plain.cs", "/// R20 and AR1 and R1x are not requirements.\npublic sealed class Plain { }"],
+    ["tests/A/Plain.cs", "/// R24 and AR1 and R1x are not requirements.\npublic sealed class Plain { }"],
   ]);
   assert.deepEqual([...names.get("StoreTests")].sort(), ["R14", "R3"]);
   assert.deepEqual([...names.get("Helper")], []);

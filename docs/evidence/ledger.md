@@ -1,6 +1,6 @@
 # Evidence ledger
 
-This ledger traces each requirement R1 to R19 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
+This ledger traces each requirement R1 to R23 of the [Kynex specification](../specifications/kynex.md) to its tests, its evidence pages and its device result. The repository check `node scripts/check-evidence-ledger.mjs` keeps the mapping true. CI runs it with its tests. The check cannot decide the results. The release owner reads them.
 
 - Date: 2026-12-17.
 - Tests: the full portable test run on commit `fe68a74` passed: 1,714 tests, of which 1,713 passed and 1 was skipped (an explicit benchmark). A pull request must pass the `Verify` check, which runs the tests again.
@@ -20,7 +20,7 @@ This ledger traces each requirement R1 to R19 of the [Kynex specification](../sp
 
 The device column starts with PASS, PARTIAL, NOT RUN, FAIL or NONE. NONE means that the requirement needs no device check, for example a unit test (`UT`) or an integration test (`IT`) requirement.
 
-A release needs PASS for each requirement. This ledger has 15 PASS, 4 PORTABLE PASS and 0 NOT RUN. The 4 PORTABLE PASS rows need a device check of the current build: R3, R13, R15 and R16.
+A release needs PASS for each requirement. This ledger has 19 PASS, 4 PORTABLE PASS and 0 NOT RUN. The 4 PORTABLE PASS rows need a device check of the current build: R3, R13, R15 and R16.
 
 ## Requirements
 
@@ -45,12 +45,18 @@ A release needs PASS for each requirement. This ledger has 15 PASS, 4 PORTABLE P
 | R17 | `BackupEncryptionTests`, `BackupRoundTripTests`, `BackupValidationTests`, `BackupWorkoutRoundTripTests`, `RestoreAtomicityTests`, `RestoreMergeTests`, `RestoreReplaceTests`, `RestoreStagingTests`, `ScheduleEraBackupTests`, `BackupExportScreenTests`, `RestoreFailureScreenTests`, `RestoreScreenTests`, `BackupViewTests`, `RestoreHeartRateSummaryTests` | [backup and restore](backup-restore.md) | NONE (`IT`) | PASS |
 | R18 | `DatabaseExportScreenTests`, `DatabaseExportTests`, `DatabaseTests` | none | PASS SM-A146P, Android 15: the exported file passed `integrity_check` and had schema 25 (build `7c918aa`) | PASS |
 | R19 | `AnalysisTests` | none | PASS SM-A146P, Android 15: the example queries ran on the exported file (build `7c918aa`) | PASS |
+| R20 | `UpdateOfferTests`, `UpdaterTests`, `GitHubReleaseFeedTests`, `UpdateScreenTests`, `UpdateViewTests`, `WorkoutAppReadyTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the launch check found the GitHub release 0.2.0 and showed the dot (build `9c6becf`) | PASS |
+| R21 | `GitHubApkDownloadTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: the release APK downloaded with progress, through the GitHub redirect, and passed the size and digest checks (build `414fcdc`) | PASS |
+| R22 | `ApkCheckTests`, `UpdaterTests`, `UpdateScreenTests`, `UpdateViewTests`, `ReleaseAuditTests` | [in-app updater](in-app-updater.md) | PASS SM-A146P, Android 15: a wrong package was refused, and the installer handoff, its cancel and the update ran with a local source (build `9c6becf`) | PASS |
+| R23 | `GitHubReleaseFeedTests`, `GitHubApkDownloadTests`, `ReleaseAuditTests` | none | NONE (`UT`) | PASS |
 
 ## Device runs
 
-Each build is a commit of the branch `refactor/simplify-kynex`, which is not on `main`. No page records these runs, so the facts are here.
+Each build is a commit of a branch that is not on `main`. A page records a run when the row links one. Otherwise the facts are here.
 
 | Build | Branch | On `main` | Date | Device | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | `6949642` | `refactor/simplify-kynex` | no | 2026-12-17 | SM-A146P, Android 15 | An upgrade from the old `main` build with data. The migrations ran, the sets stayed, and the open workout was offered for recovery. |
 | `7c918aa` | `refactor/simplify-kynex` | no | 2026-12-17 | SM-A146P, Android 15 | The tabs Train, History and Settings, the last-time starting values and Export database. The exported file passed `integrity_check` and had schema 25, and the example SQL ran on it. |
+| `9c6becf` | `feat/in-app-updater` | no | 2026-12-18 | SM-A146P, Android 15 | The in-app updater: a check and a download against the real GitHub release, and the installer handoff with a local source. See [in-app updater](in-app-updater.md). |
+| `414fcdc` | `feat/in-app-updater` | no | 2026-12-18 | SM-A146P, Android 15 | The download with the redirects followed by hand, against the real GitHub release. See [in-app updater](in-app-updater.md). |

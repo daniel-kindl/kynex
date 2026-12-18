@@ -26,6 +26,7 @@ public sealed class WorkoutApp
     private Control? _view;
     private static readonly TimeSpan s_trialTimeout = TimeSpan.FromSeconds(5);
     private bool _started;
+    private Task _launchCheck = Task.CompletedTask;
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutApp"/> class. The app uses the current culture, and it asks the clock for the time zone at each use.</summary>
     /// <param name="services">The commands on the store.</param>
@@ -37,7 +38,7 @@ public sealed class WorkoutApp
             services,
             navigator,
             new ValueFormatter(new ResourceTextSource(), CultureInfo.CurrentCulture));
-        _shell = new ShellViewModel(navigator);
+        _shell = new ShellViewModel(navigator, services.Updates);
     }
 
     /// <summary>
@@ -191,9 +192,23 @@ public sealed class WorkoutApp
         return _shell.Navigator.GoBackAsync();
     }
 
+    /// <summary>Gets the task of the update check at the launch, for the tests.</summary>
+    /// <returns>The task, or a completed task before the launch or without an updater.</returns>
+    internal Task WhenLaunchCheckedAsync()
+    {
+        return _launchCheck;
+    }
+
     private async Task LaunchAsync()
     {
         await StartAsync().ConfigureAwait(true);
         Ready?.Invoke(this, EventArgs.Empty);
+
+        // The check starts after Train has its data, so it never slows the cold start. A failure shows nothing (R20).
+        if (_context.Services.Updates is { } updater)
+        {
+            _launchCheck = Task.Run(() => updater.CheckAtLaunchAsync(CancellationToken.None));
+            await _launchCheck.ConfigureAwait(true);
+        }
     }
 }

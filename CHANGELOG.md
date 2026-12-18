@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an in-app updater. Kynex checks GitHub for a newer release at launch and in Settings, Updates, and the Settings tab shows a dot when one is available. Update to X.Y.Z downloads the APK with progress and Cancel, checks its size, digest, package, version and signer, and hands it to the Android installer, which asks you to confirm. Kynex never installs while a workout is open. The app now has the `INTERNET` and `REQUEST_INSTALL_PACKAGES` permissions for the updater only.
+
 ## 0.2.0
 
 Kynex now focuses on logging. The [specification](docs/specifications/kynex.md) replaces v0.5 and the v0.6 plan. Later entries of this section that mention the weekly schedule, reminders, Health Connect, the Progress screen or the updater describe features that are now removed.

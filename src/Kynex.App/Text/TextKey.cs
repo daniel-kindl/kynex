@@ -675,4 +675,52 @@ internal static class TextKey
 
     /// <summary>The sets of the last time that the line does not show. {0} is their number.</summary>
     internal const string LAST_TIME_MORE = "LastTimeMore";
+
+
+
+    /// <summary>The status while a check runs.</summary>
+    internal const string UPDATE_CHECKING = "UpdateChecking";
+
+    /// <summary>The status when the installed app is the latest release.</summary>
+    internal const string UPDATE_UP_TO_DATE = "UpdateUpToDate";
+
+    /// <summary>The status when a newer release is offered. {0} is its version.</summary>
+    internal const string UPDATE_AVAILABLE = "UpdateAvailable";
+
+    /// <summary>The button that downloads and installs the offered release. {0} is its version.</summary>
+    internal const string UPDATE_TO = "UpdateTo";
+
+    /// <summary>The download progress. {0} is the percent.</summary>
+    internal const string UPDATE_DOWNLOADING = "UpdateDownloading";
+
+
+    /// <summary>The status after the handoff to the Android installer.</summary>
+    internal const string UPDATE_INSTALLING = "UpdateInstalling";
+
+    /// <summary>The failure of a check that the user started.</summary>
+    internal const string UPDATE_CHECK_FAILED = "UpdateCheckFailed";
+
+    /// <summary>The failure of the download.</summary>
+    internal const string UPDATE_DOWNLOAD_FAILED = "UpdateDownloadFailed";
+
+    /// <summary>The failure when the file does not have the size or digest of the release.</summary>
+    internal const string UPDATE_FILE_MISMATCH = "UpdateFileMismatch";
+
+    /// <summary>The failure when the file is not the APK of this app at the offered version.</summary>
+    internal const string UPDATE_WRONG_FILE = "UpdateWrongFile";
+
+    /// <summary>The failure when the APK has another signer than the installed app.</summary>
+    internal const string UPDATE_WRONG_SIGNER = "UpdateWrongSigner";
+
+    /// <summary>The reason that the update waits for the end of the open workout.</summary>
+    internal const string UPDATE_WORKOUT_OPEN = "UpdateWorkoutOpen";
+
+    /// <summary>The request to allow Kynex to install apps.</summary>
+    internal const string UPDATE_NEEDS_PERMISSION = "UpdateNeedsPermission";
+
+    /// <summary>The failure of the Android installer.</summary>
+    internal const string UPDATE_INSTALL_FAILED = "UpdateInstallFailed";
+
+    /// <summary>The status after the user cancelled the Android installer.</summary>
+    internal const string UPDATE_INSTALL_CANCELLED = "UpdateInstallCancelled";
 }

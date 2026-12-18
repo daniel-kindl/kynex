@@ -86,7 +86,11 @@
             <TabStripItem AutomationProperties.Name="{StaticResource TabSettings}">
                 <StackPanel Spacing="4" HorizontalAlignment="Center">
                     <Border Classes="indicator">
-                        <Path Classes="icon" Data="{StaticResource IconGear}" HorizontalAlignment="Center" />
+                        <!-- The dot says that an update is offered (R20). Settings says it in words. -->
+                        <Panel>
+                            <Path Classes="icon" Data="{StaticResource IconGear}" HorizontalAlignment="Center" />
+                            <Ellipse x:Name="UpdateDot" Width="8" Height="8" Fill="{StaticResource ActionBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-4,0" IsVisible="{Binding HasUpdate}" />
+                        </Panel>
                     </Border>
                     <!-- The labels shrink together to fit their items with the largest font setting: the shared column is as wide as the longest label, so each label keeps one size. A label never gets cut off. -->
                     <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">

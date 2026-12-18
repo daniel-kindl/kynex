@@ -72,9 +72,9 @@ Exit status: 3. Each operation in the summary is NOT RUN. Kynex now runs on API 
 
 The tests in `tests/Kynex.App.Tests/Release/ReleaseAuditTests.cs` read the source on each CI run:
 
-- The app asks for exactly 5 permissions. Each has a reason in the test. No permission is for location, and the Bluetooth scan has `neverForLocation`. Kynex has no network permission.
-- No project makes a network client.
-- No code file has a web address.
+- The app asks for exactly 7 permissions. Each has a reason in the test. No permission is for location, and the Bluetooth scan has `neverForLocation`. `INTERNET` and `REQUEST_INSTALL_PACKAGES` are for the updater only (R20 to R23).
+- Only `UpdateHost.cs`, the composition of the updater, makes a network client.
+- The only web address in the code is `https://api.github.com`, in `GitHubUpdateSource.cs`.
 - Only the Android logger and the smoke report write a log line. The smoke report writes only check outcomes and PERF-001 times.
 
 A deliberate break of each rule made its test fail.
@@ -116,6 +116,6 @@ This run does not cover loading placeholders or failure states on a device.
 1. A PERF-001 navigation PASS on the SM-A146P. See [PERF-001 on the SM-A146P](perf-001-sm-a146p.md).
 2. PERF-001 with `scripts/perf-001.sh --reconnect`, with a standard heart rate sensor.
 3. A 60-minute battery baseline with the screen off.
-4. The network calls of a release build. Kynex has no network permission, and the release audit tests prove that the source has no network client.
+4. A capture of the network calls of a release build. The release audit tests limit the network client and its address to the updater.
 5. The connected sensor state and the loading placeholders on a device.
-6. The device checks that the [ledger](ledger.md) lists as NOT RUN for R1 to R19.
+6. The device checks that the [ledger](ledger.md) lists as NOT RUN for R1 to R23.

@@ -22,10 +22,10 @@ Success means no lost acknowledged sets, no fabricated heart rate in gaps, and e
 
 ## Positioning
 
-- Local first. There is no account, no server, no network permission and no telemetry.
+- Local first. There is no account, no server and no telemetry. The only network use is the update check and the APK download from GitHub.
 - A wearable is only a heart rate source. Kynex uses the standard Bluetooth Heart Rate Service and one preferred sensor.
 - The user owns the data. Manual backups can have a password, and restore can merge or replace. Export database saves a plain SQLite copy for other tools.
-- Kynex is distributed only through public GitHub Releases as a signed APK. The user installs a newer one by hand.
+- Kynex is distributed only through public GitHub Releases as a signed APK. Settings checks for a newer release, downloads it on request and hands it to the Android installer.
 
 ## Operating Context
 

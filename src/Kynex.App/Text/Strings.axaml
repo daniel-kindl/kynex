@@ -54,6 +54,24 @@
     <x:String x:Key="SettingsTrainingTitle">Training</x:String>
     <x:String x:Key="SettingsRestTimer">Rest timer</x:String>
     <x:String x:Key="SettingsDataTitle">Data</x:String>
+    <x:String x:Key="SettingsUpdatesTitle">Updates</x:String>
+    <x:String x:Key="UpdateCheck">Check for updates</x:String>
+    <x:String x:Key="UpdateChecking">Checking for updates.</x:String>
+    <x:String x:Key="UpdateUpToDate">Kynex is up to date.</x:String>
+    <x:String x:Key="UpdateAvailable">Kynex {0} is available.</x:String>
+    <x:String x:Key="UpdateTo">Update to {0}</x:String>
+    <x:String x:Key="UpdateDownloading">Downloading {0}%</x:String>
+    <x:String x:Key="UpdateCancel">Cancel download</x:String>
+    <x:String x:Key="UpdateInstalling">Confirm the update in the Android installer.</x:String>
+    <x:String x:Key="UpdateCheckFailed">Kynex could not check for updates. Check the connection and try again.</x:String>
+    <x:String x:Key="UpdateDownloadFailed">The download did not complete. Check the connection and try again.</x:String>
+    <x:String x:Key="UpdateFileMismatch">The downloaded file does not match the release. Kynex deleted it. Try again.</x:String>
+    <x:String x:Key="UpdateWrongFile">The downloaded file is not this version of Kynex. Kynex deleted it.</x:String>
+    <x:String x:Key="UpdateWrongSigner">The update is signed with another key than this app, so Android cannot install it. Kynex deleted it.</x:String>
+    <x:String x:Key="UpdateWorkoutOpen">Finish or discard the open workout first. An update restarts Kynex.</x:String>
+    <x:String x:Key="UpdateNeedsPermission">Allow Kynex to install apps in the Android setting, then tap Update again.</x:String>
+    <x:String x:Key="UpdateInstallFailed">Android could not install the update. Try again.</x:String>
+    <x:String x:Key="UpdateInstallCancelled">The update was cancelled. Kynex did not change.</x:String>
     <x:String x:Key="SettingsAboutTitle">About</x:String>
     <x:String x:Key="AboutVersion">Version {0}</x:String>
 
