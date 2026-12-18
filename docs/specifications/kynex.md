@@ -323,7 +323,8 @@ pinned certificate, and Android refuses an update with another signer.
   number) at Start and removes it at save, Stop, Cancel or discard. It never
   stores the ticking time (R6). If the process ends while a timed set runs, no
   set is saved. The workout then says "Set N was not saved" until the user
-  dismisses it or records a set. It does not come back after that.
+  dismisses it, records a set or starts another timed set. It does not come
+  back after that.
   The timer belongs to the process, not to a screen. It keeps running and
   saves at the target while another screen shows, and a new workout screen
   shows the same timer. The "not saved" message follows only a real end of
