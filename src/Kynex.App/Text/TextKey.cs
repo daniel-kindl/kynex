@@ -156,6 +156,9 @@ internal static class TextKey
     /// <summary>The accessible name of the select action. {0} is the name.</summary>
     internal const string SELECT_ACTIVITY_NAME = "SelectActivityName";
 
+    /// <summary>The accessible name of the button that opens the menu of an activity. {0} is the name.</summary>
+    internal const string ACTIONS_NAME = "ActionsName";
+
     /// <summary>The accessible name of the move up action. {0} is the name.</summary>
     internal const string MOVE_UP_NAME = "MoveUpName";
 

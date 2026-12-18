@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Change the strength workout screen. The header shows only the active time and the heart rate. A zone strip under it shows the live zone on a full-width zone bar, or the reason when the sensor gives no value. Pause is a 56 dp square next to Complete set. Finish workout, Discard workout, the exercises, Add exercise and Heart rate sensor are in a workout sheet that opens from the title. The back gesture closes the sheet. The rest strip has the time, a bar, −15, +15 and Skip, no longer shows the heart rate change since the set, and says "Rest over" for 10 seconds before it hides.
 - Show the heart rate zones in five colors: blue, green, yellow, orange and red for zones 1 to 5. The zone bar dims the other zones, so the current zone stands out, and the chart bands are softer, so the line stays readable.
 - Show each action that deletes data in red: Discard workout, Delete workout, Delete routine, Forget sensor, Restore with Replace and each remove button. Each one that deletes workouts, sets or routines still asks first.
 - The screen stays on and does not lock while a workout is active and Kynex shows, so you can read it between sets and during cardio. A pause, a finish or a discard lets the screen turn off again. The power button still locks the phone.

@@ -77,6 +77,14 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("SkipRest")));
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("RestOver"));
+            Assert.True(UiTree.HasIcon(window, "IconCheck"));
+
+            _workspace.Clock.Advance(System.TimeSpan.FromSeconds(10));
+            active.Tick();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("RestOver")));
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<ProgressBar>(), static bar => bar.Classes.Contains("rest") && bar.IsEffectivelyVisible);
             Assert.True(CompleteSet(window).IsEffectivelyVisible);
         });
@@ -125,8 +133,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             TextBlock values = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, "100 kg × 5", System.StringComparison.Ordinal));
             Assert.True(values.IsEffectivelyVisible);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RestTitle") + " " + active.RestText);
-            _ = UiTree.Find<TextBlock>(window, UiTree.Text("DetailSets") + " 1");
-            Assert.True(UiTree.HasIcon(window, "IconRest"));
+            Assert.True(UiTree.HasIcon(window, "IconSkip"));
         });
     }
 
@@ -136,6 +143,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Discard"))).ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("DiscardTitle"));
@@ -154,6 +162,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, _) = await ShowWorkoutAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("AddExercise"))).ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("PickerTitle"));
@@ -230,6 +239,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             active.Entry.WeightText = "100";
             active.Entry.RepsText = "5";
             await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
+            await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Finish"))).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmFinish"))).ConfigureAwait(true);
 

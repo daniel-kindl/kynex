@@ -69,6 +69,19 @@ internal sealed class ActivityItem(
     /// <summary>Gets the command that moves the activity one place down.</summary>
     public AsyncCommand MoveDownCommand { get; } = commands.MoveDown;
 
+    /// <summary>Gets or sets a value indicating whether the menu of the activity shows its actions.</summary>
+    public bool IsActionsOpen
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the accessible name of the button that opens the menu of the activity.</summary>
+    public string ActionsName { get; init; } = string.Empty;
+
+    /// <summary>Gets the command that opens or closes the menu of the activity.</summary>
+    public AsyncCommand ToggleActionsCommand { get; init; } = new(() => System.Threading.Tasks.Task.CompletedTask);
+
     /// <summary>Gets the command that asks to remove the activity.</summary>
     public AsyncCommand RemoveCommand { get; } = commands.Remove;
 }

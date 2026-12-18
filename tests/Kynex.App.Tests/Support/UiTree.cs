@@ -144,6 +144,16 @@ internal static class UiTree
         await WaitAsync().ConfigureAwait(true);
     }
 
+    /// <summary>Opens the workout sheet with the title of the active workout.</summary>
+    /// <param name="window">The window that shows the active workout.</param>
+    /// <returns>A task that completes when the sheet shows.</returns>
+    public static async Task OpenWorkoutSheetAsync(Window window)
+    {
+        string suffix = Text("OpenWorkoutSheet");
+        Button title = All<Button>(window).Single(button => NameOf(button)?.EndsWith(suffix, StringComparison.Ordinal) == true);
+        await ClickAsync(title).ConfigureAwait(true);
+    }
+
     /// <summary>Lets the asynchronous commands and the layout complete.</summary>
     public static async Task WaitAsync()
     {

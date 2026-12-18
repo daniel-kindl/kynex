@@ -733,6 +733,14 @@ public sealed class WorkoutSession
         return Rest is { } rest ? ActiveTime.Positive(rest.Duration - ActiveTime.Between(_activePeriods, rest.StartedAt, at, at)) : null;
     }
 
+    /// <summary>Gets the active time that has passed since the rest ended.</summary>
+    /// <param name="at">The instant now.</param>
+    /// <returns>The time past the end of the rest, zero while the rest runs, or null when the session has no rest.</returns>
+    public TimeSpan? GetRestOverrun(DateTimeOffset at)
+    {
+        return Rest is { } rest ? ActiveTime.Positive(ActiveTime.Between(_activePeriods, rest.StartedAt, at, at) - rest.Duration) : null;
+    }
+
     /// <summary>
     /// Gets the activity of the most recent set, or of the cardio block that started last. It is null when nothing is
     /// logged. When two activities share the instant, the later one in the order of the workout wins.

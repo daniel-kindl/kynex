@@ -145,7 +145,8 @@ device check can prove.
   The user adds or removes time or skips. Pause freezes it. It survives a
   restart. Kynex writes it only at these changes, never per second. Each set
   stores the initial duration of the timer it started. When the time is
-  over, the rest bar hides.
+  over, the rest strip says that the rest is over for 10 s, and then it
+  hides.
   AC: remaining time is correct after pause, resume and restart (unit and
   integration tests).
 - **R7. Cardio.** A cardio activity has a type: indoor cycling, running,
@@ -310,12 +311,14 @@ table. These rules hold for every table:
   exception: five hues from blue to red, always with the zone number. An
   action that deletes data is red. The visual tokens are in
   [DESIGN.md](../../DESIGN.md).
-- A status line under the header of a strength workout shows the active
-  time, the live heart rate and its zone. It stays while the screen
-  scrolls.
+- The header of a strength workout shows the active time and the heart
+  rate. A zone strip under it shows the live zone on the zone bar. A pause,
+  a cardio activity and no sensor hide the strip. Pause is a 56 dp button
+  next to Complete set. Finish and Discard are in the workout sheet, which
+  opens from the title.
 - A cardio activity shows the zone bar and the heart rate of the last 5
-  minutes. A rest shows its passed share and the change of the heart rate
-  since the set. Only a live value has a zone and a change (R15).
+  minutes. A rest shows its time and its passed share, with no heart rate.
+  Only a live value has a zone (R15).
 - The workout detail shows the heart rate from the start to the end of the
   workout on the zone bands. It shows the time in each zone as a bar. A
   pause has no heart rate, so it is hatched as well. A chart follows the coverage

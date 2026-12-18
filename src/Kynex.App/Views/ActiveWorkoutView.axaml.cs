@@ -11,7 +11,7 @@ using Kynex.App.Screens;
 namespace Kynex.App.Views;
 
 /// <summary>
-/// The view of the active workout. The code moves the focus only: into a question or the picker when it opens, and
+/// The view of the active workout. The code moves the focus only: into a question, the picker or the workout sheet when it opens, and
 /// back to the workout when it closes.
 /// </summary>
 [SuppressMessage(
@@ -21,6 +21,7 @@ namespace Kynex.App.Views;
 public sealed partial class ActiveWorkoutView : UserControl
 {
     private ActiveWorkoutViewModel? _screen;
+    private bool _sheetClosed;
 
     /// <summary>Initializes a new instance of the <see cref="ActiveWorkoutView"/> class.</summary>
     public ActiveWorkoutView()
@@ -39,7 +40,14 @@ public sealed partial class ActiveWorkoutView : UserControl
 
     private void OnScreenChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal))
+        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal) && _screen is { IsSheetOpen: false })
+        {
+            // The focus goes back to the title that opened the sheet.
+            _sheetClosed = true;
+        }
+
+        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal)
+            || string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
         }
@@ -51,8 +59,11 @@ public sealed partial class ActiveWorkoutView : UserControl
         {
             { HasConfirmation: true } => CancelQuestion,
             { IsPickerOpen: true } => PickerView.InitialFocus,
+            { IsSheetOpen: true } => SheetClose,
+            _ when _sheetClosed => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.Classes.Contains("title") && button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
             _ => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled),
         };
+        _sheetClosed = false;
         _ = target?.Focus(NavigationMethod.Unspecified);
     }
 }

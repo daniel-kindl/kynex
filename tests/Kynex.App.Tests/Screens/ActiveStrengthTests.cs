@@ -110,7 +110,8 @@ public sealed class ActiveStrengthTests : IDisposable
 
         Assert.True(active.IsRestOver);
         Assert.Equal("0:00", active.RestText);
-        Assert.False(active.ShowsRest);
+        Assert.True(active.ShowsRest);
+        Assert.False(active.IsRestRunning);
     }
 
     [Fact]

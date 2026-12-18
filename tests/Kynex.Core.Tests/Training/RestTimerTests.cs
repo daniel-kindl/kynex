@@ -209,6 +209,29 @@ public sealed class RestTimerTests
             new RestTimer(Guid.NewGuid(), T0, Ninety)));
     }
 
+    [Fact]
+    public void TheOverrunIsNullWithoutARestAndZeroWhileItRuns()
+    {
+        (WorkoutSession session, Guid squat) = ActiveSessionWithSquat();
+        Assert.Null(session.GetRestOverrun(T0));
+
+        Assert.Equal(SessionChange.Applied, session.StartRest(squat, T0, Ninety));
+
+        Assert.Equal(TimeSpan.Zero, session.GetRestOverrun(T0.AddSeconds(89)));
+        Assert.Equal(TimeSpan.Zero, session.GetRestOverrun(T0.AddSeconds(90)));
+    }
+
+    [Fact]
+    public void TheOverrunCountsActiveTimePastTheEndOfTheRestAndPauseFreezesIt()
+    {
+        (WorkoutSession session, Guid squat) = ActiveSessionWithSquat();
+        Assert.Equal(SessionChange.Applied, session.StartRest(squat, T0, Ninety));
+
+        Assert.Equal(TimeSpan.FromSeconds(7), session.GetRestOverrun(T0.AddSeconds(97)));
+        Assert.Equal(SessionChange.Applied, session.Pause(T0.AddSeconds(100)));
+        Assert.Equal(TimeSpan.FromSeconds(10), session.GetRestOverrun(T0.AddMinutes(30)));
+    }
+
     private static (WorkoutSession Session, Guid ActivityId) ActiveSessionWithSquat()
     {
         WorkoutSession session = WorkoutSession.CreateDraft(Guid.NewGuid());

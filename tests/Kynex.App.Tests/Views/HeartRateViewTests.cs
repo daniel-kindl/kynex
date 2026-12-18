@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
+using Kynex.App.Views;
 using Kynex.Core.HeartRate;
 using Xunit;
 
@@ -42,22 +43,27 @@ public sealed class HeartRateViewTests : IDisposable
 
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            _ = UiTree.Find<Button>(window, UiTree.Text("OpenSensors"));
+            Assert.False(UiTree.Has<Button>(window, UiTree.Text("OpenSensors")));
             Assert.Equal(string.Equals(state, "permission", StringComparison.Ordinal), UiTree.Has<Button>(window, UiTree.Text("SensorsAllow")));
+            bool live = string.Equals(state, "live", StringComparison.Ordinal);
             if (string.Equals(state, "no-sensor", StringComparison.Ordinal))
             {
-                // With no sensor the heart rate is one line that says why, and it shows no number (R15).
+                // With no sensor the heart rate is one short word in the header, and the strip is hidden (R15).
                 _ = UiTree.Find<TextBlock>(window, UiTree.Text("HeartRateNoSensor"));
                 Assert.False(UiTree.Has<TextBlock>(window, active.HeartRate.ValueText));
+                Assert.False(UiTree.All<ZoneBar>(window).Any());
+                Assert.False(UiTree.Has<TextBlock>(window, active.HeartRate.StatusText));
             }
             else
             {
-                // The status line shows the value. Without a live value, a row under the sets says why (R15).
-                bool live = string.Equals(state, "live", StringComparison.Ordinal);
-                TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
-                Assert.Equal(live, value.Text!.Any(char.IsDigit));
+                // The header shows the value with its unit, or a dash with the warning icon. The strip says why (R15).
+                Assert.Equal(live, UiTree.Has<TextBlock>(window, active.HeartRate.ValueText));
+                Assert.Equal(!live, UiTree.All<TextBlock>(window).Any(static block => string.Equals(block.Text, UiTree.Text("HeartRateNone"), StringComparison.Ordinal)));
                 Assert.Equal(!live, UiTree.Has<TextBlock>(window, active.HeartRate.StatusText));
+                Assert.False(UiTree.All<ZoneBar>(window).Any());
+                Assert.Equal(!live, UiTree.HasIcon(window, "IconAlert"));
             }
+
             UiTree.Capture(window, "Strength-HeartRate-" + state);
         });
     }

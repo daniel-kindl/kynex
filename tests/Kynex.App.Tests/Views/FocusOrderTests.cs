@@ -37,7 +37,7 @@ public sealed class FocusOrderTests : IDisposable
             await Assert.IsType<ActiveWorkoutViewModel>(navigator.Current).AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             Button completeSet = UiTree.Find<Button>(window, UiTree.Text("CompleteSet"));
-            ScrollViewer content = completeSet.FindAncestorOfType<Grid>()!.GetVisualDescendants().OfType<ScrollViewer>().First();
+            ScrollViewer content = UiTree.All<ScrollViewer>(window).First();
 
             List<Control> order = TabOrder(window);
 

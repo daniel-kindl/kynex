@@ -15,7 +15,7 @@ namespace Kynex.App.Tests.Views;
 
 /// <summary>
 /// The heart rate visuals in a headless window: the zone bar and the trend of a cardio activity, the heart rate and the
-/// change since the set in the rest bar, and the chart of the detail. Each meets the target rules and fits with the
+/// zone strip and the rest strip of a strength workout, and the chart of the detail. Each meets the target rules and fits with the
 /// largest font, and each chart has a name for a screen reader (R15, invariant 5).
 /// </summary>
 public sealed class HeartRateVisualsViewTests : IDisposable
@@ -62,7 +62,7 @@ public sealed class HeartRateVisualsViewTests : IDisposable
     [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
-    public Task TheRestBarShowsTheHeartRateAndTheChangeSinceTheSet(double width, double height, double textScale)
+    public Task TheRestStripShowsNoHeartRateChangeAndTheZoneStripShowsTheZone(double width, double height, double textScale)
     {
         return Ui.RunAsync(async () =>
         {
@@ -77,8 +77,9 @@ public sealed class HeartRateVisualsViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
 
             Assert.Equal((true, true, true, true), (active.HasRest, active.RestProgress > 0, active.HeartRate.IsLive, active.Live.HasRecovery));
-            _ = UiTree.Find<TextBlock>(window, active.Live.RecoveryText);
+            Assert.False(UiTree.Has<TextBlock>(window, active.Live.RecoveryText));
             _ = UiTree.Find<TextBlock>(window, active.Live.ZoneText);
+            Assert.Equal(active.Live.ZoneBarName, Avalonia.Automation.AutomationProperties.GetName(Assert.Single(UiTree.All<ZoneBar>(window))));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Strength-rest-" + Size(width, height, textScale));

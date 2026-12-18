@@ -95,6 +95,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             active.Entry.RepsText = "5";
             await UiTree.WaitAsync().ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CompleteSet"))).ConfigureAwait(true);
+            await UiTree.OpenWorkoutSheetAsync(window).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Finish"))).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ConfirmFinish"))).ConfigureAwait(true);
             WorkoutDetailViewModel summary = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
