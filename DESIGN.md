@@ -22,6 +22,12 @@ colors:
   warning: "#F59E0B"
   danger: "#EF4444"
   on-danger: "#0B0D11"
+  # Heart rate zones: Signal Blue at five strengths on Slate Surface.
+  zone-1: "#2C3E57"
+  zone-2: "#3A547A"
+  zone-3: "#4A6DA2"
+  zone-4: "#5C89CE"
+  zone-5: "#6FA8FF"
 # Type roles. One px is one dp, and sizes follow the OS font scale.
 typography:
   title:
@@ -160,9 +166,13 @@ The palette is a cool near-black neutral scale with one soft blue accent and thr
 - **Caution Amber** (warning): the alert icon of a warning, such as a heart rate gap or a missing permission.
 - **Danger Red** (danger): errors and confirmed destructive actions only.
 
+### Heart rate zones
+
+- **Zone 1 to Zone 5** (zone-1 to zone-5): Signal Blue at five strengths, from faint to full. They fill the zone bar, the zone swatch, the zone bands of a chart and the time-in-zone bars. Zone 1 and zone 2 are below 3:1 on Slate Surface, so the zone number always shows with them.
+
 ### Named Rules
 
-**The One Accent Rule.** Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration.
+**The One Accent Rule.** Signal Blue is the only accent. Use it for an action, a selection or focus, never for decoration. The zone colors are strengths of the same blue and show only a heart rate zone.
 
 **The Token Only Rule.** Each color value is in `Tokens.axaml`. Each other file refers to a brush by name. `TokenContrastTests` measures each pair that a style uses.
 
@@ -247,6 +257,16 @@ A minus button and a plus button next to a numeric field, each 56 by 56 dp on Ra
 - **Shadow Strategy:** none. See Elevation & Depth.
 - **Internal Padding:** 12 dp vertical and 16 dp horizontal.
 
+### Heart rate visuals
+
+- **Status line:** under the header of a strength workout, on the canvas with a row line below. It shows the active time, the live heart rate and a zone chip. It stays while the screen scrolls.
+- **Zone chip:** a 12 dp swatch in the zone color and the text "Zone N", with a Control Edge outline and an 8 dp radius.
+- **Zone bar:** five steps 10 dp high in the zone colors with 4 dp gaps. The current zone has a 2 dp Chalk White outline, a bold number and a marker above it. Without a live value it has no outline and no marker.
+- **Trend:** the last 5 minutes as a 2 dp Chalk White line, 56 dp high, with a dot on a live value. A time with no value is hatched in the Row Line color. The line never bridges it.
+- **Chart:** the heart rate over the workout, 200 dp high, on the zone bands at half strength. The zone limits are on the left, the zone numbers on the right and the minutes below. A text under it explains the hatching.
+- **Time-in-zone bar:** the zone name, the time and the share on one line, then a bar 12 dp high in the zone color.
+- **Rest bar:** the rest time in the title size and a 6 dp bar of the passed share in Signal Blue. Under them is the change of the heart rate since the set.
+
 ### Navigation
 
 A bottom bar on Slate Surface with three items of equal width, each at least 56 dp high. Each item has an outline icon above a label. The selected item has a Pressed Slate pill behind its icon, Signal Blue for its icon and its label, and a semibold label. The pill and the weight mark the selection with the color, so the selection is not shown by color alone.
@@ -277,3 +297,16 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 - **Don't** add a second accent color or a second typeface.
 - **Don't** use emoji as icons.
 - **Don't** animate a heart rate value so that it looks live when it is stale.
+
+## Decision log
+
+- 2026-12-18, approved: heart rate zones are Signal Blue at five strengths, always with the zone number.
+- 2026-12-18, rejected: a five-hue zone ramp from blue to red. It adds colors beyond the one accent.
+- 2026-12-18, approved: live heart rate as the number, a zone chip, a zone bar and a 5-minute trend (mockup 1A).
+- 2026-12-18, rejected: a large trend chart with zone bands as the live readout (mockup 1B).
+- 2026-12-18, approved: the rest bar grows with the passed share and the change since the set (mockup 2B).
+- 2026-12-18, rejected: a separate rest screen after Complete set (mockup 2A).
+- 2026-12-18, approved: a status line under the header with the time, the heart rate and the zone (mockup 3A).
+- 2026-12-18, rejected: an exercise tab strip with the status in the bottom bar (mockup 3B).
+- 2026-12-18, approved: the detail shows a line chart on zone bands and a bar for each zone (mockup 4A).
+- 2026-12-18, rejected: a zone timeline with one stacked bar in the detail (mockup 4B).

@@ -52,9 +52,11 @@ public sealed class HeartRateViewTests : IDisposable
             }
             else
             {
+                // The status line shows the value. Without a live value, a row under the sets says why (R15).
+                bool live = string.Equals(state, "live", StringComparison.Ordinal);
                 TextBlock value = UiTree.Find<TextBlock>(window, active.HeartRate.ValueText);
-                Assert.Equal(string.Equals(state, "live", StringComparison.Ordinal), value.Text!.Any(char.IsDigit));
-                _ = UiTree.Find<TextBlock>(window, active.HeartRate.StatusText);
+                Assert.Equal(live, value.Text!.Any(char.IsDigit));
+                Assert.Equal(!live, UiTree.Has<TextBlock>(window, active.HeartRate.StatusText));
             }
             UiTree.Capture(window, "Strength-HeartRate-" + state);
         });

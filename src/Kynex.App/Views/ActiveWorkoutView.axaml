@@ -48,6 +48,35 @@
             <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
             <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
         </Style>
+        <!-- The status line under the header: it stays while the workout scrolls, so the time and the heart rate always show. -->
+        <Style Selector="Border.status-line">
+            <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="16,0,4,0" />
+        </Style>
+        <!-- A zone: its number in text, with a swatch of the zone color. The text carries the zone. -->
+        <Style Selector="Border.zone">
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.swatch">
+            <Setter Property="Width" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The passed share of the rest: a thin bar in the action color. -->
+        <Style Selector="ProgressBar.rest">
+            <Setter Property="MinHeight" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Foreground" Value="{StaticResource ActionBrush}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        </Style>
         <!-- A status row: an icon, a label and a value, 48 dp high, with no card. -->
         <Style Selector="Grid.status">
             <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
@@ -55,7 +84,7 @@
     </UserControl.Styles>
     <Grid>
     <!-- The workout. It hides while a question or the picker shows, so a screen reader reads only the overlay. -->
-    <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsWorkout}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding ShowsWorkout}">
         <!-- Header: the route back and the workout actions on one line. The exercise name below is the title, so the
              header fits on one line with the largest font setting. Finish asks before it ends the
              workout. -->
@@ -77,7 +106,44 @@
             </Button>
         </Grid>
 
-        <ScrollViewer Grid.Row="1" Container.Name="workout" Container.Sizing="Width">
+        <!-- The status line of a strength or an empty workout: the active time, the heart rate and its zone. A cardio
+             activity shows them large in its own cards. Only a live value shows a number (R15). -->
+        <Border Grid.Row="1" Classes="status-line" IsVisible="{Binding !IsCardioSelected}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space2}">
+                <WrapPanel VerticalAlignment="Center" ItemSpacing="{StaticResource Space4}">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" MinHeight="{StaticResource TargetSize}">
+                        <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="tabular" Text="{Binding ElapsedText}" FontWeight="SemiBold" VerticalAlignment="Center">
+                            <AutomationProperties.Name>
+                                <MultiBinding StringFormat="{}{0} {1}">
+                                    <Binding Source="{StaticResource ElapsedLabel}" />
+                                    <Binding Path="ElapsedText" />
+                                </MultiBinding>
+                            </AutomationProperties.Name>
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}" MinHeight="{StaticResource TargetSize}">
+                        <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding HeartRate.HasSensorState}" />
+                        <TextBlock Text="{StaticResource HeartRateNoSensor}" FontWeight="SemiBold" VerticalAlignment="Center" IsVisible="{Binding HeartRate.IsNoSensor}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <!-- The zone is its own item, so it moves to the next line when the line is full. -->
+                    <Border Classes="zone" MinHeight="{StaticResource TargetSize}" Background="{StaticResource TransparentBrush}" BorderThickness="0" Padding="0" IsVisible="{Binding Live.HasZone}">
+                        <Border Classes="zone">
+                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                <Border Classes="swatch" Background="{Binding Live.Zone, Converter={x:Static views:ZoneBrushConverter.Instance}}" />
+                                <TextBlock Classes="label" Text="{Binding Live.ZoneText}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                </WrapPanel>
+                <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
+                    <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="2" Container.Name="workout" Container.Sizing="Width">
             <StackPanel Margin="16,8,16,24" Spacing="{StaticResource Space6}">
                 <!-- The paused state, in words and with an icon, so it does not depend on the header icon. -->
                 <Border Classes="surface" IsVisible="{Binding IsPaused}">
@@ -198,8 +264,10 @@
                             <Border Classes="surface">
                                 <StackPanel>
                                     <TextBlock Classes="label" Text="{StaticResource CardioElapsedLabel}" />
-                                    <TextBlock Classes="metric" Text="{Binding Cardio.ElapsedText}" TextWrapping="Wrap" />
-                                    <WrapPanel>
+                                    <!-- Before Start no time exists, so the card says when it starts and shows no metric. -->
+                                    <TextBlock Classes="metric" Text="{Binding Cardio.ElapsedText}" TextWrapping="Wrap" IsVisible="{Binding !Cardio.IsNotStarted}" />
+                                    <TextBlock Classes="secondary" Margin="0,4,0,0" Text="{StaticResource CardioStartsOnStart}" TextWrapping="Wrap" IsVisible="{Binding Cardio.IsNotStarted}" />
+                                    <WrapPanel IsVisible="{Binding !Cardio.IsNotStarted}">
                                         <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource CardioActiveLabel}" />
                                         <TextBlock Classes="tabular" Text="{Binding Cardio.ActiveText}" />
                                     </WrapPanel>
@@ -213,12 +281,27 @@
                                         <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
                                         <!-- A live value is the large metric, and it shrinks to fit on one line. Each other state
                                              is body text, so Unavailable never looks like a reading. -->
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" IsVisible="{Binding HeartRate.IsLive}">
-                                            <TextBlock Classes="metric" Text="{Binding HeartRate.ValueText}" TextWrapping="NoWrap" />
-                                        </Viewbox>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HeartRate.IsLive}">
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                                <TextBlock Classes="metric" Text="{Binding HeartRate.ValueText}" TextWrapping="NoWrap" />
+                                            </Viewbox>
+                                            <Border Grid.Column="1" Classes="zone" IsVisible="{Binding Live.HasZone}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                                    <Border Classes="swatch" Background="{Binding Live.Zone, Converter={x:Static views:ZoneBrushConverter.Instance}}" />
+                                                    <TextBlock Classes="label" Text="{Binding Live.ZoneText}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
                                         <TextBlock Text="{Binding HeartRate.ValueText}" FontWeight="Medium" TextWrapping="Wrap" IsVisible="{Binding !HeartRate.IsLive}" />
                                         <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                         <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
+                                        <!-- The zones as one bar. Without a live value it has no marker. -->
+                                        <views:ZoneBar Margin="0,12,0,0" Zone="{Binding Live.Zone}" Position="{Binding Live.ZonePosition}" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding Live.HasZones}" AutomationProperties.Name="{Binding Live.ZoneBarName}" />
+                                        <!-- The last five minutes. A gap stays a gap: the line never bridges it. -->
+                                        <StackPanel Margin="0,12,0,0" Spacing="{StaticResource Space1}" IsVisible="{Binding Live.HasTrend}">
+                                            <TextBlock Classes="label" Text="{StaticResource HeartRateTrend}" />
+                                            <views:HeartRateChart Data="{Binding Live.Trend}" ChartHeight="56" AutomationProperties.Name="{StaticResource HeartRateTrend}" />
+                                        </StackPanel>
                                     </StackPanel>
                                     <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
                                         <Path Classes="icon" Data="{StaticResource IconSettings}" />
@@ -287,34 +370,22 @@
                             <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                         </StackPanel>
 
-                        <!-- The status, as quiet rows of one structure with no card: the heart rate and the active time. The
-                             heart rate of a strength workout is a secondary value, after the sets. Only a live value
-                             shows a number, and each other state says why (R15). -->
-                        <StackPanel>
-                            <Grid Classes="status" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space3}" IsVisible="{Binding IsStrengthSelected}">
-                                <!-- The icon and the action stay on the first line when the status text wraps. -->
-                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,12,0,0" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,12">
-                                    <WrapPanel>
-                                        <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource HeartRateLabel}" VerticalAlignment="Center" />
-                                        <TextBlock Classes="tabular" Text="{Binding HeartRate.ValueText}" FontWeight="Medium" IsVisible="{Binding HeartRate.HasSensorState}" />
-                                        <TextBlock Text="{StaticResource HeartRateNoSensor}" FontWeight="Medium" IsVisible="{Binding HeartRate.IsNoSensor}" AutomationProperties.LiveSetting="Polite" />
-                                    </WrapPanel>
-                                    <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" IsVisible="{Binding HeartRate.HasSensorState}" AutomationProperties.LiveSetting="Polite" />
-                                    <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
-                                </StackPanel>
-                                <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Margin="0,0,-12,0" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
-                                    <Path Classes="icon" Data="{StaticResource IconSettings}" />
-                                </Button>
-                            </Grid>
-                            <Grid Classes="status" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
-                                <Path Classes="icon" Data="{StaticResource IconTimer}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Classes="label" Margin="0,0,8,0" Text="{StaticResource ElapsedLabel}" VerticalAlignment="Center" />
-                                    <TextBlock Classes="tabular" Text="{Binding ElapsedText}" FontWeight="Medium" />
-                                </WrapPanel>
-                            </Grid>
-                        </StackPanel>
+                        <!-- Why a strength workout has no live heart rate. The status line shows the value; this row says why
+                             there is none, and offers the permission (R15). -->
+                        <Grid Classes="status" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space3}">
+                            <Grid.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="IsStrengthSelected" />
+                                    <Binding Path="HeartRate.HasProblem" />
+                                </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,12,0,0" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,12">
+                                <TextBlock Classes="label" Text="{StaticResource HeartRateLabel}" />
+                                <TextBlock Classes="secondary" Text="{Binding HeartRate.StatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
+                            </StackPanel>
+                        </Grid>
 
                         <!-- The activities in order. Move up and down show only when there is an order to change. -->
                         <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding !IsEmpty}">
@@ -367,7 +438,7 @@
         </ScrollViewer>
 
         <!-- The primary cardio action stays at the bottom: Start, then Stop. -->
-        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsCardioSelected}">
+        <Border Grid.Row="3" Classes="bar" IsVisible="{Binding IsCardioSelected}">
             <Panel>
                 <Button Classes="primary" Command="{Binding StartCardioCommand}" IsVisible="{Binding Cardio.IsNotStarted}" AutomationProperties.Name="{StaticResource StartCardio}">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
@@ -385,7 +456,7 @@
         </Border>
 
         <!-- An empty workout: Add exercise is the primary action at the bottom, in reach of one thumb. -->
-        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsEmpty}">
+        <Border Grid.Row="3" Classes="bar" IsVisible="{Binding IsEmpty}">
             <Button x:Name="InitialFocus" Classes="primary" Command="{Binding OpenPickerCommand}" AutomationProperties.Name="{StaticResource AddExercise}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                     <Path Classes="icon" Data="{StaticResource IconPlus}" />
@@ -396,7 +467,7 @@
 
         <!-- The primary workout action stays at the bottom, in reach of one thumb. While a rest runs, it sits above
              Complete set, so the time shows without a scroll. The rest counts down without a store write. -->
-        <Border Grid.Row="2" Classes="bar" IsVisible="{Binding IsStrengthSelected}">
+        <Border Grid.Row="3" Classes="bar" IsVisible="{Binding IsStrengthSelected}">
             <StackPanel Spacing="{StaticResource Space2}">
                 <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasRest}">
                     <Button Classes="icon stepper small" Command="{Binding SubtractRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}">
@@ -405,7 +476,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="72">
                         <TextBlock Classes="label" Text="{StaticResource RestTitle}" HorizontalAlignment="Center" IsVisible="{Binding !IsRestOver}" />
                         <TextBlock Classes="label" Text="{StaticResource RestOver}" HorizontalAlignment="Center" IsVisible="{Binding IsRestOver}" AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Classes="heading tabular" Text="{Binding RestText}" HorizontalAlignment="Center" />
+                        <TextBlock Classes="title tabular" Text="{Binding RestText}" HorizontalAlignment="Center" />
                     </StackPanel>
                     <Button Grid.Column="2" Classes="icon stepper small" Command="{Binding AddRestCommand}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}">
                         <Path Classes="icon" Data="{StaticResource IconPlus}" />
@@ -413,6 +484,19 @@
                     <Button Grid.Column="4" Classes="icon stepper small" Command="{Binding SkipRestCommand}" AutomationProperties.Name="{StaticResource SkipRest}" ToolTip.Tip="{StaticResource SkipRest}">
                         <Path Classes="icon" Data="{StaticResource IconSkip}" />
                     </Button>
+                </Grid>
+                <ProgressBar Classes="rest" Minimum="0" Maximum="1" Value="{Binding RestProgress}" IsVisible="{Binding HasRest}" AutomationProperties.Name="{StaticResource RestTitle}" />
+                <!-- During a rest: the change of the heart rate since the set. The status line above shows the value and
+                     its zone. Only a live value has a change (R15). -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                    <Grid.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="HasRest" />
+                            <Binding Path="Live.HasRecovery" />
+                        </MultiBinding>
+                    </Grid.IsVisible>
+                    <Path Classes="icon" Data="{StaticResource IconHeartRate}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Live.RecoveryText}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </Grid>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
                     <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />

@@ -24,6 +24,13 @@
     <Color x:Key="DangerColor">#EF4444</Color>
     <Color x:Key="OnDangerColor">#0B0D11</Color>
     <Color x:Key="TransparentColor">#00000000</Color>
+    <!-- The heart rate zones: the action color at five intensities on Surface. The zone number always shows with them,
+         so a zone never depends on color alone. -->
+    <Color x:Key="Zone1Color">#2C3E57</Color>
+    <Color x:Key="Zone2Color">#3A547A</Color>
+    <Color x:Key="Zone3Color">#4A6DA2</Color>
+    <Color x:Key="Zone4Color">#5C89CE</Color>
+    <Color x:Key="Zone5Color">#6FA8FF</Color>
 
     <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
@@ -43,6 +50,11 @@
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="OnDangerBrush" Color="{StaticResource OnDangerColor}" />
     <SolidColorBrush x:Key="TransparentBrush" Color="{StaticResource TransparentColor}" />
+    <SolidColorBrush x:Key="Zone1Brush" Color="{StaticResource Zone1Color}" />
+    <SolidColorBrush x:Key="Zone2Brush" Color="{StaticResource Zone2Color}" />
+    <SolidColorBrush x:Key="Zone3Brush" Color="{StaticResource Zone3Color}" />
+    <SolidColorBrush x:Key="Zone4Brush" Color="{StaticResource Zone4Color}" />
+    <SolidColorBrush x:Key="Zone5Brush" Color="{StaticResource Zone5Color}" />
 
     <!-- The 4 dp spacing scale: 4, 8, 12, 16, 24, 32, 48. -->
     <x:Double x:Key="Space1">4</x:Double>

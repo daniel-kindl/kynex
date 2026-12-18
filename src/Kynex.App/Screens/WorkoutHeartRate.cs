@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
 using Kynex.App.Text;
+using Kynex.App.Views;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
 using Kynex.Core.Training;
@@ -21,6 +22,7 @@ internal sealed class WorkoutHeartRate : ObservableObject
 {
     private readonly ScreenContext _context;
     private readonly Guid _sessionId;
+    private IReadOnlyList<HeartRateEntry> _ledger = [];
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutHeartRate"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -53,7 +55,37 @@ internal sealed class WorkoutHeartRate : ObservableObject
     public ObservableCollection<DetailLine> Lines { get; } = [];
 
     /// <summary>Gets the time in each zone and the time outside the zones. The list is empty without zone times.</summary>
-    public ObservableCollection<DetailLine> Zones { get; } = [];
+    public ObservableCollection<ZoneShare> Zones { get; } = [];
+
+    /// <summary>Gets the heart rate over the workout, or null without coverage.</summary>
+    public HeartRateChartData? Chart
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(HasChart));
+            }
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the chart shows.</summary>
+    public bool HasChart => Chart is not null;
+
+    /// <summary>Gets the name of the chart for a screen reader.</summary>
+    public string ChartName
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the chart has a gap, so the view explains the hatching.</summary>
+    public bool HasGaps
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>Gets a value indicating whether no valid reading covers the workout.</summary>
     public bool IsUnavailable
@@ -107,6 +139,7 @@ internal sealed class WorkoutHeartRate : ObservableObject
     public async Task<bool> HadSensorAsync()
     {
         IReadOnlyList<HeartRateEntry> ledger = await _context.Services.HeartRate.ReadLedgerAsync(_sessionId, ScreenContext.NoCancel).ConfigureAwait(true);
+        _ledger = ledger;
         return ledger.Any(static entry => entry.Sensor is not null);
     }
 
@@ -133,16 +166,72 @@ internal sealed class WorkoutHeartRate : ObservableObject
         Zones.Clear();
         if (heartRate.Zones.State == ZoneState.Calculated)
         {
+            TimeSpan total = heartRate.Zones.Durations.Aggregate(heartRate.Zones.OutOfRange, static (sum, duration) => sum + duration);
             for (int index = 0; index < heartRate.Zones.Durations.Count; index++)
             {
-                Zones.Add(new DetailLine(formatter.Format(TextKey.ZONE_NAME, formatter.Count(index + 1)), formatter.Duration(heartRate.Zones.Durations[index])));
+                Zones.Add(Share(formatter.Format(TextKey.ZONE_NAME, formatter.Count(index + 1)), heartRate.Zones.Durations[index], total, index + 1));
             }
 
-            Zones.Add(new DetailLine(formatter.Format(TextKey.DETAIL_OUT_OF_RANGE), formatter.Duration(heartRate.Zones.OutOfRange)));
+            Zones.Add(Share(formatter.Format(TextKey.DETAIL_OUT_OF_RANGE), heartRate.Zones.OutOfRange, total, level: 0));
         }
+
+        ShowChart(progress);
 
         HasZones = Zones.Count > 0;
         ZonesText = DescribeZones(progress);
+    }
+
+    private ZoneShare Share(string label, TimeSpan duration, TimeSpan total, int level)
+    {
+        double percent = total > TimeSpan.Zero ? duration / total * 100 : 0;
+        int rounded = (int)Math.Round(percent, MidpointRounding.AwayFromZero);
+        return new ZoneShare(label, _context.Formatter.Duration(duration), _context.Formatter.Format(TextKey.ZONE_SHARE, _context.Formatter.Count(rounded)), percent, level);
+    }
+
+    /// <summary>Shows the heart rate over the active time of the workout, by the coverage rules of the summary.</summary>
+    /// <param name="progress">The workout with its zones.</param>
+    private void ShowChart(WorkoutProgress progress)
+    {
+        WorkoutSession session = progress.Session;
+        DateTimeOffset now = _context.Services.Clock.GetUtcNow();
+        IReadOnlyList<HeartRatePoint> points = HeartRateMetrics.Intervals(session, _ledger, now);
+        if (points.Count == 0 || session.ActivePeriods.Count == 0)
+        {
+            Chart = null;
+            HasGaps = false;
+            ChartName = string.Empty;
+            return;
+        }
+
+        DateTimeOffset from = session.ActivePeriods[0].Start;
+        DateTimeOffset to = session.ActivePeriods[^1].End ?? now;
+        HeartRateChartData chart = new(points, from, to, progress.Current?.Zones.Boundaries ?? [], TimeLabels(from, to), MarksLast: false);
+        Chart = chart;
+        HasGaps = HeartRateChart.Gaps(chart, points).Any();
+        ChartName = _context.Formatter.Format(TextKey.HEART_RATE_CHART, _context.Formatter.Duration(to - from));
+    }
+
+    /// <summary>Gives the labels of the time axis: the minutes since the start, in steps that keep the labels apart.</summary>
+    /// <param name="from">The start of the axis.</param>
+    /// <param name="to">The end of the axis.</param>
+    /// <returns>The labels.</returns>
+    private List<ChartLabel> TimeLabels(DateTimeOffset from, DateTimeOffset to)
+    {
+        double minutes = (to - from).TotalMinutes;
+        int step = minutes switch
+        {
+            <= 20 => 5,
+            <= 60 => 10,
+            <= 120 => 20,
+            _ => 30,
+        };
+        List<ChartLabel> labels = [];
+        for (int minute = 0; minute <= minutes; minute += step)
+        {
+            labels.Add(new ChartLabel(from.AddMinutes(minute), _context.Formatter.Format(TextKey.CHART_MINUTES, _context.Formatter.Count(minute))));
+        }
+
+        return labels;
     }
 
     private string DescribeZones(WorkoutProgress progress)

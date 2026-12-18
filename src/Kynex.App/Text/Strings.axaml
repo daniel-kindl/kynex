@@ -383,6 +383,15 @@
     <x:String x:Key="ZonesEntered">Maximum heart rate: {0} bpm. You entered it.</x:String>
     <x:String x:Key="ZonesEstimated">Maximum heart rate: {0} bpm. Kynex estimates it as 220 minus your age.</x:String>
     <x:String x:Key="ZoneName">Zone {0}</x:String>
+    <x:String x:Key="ChartMinutes">{0} min</x:String>
+    <x:String x:Key="HeartRateChart">Heart rate chart, {0}</x:String>
+    <x:String x:Key="HeartRateChartGaps">Hatched areas have no heart rate.</x:String>
+    <x:String x:Key="HeartRateTrend">Last 5 minutes</x:String>
+    <x:String x:Key="ZoneOf">Zone {0} of {1}</x:String>
+    <x:String x:Key="ZoneShare">{0}%</x:String>
+    <x:String x:Key="HeartRateDrop">−{0} bpm since the set</x:String>
+    <x:String x:Key="HeartRateRise">+{0} bpm since the set</x:String>
+    <x:String x:Key="CardioStartsOnStart">Starts when you tap Start.</x:String>
     <x:String x:Key="HeartRateRange">{0} to {1} bpm</x:String>
     <x:String x:Key="StatusInvalidZones">Check the values. Age is from 13 to 100. Maximum heart rate is from 100 to 250 bpm. Each limit is from 30 to 100 percent and higher than the limit before it.</x:String>
     <x:String x:Key="StatusZonesSaved">Kynex saved the zones. They apply to workouts that start from now on.</x:String>

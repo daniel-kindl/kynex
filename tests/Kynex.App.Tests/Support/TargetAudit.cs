@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -61,7 +62,7 @@ internal static class TargetAudit
                 Control content => UiTree.All<TextBlock>(content).Select(static block => block.Text).FirstOrDefault(),
                 _ => null,
             };
-            if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(label) && !name.Contains(label, System.StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(label) && !name.Contains(label, StringComparison.OrdinalIgnoreCase))
             {
                 findings.Add($"Button \"{name}\" does not contain its label \"{label}\".");
             }
@@ -75,9 +76,18 @@ internal static class TargetAudit
     /// <returns>One finding per text that is cut off.</returns>
     public static IReadOnlyList<string> ClippedText(Visual root)
     {
+        // A text can fit its own bounds and still end past the window, when a panel gives it more width than the
+        // window has, as a horizontal StackPanel does.
         return [.. UiTree.All<TextBlock>(root)
-            .Where(static block => block.TextLayout.Width > block.Bounds.Width + 0.5)
+            .Where(block => block.TextLayout.Width > block.Bounds.Width + 0.5 || EndsPastTheWindow(block, root))
             .Select(static block => string.Create(CultureInfo.InvariantCulture, $"\"{block.Text}\" needs {block.TextLayout.Width:F0} dp and has {block.Bounds.Width:F0} dp."))];
+    }
+
+    private static bool EndsPastTheWindow(TextBlock block, Visual root)
+    {
+        return block.IsEffectivelyVisible
+            && block.TranslatePoint(new Point(Math.Min(block.Bounds.Width, block.TextLayout.Width), 0), root) is { } end
+            && end.X > root.Bounds.Width + 0.5;
     }
 
     private static bool IsTarget(Control control)

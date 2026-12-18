@@ -85,6 +85,49 @@ internal static class TestWorkouts
         return sessionId;
     }
 
+    /// <summary>A finished workout of 30 min: a warm-up, four intervals and a cool-down, with no reading from 12 to 15 min.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedIntervalWorkoutAsync(this TestWorkspace workspace)
+    {
+        WorkoutSessionCommands sessions = workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        DateTimeOffset start = workspace.Clock.GetUtcNow();
+        for (int second = 0; second < 30 * 60; second += 5)
+        {
+            if (second is >= 12 * 60 and < 15 * 60)
+            {
+                continue;
+            }
+
+            HeartRateReceipt receipt = new(start.AddSeconds(second), TimeSpan.FromSeconds(1000 + second));
+            await workspace.HeartRateStore.AppendAsync(sessionId, HeartRateEntry.Sample(s_strap, Interval(second), SensorContact.Detected, receipt), TestWorkspace.Cancel).ConfigureAwait(false);
+        }
+
+        workspace.Clock.Advance(TimeSpan.FromMinutes(30));
+        _ = await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false);
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        return sessionId;
+    }
+
+    private static int Interval(int second)
+    {
+        double minute = second / 60d;
+        if (minute < 6)
+        {
+            return (int)(100 + (minute * 8));
+        }
+
+        if (minute >= 26)
+        {
+            return (int)(150 - ((minute - 26) * 9));
+        }
+
+        double phase = (minute - 6) % 5;
+        return phase < 2 ? (int)(158 + (phase * 8)) : (int)(170 - ((phase - 2) * 7));
+    }
+
     private static HeartRateReceipt Receipt(DateTimeOffset start, int seconds)
     {
         return new HeartRateReceipt(start.AddSeconds(seconds), TimeSpan.FromSeconds(1000 + seconds));
