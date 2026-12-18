@@ -77,9 +77,17 @@ public sealed class Updater(IReleaseFeed feed, IApkDownloader downloader, IUpdat
                 problem = await DownloadAndInstallAsync(offer, installed, cancellationToken).ConfigureAwait(false);
             }
 
-            if (problem != UpdateProblem.None || Status.Phase != UpdatePhase.Installing)
+            UpdatePhase phase = Status.Phase;
+            if (problem == UpdateProblem.None && phase == UpdatePhase.Installing)
             {
-                DeleteApk();
+                return;
+            }
+
+            DeleteApk();
+
+            // An installer result that came before the handoff returned already offers the release with its reason.
+            if (problem != UpdateProblem.None || phase != UpdatePhase.Available)
+            {
                 Set(new UpdateStatus(UpdatePhase.Available, offer, 0, problem));
             }
         }
