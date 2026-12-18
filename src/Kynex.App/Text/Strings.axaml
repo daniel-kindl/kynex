@@ -171,6 +171,8 @@
     <x:String x:Key="CloseSetName">Close {0}</x:String>
     <x:String x:Key="SetInProgress">{0} · in progress</x:String>
     <x:String x:Key="PlannedSetName">{0}, planned, {1}</x:String>
+    <x:String x:Key="ChangedFrom">Changed from {0}</x:String>
+    <x:String x:Key="ChangedFromNone">Changed from none</x:String>
     <x:String x:Key="ExercisePosition">Exercise {0} of {1}</x:String>
     <x:String x:Key="NextActivity">Next: {0}</x:String>
     <x:String x:Key="ProgressSets">{0} of {1} sets</x:String>

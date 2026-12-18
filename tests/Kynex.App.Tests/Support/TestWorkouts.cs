@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Progress;
@@ -25,18 +27,50 @@ internal static class TestWorkouts
         await workspace.Services.HeartRate.WhenIdleAsync(TestWorkspace.Cancel).ConfigureAwait(false);
     }
 
-    public static async Task<Guid> FinishedWorkoutAsync(this TestWorkspace workspace, int sets)
+    public static Task<Guid> FinishedWorkoutAsync(this TestWorkspace workspace, int sets)
+    {
+        return workspace.FinishedWorkoutAsync([.. Enumerable.Repeat(100m, sets)]);
+    }
+
+    /// <summary>A finished workout of back squats with one set of 5 reps for each weight, so the squat has these targets.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="kilograms">The weight of each set in kilograms.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedWorkoutAsync(this TestWorkspace workspace, IReadOnlyList<decimal> kilograms)
     {
         WorkoutSessionCommands sessions = workspace.Services.Sessions;
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
         Guid activityId = Guid.NewGuid();
         Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, TestWorkspace.Squat, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        foreach (decimal load in kilograms)
+        {
+            workspace.Clock.Advance(TimeSpan.FromMinutes(2));
+            Assert.True(Weight.TryFromKilograms(load, out Weight? weight));
+            Assert.True(Repetitions.TryFromCount(5, out Repetitions? reps));
+            Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+            Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        }
+
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.CompleteAsync(sessionId, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
+        await workspace.WhenSettledAsync().ConfigureAwait(false);
+        return sessionId;
+    }
+
+    /// <summary>A finished workout of pull-ups with 8 repetitions and no added load for each set, so the pull-up has these targets.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="sets">The number of sets.</param>
+    /// <returns>The workout.</returns>
+    public static async Task<Guid> FinishedBodyweightWorkoutAsync(this TestWorkspace workspace, int sets)
+    {
+        WorkoutSessionCommands sessions = workspace.Services.Sessions;
+        Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel).ConfigureAwait(false)).Session!.Id;
+        Guid activityId = Guid.NewGuid();
+        Assert.Equal(SessionCommandOutcome.Applied, (await sessions.AddActivityAsync(sessionId, activityId, TestWorkspace.PullUp, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         for (int index = 0; index < sets; index++)
         {
             workspace.Clock.Advance(TimeSpan.FromMinutes(2));
-            Assert.True(Weight.TryFromKilograms(100m, out Weight? weight));
-            Assert.True(Repetitions.TryFromCount(5, out Repetitions? reps));
-            Assert.True(SetMeasurement.TryCreate(MeasurementForm.WeightAndReps, weight, reps, duration: null, out SetMeasurement? measurement));
+            Assert.True(Repetitions.TryFromCount(8, out Repetitions? reps));
+            Assert.True(SetMeasurement.TryCreate(MeasurementForm.Bodyweight, weight: null, reps, duration: null, out SetMeasurement? measurement));
             Assert.Equal(SessionCommandOutcome.Applied, (await sessions.RecordSetAsync(sessionId, activityId, Guid.NewGuid(), measurement, TestWorkspace.Cancel).ConfigureAwait(false)).Outcome);
         }
 

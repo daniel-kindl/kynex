@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Kynex.App.Formatting;
@@ -14,14 +15,24 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class SetEntry : ObservableObject
 {
+    private delegate bool TryParse(string? typed, out decimal value);
+
     private static readonly TimeSpan s_durationStep = TimeSpan.FromSeconds(5);
     private readonly ValueFormatter _formatter;
+    private readonly Action? _onValuesChanged;
+    private bool _hasOffer;
+    private bool _isOffering;
+    private string _offeredWeight = string.Empty;
+    private string _offeredReps = string.Empty;
+    private string _offeredDuration = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="SetEntry"/> class.</summary>
     /// <param name="formatter">The value formatter.</param>
-    public SetEntry(ValueFormatter formatter)
+    /// <param name="onValuesChanged">What to do when the user or an offer changes a typed value, or null.</param>
+    public SetEntry(ValueFormatter formatter, Action? onValuesChanged = null)
     {
         _formatter = formatter;
+        _onValuesChanged = onValuesChanged;
         IncreaseWeightCommand = new RelayCommand(() => StepWeight(+1));
         DecreaseWeightCommand = new RelayCommand(() => StepWeight(-1));
         IncreaseRepsCommand = new RelayCommand(() => RepsText = StepCount(RepsText, +1));
@@ -89,22 +100,61 @@ internal sealed class SetEntry : ObservableObject
     public string WeightText
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RaiseChange(nameof(WeightChanged), nameof(WeightChange));
+                OnValuesChanged();
+            }
+        }
     } = string.Empty;
 
     /// <summary>Gets or sets the typed repetitions.</summary>
     public string RepsText
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RaiseChange(nameof(RepsChanged), nameof(RepsChange));
+                OnValuesChanged();
+            }
+        }
     } = string.Empty;
 
     /// <summary>Gets or sets the typed duration: seconds or m:ss.</summary>
     public string DurationText
     {
         get;
-        set => SetProperty(ref field, value);
+        set
+        {
+            if (SetProperty(ref field, value))
+            {
+                RaiseChange(nameof(DurationChanged), nameof(DurationChange));
+                OnValuesChanged();
+            }
+        }
     } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the typed weight differs from the weight that was offered. The input is outlined.</summary>
+    public bool WeightChanged => Differs(WeightText, _offeredWeight, _hasOffer, _formatter.TryParseNumber);
+
+    /// <summary>Gets a value indicating whether the typed repetitions differ from the offered ones.</summary>
+    public bool RepsChanged => Differs(RepsText, _offeredReps, _hasOffer, TryParseReps);
+
+    /// <summary>Gets a value indicating whether the typed duration differs from the offered one.</summary>
+    public bool DurationChanged => Differs(DurationText, _offeredDuration, _hasOffer, TryParseSeconds);
+
+    /// <summary>Gets the help text of the weight input when it changed, such as "Changed from 100 kg", else empty. It is the cue that is not a color.</summary>
+    public string WeightChange => WeightChanged ? ChangedFrom(_offeredWeight.Length == 0 ? _offeredWeight : _offeredWeight + " " + _formatter.Format(Unit == WeightUnit.Pounds ? TextKey.UNIT_POUNDS : TextKey.UNIT_KILOGRAMS)) : string.Empty;
+
+    /// <summary>Gets the help text of the repetitions input when it changed, such as "Changed from 5", else empty.</summary>
+    public string RepsChange => RepsChanged ? ChangedFrom(_offeredReps) : string.Empty;
+
+    /// <summary>Gets the help text of the duration input when it changed, such as "Changed from 0:30", else empty.</summary>
+    public string DurationChange => DurationChanged ? ChangedFrom(_offeredDuration) : string.Empty;
 
     /// <summary>Gets or sets a value indicating whether the inputs are locked, because the store writes the set log.</summary>
     public bool IsLocked
@@ -149,6 +199,58 @@ internal sealed class SetEntry : ObservableObject
         DurationText = source?.Duration is { } duration ? _formatter.Duration(duration.ToTimeSpan()) : string.Empty;
     }
 
+    /// <summary>
+    /// Fills the inputs with the values that the set starts from, and keeps them. An input that the user changes from
+    /// them is marked changed until the next offer. A start is never a recorded value.
+    /// </summary>
+    /// <param name="source">The values. Null clears the inputs and the marks.</param>
+    public void Offer(SetMeasurement? source)
+    {
+        _hasOffer = source is not null;
+        _offeredWeight = string.Empty;
+        _offeredReps = string.Empty;
+        _offeredDuration = string.Empty;
+        _isOffering = true;
+        Fill(source);
+        _isOffering = false;
+        _offeredWeight = WeightText;
+        _offeredReps = RepsText;
+        _offeredDuration = DurationText;
+        RaiseChange(nameof(WeightChanged), nameof(WeightChange));
+        RaiseChange(nameof(RepsChanged), nameof(RepsChange));
+        RaiseChange(nameof(DurationChanged), nameof(DurationChange));
+        _onValuesChanged?.Invoke();
+    }
+
+    /// <summary>Gets a value indicating whether the user left every input as offered. Without an offer, it means that no input has text.</summary>
+    public bool IsUntouched => _hasOffer
+        ? !(WeightChanged || RepsChanged || DurationChanged)
+        : string.IsNullOrWhiteSpace(WeightText) && string.IsNullOrWhiteSpace(RepsText) && string.IsNullOrWhiteSpace(DurationText);
+
+    /// <summary>Gets the targets of an activity with the carried values of this entry (R5).</summary>
+    /// <param name="activity">The strength activity.</param>
+    /// <param name="isWarmup">True when the entry is a warm-up. It is no reference.</param>
+    /// <returns>The targets, as many as the activity has.</returns>
+    public IReadOnlyList<SetMeasurement> CarriedTargets(SessionActivity activity, bool isWarmup)
+    {
+        return SetCarryForward.Targets(activity, isWarmup ? SetEdits.None : ReadEdits());
+    }
+
+    /// <summary>Reads each input on its own: the ones that the user changed from the offer and that hold a valid value.</summary>
+    /// <returns>The changed fields. An unreadable field is not edited, so it does not hide the others.</returns>
+    public SetEdits ReadEdits()
+    {
+        bool blankWeight = string.IsNullOrWhiteSpace(WeightText);
+        Weight? weight = null;
+        bool weightEdited = ShowWeight && WeightChanged
+            && (blankWeight ? Form == MeasurementForm.Bodyweight : _formatter.TryParseWeight(WeightText, Unit, out weight));
+        Repetitions? reps = null;
+        bool repsEdited = ShowReps && RepsChanged && _formatter.TryParseCount(RepsText, out int count) && Repetitions.TryFromCount(count, out reps);
+        Duration? duration = null;
+        bool durationEdited = ShowDuration && DurationChanged && _formatter.TryParseDuration(DurationText, out TimeSpan time) && Duration.TryFromSeconds((int)time.TotalSeconds, out duration);
+        return new SetEdits(weightEdited, weight, repsEdited, reps, durationEdited, duration);
+    }
+
     /// <summary>Reads the typed values in the form of the current exercise.</summary>
     /// <param name="measurement">The values in the canonical units.</param>
     /// <returns>True when the typed values are a valid set.</returns>
@@ -169,6 +271,52 @@ internal sealed class SetEntry : ObservableObject
         bool repsValid = !ShowReps || (_formatter.TryParseCount(RepsText, out int count) && Repetitions.TryFromCount(count, out reps));
         bool durationValid = !ShowDuration || (_formatter.TryParseDuration(DurationText, out TimeSpan time) && Duration.TryFromSeconds((int)time.TotalSeconds, out duration));
         return weightValid && repsValid && durationValid && SetMeasurement.TryCreate(form, weight, reps, duration, out measurement);
+    }
+
+    private bool TryParseReps(string? typed, out decimal value)
+    {
+        bool parsed = _formatter.TryParseCount(typed, out int count);
+        value = count;
+        return parsed;
+    }
+
+    private bool TryParseSeconds(string? typed, out decimal value)
+    {
+        bool parsed = _formatter.TryParseDuration(typed, out TimeSpan time);
+        value = (decimal)time.TotalSeconds;
+        return parsed;
+    }
+
+    /// <summary>Tells whether the typed text differs from the offered one. Numbers compare by value.</summary>
+    /// <param name="typed">The typed text.</param>
+    /// <param name="offered">The offered text. It is empty for an optional field that the offer leaves out.</param>
+    /// <param name="hasOffer">True when the set started from an offer. Without one nothing differs.</param>
+    /// <param name="parse">The parser of the number or the duration.</param>
+    /// <returns>True when the values differ.</returns>
+    private static bool Differs(string typed, string offered, bool hasOffer, TryParse parse)
+    {
+        return hasOffer && (parse(typed, out decimal typedValue) && parse(offered, out decimal offeredValue)
+            ? typedValue != offeredValue
+            : !string.Equals(typed.Trim(), offered, StringComparison.Ordinal));
+    }
+
+    private string ChangedFrom(string offered)
+    {
+        return offered.Length == 0 ? _formatter.Format(TextKey.CHANGED_FROM_NONE) : _formatter.Format(TextKey.CHANGED_FROM, offered);
+    }
+
+    private void OnValuesChanged()
+    {
+        if (!_isOffering)
+        {
+            _onValuesChanged?.Invoke();
+        }
+    }
+
+    private void RaiseChange(string changed, string change)
+    {
+        OnPropertyChanged(changed);
+        OnPropertyChanged(change);
     }
 
     private string StepCount(string text, int direction)

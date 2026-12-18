@@ -136,10 +136,32 @@ device check can prove.
   An exercise added without targets gets targets from the last completed
   workout with that exercise: its working sets. Kynex matches by exercise
   id, else built-in key, else name and form. Warm-ups are not copied. The active
-  workout shows them as "Last time". The next set offers the values of the
-  set before. A starting value is not a recorded value.
+  workout shows them as "Last time". A changed value carries forward, because
+  people rarely go back down during a workout. The rule is per field: weight,
+  repetitions and duration. Each field has its own
+  reference B. A field that the user changed from the offered value, and
+  that reads, takes B from the current entry. Every other field takes B from
+  the last logged working set. An unchanged offer is never a reference, and one
+  unreadable field does not hide the others. A warm-up is never a reference.
+  T_B is the target at the position of B, which is the number of sets
+  logged before it. A later target takes the value of B for a field only when
+  its own value of that field equals the field of T_B. Else it keeps its own
+  value. So a uniform plan carries fully, and a pyramid keeps its steps. If B
+  has no target at its position, nothing carries. The next set then offers the
+  set before, else the last target. The planned rows follow the entry at once,
+  before the save. A changed input is outlined until the set is saved, and its
+  help text says "Changed from" with the offered value. A correction or a delete
+  of a done set offers the start again for an unchanged entry. It keeps a real
+  draft. A starting value is not a recorded value.
   AC: an unconfirmed starting value is never stored as a set. The targets
-  come from the newest completed workout (view-model and store tests).
+  come from the newest completed workout (view-model and store tests). Take
+  three targets of 100 kg × 5. A change to 102.5 kg shows 102.5 kg × 5 in both
+  planned rows before the save. The next set then opens with 102.5 kg × 5.
+  Targets of 100, 110 and 120 kg keep their steps. With 100, 110 and 100 kg, a
+  saved 105 kg still shows in the third set while the second is untouched. A warm-up and a set beyond
+  the targets carry nothing. A changed input has the outline and the help text,
+  and both go away after the save (`SetCarryForwardTests`,
+  `ActiveCarryForwardTests`, `ActiveSetLogViewTests`).
 - **R6. Rest timer.** A completed set starts a rest timer: the routine
   override, else the exercise override, else the global default (90 s).
   The user adds or removes time or skips. Pause freezes it. It survives a

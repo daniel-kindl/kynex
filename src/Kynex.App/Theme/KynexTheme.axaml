@@ -309,6 +309,15 @@
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>
 
+    <!-- A value that differs from the one offered, until the set is saved. A 2 dp Signal Blue outline. Its help text says
+         "Changed from ...", so color is not the only cue. Focus keeps the same blue, so the focus ring is the thicker line. -->
+    <Style Selector="TextBox.metric.changed">
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox.metric.changed /template/ Border#PART_BorderElement, TextBox.metric.changed:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
     <!-- An activity of the workout. The current one has an action border. -->
     <Style Selector="Border.activity">
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
