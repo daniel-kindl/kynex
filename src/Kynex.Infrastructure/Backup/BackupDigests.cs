@@ -41,7 +41,7 @@ internal static class BackupDigests
     /// <returns>The SHA-256, or null when the user set no setting.</returns>
     public static string? Settings(BackupSettings settings)
     {
-        bool empty = settings is { Units: null, GlobalRest: null, Zones: null, ExerciseRests.Count: 0, Favorites.Count: 0, LeadIn: null, OvertimeExercises.Count: 0 };
+        bool empty = settings is { Units: null, GlobalRest: null, Zones: null, ExerciseRests.Count: 0, Favorites.Count: 0, LeadIn: null, OvertimeExercises.Count: 0, TimerAlert: null };
         return empty ? null : BackupFormat.Hash(writer => SettingsJson.WriteSettings(writer, settings));
     }
 }

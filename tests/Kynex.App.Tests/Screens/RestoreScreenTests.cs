@@ -49,6 +49,21 @@ public sealed class RestoreScreenTests : IDisposable
     }
 
     [Fact]
+    public async Task ARestoreLoadsTheTimerAlertSettingForTheCues()
+    {
+        _ = await _oldPhone.FinishedWorkoutAsync(sets: 1);
+        await _oldPhone.Services.Settings.SetTimerAlertAsync(TimerAlertMode.Off, TestWorkspace.Cancel);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, password: null);
+        RestorePanel restore = (await OpenAsync()).Restore;
+        Assert.Equal(TimerAlertMode.SoundAndVibration, _workspace.Services.TimerAlerts.Mode);
+
+        await restore.ChooseCommand.ExecuteAsync();
+        await restore.RestoreCommand.ExecuteAsync();
+
+        Assert.Equal(TimerAlertMode.Off, _workspace.Services.TimerAlerts.Mode);
+    }
+
+    [Fact]
     public async Task AWrongPasswordKeepsThePasswordStep()
     {
         _ = await _oldPhone.FinishedWorkoutAsync(sets: 1);

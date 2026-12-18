@@ -37,11 +37,11 @@ public sealed class TimedSetMigrationTests : IDisposable
         _database.Execute(FILL_SCHEMA_TWENTY_SIX);
         SortedDictionary<string, string[]> before = StoreRows.Read(_database);
 
-        _ = SqliteWorkoutStore.Open(_database.Path, _logger);
+        _ = SqliteWorkoutStore.Open(_database.Path, _logger, [.. StoreSchema.Migrations.Take(27)]);
 
         SortedDictionary<string, string[]> after = StoreRows.Read(_database);
         Assert.Equal(27, _database.Scalar("PRAGMA user_version"));
-        Assert.Equal(27, StoreSchema.Migrations[^1].Version);
+        Assert.Equal(27, StoreSchema.Migrations[26].Version);
         foreach (string table in before.Keys.Except(["training_setting"], StringComparer.Ordinal))
         {
             Assert.Equal(before[table], after[table], StringComparer.Ordinal);

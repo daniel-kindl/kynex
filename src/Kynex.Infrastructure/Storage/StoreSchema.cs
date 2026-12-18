@@ -38,6 +38,7 @@ internal static class StoreSchema
         new StoreMigration(25, ReadStep("0025-analysis.sql")),
         new StoreMigration(26, ReadStep("0026-bodyweight-exercises.sql")),
         new StoreMigration(27, ReadStep("0027-timed-sets.sql")),
+        new StoreMigration(28, ReadStep("0028-timer-alerts.sql")),
     ];
 
     private static string ReadStep(string fileName)

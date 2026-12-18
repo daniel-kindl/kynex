@@ -22,6 +22,7 @@ internal sealed class SettingsViewModel : Screen
 
     private TimeSpan _rest = TrainingSettingsCommands.ShippedRestDefault;
     private TimeSpan _leadIn = TrainingSettingsCommands.ShippedLeadIn;
+    private TimerAlertMode _alertMode = TimerAlertMode.SoundAndVibration;
 
     /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -32,6 +33,9 @@ internal sealed class SettingsViewModel : Screen
         DecreaseRestCommand = new AsyncCommand(() => StepRestAsync(-s_restStep), () => _rest > TimeSpan.Zero);
         IncreaseLeadInCommand = new AsyncCommand(() => StepLeadInAsync(1), () => LeadInIndex() < TrainingSettingsCommands.LeadInChoices.Count - 1);
         DecreaseLeadInCommand = new AsyncCommand(() => StepLeadInAsync(-1), () => LeadInIndex() > 0);
+        SelectAlertSoundAndVibrationCommand = new AsyncCommand(() => SelectAlertAsync(TimerAlertMode.SoundAndVibration));
+        SelectAlertVibrationCommand = new AsyncCommand(() => SelectAlertAsync(TimerAlertMode.Vibration));
+        SelectAlertOffCommand = new AsyncCommand(() => SelectAlertAsync(TimerAlertMode.Off));
         OpenSensorsCommand = new AsyncCommand(Context.Navigator.ShowSensorsAsync);
         OpenZonesCommand = new AsyncCommand(Context.Navigator.ShowZonesAsync);
         OpenBackupCommand = new AsyncCommand(Context.Navigator.ShowBackupAsync, () => HasBackup);
@@ -61,6 +65,24 @@ internal sealed class SettingsViewModel : Screen
 
     /// <summary>Gets the command that picks the next shorter get-ready time.</summary>
     public AsyncCommand DecreaseLeadInCommand { get; }
+
+    /// <summary>Gets a value indicating whether the timer alerts give sound and vibration.</summary>
+    public bool IsAlertSoundAndVibration => _alertMode == TimerAlertMode.SoundAndVibration;
+
+    /// <summary>Gets a value indicating whether the timer alerts give vibration only.</summary>
+    public bool IsAlertVibration => _alertMode == TimerAlertMode.Vibration;
+
+    /// <summary>Gets a value indicating whether the timer alerts are off.</summary>
+    public bool IsAlertOff => _alertMode == TimerAlertMode.Off;
+
+    /// <summary>Gets the command that chooses sound and vibration for the timer alerts.</summary>
+    public AsyncCommand SelectAlertSoundAndVibrationCommand { get; }
+
+    /// <summary>Gets the command that chooses vibration only for the timer alerts.</summary>
+    public AsyncCommand SelectAlertVibrationCommand { get; }
+
+    /// <summary>Gets the command that turns the timer alerts off.</summary>
+    public AsyncCommand SelectAlertOffCommand { get; }
 
     /// <summary>Gets a value indicating whether the status reports a success, so it shows with the success icon.</summary>
     public bool StatusIsSuccess
@@ -133,6 +155,7 @@ internal sealed class SettingsViewModel : Screen
         {
             ShowRest(await Context.Services.Settings.GetRestDefaultAsync(ScreenContext.NoCancel).ConfigureAwait(true));
             ShowLeadIn(await Context.Services.Settings.GetLeadInAsync(ScreenContext.NoCancel).ConfigureAwait(true));
+            ShowAlert(await Context.Services.Settings.GetTimerAlertAsync(ScreenContext.NoCancel).ConfigureAwait(true));
         }
         catch (WorkoutStoreException)
         {
@@ -177,6 +200,34 @@ internal sealed class SettingsViewModel : Screen
         LeadInText = Context.Formatter.Format(TextKey.LEAD_IN_VALUE, Context.Formatter.Count((int)leadIn.TotalSeconds));
         IncreaseLeadInCommand.RaiseCanExecuteChanged();
         DecreaseLeadInCommand.RaiseCanExecuteChanged();
+    }
+
+    private void ShowAlert(TimerAlertMode mode)
+    {
+        _alertMode = mode;
+        Context.Services.TimerAlerts.Mode = mode;
+
+        // A tap on the chosen button toggles it on screen, so each property says its state again.
+        OnPropertyChanged(nameof(IsAlertSoundAndVibration));
+        OnPropertyChanged(nameof(IsAlertVibration));
+        OnPropertyChanged(nameof(IsAlertOff));
+    }
+
+    private async Task SelectAlertAsync(TimerAlertMode mode)
+    {
+        try
+        {
+            await Context.Services.Settings.SetTimerAlertAsync(mode, ScreenContext.NoCancel).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            Status = Context.Formatter.Format(TextKey.STATUS_SAVE_FAILED);
+            ShowAlert(_alertMode);
+            return;
+        }
+
+        Status = null;
+        ShowAlert(mode);
     }
 
     private async Task StepLeadInAsync(int direction)

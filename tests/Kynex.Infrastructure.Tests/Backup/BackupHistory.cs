@@ -54,6 +54,7 @@ internal static class BackupHistory
             unit.SaveExerciseRest(LandmineId, TimeSpan.FromSeconds(150));
             unit.SaveGlobalRest(TimeSpan.FromSeconds(100));
             unit.SaveLeadIn(TimeSpan.FromSeconds(5));
+            unit.SaveTimerAlert(TimerAlertMode.Vibration);
             unit.SaveExerciseOvertime(LandmineId, countsOn: true);
             unit.SaveExerciseOvertime(Bench.Id, countsOn: false);
             unit.SaveDisplayUnits(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles));

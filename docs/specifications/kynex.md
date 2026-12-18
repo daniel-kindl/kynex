@@ -369,6 +369,10 @@ pinned certificate, and Android refuses an update with another signer.
   AC: a lead-in of 0 gives no tick. A lead-in of 3, 5 or 10 s ticks only the
   last 3 s. The target gives one end alert, also after a late check or in the
   overtime mode (unit tests with a manual clock).
+  AC: Settings, Training, Timer alerts offers Sound and vibration (the
+  default), Vibration and Off. The choice is saved at once. It survives a
+  restart and a backup, and it applies to the next cue (view-model, store,
+  backup and view tests, with the capture Settings-training).
   AC: the alert plan follows the setting and the ringer mode: sound and
   vibration, vibration only, or nothing (unit test).
   AC: the timer passes Idle, LeadIn, Running, Overtime, Paused and Done as

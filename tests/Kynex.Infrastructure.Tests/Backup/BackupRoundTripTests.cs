@@ -54,6 +54,7 @@ public sealed class BackupRoundTripTests
         Assert.Equal(TimeSpan.FromSeconds(150), settings.ExerciseRests[BackupHistory.LandmineId]);
         Assert.Equal(new HashSet<Guid> { BackupHistory.Bench.Id, BackupHistory.LandmineId }, settings.Favorites);
         Assert.Equal(TimeSpan.FromSeconds(5), settings.LeadIn);
+        Assert.Equal(TimerAlertMode.Vibration, settings.TimerAlert);
         Assert.Equal(new HashSet<Guid> { BackupHistory.LandmineId }, settings.OvertimeExercises);
     }
 

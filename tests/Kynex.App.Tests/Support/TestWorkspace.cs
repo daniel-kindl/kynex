@@ -122,7 +122,7 @@ internal sealed class TestWorkspace : IDisposable
             sessions,
             new RoutineCommands(Sessions),
             new ExerciseCatalogCommands(store),
-            new TrainingSettingsCommands(store),
+            new TrainingSettingsCommands(Sessions),
             new TimedSetCommands(Sessions),
             _capture,
             _recording,

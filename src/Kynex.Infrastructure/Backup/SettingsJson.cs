@@ -69,6 +69,12 @@ internal static class SettingsJson
         }
 
         writer.WriteEndArray();
+        WriteTimedSetSettings(writer, settings);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteTimedSetSettings(Utf8JsonWriter writer, BackupSettings settings)
+    {
         WriteOptionalSeconds(writer, "leadIn", settings.LeadIn);
         writer.WriteStartArray("overtimeExercises");
         foreach (Guid exercise in settings.OvertimeExercises.Order())
@@ -77,7 +83,11 @@ internal static class SettingsJson
         }
 
         writer.WriteEndArray();
-        writer.WriteEndObject();
+        if (settings.TimerAlert is { } timerAlert)
+        {
+            // Written only when set, so the checksum of a setting block without it stays what an older build wrote.
+            writer.WriteString("timerAlert", TimerAlertNames.Name(timerAlert));
+        }
     }
 
     /// <summary>Reads the settings.</summary>
@@ -121,12 +131,22 @@ internal static class SettingsJson
             }
         }
 
-        // A file of an older build has neither key, so each is optional: no lead-in and no exercise that counts on.
-        TimeSpan? leadIn = element.TryGetProperty("leadIn", out JsonElement leadInValue) && leadInValue.ValueKind != JsonValueKind.Null
+        return new BackupSettings(units, OptionalRest(element, "globalRest"), zones, rests, favorites, ReadLeadIn(element), ReadOvertime(element), ReadTimerAlert(element));
+    }
+
+    private static TimeSpan? ReadLeadIn(JsonElement element)
+    {
+        // A file of an older build has no lead-in, so the key is optional.
+        return element.TryGetProperty("leadIn", out JsonElement leadInValue) && leadInValue.ValueKind != JsonValueKind.Null
             ? TimeSpan.FromSeconds(leadInValue.GetInt32())
             : null;
+    }
+
+    private static HashSet<Guid> ReadOvertime(JsonElement element)
+    {
+        // A file of an older build has no exercise that counts on, so the key is optional.
         HashSet<Guid> overtime = [];
-        if (element.TryGetProperty("overtimeExercises", out JsonElement overtimeValue))
+        if (element.TryGetProperty("overtimeExercises", out _))
         {
             foreach (JsonElement exercise in Array(element, "overtimeExercises"))
             {
@@ -137,6 +157,14 @@ internal static class SettingsJson
             }
         }
 
-        return new BackupSettings(units, OptionalRest(element, "globalRest"), zones, rests, favorites, leadIn, overtime);
+        return overtime;
+    }
+
+    private static TimerAlertMode? ReadTimerAlert(JsonElement element)
+    {
+        // A file of an older build has no timer alert setting, so the key is optional.
+        return element.TryGetProperty("timerAlert", out JsonElement alertValue) && alertValue.ValueKind != JsonValueKind.Null
+            ? TimerAlertNames.Parse(alertValue.GetString() ?? string.Empty) ?? throw new InvalidDataException("The backup timer alert setting is not valid.")
+            : null;
     }
 }

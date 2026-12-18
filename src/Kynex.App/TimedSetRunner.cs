@@ -16,13 +16,14 @@ namespace Kynex.App;
 /// <param name="timedSets">The timed set commands.</param>
 /// <param name="clock">The process clock. The timer reads its monotonic timestamp.</param>
 /// <param name="cues">The signals of the timer.</param>
-internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCommands timedSets, TimeProvider clock, ITimerCues cues)
+/// <param name="alerts">The setting Timer alerts.</param>
+internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCommands timedSets, TimeProvider clock, ITimerCues cues, TimerAlertPreference alerts)
 {
     private Task _saving = Task.CompletedTask;
     private bool _saveStarted;
 
     /// <summary>Gets the state machine.</summary>
-    public TimedSetTimer Timer { get; } = new(clock, cues);
+    public TimedSetTimer Timer { get; } = new(clock, cues, alerts);
 
     /// <summary>Gets the workout of the running set, or null.</summary>
     public Guid? SessionId { get; private set; }

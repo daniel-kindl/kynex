@@ -553,6 +553,11 @@
     <x:String x:Key="LeadInValue">{0} s</x:String>
     <x:String x:Key="IncreaseLeadIn">Longer get-ready time</x:String>
     <x:String x:Key="DecreaseLeadIn">Shorter get-ready time</x:String>
+    <x:String x:Key="SettingsTimerAlerts">Timer alerts</x:String>
+    <x:String x:Key="SettingsTimerAlertsHelp">How Kynex tells you that a timed set or a rest has ended.</x:String>
+    <x:String x:Key="TimerAlertSoundAndVibration">Sound and vibration</x:String>
+    <x:String x:Key="TimerAlertVibration">Vibration</x:String>
+    <x:String x:Key="TimerAlertOff">Off</x:String>
     <x:String x:Key="TimerTitle">Timer</x:String>
     <x:String x:Key="CountOnPastTarget">Count on past the target</x:String>
     <x:String x:Key="CountOnPastTargetHint">The time counts up from the target until you tap Stop. Stop saves the real time.</x:String>

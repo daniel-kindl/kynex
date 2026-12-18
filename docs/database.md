@@ -1,7 +1,7 @@
 # Read a Kynex database
 
 Open an exported copy of the database in a SQLite browser. The schema
-version is `PRAGMA user_version`. Kynex writes schema 27 at this time.
+version is `PRAGMA user_version`. Kynex writes schema 28 at this time.
 
 Start with the [example queries](sql/). Bind the parameters in each header.
 All examples use the current revision of completed workouts. A correction
@@ -97,10 +97,14 @@ recover the original zone.
 - **exercise_timer** (exercise_id, overtime). Since schema 27. Overtime 1
   means that the timed sets of the exercise count on past the target until
   Stop. No row means 0.
-- **training_setting** (id, rest_seconds?, lead_in_seconds?). Global rest
+- **training_setting** (id, rest_seconds?, lead_in_seconds?, timer_alert?). Global rest
   default. Routine overrides exercise, then global, then the shipped default.
   Since schema 27, lead_in_seconds is the countdown before a timed set: 0, 3,
   5 or 10. NULL means the shipped 3 s, and the rest default can be NULL too.
+  Since schema 28, timer_alert is the setting Timer alerts: `sound-and-vibration`,
+  `vibration` or `off`. NULL means the shipped `sound-and-vibration`. The column
+  has no CHECK, because ALTER TABLE ADD COLUMN cannot carry one. Kynex reads a
+  text that it does not know as NULL.
 - **display_setting** (id, weight_unit, distance_unit). Display preferences
   leave stored units unchanged.
 

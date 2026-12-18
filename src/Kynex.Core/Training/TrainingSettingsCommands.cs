@@ -14,6 +14,8 @@ public sealed class TrainingSettingsCommands
     private const string SET_REST_DEFAULT = "set-rest-default";
     private const string READ_LEAD_IN = "read-lead-in";
     private const string SET_LEAD_IN = "set-lead-in";
+    private const string READ_TIMER_ALERT = "read-timer-alert";
+    private const string SET_TIMER_ALERT = "set-timer-alert";
     private const string READ_DISPLAY_UNITS = "read-display-units";
     private const string SET_DISPLAY_UNITS = "set-display-units";
     private const string READ_ZONE_SETTINGS = "read-zone-settings";
@@ -62,6 +64,35 @@ public sealed class TrainingSettingsCommands
                 unit =>
                 {
                     unit.SaveLeadIn(leadIn);
+                    return true;
+                },
+                cancellationToken);
+    }
+
+    /// <summary>Reads the setting Timer alerts.</summary>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The setting that the user set, or <see cref="TimerAlertMode.SoundAndVibration"/>.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read the setting.</exception>
+    public Task<TimerAlertMode> GetTimerAlertAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(READ_TIMER_ALERT, static unit => unit.FindTimerAlert() ?? TimerAlertMode.SoundAndVibration, cancellationToken);
+    }
+
+    /// <summary>Saves the setting Timer alerts.</summary>
+    /// <param name="mode">The setting.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>A task that completes when the store saved the setting.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The mode is not one of the defined modes.</exception>
+    /// <exception cref="WorkoutStoreException">The store could not write the setting.</exception>
+    public Task SetTimerAlertAsync(TimerAlertMode mode, CancellationToken cancellationToken)
+    {
+        return !Enum.IsDefined(mode)
+            ? throw new ArgumentOutOfRangeException(nameof(mode), mode, "A timer alert setting is not a defined value.")
+            : _repository.UpdateAsync(
+                SET_TIMER_ALERT,
+                unit =>
+                {
+                    unit.SaveTimerAlert(mode);
                     return true;
                 },
                 cancellationToken);
