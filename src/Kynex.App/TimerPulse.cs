@@ -101,6 +101,14 @@ public sealed class TimerPulse
         return isThisRun && _runner.Timer.State is TimedSetState.LeadIn or TimedSetState.Running or TimedSetState.Overtime ? _runner.StopAsync() : Task.CompletedTask;
     }
 
+    /// <summary>Cancels a timed set that is still in its lead-in, and saves nothing. A cancel that comes later, for a run that went on, does nothing.</summary>
+    /// <param name="runId">The run that the action was made for.</param>
+    /// <returns>A task that completes when the store answered.</returns>
+    public Task CancelLeadInAsync(Guid runId)
+    {
+        return runId != Guid.Empty && runId == _runner.RunId && _runner.Timer.State == TimedSetState.LeadIn ? _runner.StopAsync() : Task.CompletedTask;
+    }
+
     /// <summary>
     /// Pauses the workout as the Pause action of the notification does. The timed set freezes first and saves a set that ends now,
     /// as the pause of the screen does, so the target cannot pass while the store writes and no set is saved against a paused workout.

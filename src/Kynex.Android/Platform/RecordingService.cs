@@ -28,12 +28,14 @@ public sealed class RecordingService : Service
     private const string ACTION_PAUSE = "dev.danielkindl.kynex.action.PAUSE";
     private const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
     private const string ACTION_STOP_SET = "dev.danielkindl.kynex.action.STOP_SET";
+    private const string ACTION_CANCEL_SET = "dev.danielkindl.kynex.action.CANCEL_SET";
     private const string EXTRA_RUN = "dev.danielkindl.kynex.extra.RUN";
     private const string CHANNEL_ID = "workout";
     private const int NOTIFICATION_ID = 2001;
     private const int PAUSE_REQUEST = 1;
     private const int RESUME_REQUEST = 2;
     private const int STOP_SET_REQUEST_BASE = 1000;
+    private const int CANCEL_SET_REQUEST_BASE = 2000;
 
     private static readonly TimeSpan s_countsEvery = TimeSpan.FromMinutes(1);
     private static RecordingService? s_running;
@@ -86,7 +88,7 @@ public sealed class RecordingService : Service
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         string? action = intent?.Action;
-        if (action is not null && (string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal) || string.Equals(action, ACTION_RESUME, StringComparison.Ordinal) || string.Equals(action, ACTION_STOP_SET, StringComparison.Ordinal)))
+        if (action is not null && (string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal) || string.Equals(action, ACTION_RESUME, StringComparison.Ordinal) || string.Equals(action, ACTION_STOP_SET, StringComparison.Ordinal) || string.Equals(action, ACTION_CANCEL_SET, StringComparison.Ordinal)))
         {
             RunNotificationAction(action, intent?.GetStringExtra(EXTRA_RUN));
         }
@@ -134,7 +136,7 @@ public sealed class RecordingService : Service
         }
 
         TimerStatus timer = _pulse?.Status ?? TimerStatus.None;
-        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST), timer, timer.CanStop ? PendingForStop(timer.RunId) : null);
+        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST), timer, timer.CanStop ? PendingForRun(timer.Kind == TimerKind.LeadIn ? ACTION_CANCEL_SET : ACTION_STOP_SET, timer.RunId) : null);
         ForegroundService types = ForegroundTypes(this);
         if (types == _foregroundTypes)
         {
@@ -335,6 +337,13 @@ public sealed class RecordingService : Service
             return;
         }
 
+        if (string.Equals(action, ACTION_CANCEL_SET, StringComparison.Ordinal))
+        {
+            // Cancel ends only the lead-in of its own run. A late cancel never saves or stops a set that went on.
+            _ = AppHost.Services.Pulse.CancelLeadInAsync(Guid.TryParse(runId, out Guid cancelled) ? cancelled : Guid.Empty);
+            return;
+        }
+
         // The pause goes through the timers, so the set freezes and saves first, and the pause or resume follows to them.
         _ = string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal)
             ? AppHost.Services.Pulse.PauseWorkoutAsync()
@@ -348,13 +357,13 @@ public sealed class RecordingService : Service
         return PendingIntent.GetService(this, requestCode, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
-    private PendingIntent PendingForStop(Guid runId)
+    private PendingIntent PendingForRun(string action, Guid runId)
     {
         // A request code of its own for each run, so the system keeps one PendingIntent for each run and a late delivery of an old one carries the old run.
         using Intent intent = new(this, typeof(RecordingService));
-        _ = intent.SetAction(ACTION_STOP_SET);
+        _ = intent.SetAction(action);
         _ = intent.PutExtra(EXTRA_RUN, runId.ToString());
-        return PendingIntent.GetService(this, STOP_SET_REQUEST_BASE + runId.GetHashCode(), intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        return PendingIntent.GetService(this, (string.Equals(action, ACTION_CANCEL_SET, StringComparison.Ordinal) ? CANCEL_SET_REQUEST_BASE : STOP_SET_REQUEST_BASE) + runId.GetHashCode(), intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
     private NotificationManager Manager()

@@ -264,6 +264,36 @@ public sealed class TimerPulseTests : IDisposable
     }
 
     [Fact]
+    public async Task ACancelThatArrivesAfterTheLeadInSavesNothingAndKeepsTheRunGoing()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Guid runId = Pulse.Status.RunId;
+        Assert.Equal(TimerKind.LeadIn, Pulse.Status.Kind);
+        Advance(TimeSpan.FromSeconds(3 + 1));
+        Pulse.Tick();
+
+        await Pulse.CancelLeadInAsync(runId);
+
+        Assert.Equal(TimerKind.Run, Pulse.Status.Kind);
+        Assert.Empty(await SavedSecondsAsync(sessionId));
+    }
+
+    [Fact]
+    public async Task ACancelInTheLeadInSavesNothingAndEndsTheRun()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Advance(TimeSpan.FromSeconds(1));
+        Pulse.Tick();
+
+        await Pulse.CancelLeadInAsync(Pulse.Status.RunId);
+
+        Assert.Equal(TimerKind.None, Pulse.Status.Kind);
+        Assert.Empty(await SavedSecondsAsync(sessionId));
+    }
+
+    [Fact]
     public async Task APauseAndAResumeFromTheNotificationHoldAndContinueTheTimedSetWithNoScreen()
     {
         (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
