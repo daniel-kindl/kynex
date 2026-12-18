@@ -280,6 +280,21 @@ public sealed class TimerPulseTests : IDisposable
     }
 
     [Fact]
+    public async Task ACancelThatArrivesAfterTheLeadInBeforeAnyTickSavesNothingAndKeepsTheRunGoing()
+    {
+        (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");
+        await active.Timed.StartCommand.ExecuteAsync();
+        Guid runId = Pulse.Status.RunId;
+        Advance(TimeSpan.FromSeconds(3 + 1));
+
+        await Pulse.CancelLeadInAsync(runId);
+        Pulse.Tick();
+
+        Assert.Equal(TimerKind.Run, Pulse.Status.Kind);
+        Assert.Empty(await SavedSecondsAsync(sessionId));
+    }
+
+    [Fact]
     public async Task ACancelInTheLeadInSavesNothingAndEndsTheRun()
     {
         (Guid sessionId, ActiveWorkoutViewModel active) = await StartTimedAsync("0:30");

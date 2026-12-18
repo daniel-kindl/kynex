@@ -106,6 +106,8 @@ public sealed class TimerPulse
     /// <returns>A task that completes when the store answered.</returns>
     public Task CancelLeadInAsync(Guid runId)
     {
+        // The ticker can be late, so the timer catches up with the clock first. A run that left its lead-in in the meantime goes on.
+        _runner.Tick();
         return runId != Guid.Empty && runId == _runner.RunId && _runner.Timer.State == TimedSetState.LeadIn ? _runner.StopAsync() : Task.CompletedTask;
     }
 
