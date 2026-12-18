@@ -144,6 +144,22 @@ public sealed class LiveHeartRateTests : IDisposable
     }
 
     [Fact]
+    public async Task ADisconnectExactlyAtTheEndOfTheSetLeavesNoChange()
+    {
+        (LiveHeartRate live, WorkoutSession session) = await StartAsync();
+        HeartRateEntry[] ledger =
+        [
+            HeartRateEntry.Sample(s_strap, 160, SensorContact.Detected, Receipt(8)),
+            HeartRateEntry.Event(HeartRateEntryKind.Disconnected, s_strap, Receipt(10)),
+        ];
+
+        live.Load(session, ledger, s_zones, At(30));
+        live.Show(Live(118), At(31), isActive: true, restStartedAt: At(10));
+
+        Assert.False(live.HasRecovery);
+    }
+
+    [Fact]
     public async Task WithoutAValueAtTheEndOfTheSetThereIsNoChange()
     {
         LiveHeartRate live = await LoadAsync();

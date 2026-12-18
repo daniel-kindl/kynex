@@ -210,7 +210,8 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
 
     /// <summary>
     /// Finds the value that covers an instant: a value covers the time up to the next value. The last value covers up to
-    /// 5 s while the state stays live. A break before the instant leaves it uncovered.
+    /// 5 s while the state stays live. An interval ends before its end time, as in HR-001. A break before the instant
+    /// leaves it uncovered.
     /// </summary>
     /// <param name="at">The instant.</param>
     /// <returns>The covering value, or null.</returns>
@@ -225,7 +226,7 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
             }
 
             bool last = index == _points.Count - 1;
-            return at <= point.End || (last && !_broken && at - point.Start <= s_longestSample) ? point : null;
+            return at < point.End || (last && !_broken && at - point.Start <= s_longestSample) ? point : null;
         }
 
         return null;
