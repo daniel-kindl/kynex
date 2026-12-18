@@ -320,6 +320,33 @@ public sealed class ActiveTimedSetScreenTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StartIsEnabledForTheNextSetAfterTheSetSaved(bool stopEarly)
+    {
+        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10").ConfigureAwait(true);
+        await active.Timed.StartCommand.ExecuteAsync().ConfigureAwait(true);
+        bool lastSeen = false;
+        active.Timed.StartCommand.CanExecuteChanged += (_, _) => lastSeen = active.Timed.StartCommand.CanExecute(parameter: null);
+
+        if (stopEarly)
+        {
+            Advance(active, 3 + 4);
+            await active.Timed.StopCommand.ExecuteAsync().ConfigureAwait(true);
+        }
+        else
+        {
+            Advance(active, 3 + 10);
+        }
+
+        await WaitForIdleAsync(active).ConfigureAwait(true);
+
+        _ = Assert.Single(await SavedSecondsAsync(active).ConfigureAwait(true));
+        Assert.True(active.Timed.StartCommand.CanExecute(parameter: null));
+        Assert.True(lastSeen, "The last change notice of Start said that it is off.");
+    }
+
     private async Task<ActiveWorkoutViewModel> StartWithAsync(Guid exercise, string target)
     {
         Navigator navigator = new();

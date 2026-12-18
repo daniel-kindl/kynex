@@ -223,6 +223,25 @@ public sealed class ActiveTimedSetViewTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task StartIsEnabledOnTheScreenAfterTheSetSavedAtTheTarget()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, ActiveWorkoutViewModel active) = await ShowTimedAsync(UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Start set 1 · 0:10")).ConfigureAwait(true);
+            await AdvanceAsync(active, 3 + 10).ConfigureAwait(true);
+            for (int attempt = 0; attempt < 200 && !active.Timed.IsIdle; attempt++)
+            {
+                await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
+            }
+
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.True(UiTree.Find<Button>(window, "Start set 2 · 0:10").IsEffectivelyEnabled);
+        });
+    }
+
     private static bool HasNamed(Window window, string name)
     {
         return UiTree.All<Control>(window).Any(control => control.IsEffectivelyVisible && string.Equals(UiTree.NameOf(control), name, StringComparison.Ordinal));

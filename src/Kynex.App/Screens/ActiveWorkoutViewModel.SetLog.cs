@@ -102,6 +102,8 @@ internal sealed partial class ActiveWorkoutViewModel
                 Entry.IsLocked = value || Timed.IsBusy;
                 Editor.IsLocked = value;
                 CompleteSetCommand.RaiseCanExecuteChanged();
+                Timed.StartCommand.RaiseCanExecuteChanged();
+                Timed.StopCommand.RaiseCanExecuteChanged();
                 NextStepCommand.RaiseCanExecuteChanged();
                 SaveCardioCommand.RaiseCanExecuteChanged();
                 FinishCommand.RaiseCanExecuteChanged();

@@ -34,7 +34,18 @@ public sealed class RoutineEditorTimerViewTests : IDisposable
             box.IsChecked = true;
             await UiTree.WaitAsync().ConfigureAwait(true);
 
-            Assert.True(await _workspace.Services.TimedSets.GetOvertimeAsync(plank, TestWorkspace.Cancel).ConfigureAwait(true));
+            // The store write runs apart from the UI thread, so wait for it.
+            bool stored = false;
+            for (int attempt = 0; attempt < 200 && !stored; attempt++)
+            {
+                stored = await _workspace.Services.TimedSets.GetOvertimeAsync(plank, TestWorkspace.Cancel).ConfigureAwait(true);
+                if (!stored)
+                {
+                    await Task.Delay(25, TestWorkspace.Cancel).ConfigureAwait(true);
+                }
+            }
+
+            Assert.True(stored);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Routine-timer-320x640-100");
