@@ -96,17 +96,27 @@ public sealed class TokenContrastTests
         });
     }
 
-    /// <summary>The five zones are five hues, so no two zones share a color with a status color.</summary>
+    /// <summary>The five zones are five hues from blue to red, and none is a status or action color.</summary>
+    /// <param name="zone">The zone.</param>
+    /// <param name="lowest">The lowest hue in degrees. Red wraps around 0, so a hue above 300 counts below 0.</param>
+    /// <param name="highest">The highest hue in degrees.</param>
     /// <returns>The test.</returns>
-    [Fact]
-    public Task EachZoneHasItsOwnColor()
+    [Theory]
+    [InlineData(1, 200, 240)]
+    [InlineData(2, 120, 160)]
+    [InlineData(3, 40, 60)]
+    [InlineData(4, 15, 35)]
+    [InlineData(5, -10, 10)]
+    public Task EachZoneHasItsHue(int zone, double lowest, double highest)
     {
         return Ui.RunAsync(() =>
         {
-            string[] keys = ["Zone1Color", "Zone2Color", "Zone3Color", "Zone4Color", "Zone5Color", "SuccessColor", "WarningColor", "DangerColor", "ActionColor"];
-            Color[] colors = [.. keys.Select(Resources.Color)];
+            Color color = Resources.Color(string.Create(CultureInfo.InvariantCulture, $"Zone{zone}Color"));
+            double hue = color.ToHsl().H > 300 ? color.ToHsl().H - 360 : color.ToHsl().H;
+            string[] others = ["SuccessColor", "WarningColor", "DangerColor", "ActionColor"];
 
-            Assert.Equal(colors.Length, colors.Distinct().Count());
+            Assert.InRange(hue, lowest, highest);
+            Assert.DoesNotContain(color, others.Select(Resources.Color));
         });
     }
 

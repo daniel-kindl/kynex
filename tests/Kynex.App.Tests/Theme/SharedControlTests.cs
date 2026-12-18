@@ -1,9 +1,12 @@
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Kynex.App.Tests.Support;
 using Xunit;
 
@@ -75,6 +78,54 @@ public sealed class SharedControlTests
 
             Assert.True(toggle.Bounds.Height >= 48 && toggle.Bounds.Width >= 48, $"Size is {toggle.Bounds.Size}.");
         });
+    }
+
+    [Theory]
+    [InlineData("quiet destructive")]
+    [InlineData("destructive")]
+    public Task ADestructiveTextActionIsRed(string classes)
+    {
+        return Ui.RunAsync(() =>
+        {
+            Button button = new() { Content = "Delete" };
+            button.Classes.AddRange(classes.Split(' '));
+
+            Show(button);
+
+            Assert.Equal(Resources.Color("DangerTextColor"), Assert.IsType<ISolidColorBrush>(Label(button).Foreground, exactMatch: false).Color);
+        });
+    }
+
+    [Fact]
+    public Task ADestructiveIconActionIsRed()
+    {
+        return Ui.RunAsync(() =>
+        {
+            Avalonia.Controls.Shapes.Path icon = new() { Classes = { "icon" } };
+            Button button = new() { Content = icon, Classes = { "icon", "destructive" } };
+
+            Show(button);
+
+            Assert.Equal(Resources.Color("DangerTextColor"), Assert.IsType<ISolidColorBrush>(icon.Stroke, exactMatch: false).Color);
+        });
+    }
+
+    [Fact]
+    public Task APrimaryActionIsNotRed()
+    {
+        return Ui.RunAsync(() =>
+        {
+            Button button = new() { Content = "Finish", Classes = { "primary" } };
+
+            Show(button);
+
+            Assert.NotEqual(Resources.Color("DangerTextColor"), Assert.IsType<ISolidColorBrush>(Label(button).Foreground, exactMatch: false).Color);
+        });
+    }
+
+    private static TextBlock Label(Button button)
+    {
+        return button.GetVisualDescendants().OfType<TextBlock>().First();
     }
 
     private static void Show(Control control)

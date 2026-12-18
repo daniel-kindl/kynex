@@ -284,7 +284,9 @@
     <Style Selector="Button.destructive">
         <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
     </Style>
+    <!-- Raised Slate behind a pressed red action: Danger Text keeps 4.5:1 there, but not on Pressed Slate. -->
     <Style Selector="Button.destructive:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.destructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
         <Setter Property="Foreground" Value="{StaticResource DangerTextBrush}" />
     </Style>
     <Style Selector="Button.destructive Path.icon">

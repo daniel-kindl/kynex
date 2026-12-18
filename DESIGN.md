@@ -170,7 +170,7 @@ The palette is a cool near-black neutral scale with one soft blue accent, three 
 
 ### Heart rate zones
 
-- **Zone 1 to Zone 5** (zone-1 to zone-5): blue, green, yellow, orange and red. They fill the zone bar, the zone swatch, the zone bands of a chart and the time-in-zone bars. Each passes 3:1 on Night Canvas and on Slate Surface. The zone number always shows with them, so a zone never depends on color alone. Each zone hue differs from each status color.
+- **Zone 1 to Zone 5** (zone-1 to zone-5): blue, green, yellow, orange and red. They fill the zone bar, the zone swatch, the zone bands of a chart and the time-in-zone bars. Each passes 3:1 on Night Canvas and on Slate Surface. The zone number always shows with them, so a zone never depends on color alone. Each zone hue differs from each status color. Zone 5 has the value of Danger Text, which marks an action, never a zone.
 
 ### Named Rules
 
@@ -240,9 +240,9 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 - **Primary:** Signal Blue with Night Canvas text, semibold, at least 56 dp high and full width. Use it only for the main action of a screen, such as Complete Set, Start or Save.
 - **Pressed:** Pressed Blue. **Disabled:** Slate Surface with Disabled Steel text.
 - **Secondary:** Raised Slate with Chalk White text, a 1 dp Control Edge outline and at least 48 dp high.
-- **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Discard, that asks a named question before it acts.
+- **Quiet:** no background and no outline, with Muted Steel text. Use it for a secondary action, such as Cancel.
 - **Danger:** Danger Red with Night Canvas text. Use it only to confirm a destructive action.
-- **Destructive:** a quiet or icon button with Danger Text for its text and its icon (`Button.destructive`). Use it for each action that deletes data. It always asks a named question first.
+- **Destructive:** a quiet or icon button with Danger Text for its text and its icon (`Button.destructive`). Use it for each action that deletes data. An action that deletes a workout, a set, an exercise or a routine asks a named question first. Forget sensor acts at once, because it deletes no training data.
 - **Icon:** no background, with a 24 dp icon and 12 dp padding, so the target is 48 dp. Each icon button has an accessible name.
 
 ### Steppers

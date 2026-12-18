@@ -142,7 +142,8 @@
                                 <TextBlock Text="{StaticResource RestoreChoicesMissing}" TextWrapping="Wrap" IsVisible="{Binding Restore.ChoicesMissing}" />
                             </StackPanel>
 
-                            <Button Classes="primary" Command="{Binding Restore.RestoreCommand}" Content="{StaticResource RestoreRun}" />
+                            <!-- Replace deletes the data that the backup does not have, so its action is red. Merge keeps all data. -->
+                            <Button HorizontalAlignment="Stretch" Classes.primary="{Binding !Restore.IsReplace}" Classes.destructive="{Binding Restore.IsReplace}" Command="{Binding Restore.RestoreCommand}" Content="{StaticResource RestoreRun}" />
                             <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding Restore.CancelCommand}" Content="{StaticResource Cancel}" />
                         </StackPanel>
                     </StackPanel>

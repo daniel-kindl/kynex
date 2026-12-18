@@ -31,6 +31,9 @@ public sealed partial class ZoneBar : Control
     private const double RING_GAP = 2;
     private const double RING_SPACE = RING_GAP + OUTLINE;
 
+    /// <summary>The horizontal inset of the first and the last step, so the ring and the marker stay inside the bar.</summary>
+    private const double EDGE = MARKER_HEIGHT * 0.75;
+
     /// <summary>The strength of the other zones, so the current zone is the only one at full strength.</summary>
     private const double DIMMED = 0.35;
 
@@ -73,7 +76,7 @@ public sealed partial class ZoneBar : Control
         ArgumentNullException.ThrowIfNull(context);
         base.Render(context);
         int count = ZoneSettings.ZoneCount;
-        double step = (Bounds.Width - (2 * RING_SPACE) - (STEP_GAP * (count - 1))) / count;
+        double step = StepWidth(Bounds.Width);
         if (step <= 0)
         {
             return;
@@ -82,8 +85,8 @@ public sealed partial class ZoneBar : Control
         const double TOP = MARKER_HEIGHT + RING_SPACE;
         for (int zone = 1; zone <= count; zone++)
         {
-            double left = RING_SPACE + ((zone - 1) * (step + STEP_GAP));
-            Rect area = new(left, TOP, step, STEP_HEIGHT);
+            Rect area = StepArea(zone, Bounds.Width);
+            double left = area.Left;
             bool current = zone == Zone;
             using (context.PushOpacity(current ? 1 : DIMMED))
             {
@@ -104,7 +107,7 @@ public sealed partial class ZoneBar : Control
         {
             // The marker sits in the step of the zone, at the place of the value within the zone.
             double within = Math.Clamp((Math.Clamp(Position, 0, 1) * count) - (Zone - 1), 0, 1);
-            double x = RING_SPACE + ((Zone - 1) * (step + STEP_GAP)) + (within * step);
+            double x = MarkerX(Zone, within, Bounds.Width);
             StreamGeometry marker = new();
             using (StreamGeometryContext stream = marker.Open())
             {
@@ -116,6 +119,45 @@ public sealed partial class ZoneBar : Control
 
             context.DrawGeometry(Brush("TextPrimaryBrush"), pen: null, marker);
         }
+    }
+
+    /// <summary>Gets the area of the step of a zone in a bar of a width.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The area of the step, without its ring.</returns>
+    internal static Rect StepArea(int zone, double width)
+    {
+        double step = StepWidth(width);
+        return new Rect(EDGE + ((zone - 1) * (step + STEP_GAP)), MARKER_HEIGHT + RING_SPACE, step, STEP_HEIGHT);
+    }
+
+    /// <summary>Gets the area of the ring of the current zone.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The outer edge of the ring.</returns>
+    internal static Rect RingBounds(int zone, double width)
+    {
+        return StepArea(zone, width).Inflate(RING_SPACE);
+    }
+
+    /// <summary>Gets the horizontal place of the marker tip.</summary>
+    /// <param name="zone">The zone, from 1.</param>
+    /// <param name="within">The place of the value within the zone, from 0 to 1.</param>
+    /// <param name="width">The width of the bar.</param>
+    /// <returns>The x of the marker tip.</returns>
+    internal static double MarkerX(int zone, double within, double width)
+    {
+        Rect area = StepArea(zone, width);
+        return area.Left + (within * area.Width);
+    }
+
+    /// <summary>Gets the half width of the marker.</summary>
+    internal static double MarkerHalfWidth => MARKER_HEIGHT * 0.75;
+
+    private static double StepWidth(double width)
+    {
+        int count = ZoneSettings.ZoneCount;
+        return (width - (2 * EDGE) - (STEP_GAP * (count - 1))) / count;
     }
 
     private FormattedText Label(string text, bool bold)
