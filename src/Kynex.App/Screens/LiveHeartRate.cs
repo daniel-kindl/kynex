@@ -173,7 +173,10 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
         }
         else
         {
-            End(now);
+            // The screen does not know when the value stopped, so the last value covers nothing past its receipt. A set
+            // end in that time then has no value, and the rest shows no change. The screen refreshes when the set is
+            // saved, so this happens only when the value stops in the same second.
+            _broken = true;
         }
 
         string recovery = Recovery(live, restStartedAt);
@@ -230,23 +233,6 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Ends the line at a state that is not live. The last value then covers the time up to this refresh, and at most 5 s,
-    /// so a set end before the break still has its value.
-    /// </summary>
-    /// <param name="now">The time of the refresh.</param>
-    private void End(DateTimeOffset now)
-    {
-        if (!_broken && _points.Count > 0)
-        {
-            HeartRatePoint last = _points[^1];
-            DateTimeOffset end = now - last.Start <= s_longestSample ? now : last.Start + s_longestSample;
-            _points[^1] = last with { End = end > last.End ? end : last.End };
-        }
-
-        _broken = true;
     }
 
     private void ShowZone(int? live)

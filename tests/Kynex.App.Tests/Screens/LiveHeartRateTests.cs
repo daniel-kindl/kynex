@@ -160,15 +160,16 @@ public sealed class LiveHeartRateTests : IDisposable
     }
 
     [Fact]
-    public async Task ADisconnectAfterTheEndOfTheSetKeepsTheValueAtTheEndOfTheSet()
+    public async Task AValueThatStopsBeforeTheFirstRefreshOfTheRestGivesNoChange()
     {
         LiveHeartRate live = await LoadAsync();
 
+        // The value stopped somewhere between 8 s and 11 s. Kynex does not assume that it still held at 10 s.
         live.Show(Live(160), At(8), isActive: true, restStartedAt: null);
         live.Show(new HeartRateCaptureState(HeartRateStatus.Reconnecting, s_strap, BeatsPerMinute: null), At(11), isActive: true, restStartedAt: At(10));
         live.Show(Live(130), At(20), isActive: true, restStartedAt: At(10));
 
-        Assert.Equal("−30 bpm since the set", live.RecoveryText);
+        Assert.False(live.HasRecovery);
     }
 
     [Fact]
