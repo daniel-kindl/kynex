@@ -126,6 +126,24 @@ public sealed class LiveHeartRateTests : IDisposable
     }
 
     [Fact]
+    public async Task AfterAReopenInALongRestTheLedgerGivesTheValueAtTheEndOfTheSet()
+    {
+        (LiveHeartRate live, WorkoutSession session) = await StartAsync();
+        live.Load(session, [], s_zones, At(0));
+        live.Show(new HeartRateCaptureState(HeartRateStatus.Connecting, s_strap, BeatsPerMinute: null), At(400), isActive: true, restStartedAt: At(10));
+        HeartRateEntry[] ledger =
+        [
+            HeartRateEntry.Sample(s_strap, 160, SensorContact.Detected, Receipt(8)),
+            HeartRateEntry.Sample(s_strap, 158, SensorContact.Detected, Receipt(11)),
+        ];
+
+        live.Load(session, ledger, s_zones, At(400));
+        live.Show(Live(118), At(401), isActive: true, restStartedAt: At(10));
+
+        Assert.Equal("−42 bpm since the set", live.RecoveryText);
+    }
+
+    [Fact]
     public async Task WithoutAValueAtTheEndOfTheSetThereIsNoChange()
     {
         LiveHeartRate live = await LoadAsync();

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
 using Kynex.App.Presentation;
@@ -30,6 +29,7 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
     private DateTimeOffset? _workoutStart;
     private bool _broken = true;
     private DateTimeOffset? _restStartedAt;
+    private bool _hasSetEnd;
     private int? _setEndBpm;
 
     /// <summary>Gets a value indicating whether the workout has zones, so the zone bar shows.</summary>
@@ -151,8 +151,10 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
         _zones = zones;
         _workoutStart = session.ActivePeriods.Count > 0 ? session.ActivePeriods[0].Start : null;
         _points.Clear();
-        _points.AddRange(HeartRateMetrics.Intervals(session, ledger, now).Where(point => point.End > now - s_window));
+        // The whole ledger stays until the next value, so a rest that started before the window still finds its set end.
+        _points.AddRange(HeartRateMetrics.Intervals(session, ledger, now));
         _broken = true;
+        _hasSetEnd = false;
         OnPropertyChanged(nameof(HasZones));
     }
 
@@ -174,6 +176,7 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
             _broken = true;
         }
 
+        string recovery = Recovery(live, restStartedAt);
         _ = _points.RemoveAll(point => point.End <= now - s_window);
         ShowZone(live);
         DateTimeOffset from = now - s_window;
@@ -183,7 +186,7 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
         }
 
         Trend = _points.Count == 0 || now <= from ? null : new HeartRateChartData([.. _points], from, now, _zones.Boundaries, [], live is not null);
-        RecoveryText = Recovery(live, restStartedAt);
+        RecoveryText = recovery;
     }
 
     private void Add(int bpm, DateTimeOffset now)
@@ -245,10 +248,11 @@ internal sealed class LiveHeartRate(ScreenContext context) : ObservableObject
     private string Recovery(int? live, DateTimeOffset? restStartedAt)
     {
         // The value at the end of the set is kept for the whole rest, so the trend window never drops it.
-        if (restStartedAt != _restStartedAt)
+        if (!_hasSetEnd || restStartedAt != _restStartedAt)
         {
             _restStartedAt = restStartedAt;
             _setEndBpm = restStartedAt is { } at ? CoveredAt(at)?.BeatsPerMinute : null;
+            _hasSetEnd = true;
         }
 
         if (live is not { } now || _setEndBpm is not { } setEnd)
