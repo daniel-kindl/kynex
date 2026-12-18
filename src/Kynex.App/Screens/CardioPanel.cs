@@ -195,15 +195,11 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         IsRunning = cardio.CardioPeriod is { End: null };
         IsStopped = cardio.CardioPeriod is { End: not null };
         StateText = StateOf(formatter, cardio);
-        DistanceShown = formatter.Distance(cardio.Cardio.Distance, unit);
-        ResistanceShown = cardio.Cardio.Resistance is { } resistance ? formatter.Count(resistance.Level) : formatter.Format(TextKey.VALUE_ABSENT);
+        ShowStored(cardio.Cardio.Distance, cardio.Cardio.Resistance, unit);
         _storedDistanceValue = cardio.Cardio.Distance;
         _storedResistanceValue = cardio.Cardio.Resistance;
         _storedDistance = cardio.Cardio.Distance is { } stored ? formatter.DistanceNumber(stored, unit) : string.Empty;
         _storedResistance = cardio.Cardio.Resistance is { } storedLevel ? storedLevel.Level.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
-        ValuesSummary = cardio.Cardio.Distance is not null || cardio.Cardio.Resistance is not null
-            ? formatter.Format(TextKey.CARDIO_VALUES_SUMMARY, DistanceShown, ResistanceShown)
-            : formatter.Format(TextKey.CARDIO_VALUES_NONE);
         if (fillInputs && !keepTyped)
         {
             FillFromStored();
@@ -222,6 +218,20 @@ internal sealed class CardioPanel(ValueFormatter formatter) : ObservableObject
         _storedResistanceValue = resistance;
         _storedDistance = distance is null ? string.Empty : formatter.DistanceNumber(distance, _unit);
         _storedResistance = resistance is null ? string.Empty : resistance.Level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        ShowStored(distance, resistance, _unit);
+    }
+
+    /// <summary>Shows the stored values in the read-only texts and the collapsed summary.</summary>
+    /// <param name="distance">The stored distance, or null when absent.</param>
+    /// <param name="resistance">The stored resistance, or null when absent.</param>
+    /// <param name="unit">The distance unit to show.</param>
+    private void ShowStored(Distance? distance, Resistance? resistance, DistanceUnit unit)
+    {
+        DistanceShown = formatter.Distance(distance, unit);
+        ResistanceShown = resistance is { } level ? formatter.Count(level.Level) : formatter.Format(TextKey.VALUE_ABSENT);
+        ValuesSummary = distance is not null || resistance is not null
+            ? formatter.Format(TextKey.CARDIO_VALUES_SUMMARY, DistanceShown, ResistanceShown)
+            : formatter.Format(TextKey.CARDIO_VALUES_NONE);
     }
 
     /// <summary>Shows the stored values in the inputs, as the store formats them. Typed text is replaced.</summary>

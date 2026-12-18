@@ -266,6 +266,8 @@ public sealed class ActiveCardioValuesSafetyTests : IDisposable
         _workspace.Sessions.FailFind = true;
         await active.SaveCardioCommand.ExecuteAsync();
         Assert.False(active.Cardio.HasPendingValues);
+        Assert.Contains("5.2", active.Cardio.DistanceShown, StringComparison.Ordinal);
+        Assert.Equal("[CardioValuesSummary]", active.Cardio.ValuesSummary);
         _workspace.Sessions.FailFind = false;
 
         active.Cardio.DistanceText = string.Empty;
