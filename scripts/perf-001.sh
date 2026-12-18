@@ -134,8 +134,9 @@ require_unlocked
 
 echo "== Build ($FRAMEWORK, Release, clean)"
 dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" --no-incremental \
-  -warnaserror -p:ApplicationId="$PACKAGE" > "$OUT_DIR/build.log" 2>&1 || { tail -20 "$OUT_DIR/build.log" >&2; exit 2; }
-APK=$(find "src/Kynex.Android/bin/Release/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
+  -warnaserror -p:ApplicationId="$PACKAGE" \
+  -p:OutputPath="bin/Release-smoke/$FRAMEWORK/" -p:IntermediateOutputPath="obj/Release-smoke/$FRAMEWORK/" > "$OUT_DIR/build.log" 2>&1 || { tail -20 "$OUT_DIR/build.log" >&2; exit 2; }
+APK=$(find "src/Kynex.Android/bin/Release-smoke/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 2; }
 tools=$(ls -d "${ANDROID_HOME:?set ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
 "$tools/aapt2" dump badging "$APK" > "$OUT_DIR/badging.txt"

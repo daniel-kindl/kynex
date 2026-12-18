@@ -86,8 +86,9 @@ fi
 
 echo "== Build ($FRAMEWORK, Release)"
 dotnet build "$PROJECT" --configuration Release --framework "$FRAMEWORK" \
-  -warnaserror -p:ApplicationId="$PACKAGE" | tee "$OUT_DIR/build.log" | tail -3
-APK=$(find "src/Kynex.Android/bin/Release/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
+  -warnaserror -p:ApplicationId="$PACKAGE" \
+  -p:OutputPath="bin/Release-smoke/$FRAMEWORK/" -p:IntermediateOutputPath="obj/Release-smoke/$FRAMEWORK/" | tee "$OUT_DIR/build.log" | tail -3
+APK=$(find "src/Kynex.Android/bin/Release-smoke/$FRAMEWORK" -name "$PACKAGE-Signed.apk" | head -1)
 [[ -f "$APK" ]] || { echo "FAIL build: signed APK not found" >&2; exit 1; }
 
 echo "== Device"
