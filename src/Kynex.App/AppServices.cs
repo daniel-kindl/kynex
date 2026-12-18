@@ -51,10 +51,13 @@ public sealed class AppServices(
     public ITimerCues TimerCues { get; init; } = NoTimerCues.Instance;
 
     /// <summary>Gets the setting Timer alerts as the cues read it. Settings sets it, and <see cref="LoadTimerAlertAsync"/> loads it at the start.</summary>
-    public TimerAlertPreference TimerAlerts { get; } = new();
+    public TimerAlertPreference TimerAlerts { get; init; } = new();
 
     /// <summary>Gets the timer of the running timed set. It lives as long as the process and works without a screen.</summary>
     internal TimedSetRunner TimedRunner => field ??= new TimedSetRunner(Sessions, TimedSets, Clock, TimerCues, TimerAlerts);
+
+    /// <summary>Gets the heartbeat of the timers, for the shell and for a host that keeps the timers going with the screen off.</summary>
+    public TimerPulse Pulse => field ??= new TimerPulse(TimedRunner, Recording, Clock, TimerCues, TimerAlerts);
 
     /// <summary>Gets the heart rate capture.</summary>
     public HeartRateCapture HeartRate { get; } = heartRate ?? throw new ArgumentNullException(nameof(heartRate));

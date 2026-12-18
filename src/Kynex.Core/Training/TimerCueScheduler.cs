@@ -13,6 +13,7 @@ namespace Kynex.Core.Training;
 public sealed class TimerCueScheduler(ITimerCues? cues, TimerAlertPreference? preference = null)
 {
     private const int TICK_SECONDS = 3;
+    private const int STALE_REST_SECONDS = 10;
 
     private readonly ITimerCues _cues = cues ?? NoTimerCues.Instance;
     private int _lastLeadInTick = int.MaxValue;
@@ -87,7 +88,8 @@ public sealed class TimerCueScheduler(ITimerCues? cues, TimerAlertPreference? pr
     /// <summary>Gives the cues of a rest that fall due. A rest that is over when it is first seen gives nothing.</summary>
     /// <param name="remaining">The time that is left, or null when no rest runs.</param>
     /// <param name="run">The start of the rest, which tells one rest from the next.</param>
-    public void ObserveRest(TimeSpan? remaining, DateTimeOffset run)
+    /// <param name="overrun">The time past the end of a rest that is over. An end that is more than 10 s old is stale, and a late alert for it is noise, so it gives none.</param>
+    public void ObserveRest(TimeSpan? remaining, DateTimeOffset run, TimeSpan overrun = default)
     {
         if (remaining is not { } left)
         {
@@ -111,7 +113,7 @@ public sealed class TimerCueScheduler(ITimerCues? cues, TimerAlertPreference? pr
         {
             _restFinished = true;
             _restRunning = false;
-            if (!IsOff)
+            if (!IsOff && overrun <= TimeSpan.FromSeconds(STALE_REST_SECONDS))
             {
                 _cues.RestFinished();
             }

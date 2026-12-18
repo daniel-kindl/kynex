@@ -35,6 +35,8 @@ REQUIRED_CHECKS=(
   service.foreground
   notification.posted
   notification.actions
+  timer.notification
+  timer.cues
   ble.scan
   ble.connect
   ble.subscribe

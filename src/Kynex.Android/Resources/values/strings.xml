@@ -12,4 +12,12 @@
   <string name="workout_active_text">Kynex records the workout while the screen is off.</string>
   <string name="workout_paused_title">Workout paused</string>
   <string name="workout_paused_text">Resume to go on. Finish opens Kynex to confirm.</string>
+  <string name="action_stop_set">Stop set</string>
+  <string name="action_cancel_set">Cancel set</string>
+  <string name="timer_set_title">%1$s, set %2$d</string>
+  <string name="timer_rest_title">Rest</string>
+  <string name="timer_lead_in_text">Get ready</string>
+  <string name="timer_run_text">Time left</string>
+  <string name="timer_overtime_text">Past the target</string>
+  <string name="timer_rest_text">Rest time left</string>
 </resources>

@@ -24,6 +24,8 @@ public sealed partial class ReleaseAuditTests
     {
         ["android.permission.POST_NOTIFICATIONS"] = "the workout notification (R16)",
         ["android.permission.FOREGROUND_SERVICE"] = "recording with the screen off (R16)",
+        ["android.permission.VIBRATE"] = "the vibration of the timer alerts (R6, R24)",
+        ["android.permission.WAKE_LOCK"] = "a partial wake lock while a timer counts with the screen off (R16, R24)",
         ["android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"] = "the foreground service type of the sensor recording (R16)",
         ["android.permission.BLUETOOTH_SCAN"] = "find a heart rate sensor, never for location (R13)",
         ["android.permission.BLUETOOTH_CONNECT"] = "connect to the heart rate sensor (R13)",
@@ -79,14 +81,23 @@ public sealed partial class ReleaseAuditTests
 
     /// <summary>
     /// The Android logger writes the app events, which carry no health values. The smoke report writes only the check
-    /// outcomes and the PERF-001 times of the smoke build. No other file writes a log line.
+    /// outcomes and the PERF-001 times of the smoke build. The timer files log the cue names, the ringer mode and the thread,
+    /// with no set value, for the device run of R16. No other file writes a log line.
     /// </summary>
     [Fact]
     public void OnlyTheLoggerAndTheSmokeReportWriteARawLogLine()
     {
         string[] writers = [.. SourceFiles().Where(static file => RawLog.IsMatch(File.ReadAllText(file))).Select(Relative).Order(StringComparer.Ordinal)];
 
-        Assert.Equal(["src/Kynex.Android/Platform/AndroidLogger.cs", "src/Kynex.Android/Smoke/SmokeReport.cs"], writers);
+        Assert.Equal(
+            [
+                "src/Kynex.Android/Platform/AndroidLogger.cs",
+                "src/Kynex.Android/Platform/AndroidTimerCues.cs",
+                "src/Kynex.Android/Platform/TimerTicker.cs",
+                "src/Kynex.Android/Smoke/SmokeReport.cs",
+                "src/Kynex.Android/Smoke/TimerRun.cs",
+            ],
+            writers);
     }
 
     private static IEnumerable<string> SourceFiles()

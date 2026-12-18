@@ -118,6 +118,7 @@ internal static class AppHost
         // The check sends each fault to the capture log, so the task of the timer never faults.
         HeartRateTimer = new Timer(_ => _ = heartRate.TickAsync(CancellationToken.None), state: null, s_tick, s_tick);
         WorkoutSessionCommands sessions = new(store, Clock);
+        TimerAlertPreference timerAlerts = new();
         Recording = new WorkoutRecording(sessions, heartRate, new RecordingNotification(global::Android.App.Application.Context, NotificationAccess), ScreenWake);
         string version = InstalledVersion();
         return new AppServices(
@@ -131,6 +132,8 @@ internal static class AppHost
             BluetoothAccess,
             Clock)
         {
+            TimerCues = new AndroidTimerCues(global::Android.App.Application.Context, timerAlerts),
+            TimerAlerts = timerAlerts,
             Backup = BackupHost.Create(store),
             Version = version,
             Updates = UpdateHost.Create(sessions, version),

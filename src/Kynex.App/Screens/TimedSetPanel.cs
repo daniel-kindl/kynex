@@ -21,7 +21,6 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     private readonly SetEntry _entry;
     private readonly ITimedSetHost _host;
     private readonly TimedSetRunner _runner;
-    private bool _restWasRunning;
     private bool _draftShown;
     private TimedSetOutcome? _pending;
 
@@ -190,13 +189,10 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
     /// <summary>Gets a value indicating whether the message that a set was not saved shows.</summary>
     public bool HasNotice => Notice is not null;
 
-    /// <summary>Shows the timer at the time of the clock. The runner already moved it, and saves a set that ended.</summary>
-    /// <param name="restRunning">True when a rest counts down.</param>
-    /// <param name="restOver">True when the rest time is over.</param>
-    public void Tick(bool restRunning, bool restOver)
+    /// <summary>Moves the timers of the process to the clock and shows the timed set. The pulse also gives the cues of the rest.</summary>
+    public void Tick()
     {
-        TickRest(restRunning, restOver);
-        _runner.Tick();
+        _context.Services.Pulse.Tick();
         if (IsBusy)
         {
             Refresh();
@@ -452,23 +448,6 @@ internal sealed class TimedSetPanel : ObservableObject, ITimedSetPresenter
         }
 
         HideNotice();
-    }
-
-    private void TickRest(bool running, bool over)
-    {
-        // The end of a rest is a signal of the same seam as the end of a timed set. A rest that was already over does not signal.
-        if (running)
-        {
-            _restWasRunning = true;
-            return;
-        }
-
-        if (over && _restWasRunning)
-        {
-            _context.Services.TimerCues.RestFinished();
-        }
-
-        _restWasRunning = false;
     }
 
     /// <summary>Shows that the set of a number was not saved.</summary>

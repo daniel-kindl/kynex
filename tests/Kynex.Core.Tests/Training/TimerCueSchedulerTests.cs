@@ -162,6 +162,30 @@ public sealed class TimerCueSchedulerTests
     }
 
     [Fact]
+    public void ARestThatEndedMoreThanTenSecondsAgoGivesNoLateAlert()
+    {
+        TimerCueScheduler scheduler = new(_cues);
+        scheduler.ObserveRest(TimeSpan.FromSeconds(60), RestStart);
+
+        scheduler.ObserveRest(TimeSpan.Zero, RestStart, TimeSpan.FromSeconds(11));
+        scheduler.ObserveRest(TimeSpan.Zero, RestStart, TimeSpan.FromSeconds(12));
+
+        Assert.Empty(_cues.Calls);
+    }
+
+    [Fact]
+    public void ARestThatEndedTenSecondsAgoStillGivesItsEndAlertOnce()
+    {
+        TimerCueScheduler scheduler = new(_cues);
+        scheduler.ObserveRest(TimeSpan.FromSeconds(60), RestStart);
+
+        scheduler.ObserveRest(TimeSpan.Zero, RestStart, TimeSpan.FromSeconds(10));
+        scheduler.ObserveRest(TimeSpan.Zero, RestStart, TimeSpan.FromSeconds(11));
+
+        Assert.Equal(["rest"], _cues.Calls);
+    }
+
+    [Fact]
     public void ARestThatWasOverWhenFirstSeenDoesNotSignal()
     {
         TimerCueScheduler scheduler = new(_cues);

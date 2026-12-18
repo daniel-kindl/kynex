@@ -4,6 +4,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Kynex.App;
 using Kynex.Core.Training;
 
 namespace Kynex.Android.Platform;
@@ -24,17 +25,22 @@ public sealed class RecordingService : Service
 
     private const string ACTION_PAUSE = "dev.danielkindl.kynex.action.PAUSE";
     private const string ACTION_RESUME = "dev.danielkindl.kynex.action.RESUME";
+    private const string ACTION_STOP_SET = "dev.danielkindl.kynex.action.STOP_SET";
     private const string CHANNEL_ID = "workout";
     private const int NOTIFICATION_ID = 2001;
     private const int PAUSE_REQUEST = 1;
     private const int RESUME_REQUEST = 2;
+    private const int STOP_SET_REQUEST = 3;
 
     private static readonly TimeSpan s_countsEvery = TimeSpan.FromMinutes(1);
     private static RecordingService? s_running;
     private static WorkoutSession? s_session;
 
     private readonly Lock _gate = new();
+    private readonly Handler _main = new(Looper.MainLooper!);
     private Timer? _countsTimer;
+    private TimerTicker? _ticker;
+    private TimerPulse? _pulse;
     private WorkoutSessionState? _shownState;
     private bool _expectedStop;
     private bool _refused;
@@ -76,7 +82,7 @@ public sealed class RecordingService : Service
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         string? action = intent?.Action;
-        if (action is not null && (string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal) || string.Equals(action, ACTION_RESUME, StringComparison.Ordinal)))
+        if (action is not null && (string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal) || string.Equals(action, ACTION_RESUME, StringComparison.Ordinal) || string.Equals(action, ACTION_STOP_SET, StringComparison.Ordinal)))
         {
             RunNotificationAction(action);
         }
@@ -92,8 +98,16 @@ public sealed class RecordingService : Service
         return StartCommandResult.NotSticky;
     }
 
-    /// <summary>Changes the notification to the open session. The state change goes to the log once.</summary>
+    /// <summary>
+    /// Changes the notification to the open session and the timer that counts, and starts or stops the ticks of the timers. It
+    /// runs on the main looper, where the timers live, also when a thread of the recording asks for it.
+    /// </summary>
     internal void Refresh()
+    {
+        _ = _main.Post(RefreshOnMain);
+    }
+
+    private void RefreshOnMain()
     {
         if (Volatile.Read(ref s_session) is not { } session)
         {
@@ -112,8 +126,10 @@ public sealed class RecordingService : Service
             AppHost.RecordingLog.OnServiceStateChanged(session.State, AppHost.Elapsed);
         }
 
-        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST));
+        TimerStatus timer = _pulse?.Status ?? TimerStatus.None;
+        using Notification notification = RecordingNotificationBuilder.Build(this, CHANNEL_ID, session, PendingFor(ACTION_PAUSE, PAUSE_REQUEST), PendingFor(ACTION_RESUME, RESUME_REQUEST), timer, timer.CanStop ? PendingFor(ACTION_STOP_SET, STOP_SET_REQUEST) : null);
         Manager().Notify(NOTIFICATION_ID, notification);
+        _ticker?.Arm();
     }
 
     /// <summary>
@@ -136,6 +152,7 @@ public sealed class RecordingService : Service
     {
         _ = Interlocked.CompareExchange(ref s_running, value: null, comparand: this);
         _countsTimer?.Dispose();
+        StopTimers();
         bool expected;
         bool refused;
         lock (_gate)
@@ -161,6 +178,8 @@ public sealed class RecordingService : Service
         if (disposing)
         {
             _countsTimer?.Dispose();
+            _ticker?.Dispose();
+            _main.Dispose();
         }
 
         base.Dispose(disposing);
@@ -212,6 +231,28 @@ public sealed class RecordingService : Service
         _ = Interlocked.Exchange(ref s_running, this);
         AppHost.RecordingLog.OnServiceStarted(session.State, AppHost.Elapsed);
         _countsTimer = new Timer(static _ => LogCounts(), state: null, s_countsEvery, s_countsEvery);
+        StartTimers();
+    }
+
+    /// <summary>Keeps the timers going with the screen off: the service ticks them, and shows them in the notification.</summary>
+    private void StartTimers()
+    {
+        _pulse = AppHost.Services.Pulse;
+        _ticker = new TimerTicker(this, _pulse);
+        _pulse.StatusChanged += OnTimerChanged;
+        _ticker.Arm();
+    }
+
+    private void StopTimers()
+    {
+        _pulse?.StatusChanged -= OnTimerChanged;
+
+        _ticker?.Stop();
+    }
+
+    private void OnTimerChanged(object? sender, EventArgs e)
+    {
+        Refresh();
     }
 
     private static void LogCounts()
@@ -233,6 +274,13 @@ public sealed class RecordingService : Service
 
         // The recording runs the command after each change before it, so an action during a finish changes nothing and
         // never stops the service. The command reports a store failure in its result, and the store logs it.
+        if (string.Equals(action, ACTION_STOP_SET, StringComparison.Ordinal))
+        {
+            // On the main looper, as the timers need. It stops the set and saves the real time, as Stop in the app does.
+            _ = AppHost.Services.Pulse.StopTimedSetAsync();
+            return;
+        }
+
         _ = string.Equals(action, ACTION_PAUSE, StringComparison.Ordinal)
             ? recording.PauseFromNotificationAsync(CancellationToken.None)
             : recording.ResumeFromNotificationAsync(CancellationToken.None);

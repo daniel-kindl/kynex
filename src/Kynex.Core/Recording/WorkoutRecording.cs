@@ -58,6 +58,29 @@ public sealed class WorkoutRecording : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the open session as the last sync read it, or null when none is open. A host reads it to follow the rest of the
+    /// workout without the screen. It is a snapshot: the object does not change, and a later sync replaces it.
+    /// </summary>
+    public WorkoutSession? OpenSession
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return field;
+            }
+        }
+
+        private set
+        {
+            lock (_gate)
+            {
+                field = value;
+            }
+        }
+    }
+
     /// <summary>Gets a value indicating whether the user blocked the workout notification.</summary>
     public bool IsNotificationBlocked => _notifications.IsBlocked;
 
@@ -181,6 +204,7 @@ public sealed class WorkoutRecording : IDisposable
         WorkoutSession? open = await _sessions.FindOpenAsync(CancellationToken.None).ConfigureAwait(false);
         if (open is null)
         {
+            OpenSession = null;
             if (SessionId is not null)
             {
                 await _capture.StopAsync(CancellationToken.None).ConfigureAwait(false);
@@ -211,6 +235,7 @@ public sealed class WorkoutRecording : IDisposable
             SessionId = open.Id;
         }
 
+        OpenSession = open;
         _shown = true;
         _notifications.Show(open);
         KeepScreenOn(open.State == WorkoutSessionState.Active);

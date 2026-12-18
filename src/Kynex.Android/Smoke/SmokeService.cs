@@ -73,6 +73,7 @@ public sealed class SmokeService : Service
         try
         {
             await CheckNotificationAsync().ConfigureAwait(false);
+            await new TimerProbe(this).RunAsync().ConfigureAwait(false);
             await new HeartRateSensorProbe(this).RunAsync().ConfigureAwait(false);
         }
         finally

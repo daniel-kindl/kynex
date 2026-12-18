@@ -170,7 +170,8 @@ device check can prove.
   over, the rest strip says that the rest is over for 10 s, and then it
   hides. The rest gives the alerts of R24: ticks at 3, 2 and 1 s before its
   end, then the long vibration and a tone. A rest that is over when a screen
-  or the process starts gives no alert. Adding time to a rest arms its alerts
+  or the process starts gives no alert. A rest that ended more than 10 s before
+  a check gives no late alert. Adding time to a rest arms its alerts
   again for the new end.
   AC: remaining time is correct after pause, resume and restart (unit and
   integration tests).
@@ -236,9 +237,25 @@ device check can prove.
   happens in the app. While the workout is active and Kynex shows, the
   screen stays on and does not lock. A pause, a finish or a discard lets it
   turn off again.
+  A timed set and a rest keep working with the screen off or locked. The
+  service ticks the timers on the main thread of the app, with a partial wake
+  lock while one counts. The alerts fire on time, and a set saves at its target.
+  This needs the service, so it needs a Bluetooth permission (see above).
+  Without the service, the timers run only while Kynex shows.
+  While a timed set or a rest counts, the notification shows the countdown
+  with the system chronometer, so Kynex posts no update for each second. A
+  timed set has a Stop action, and Cancel in the lead-in. It stops the set and
+  saves the real time, as Stop in the app does. In the overtime the chronometer
+  counts up. A rest has no new action. Stop is not offered while the workout is
+  paused. Kynex updates the notification only when a timer changes its state.
   AC: a 30-minute screen-off workout on the reference device records samples
   with only explained gaps (device check). The screen stays on only while the
   workout is active (integration test).
+  AC: the pulse of the process ticks a rest and a timed set without a screen.
+  It gives each cue once and saves a set at its target. It also describes the
+  timer and its Stop for the notification (unit tests with a manual clock).
+  AC: with the screen off, a timed set of 15 s gives its cues on time and
+  saves itself. Its notification shows the countdown with Stop (device check).
 
 ### Data ownership
 

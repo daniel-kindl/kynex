@@ -22,6 +22,9 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
     private Task _saving = Task.CompletedTask;
     private bool _saveStarted;
 
+    /// <summary>Occurs when the timer starts, changes its state or ends, and when the set is cleared. It does not occur for each second.</summary>
+    public event EventHandler? Changed;
+
     /// <summary>Gets the state machine.</summary>
     public TimedSetTimer Timer { get; } = new(clock, cues, alerts);
 
@@ -97,7 +100,7 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
 
         (SessionId, ActivityId, SetNumber) = (marker.SessionId, marker.ActivityId, marker.SetNumber);
         (Template, IsWarmup, _saveStarted, LastOutcome) = (template, isWarmup, false, null);
-        Presenter?.TimerChanged();
+        NotifyChanged();
         return true;
     }
 
@@ -186,7 +189,7 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
         Observe();
         if (state != Timer.State || phase != Timer.Phase)
         {
-            Presenter?.TimerChanged();
+            NotifyChanged();
         }
     }
 
@@ -242,7 +245,13 @@ internal sealed class TimedSetRunner(WorkoutSessionCommands sessions, TimedSetCo
         Timer.Reset();
         (SessionId, ActivityId, SetNumber, Template, IsWarmup, IsSaving, _saveStarted) = (null, null, 0, null, false, false, false);
         _saving = Task.CompletedTask;
+        NotifyChanged();
+    }
+
+    private void NotifyChanged()
+    {
         Presenter?.TimerChanged();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task EndMarkerAsync(Guid sessionId)

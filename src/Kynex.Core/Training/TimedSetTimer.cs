@@ -15,7 +15,6 @@ public sealed class TimedSetTimer
     private readonly TimeProvider _clock;
     private readonly TimerCueScheduler _cues;
     private long _last;
-    private TimeSpan _leadInLeft;
     private TimedSetState _pausedFrom;
 
     /// <summary>Initializes a new instance of the <see cref="TimedSetTimer"/> class.</summary>
@@ -59,8 +58,11 @@ public sealed class TimedSetTimer
     /// <summary>Gets the whole seconds past the target, rounded down.</summary>
     public int WholeSecondsOver => (int)Math.Floor(Over.TotalSeconds);
 
+    /// <summary>Gets the time of the lead-in that is left.</summary>
+    public TimeSpan LeadInRemaining { get; private set; }
+
     /// <summary>Gets the whole seconds of the lead-in that are left, rounded up.</summary>
-    public int LeadInSecondsLeft => (int)Math.Ceiling(_leadInLeft.TotalSeconds);
+    public int LeadInSecondsLeft => (int)Math.Ceiling(LeadInRemaining.TotalSeconds);
 
     /// <summary>Gets the share of the target that the run passed, from 0 to 1. It is 0 in the lead-in and 1 from the target on.</summary>
     public double Progress => Target > TimeSpan.Zero ? Math.Clamp(Elapsed / Target, 0, 1) : 0;
@@ -68,7 +70,7 @@ public sealed class TimedSetTimer
     /// <summary>Gets the time until the next cue is due, or null when no cue is left: nothing runs, or the timer is paused or past the target.</summary>
     public TimeSpan? UntilNextCue => State switch
     {
-        TimedSetState.LeadIn => TimerCueScheduler.UntilNextCue(_leadInLeft),
+        TimedSetState.LeadIn => TimerCueScheduler.UntilNextCue(LeadInRemaining),
         TimedSetState.Running => TimerCueScheduler.UntilNextCue(Remaining),
         TimedSetState.Idle or TimedSetState.Overtime or TimedSetState.Paused or TimedSetState.Done => null,
         _ => null,
@@ -95,7 +97,7 @@ public sealed class TimedSetTimer
         Reset();
         Target = target;
         CountsOnPastTarget = countOnPastTarget;
-        _leadInLeft = leadIn;
+        LeadInRemaining = leadIn;
         _last = _clock.GetTimestamp();
         State = leadIn > TimeSpan.Zero ? TimedSetState.LeadIn : TimedSetState.Running;
         Signal();
@@ -180,7 +182,7 @@ public sealed class TimedSetTimer
         Result = null;
         Elapsed = TimeSpan.Zero;
         Target = TimeSpan.Zero;
-        _leadInLeft = TimeSpan.Zero;
+        LeadInRemaining = TimeSpan.Zero;
         _cues.ResetTimedSet();
     }
 
@@ -197,14 +199,14 @@ public sealed class TimedSetTimer
 
         if (State == TimedSetState.LeadIn)
         {
-            if (delta < _leadInLeft)
+            if (delta < LeadInRemaining)
             {
-                _leadInLeft -= delta;
+                LeadInRemaining -= delta;
                 return;
             }
 
-            delta -= _leadInLeft;
-            _leadInLeft = TimeSpan.Zero;
+            delta -= LeadInRemaining;
+            LeadInRemaining = TimeSpan.Zero;
             State = TimedSetState.Running;
         }
 

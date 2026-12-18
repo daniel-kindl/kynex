@@ -100,7 +100,7 @@ public sealed class MainActivity : AvaloniaMainActivity
         app.SetTextScale(ToFontSize);
 
         AppHost.Attach(this);
-        WatchReady(app, string.Equals(perf, PerfRun.NAVIGATION, StringComparison.Ordinal));
+        WatchReady(app, string.Equals(perf, PerfRun.NAVIGATION, StringComparison.Ordinal), smokeBuild && Intent?.GetBooleanExtra(TimerRun.EXTRA, defaultValue: false) == true);
         app.Launch();
         Content = app.CreateView();
         BackRequested += OnBackRequested;
@@ -170,11 +170,17 @@ public sealed class MainActivity : AvaloniaMainActivity
     /// </summary>
     /// <param name="app">The app.</param>
     /// <param name="navigation">True to start the navigation benchmark.</param>
-    private void WatchReady(WorkoutApp app, bool navigation)
+    /// <param name="timerRun">True to start the timer run of the smoke build.</param>
+    private void WatchReady(WorkoutApp app, bool navigation, bool timerRun)
     {
         app.Ready += (_, _) =>
         {
             ReportFullyDrawn();
+            if (timerRun)
+            {
+                TimerRun.Start();
+            }
+
             if (navigation)
             {
                 PerfRun.StartNavigation(app);
