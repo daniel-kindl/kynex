@@ -39,9 +39,10 @@ public sealed class SettingsTrainingLayoutTests : IDisposable
             Rect[] choices = [.. AlertKeys.Select(key => Box(UiTree.Find<ToggleButton>(window, UiTree.Text(key)), window))];
             Assert.All(choices, box => Assert.True(Math.Abs(box.Center.Y - choices[0].Center.Y) < 1, "The alert choices are not on one row."));
             Assert.All(choices, box => Assert.True(Math.Abs(box.Width - choices[0].Width) < 1, "The alert choices are not equal."));
-            Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("SettingsTimerAlertsHelp")), "The alerts hint still shows.");
+            Assert.DoesNotContain(UiTree.All<TextBlock>(window), static block => block.Text?.StartsWith("How Kynex tells you", StringComparison.Ordinal) == true);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Settings-training-" + width.ToString(System.Globalization.CultureInfo.InvariantCulture));
         });
     }
 
