@@ -77,6 +77,33 @@ public sealed class ControlKitAuditTests
         Assert.Empty(findings);
     }
 
+    [Fact]
+    public void EachCapsuleOutsideAWorkoutIsCompact()
+    {
+        string[] workout = ["ActiveWorkoutView.axaml", "SetEntryView.axaml"];
+        string[] findings = [.. ViewFiles()
+            .Where(path => !workout.Contains(Path.GetFileName(path), StringComparer.Ordinal))
+            .SelectMany(static path => XDocument.Load(path, LoadOptions.SetLineInfo).Descendants()
+                .Where(static element => ((element.Name == Avalonia + "Border" && HasClass(element, "capsule")) || string.Equals(element.Name.LocalName, "SetEntryView", StringComparison.Ordinal))
+                    && !HasClass(element, "compact"))
+                .Select(element => Path.GetFileName(path) + ":" + ((System.Xml.IXmlLineInfo)element).LineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)))];
+
+        Assert.Empty(findings);
+    }
+
+    [Fact]
+    public void AnExerciseRowMovesAndRemovesOnlyFromItsMenu()
+    {
+        string[] actions = ["MoveUpCommand", "MoveDownCommand", "RemoveCommand"];
+        string[] findings = [.. Buttons()
+            .Where(button => button.Element.Ancestors(Avalonia + "Border").Any(static border => HasClass(border, "activity"))
+                && actions.Any(action => ((string?)button.Element.Attribute("Command"))?.Contains(action, StringComparison.Ordinal) == true)
+                && !button.Element.Ancestors().Any(static parent => ((string?)parent.Attribute("IsVisible"))?.Contains("IsActionsOpen", StringComparison.Ordinal) == true))
+            .Select(static button => button.Where)];
+
+        Assert.Empty(findings);
+    }
+
     private static bool IsCancel(XElement button)
     {
         string command = (string?)button.Attribute("Command") ?? string.Empty;
