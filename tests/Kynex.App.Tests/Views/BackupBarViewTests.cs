@@ -67,16 +67,14 @@ public sealed class BackupBarViewTests : IDisposable
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveBackup"))).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
+            AssertErrorInView(window, scroll, backup, "The export error is not in view after Save.");
 
             // The same error a second time, after the user scrolled away again, comes into view too.
             scroll.ScrollToEnd();
             await UiTree.WaitAsync().ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveBackup"))).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
-
-            TextBlock error = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.InputStatus, StringComparison.Ordinal));
-            Rect box = new Rect(error.Bounds.Size).TransformToAABB(error.TransformToVisual(scroll)!.Value);
-            Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, "The export error is not in view after Save.");
+            AssertErrorInView(window, scroll, backup, "The export error is not in view after a second Save.");
         });
     }
 
@@ -106,6 +104,13 @@ public sealed class BackupBarViewTests : IDisposable
             Rect box = new Rect(status.Bounds.Size).TransformToAABB(status.TransformToVisual(scroll)!.Value);
             Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, "The second result is not in view after Save.");
         });
+    }
+
+    private static void AssertErrorInView(Window window, ScrollViewer scroll, BackupViewModel backup, string message)
+    {
+        TextBlock error = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.InputStatus, StringComparison.Ordinal));
+        Rect box = new Rect(error.Bounds.Size).TransformToAABB(error.TransformToVisual(scroll)!.Value);
+        Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, message);
     }
 
     private static void AssertSaveIsTheOnePrimaryInTheBar(Window window)
