@@ -68,9 +68,43 @@ public sealed class BackupBarViewTests : IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveBackup"))).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
+            // The same error a second time, after the user scrolled away again, comes into view too.
+            scroll.ScrollToEnd();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveBackup"))).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
             TextBlock error = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.InputStatus, StringComparison.Ordinal));
             Rect box = new Rect(error.Bounds.Size).TransformToAABB(error.TransformToVisual(scroll)!.Value);
             Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, "The export error is not in view after Save.");
+        });
+    }
+
+    [Fact]
+    public Task ASecondEqualResultScrollsIntoViewToo()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, 2).ConfigureAwait(true);
+            await navigator.ShowBackupAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            BackupViewModel backup = Assert.IsType<BackupViewModel>(navigator.Current);
+            backup.WithoutPassword = true;
+            ScrollViewer scroll = UiTree.All<ScrollViewer>(window).First();
+            Button save = UiTree.Find<Button>(window, UiTree.Text("SaveBackup"));
+            await UiTree.ClickAsync(save).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            string first = Assert.IsType<string>(backup.Status);
+
+            scroll.ScrollToEnd();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            await UiTree.ClickAsync(save).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal(first, backup.Status);
+            TextBlock status = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.Status, StringComparison.Ordinal));
+            Rect box = new Rect(status.Bounds.Size).TransformToAABB(status.TransformToVisual(scroll)!.Value);
+            Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, "The second result is not in view after Save.");
         });
     }
 
