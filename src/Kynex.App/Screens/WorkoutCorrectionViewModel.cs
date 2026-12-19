@@ -25,6 +25,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
     };
 
     private WorkoutSession? _session;
+    private Guid? _openActionsId;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
 
@@ -85,6 +86,9 @@ internal sealed class WorkoutCorrectionViewModel : Screen
 
     /// <summary>Gets the activities in order.</summary>
     public ObservableCollection<ActivityItem> Activities { get; } = [];
+
+    /// <summary>Gets the move button that takes the focus after a move, or null.</summary>
+    public ActivityFocus? FocusRequest { get; private set; }
 
     /// <summary>Gets the activity that the inputs correct, or null when the workout has none.</summary>
     public ActivityItem? Selected
@@ -470,9 +474,43 @@ internal sealed class WorkoutCorrectionViewModel : Screen
                 Context.Formatter.Format(TextKey.REMOVE_ACTIVITY_NAME, name)),
             (
                 new AsyncCommand(() => SelectAsync(activityId)),
-                new AsyncCommand(() => RunAsync(() => Corrections.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
-                new AsyncCommand(() => RunAsync(() => Corrections.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
-                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))));
+                new AsyncCommand(() => MoveAsync(activityId, index - 1, count), () => index > 0),
+                new AsyncCommand(() => MoveAsync(activityId, index + 1, count), () => index < count - 1),
+                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
+        {
+            // The menu stays open when a move makes new rows, so the focus can stay on the move button.
+            IsActionsOpen = activityId == _openActionsId,
+            ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
+            ToggleActionsCommand = new AsyncCommand(() =>
+            {
+                _openActionsId = ActivityItem.ToggleActions(Activities, activityId);
+                return Task.CompletedTask;
+            }),
+        };
+    }
+
+    /// <summary>Moves an activity, then gives the focus to the same move button, or to the other one at an end of the list.</summary>
+    /// <param name="activityId">The activity.</param>
+    /// <param name="position">The new position.</param>
+    /// <param name="count">The number of activities.</param>
+    /// <returns>A task that completes when the screen shows the result.</returns>
+    private async Task MoveAsync(Guid activityId, int position, int count)
+    {
+        bool up = position < Activities.IndexOf(Activities.First(item => item.ActivityId == activityId));
+        if (await RunAsync(() => Corrections.MoveActivityAsync(SessionId, activityId, position, ScreenContext.NoCancel)).ConfigureAwait(true))
+        {
+            ActivityAction action = up ? ActivityAction.MoveUp : ActivityAction.MoveDown;
+            if (position == 0)
+            {
+                action = ActivityAction.MoveDown;
+            }
+            else if (position == count - 1)
+            {
+                action = ActivityAction.MoveUp;
+            }
+            FocusRequest = new ActivityFocus(activityId, action);
+            OnPropertyChanged(nameof(FocusRequest));
+        }
     }
 
     private SetItem ToSetItem(WorkingSet set, int number)

@@ -183,6 +183,18 @@ internal static class TextKey
     /// <summary>The label of the added load input. {0} is the unit symbol.</summary>
     internal const string LABEL_ADDED_LOAD = "LabelAddedLoad";
 
+    /// <summary>The short visible label of the weight input in a set card. The unit is on the line below.</summary>
+    internal const string LABEL_WEIGHT_SHORT = "LabelWeightShort";
+
+    /// <summary>The short visible label of the assistance input in a set card.</summary>
+    internal const string LABEL_ASSISTANCE_SHORT = "LabelAssistanceShort";
+
+    /// <summary>The short visible label of the added load input in a set card.</summary>
+    internal const string LABEL_ADDED_LOAD_SHORT = "LabelAddedLoadShort";
+
+    /// <summary>The unit line of an optional input in a set card. {0} is the unit symbol.</summary>
+    internal const string LABEL_UNIT_OPTIONAL = "LabelUnitOptional";
+
     /// <summary>The accessible name of a picker choice. {0} is the name.</summary>
     internal const string ADD_ACTIVITY_NAME = "AddActivityName";
 
@@ -707,11 +719,14 @@ internal static class TextKey
     /// <summary>The version of the app on Settings. {0} is the version.</summary>
     internal const string ABOUT_VERSION = "AboutVersion";
 
-    /// <summary>The sets of the last completed workout, under the name of an exercise. {0} is the sets.</summary>
+    /// <summary>The heading of the sets of the last completed workout, under the name of an exercise. {0} is its date.</summary>
     internal const string LAST_TIME = "LastTime";
 
-    /// <summary>The text between two sets in the last time line.</summary>
-    internal const string LAST_TIME_SEPARATOR = "LastTimeSeparator";
+    /// <summary>A group of equal sets in a row in the "Last time" lines: the count and the values of one set.</summary>
+    internal const string LAST_TIME_GROUP = "LastTimeGroup";
+
+    /// <summary>A group of one set in the "Last time" lines: the values of the set.</summary>
+    internal const string LAST_TIME_GROUP_ONE = "LastTimeGroupOne";
 
     /// <summary>The sets of the last time that the line does not show. {0} is their number.</summary>
     internal const string LAST_TIME_MORE = "LastTimeMore";

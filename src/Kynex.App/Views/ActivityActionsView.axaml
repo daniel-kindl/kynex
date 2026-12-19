@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.ActivityActionsView"
+             x:Name="Root"
+             x:DataType="screens:ActivityItem">
+    <!-- The ⋮ menu of an exercise row: move up, move down and remove. It opens in the row, so it works the same on a phone
+         and in a test. The workout sheet, the routine editor and Edit workout share it. -->
+    <WrapPanel Margin="8,0,8,8" ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}" IsVisible="{Binding IsActionsOpen}">
+        <Button Command="{Binding MoveUpCommand}" IsVisible="{Binding !#Root.HidesMove}" AutomationProperties.Name="{Binding MoveUpName}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
+                <TextBlock Text="{StaticResource RowMoveUp}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Command="{Binding MoveDownCommand}" IsVisible="{Binding !#Root.HidesMove}" AutomationProperties.Name="{Binding MoveDownName}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
+                <TextBlock Text="{StaticResource RowMoveDown}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+        <Button Classes="destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                <TextBlock Text="{StaticResource RowRemove}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
+            </StackPanel>
+        </Button>
+    </WrapPanel>
+</UserControl>

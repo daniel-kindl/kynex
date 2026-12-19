@@ -41,6 +41,11 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The values in set order, or an empty list when no completed session has a working set of the exercise.</returns>
     IReadOnlyList<SetMeasurement> FindLastTimeSets(ExerciseSnapshot exercise);
 
+    /// <summary>Reads the same sets as <see cref="FindLastTimeSets"/>, with the start of their workout.</summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The sets and the start, or null when no completed session has a working set of the exercise.</returns>
+    LastTimeSets? FindLastTime(ExerciseSnapshot exercise);
+
     /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that

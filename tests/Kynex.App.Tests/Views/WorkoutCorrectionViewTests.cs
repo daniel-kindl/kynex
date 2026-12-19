@@ -53,6 +53,7 @@ public sealed class WorkoutCorrectionViewTests : IDisposable
             (Window window, Navigator navigator) = await OpenCorrectionAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
             WorkoutCorrectionViewModel correction = Assert.IsType<WorkoutCorrectionViewModel>(navigator.Current);
 
+            await UiTree.ClickAsync(UiTree.All<Button>(window).First(button => button.Command == correction.Activities[0].ToggleActionsCommand)).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.All<Button>(window).First(button => button.Command == correction.Activities[0].RemoveCommand)).ConfigureAwait(true);
 
             Assert.True(correction.HasConfirmation);
