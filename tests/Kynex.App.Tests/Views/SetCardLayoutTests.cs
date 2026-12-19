@@ -62,7 +62,7 @@ public sealed class SetCardLayoutTests : IDisposable
             Assert.True(deleteBox.Bottom <= firstStepper.Top, "Delete is not above the steppers.");
             Assert.True(deleteBox.Left >= headerBox.Right - 0.5, "Delete is not on the right of the header.");
             Assert.True(Math.Abs(Box(cancel, window).Center.Y - Box(save, window).Center.Y) < 1, "Cancel and Save are not on one row.");
-            Assert.True(Box(save, window).Width > Box(cancel, window).Width, "Save does not fill the row.");
+            Assert.True(Math.Abs(Box(save, window).Right - deleteBox.Right) < 1 && Box(save, window).Left - Box(cancel, window).Right < 16, "Save does not fill the row after Cancel.");
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
         });
