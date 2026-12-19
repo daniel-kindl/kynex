@@ -54,7 +54,7 @@
                     <TextBlock Classes="label hint" Text="{StaticResource HintZoneLimits}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" />
                     <!-- One row for each zone: the color, the name, the start in percent and the saved range in bpm. The range
-                         goes under the row when both do not fit. The top of zone 5 is always the maximum, so it has no field. -->
+                         goes under the row when both do not fit. The end of zone 5 has no field. It stays in the limits, so a save keeps it. -->
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

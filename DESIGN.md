@@ -374,5 +374,5 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 - 2026-12-19, rejected: each Training setting as a value row that opens a sheet (mockup 3B).
 - 2026-12-19, approved: quiet text only for a dismiss. Search again and Use the default limits are secondary buttons (mockup 4A).
 - 2026-12-19, rejected: actions as Signal Blue link text (mockup 4B).
-- 2026-12-19, approved: heart rate zones as one table, a row for each zone with its start and its range. The top of zone 5 is always the maximum, so it has no field (mockup 5A).
+- 2026-12-19, approved: heart rate zones as one table, a row for each zone with its start and its range. The end of zone 5 has no field (mockup 5A). The default ends it at the maximum. A stored end below 100 % stays as it is, and Use the default limits resets it.
 - 2026-12-19, rejected: the six fields with shorter labels, two to a row (mockup 5B).
