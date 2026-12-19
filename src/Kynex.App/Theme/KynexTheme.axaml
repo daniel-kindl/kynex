@@ -310,22 +310,24 @@
     </Style>
 
     <!-- The capsule stepper: − value + in one outlined box with round ends, on every screen. The steppers inside have no
-         fill and no outline, so the box is one control. The compact capsule has the normal 48 dp targets, outside a workout. -->
+         fill and no outline, so the box is one control. It keeps its own width and ends on the right edge, also under its
+         label, so the capsules of a screen line up. The compact capsule has the normal 48 dp targets, outside a workout. -->
     <Style Selector="Border.capsule">
         <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
         <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-    </Style>
-    <Style Selector="Border.capsule.compact">
-        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
     <Style Selector="Border.capsule Button.stepper">
         <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
     </Style>
-    <Style Selector="Border.capsule.compact Button.stepper">
+    <Style Selector="Border.capsule.compact, .compact Border.capsule">
+        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+    </Style>
+    <Style Selector="Border.capsule.compact Button.stepper, .compact Border.capsule Button.stepper">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
         <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
         <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
@@ -343,6 +345,9 @@
     </Style>
     <Style Selector="TextBox.metric.inline:focus /template/ Border#PART_BorderElement">
         <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <Style Selector=".compact Border.capsule TextBox.metric">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
     </Style>
     <!-- The confirm action inside a card, such as Save set N: a secondary button with the action border, so it stands out
          from Cancel without a second primary button on the screen. -->

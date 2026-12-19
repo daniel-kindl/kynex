@@ -35,7 +35,7 @@
             <StackPanel Spacing="{StaticResource Space3}">
                 <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
                 <Border Classes="group">
-                    <StackPanel>
+                    <StackPanel Grid.IsSharedSizeScope="True">
                         <!-- The rest default: the name on the left and an inline stepper on the right. With large text the stepper goes under the name. -->
                         <Border Padding="{StaticResource RowPadding}">
                             <views:LabelValuePanel Spacing="{StaticResource Space2}" WrapsLabel="True">
@@ -44,7 +44,12 @@
                                     <TextBlock x:Name="RestLabel" Grid.Column="1" Text="{StaticResource SettingsRestTimer}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
                                 <Border Classes="capsule compact">
-                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="CapsuleValue" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
                                         <Button Classes="icon stepper" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
                                             <Path Classes="icon" Data="{StaticResource IconMinus}" />
                                         </Button>
@@ -64,7 +69,12 @@
                                     <TextBlock x:Name="LeadInLabel" Grid.Column="1" Text="{StaticResource SettingsLeadIn}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
                                 <Border Classes="capsule compact">
-                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="CapsuleValue" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
                                         <Button Classes="icon stepper" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
                                             <Path Classes="icon" Data="{StaticResource IconMinus}" />
                                         </Button>

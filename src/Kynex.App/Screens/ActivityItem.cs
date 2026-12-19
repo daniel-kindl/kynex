@@ -94,6 +94,25 @@ internal sealed class ActivityItem(
     /// <summary>Gets the command that opens or closes the menu of the activity.</summary>
     public AsyncCommand ToggleActionsCommand { get; init; } = new(() => System.Threading.Tasks.Task.CompletedTask);
 
+    /// <summary>Opens the menu of one activity and closes the menu of each other one. A second tap closes it.</summary>
+    /// <param name="items">The activities of the list.</param>
+    /// <param name="activityId">The activity whose menu was tapped.</param>
+    /// <returns>The activity whose menu is open, or null when none is.</returns>
+    public static Guid? ToggleActions(IEnumerable<ActivityItem> items, Guid activityId)
+    {
+        Guid? open = null;
+        foreach (ActivityItem item in items)
+        {
+            item.IsActionsOpen = item.ActivityId == activityId && !item.IsActionsOpen;
+            if (item.IsActionsOpen)
+            {
+                open = item.ActivityId;
+            }
+        }
+
+        return open;
+    }
+
     /// <summary>Gets the command that asks to remove the activity.</summary>
     public AsyncCommand RemoveCommand { get; } = commands.Remove;
 }

@@ -6,14 +6,19 @@
              x:DataType="screens:SetEntry">
     <!-- Each input is one row: the label on the left, then round − and + steppers around the value, with no outlines inside
          the card. When the label and the stepper do not fit on one line, as with large text, the stepper goes under the label. -->
-    <StackPanel Spacing="{StaticResource Space2}" IsEnabled="{Binding !IsLocked}">
+    <StackPanel Grid.IsSharedSizeScope="True" Spacing="{StaticResource Space2}" IsEnabled="{Binding !IsLocked}">
         <views:LabelValuePanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowWeight}">
             <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="WeightLabel" Classes="label inline" Text="{Binding WeightShortLabel}" AutomationProperties.Name="{Binding WeightLabel}" />
                 <TextBlock Classes="label hint" Text="{Binding WeightUnitLine}" AutomationProperties.AccessibilityView="Raw" />
             </StackPanel>
             <Border Classes="capsule">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="CapsuleValue" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Button Classes="icon stepper" Command="{Binding DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                     </Button>
@@ -28,7 +33,12 @@
         <views:LabelValuePanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowReps}">
             <TextBlock x:Name="RepsLabel" Classes="label inline" Text="{StaticResource LabelReps}" VerticalAlignment="Center" />
             <Border Classes="capsule">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="CapsuleValue" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Button Classes="icon stepper" Command="{Binding DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                     </Button>
@@ -43,7 +53,12 @@
         <views:LabelValuePanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowDurationInput}">
             <TextBlock x:Name="DurationLabel" Classes="label inline" Text="{StaticResource LabelDuration}" TextWrapping="Wrap" VerticalAlignment="Center" />
             <Border Classes="capsule">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="CapsuleValue" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <Button Classes="icon stepper" Command="{Binding DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                     </Button>

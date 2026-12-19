@@ -25,6 +25,7 @@ internal sealed class WorkoutCorrectionViewModel : Screen
     };
 
     private WorkoutSession? _session;
+    private Guid? _openActionsId;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
 
@@ -472,7 +473,17 @@ internal sealed class WorkoutCorrectionViewModel : Screen
                 new AsyncCommand(() => SelectAsync(activityId)),
                 new AsyncCommand(() => RunAsync(() => Corrections.MoveActivityAsync(SessionId, activityId, index - 1, ScreenContext.NoCancel)), () => index > 0),
                 new AsyncCommand(() => RunAsync(() => Corrections.MoveActivityAsync(SessionId, activityId, index + 1, ScreenContext.NoCancel)), () => index < count - 1),
-                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))));
+                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
+        {
+            // The menu stays open when a move makes new rows, so the focus can stay on the move button.
+            IsActionsOpen = activityId == _openActionsId,
+            ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
+            ToggleActionsCommand = new AsyncCommand(() =>
+            {
+                _openActionsId = ActivityItem.ToggleActions(Activities, activityId);
+                return Task.CompletedTask;
+            }),
+        };
     }
 
     private SetItem ToSetItem(WorkingSet set, int number)

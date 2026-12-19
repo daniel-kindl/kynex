@@ -208,8 +208,8 @@
     <x:String x:Key="RowMoveUp">Move up</x:String>
     <x:String x:Key="RowMoveDown">Move down</x:String>
     <x:String x:Key="RowRemove">Remove</x:String>
-    <x:String x:Key="MoveUpName">Move {0} up</x:String>
-    <x:String x:Key="MoveDownName">Move {0} down</x:String>
+    <x:String x:Key="MoveUpName">Move up {0}</x:String>
+    <x:String x:Key="MoveDownName">Move down {0}</x:String>
     <x:String x:Key="RemoveActivityName">Remove {0}</x:String>
     <x:String x:Key="CorrectSetName">Edit {0}, {1}</x:String>
     <x:String x:Key="RemoveSetName">Delete {0}</x:String>

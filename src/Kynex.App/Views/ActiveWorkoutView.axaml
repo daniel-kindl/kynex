@@ -715,45 +715,7 @@
                                                         <Path Classes="icon" Data="{StaticResource IconDotsVertical}" />
                                                     </Button>
                                                 </views:LabelValuePanel>
-                                                <!-- The menu: move up, move down and remove. It opens in the row, so it works the same on a phone and in a test. -->
-                                                <WrapPanel Margin="8,0,8,8" ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}" IsVisible="{Binding IsActionsOpen}">
-                                                    <Button Command="{Binding MoveUpCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}">
-                                                        <AutomationProperties.Name>
-                                                            <MultiBinding StringFormat="{}{0} {1}">
-                                                                <Binding Source="{StaticResource RowMoveUp}" />
-                                                                <Binding Path="Name" />
-                                                            </MultiBinding>
-                                                        </AutomationProperties.Name>
-                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                                            <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
-                                                            <TextBlock Text="{StaticResource RowMoveUp}" VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <Button Command="{Binding MoveDownCommand}" IsVisible="{Binding $parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}">
-                                                        <AutomationProperties.Name>
-                                                            <MultiBinding StringFormat="{}{0} {1}">
-                                                                <Binding Source="{StaticResource RowMoveDown}" />
-                                                                <Binding Path="Name" />
-                                                            </MultiBinding>
-                                                        </AutomationProperties.Name>
-                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                                            <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
-                                                            <TextBlock Text="{StaticResource RowMoveDown}" VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <Button Classes="destructive" Command="{Binding RemoveCommand}">
-                                                        <AutomationProperties.Name>
-                                                            <MultiBinding StringFormat="{}{0} {1}">
-                                                                <Binding Source="{StaticResource RowRemove}" />
-                                                                <Binding Path="Name" />
-                                                            </MultiBinding>
-                                                        </AutomationProperties.Name>
-                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                                            <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                                            <TextBlock Text="{StaticResource RowRemove}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                </WrapPanel>
+                                                <views:ActivityActionsView HidesMove="{Binding !$parent[UserControl].((screens:ActiveWorkoutViewModel)DataContext).CanReorder}" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>

@@ -113,6 +113,7 @@ public sealed class RoutineViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.All<Button>(window).Single(button => button.Command == editor.Activities[0].ToggleActionsCommand)).ConfigureAwait(true);
             Button remove = UiTree.All<Button>(window).Single(button => button.Command == editor.Activities[0].RemoveCommand);
             _ = remove.Focus(NavigationMethod.Tab);
 

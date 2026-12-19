@@ -66,31 +66,26 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="screens:ActivityItem">
                                 <Border Classes="activity" Classes.selected="{Binding IsSelected}">
-                                    <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
-                                    <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
-                                        <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
-                                             starts on the same edge as a set row. -->
-                                        <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
-                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space1}">
-                                                    <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
-                                                    <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
-                                                </Grid>
-                                            </StackPanel>
-                                        </Button>
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Button Classes="icon" Command="{Binding MoveUpCommand}" AutomationProperties.Name="{Binding MoveUpName}">
-                                                <Path Classes="icon" Data="{StaticResource IconMoveUp}" />
+                                    <StackPanel>
+                                        <!-- The menu button sits next to the text, or under it when both do not fit, as with the largest font setting. -->
+                                        <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
+                                            <!-- The 2 dp selection border is inside the row, so the padding is 2 dp less and the text
+                                                 starts on the same edge as a set row. -->
+                                            <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space1}">
+                                                        <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" IsVisible="{Binding !IsCardio}" />
+                                                        <TextBlock Grid.Column="1" Classes="secondary tabular" Text="{Binding Detail}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.Name="{Binding DetailName}" />
+                                                    </Grid>
+                                                </StackPanel>
                                             </Button>
-                                            <Button Classes="icon" Command="{Binding MoveDownCommand}" AutomationProperties.Name="{Binding MoveDownName}">
-                                                <Path Classes="icon" Data="{StaticResource IconMoveDown}" />
+                                            <Button Classes="icon" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding ToggleActionsCommand}" AutomationProperties.Name="{Binding ActionsName}">
+                                                <Path Classes="icon" Data="{StaticResource IconDotsVertical}" />
                                             </Button>
-                                            <Button Classes="icon destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                                <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                            </Button>
-                                        </StackPanel>
-                                    </views:LabelValuePanel>
+                                        </views:LabelValuePanel>
+                                        <views:ActivityActionsView />
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -119,7 +114,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="screens:SetItem">
                                     <Border Classes="surface" Padding="16,0,4,0">
-                                        <!-- The actions sit next to the text, or under it when both do not fit, as with the largest font setting. -->
+                                        <!-- The menu button sits next to the text, or under it when both do not fit, as with the largest font setting. -->
                                         <views:LabelValuePanel Spacing="{StaticResource Space2}">
                                             <StackPanel VerticalAlignment="Center" Margin="0,12">
                                                 <TextBlock Classes="label" Text="{Binding Number}" />
@@ -143,58 +138,17 @@
                     <!-- The set to add or correct, such as Set 3, as the title of the inputs below it. -->
                     <TextBlock Classes="subheading" Margin="0,8,0,-8" Text="{Binding EntryTitle}" AutomationProperties.HeadingLevel="3" />
 
-                    <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
-                        <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
-                        <Border Classes="capsule">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
-                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                </Button>
-                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
-                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
-                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowReps}">
-                        <TextBlock x:Name="RepsLabel" Classes="label" Text="{StaticResource LabelReps}" />
-                        <Border Classes="capsule">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
-                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                </Button>
-                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
-                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
-                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowDuration}">
-                        <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
-                        <Border Classes="capsule">
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
-                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                </Button>
-                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
-                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
-                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
+                    <!-- The same rows as a set card, with the compact capsule, since this is not a workout. -->
+                    <views:SetEntryView Classes="compact" DataContext="{Binding Entry}" />
 
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                         <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
-                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. -->
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                        <Button Classes="quiet" Padding="8" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
+                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. Cancel holds
+                         its own gap, so a lone Save fills the row. -->
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Button Classes="quiet" Padding="8" Margin="0,0,8,0" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
                         <Button Grid.Column="1" Classes="confirm" HorizontalAlignment="Stretch" MinHeight="{StaticResource PrimaryTargetHeight}" Command="{Binding SaveSetCommand}" Content="{Binding SaveSetLabel}" />
                     </Grid>
                 </StackPanel>
