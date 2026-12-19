@@ -36,6 +36,12 @@ internal static class SmokeChecks
     /// <summary>Core decodes enough measurements.</summary>
     public const string BLE_MEASUREMENT = "ble.measurement";
 
+    /// <summary>The notification of a running timer shows the system countdown, and a timed set has its Stop action.</summary>
+    public const string TIMER_NOTIFICATION = "timer.notification";
+
+    /// <summary>The alerts of the timers run on the platform without an exception.</summary>
+    public const string TIMER_CUES = "timer.cues";
+
     /// <summary>The service stops and removes its notification.</summary>
     public const string SERVICE_STOP = "service.stop";
 

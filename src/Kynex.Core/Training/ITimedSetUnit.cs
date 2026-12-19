@@ -13,6 +13,14 @@ public interface ITimedSetUnit
     /// <param name="leadIn">The lead-in.</param>
     void SaveLeadIn(TimeSpan leadIn);
 
+    /// <summary>Reads the setting Timer alerts.</summary>
+    /// <returns>The setting, or null when the user did not set it or the store holds a value that it does not know.</returns>
+    TimerAlertMode? FindTimerAlert();
+
+    /// <summary>Saves the setting Timer alerts.</summary>
+    /// <param name="mode">The setting.</param>
+    void SaveTimerAlert(TimerAlertMode mode);
+
     /// <summary>Reads whether an exercise counts on past the target of a timed set.</summary>
     /// <param name="exerciseId">The built-in or custom exercise.</param>
     /// <returns>True when the exercise counts on. An exercise without a stored flag does not.</returns>

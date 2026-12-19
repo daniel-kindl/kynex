@@ -345,7 +345,9 @@ public sealed class ActiveTimedSetTests : IDisposable
         await active.CompleteSetCommand.ExecuteAsync();
         Assert.Equal(0, Count("rest"));
 
-        _workspace.Clock.Advance(TimeSpan.FromSeconds(100));
+        // The rest of 90 s ended 2 s ago, well inside the 10 s in which a late end still signals. At exactly 10 s the test sat on that
+        // edge, and a slow run passed it.
+        _workspace.Clock.Advance(TimeSpan.FromSeconds(92));
         active.Tick();
         active.Tick();
 

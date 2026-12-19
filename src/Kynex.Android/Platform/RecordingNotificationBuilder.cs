@@ -1,6 +1,7 @@
 using System;
 using Android.App;
 using Android.Content;
+using Kynex.App;
 using Kynex.Core.Training;
 
 namespace Kynex.Android.Platform;
@@ -37,6 +38,23 @@ internal static class RecordingNotificationBuilder
     /// <returns>The notification.</returns>
     public static Notification Build(Context context, string channelId, WorkoutSession session, PendingIntent pause, PendingIntent resume)
     {
+        return Build(context, channelId, session, pause, resume, TimerStatus.None, stop: null);
+    }
+
+    /// <summary>
+    /// Builds the notification for an open session. While a timed set or a rest counts, the system chronometer shows the
+    /// countdown, or the count up of the overtime, so Kynex posts no update for each second. A timed set has a Stop action.
+    /// </summary>
+    /// <param name="context">The context of the service.</param>
+    /// <param name="channelId">The channel identifier.</param>
+    /// <param name="session">The open session.</param>
+    /// <param name="pause">The intent of Pause.</param>
+    /// <param name="resume">The intent of Resume.</param>
+    /// <param name="timer">The timer that counts, or <see cref="TimerStatus.None"/>.</param>
+    /// <param name="stop">The intent of Stop, or null.</param>
+    /// <returns>The notification.</returns>
+    public static Notification Build(Context context, string channelId, WorkoutSession session, PendingIntent pause, PendingIntent resume, TimerStatus timer, PendingIntent? stop)
+    {
         bool paused = session.State == WorkoutSessionState.Paused;
         using Notification.Action toggle = paused
             ? Action(context, Resource.String.action_resume, resume)
@@ -53,7 +71,11 @@ internal static class RecordingNotificationBuilder
             .SetForegroundServiceBehavior((int)NotificationForegroundService.Immediate)
             .AddAction(toggle)
             .AddAction(finish);
-        if (!paused)
+        if (!paused && timer.Kind != TimerKind.None)
+        {
+            AddTimer(context, builder, timer, stop);
+        }
+        else if (!paused)
         {
             // The chronometer counts from the start of the active time, so it shows the active time of the workout.
             TimeSpan active = session.GetActiveDuration(AppHost.Clock.GetUtcNow());
@@ -62,6 +84,40 @@ internal static class RecordingNotificationBuilder
         }
 
         return builder.Build();
+    }
+
+    /// <summary>
+    /// Shows a timer in a notification: the name, the state and the chronometer in the countdown or the count-up mode. The
+    /// chronometer counts on the clock of the system, so a later update is needed only when the timer changes its state. A
+    /// timed set has a Stop action, which is Cancel in the lead-in.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <param name="builder">The builder of the notification.</param>
+    /// <param name="timer">The timer that counts.</param>
+    /// <param name="stop">The intent of Stop, or null.</param>
+    public static void AddTimer(Context context, Notification.Builder builder, TimerStatus timer, PendingIntent? stop)
+    {
+        ArgumentNullException.ThrowIfNull(timer);
+        using Java.Lang.String name = new(timer.Name);
+        using Java.Lang.Integer number = Java.Lang.Integer.ValueOf(timer.SetNumber);
+        _ = builder
+            .SetContentTitle(timer.Kind == TimerKind.Rest ? context.GetString(Resource.String.timer_rest_title) : context.GetString(Resource.String.timer_set_title, name, number))
+            .SetContentText(context.GetString(timer.Kind switch
+            {
+                TimerKind.LeadIn => Resource.String.timer_lead_in_text,
+                TimerKind.Run => Resource.String.timer_run_text,
+                TimerKind.Overtime => Resource.String.timer_overtime_text,
+                TimerKind.None or TimerKind.Rest => Resource.String.timer_rest_text,
+                _ => Resource.String.timer_rest_text,
+            }));
+        long now = Java.Lang.JavaSystem.CurrentTimeMillis();
+        long when = timer.CountsDown ? now + (long)timer.Time.TotalMilliseconds : now - (long)timer.Time.TotalMilliseconds;
+        _ = builder.SetUsesChronometer(b: true).SetChronometerCountDown(countDown: timer.CountsDown).SetShowWhen(show: true).SetWhen(when);
+        if (timer.CanStop && stop is not null)
+        {
+            using Notification.Action action = Action(context, timer.Kind == TimerKind.LeadIn ? Resource.String.action_cancel_set : Resource.String.action_stop_set, stop);
+            _ = builder.AddAction(action);
+        }
     }
 
     /// <summary>

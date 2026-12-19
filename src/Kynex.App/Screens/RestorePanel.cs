@@ -328,6 +328,9 @@ internal sealed class RestorePanel : ObservableObject
 
         _staged = null;
         Reset();
+
+        // The restore may have replaced the setting Timer alerts, and the cues read it from memory.
+        await _context.Services.LoadTimerAlertAsync().ConfigureAwait(true);
         Done = _context.Formatter.Format(TextKey.RESTORE_DONE);
     }
 

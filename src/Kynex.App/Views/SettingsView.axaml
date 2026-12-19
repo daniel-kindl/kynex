@@ -8,6 +8,20 @@
         <Style Selector="Button.row.entry Path.icon.chevron">
             <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
         </Style>
+        <!-- A choice of the timer alerts: an outline pill. The chosen one has a raised surface, the action border and a check mark,
+             so the state does not depend on color only. -->
+        <Style Selector="ToggleButton.choice">
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        </Style>
+        <Style Selector="ToggleButton.choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
     </UserControl.Styles>
     <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
          first. In landscape the content centers at ContentMaxWidth. -->
@@ -69,6 +83,38 @@
                                         <Path Classes="icon" Data="{StaticResource IconPlus}" />
                                     </Button>
                                 </Grid>
+                            </StackPanel>
+                        </Border>
+                        <!-- The timer alerts (R24): the name and a hint above, then the three choices. They wrap at the largest font. -->
+                        <Border Padding="{StaticResource RowPadding}">
+                            <StackPanel Spacing="{StaticResource Space2}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
+                                        <TextBlock x:Name="AlertsLabel" Text="{StaticResource SettingsTimerAlerts}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="secondary" Text="{StaticResource SettingsTimerAlertsHelp}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}">
+                                    <ToggleButton Classes="choice" IsChecked="{Binding IsAlertSoundAndVibration, Mode=OneWay}" Command="{Binding SelectAlertSoundAndVibrationCommand}" AutomationProperties.Name="{StaticResource TimerAlertSoundAndVibration}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertSoundAndVibration}" />
+                                            <TextBlock Text="{StaticResource TimerAlertSoundAndVibration}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                                        </Grid>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="choice" IsChecked="{Binding IsAlertVibration, Mode=OneWay}" Command="{Binding SelectAlertVibrationCommand}" AutomationProperties.Name="{StaticResource TimerAlertVibration}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertVibration}" />
+                                            <TextBlock Text="{StaticResource TimerAlertVibration}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                                        </Grid>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="choice" IsChecked="{Binding IsAlertOff, Mode=OneWay}" Command="{Binding SelectAlertOffCommand}" AutomationProperties.Name="{StaticResource TimerAlertOff}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertOff}" />
+                                            <TextBlock Text="{StaticResource TimerAlertOff}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                                        </Grid>
+                                    </ToggleButton>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">

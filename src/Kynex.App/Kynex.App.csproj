@@ -21,5 +21,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Kynex.App.Tests" />
+    <InternalsVisibleTo Include="Kynex.Android" />
   </ItemGroup>
 </Project>

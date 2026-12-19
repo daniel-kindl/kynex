@@ -36,6 +36,27 @@ internal sealed class TimedSetRows(Func<SqliteCommand> createCommand)
         _ = command.ExecuteNonQuery();
     }
 
+    /// <summary>Reads the setting Timer alerts. A text that the store does not know reads as no setting.</summary>
+    /// <returns>The setting, or null.</returns>
+    public TimerAlertMode? FindTimerAlert()
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText = "SELECT timer_alert FROM training_setting WHERE id = 1;";
+        return command.ExecuteScalar() is string text ? TimerAlertNames.Parse(text) : null;
+    }
+
+    /// <summary>Writes the setting Timer alerts. The other training settings stay as they are.</summary>
+    /// <param name="mode">The setting.</param>
+    public void SaveTimerAlert(TimerAlertMode mode)
+    {
+        using SqliteCommand command = createCommand();
+        command.CommandText =
+            "INSERT INTO training_setting (id, timer_alert) VALUES (1, $mode) "
+            + "ON CONFLICT (id) DO UPDATE SET timer_alert = excluded.timer_alert;";
+        _ = command.Parameters.AddWithValue("$mode", TimerAlertNames.Name(mode));
+        _ = command.ExecuteNonQuery();
+    }
+
     /// <summary>Reads whether an exercise counts on past the target.</summary>
     /// <param name="exerciseId">The exercise.</param>
     /// <returns>True when its flag is on.</returns>

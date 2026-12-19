@@ -25,6 +25,16 @@ internal abstract class SqliteTimedSetUnit(SqliteConnection connection, SqliteTr
         TimedSets.SaveLeadIn(leadIn);
     }
 
+    public TimerAlertMode? FindTimerAlert()
+    {
+        return TimedSets.FindTimerAlert();
+    }
+
+    public void SaveTimerAlert(TimerAlertMode mode)
+    {
+        TimedSets.SaveTimerAlert(mode);
+    }
+
     public bool FindExerciseOvertime(Guid exerciseId)
     {
         return TimedSets.FindOvertime(exerciseId);

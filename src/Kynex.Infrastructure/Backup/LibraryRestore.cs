@@ -121,6 +121,11 @@ internal sealed class LibraryRestore(SqliteSessionUnit unit, RestoreRows rows, I
             unit.SaveLeadIn(leadIn);
         }
 
+        if (settings.TimerAlert is { } timerAlert)
+        {
+            unit.SaveTimerAlert(timerAlert);
+        }
+
         rows.DeleteExerciseTimers();
         foreach (Guid exercise in settings.OvertimeExercises)
         {

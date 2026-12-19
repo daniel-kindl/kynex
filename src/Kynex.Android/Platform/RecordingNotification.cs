@@ -1,7 +1,5 @@
-using Android;
 using Android.App;
 using Android.Content;
-using Android.Content.PM;
 using Kynex.Core.Recording;
 using Kynex.Core.Training;
 
@@ -9,7 +7,7 @@ namespace Kynex.Android.Platform;
 
 /// <summary>
 /// The workout notification of the recording service. Show starts the foreground service for the open session, or
-/// changes its notification. Without a Bluetooth permission, Show starts no service. Hide stops the service.
+/// changes its notification. The service has the type specialUse for the timers, and connectedDevice too with a Bluetooth permission. Hide stops the service.
 /// The first show asks for the notification permission once.
 /// </summary>
 /// <param name="context">The application context.</param>
@@ -29,13 +27,6 @@ internal sealed class RecordingNotification(Context context, ActivityNotificatio
             return;
         }
 
-        if (!CanStartConnectedDevice())
-        {
-            // Android refuses a connectedDevice service without a Bluetooth permission, and a refused start ends the
-            // app. The workout goes on in the app. A grant syncs the recording again, and that show starts the service.
-            return;
-        }
-
         if (IsBlocked)
         {
             permission.RequestOnce();
@@ -44,17 +35,6 @@ internal sealed class RecordingNotification(Context context, ActivityNotificatio
         using Intent intent = new(context, typeof(RecordingService));
         _ = intent.SetAction(RecordingService.ACTION_SHOW);
         _ = context.StartForegroundService(intent);
-    }
-
-    /// <summary>
-    /// Gets whether Android allows a connectedDevice service. Of the permissions that Android accepts for the type, the
-    /// manifest declares Bluetooth connect and Bluetooth scan.
-    /// </summary>
-    /// <returns>True when one of them is granted.</returns>
-    private bool CanStartConnectedDevice()
-    {
-        return context.CheckSelfPermission(Manifest.Permission.BluetoothConnect) == Permission.Granted
-            || context.CheckSelfPermission(Manifest.Permission.BluetoothScan) == Permission.Granted;
     }
 
     /// <inheritdoc/>

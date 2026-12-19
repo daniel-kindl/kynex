@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Kynex.App.Views;
+using Kynex.Core.Training;
 using Xunit;
 
 namespace Kynex.App.Tests.Views;
@@ -189,12 +190,23 @@ public sealed class ActiveTimedSetViewTests : IDisposable
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, _) = await UiTree.ShowAppAsync(_workspace).ConfigureAwait(true);
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, height: 1100).ConfigureAwait(true);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsLeadIn"));
             _ = UiTree.Find<TextBlock>(window, "3 s");
+            _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsTimerAlerts"));
+            ToggleButton sound = UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertSoundAndVibration"));
+            Assert.True(sound.IsChecked);
+            Assert.False(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertVibration")).IsChecked);
             UiTree.Capture(window, "Settings-training");
+            await UiTree.ClickAsync(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertVibration"))).ConfigureAwait(true);
+            Assert.True(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertVibration")).IsChecked);
+            Assert.False(sound.IsChecked);
+            await UiTree.ClickAsync(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertOff"))).ConfigureAwait(true);
+            Assert.Equal(TimerAlertMode.Off, await _workspace.Services.Settings.GetTimerAlertAsync(TestWorkspace.Cancel).ConfigureAwait(true));
+            await UiTree.ClickAsync(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertOff"))).ConfigureAwait(true);
+            Assert.True(UiTree.Find<ToggleButton>(window, UiTree.Text("TimerAlertOff")).IsChecked, "a second tap keeps the choice");
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("IncreaseLeadIn"))).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, "5 s");
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("IncreaseLeadIn"))).ConfigureAwait(true);

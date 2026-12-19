@@ -203,6 +203,7 @@ public sealed class WorkoutApp
     {
         await StartAsync().ConfigureAwait(true);
         Ready?.Invoke(this, EventArgs.Empty);
+        await _context.Services.LoadTimerAlertAsync().ConfigureAwait(true);
 
         // The check starts after Train has its data, so it never slows the cold start. A failure shows nothing (R20).
         if (_context.Services.Updates is { } updater)

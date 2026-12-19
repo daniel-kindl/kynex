@@ -48,6 +48,7 @@ public sealed class RestoreReplaceTests : IDisposable
         {
             unit.SaveDisplayUnits(new DisplayUnits(WeightUnit.Pounds, DistanceUnit.Miles));
             unit.SetFavorite(BackupHistory.Bench.Id, isFavorite: true);
+            unit.SaveTimerAlert(TimerAlertMode.Off);
             return true;
         }, TestContext.Current.CancellationToken);
 
@@ -55,6 +56,7 @@ public sealed class RestoreReplaceTests : IDisposable
 
         Assert.Equal(0, _phone.Database.Scalar("SELECT count(*) FROM display_setting"));
         Assert.Equal(0, _phone.Database.Scalar("SELECT count(*) FROM favorite_exercise"));
+        Assert.Equal(0, _phone.Database.Scalar("SELECT count(*) FROM training_setting WHERE timer_alert IS NOT NULL"));
     }
 
     public void Dispose()

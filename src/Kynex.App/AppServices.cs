@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Kynex.Core.HeartRate;
 using Kynex.Core.Recording;
 using Kynex.Core.Training;
@@ -48,8 +50,14 @@ public sealed class AppServices(
     /// <summary>Gets the signals of the timers: the lead-in and the end of a timed set, and the end of a rest. The default does nothing. The Android host sets it.</summary>
     public ITimerCues TimerCues { get; init; } = NoTimerCues.Instance;
 
+    /// <summary>Gets the setting Timer alerts as the cues read it. Settings sets it, and <see cref="LoadTimerAlertAsync"/> loads it at the start.</summary>
+    public TimerAlertPreference TimerAlerts { get; init; } = new();
+
     /// <summary>Gets the timer of the running timed set. It lives as long as the process and works without a screen.</summary>
-    internal TimedSetRunner TimedRunner => field ??= new TimedSetRunner(Sessions, TimedSets, Clock, TimerCues);
+    internal TimedSetRunner TimedRunner => field ??= new TimedSetRunner(Sessions, TimedSets, Clock, TimerCues, TimerAlerts);
+
+    /// <summary>Gets the heartbeat of the timers, for the shell and for a host that keeps the timers going with the screen off.</summary>
+    public TimerPulse Pulse => field ??= new TimerPulse(TimedRunner, Recording, Clock, TimerCues, TimerAlerts);
 
     /// <summary>Gets the heart rate capture.</summary>
     public HeartRateCapture HeartRate { get; } = heartRate ?? throw new ArgumentNullException(nameof(heartRate));
@@ -71,4 +79,18 @@ public sealed class AppServices(
 
     /// <summary>Gets the process clock.</summary>
     public TimeProvider Clock { get; } = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <summary>Loads the stored setting Timer alerts into <see cref="TimerAlerts"/>. A read that fails leaves the setting as it is.</summary>
+    /// <returns>A task that completes when the store answered.</returns>
+    internal async Task LoadTimerAlertAsync()
+    {
+        try
+        {
+            TimerAlerts.Mode = await Settings.GetTimerAlertAsync(CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (WorkoutStoreException)
+        {
+            // The cues keep the setting that they have. The next start or a restore reads it again.
+        }
+    }
 }

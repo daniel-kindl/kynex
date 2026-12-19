@@ -26,7 +26,8 @@ internal sealed class HistoryExport(SqliteConnection connection, SqliteTransacti
             Rows.ListExerciseRests(),
             _unit.ReadFavoriteExerciseIds(),
             _unit.FindLeadIn(),
-            Rows.ListOvertimeExercises());
+            Rows.ListOvertimeExercises(),
+            _unit.FindTimerAlert());
         return new BackupLibrary(
             _unit.ReadCustomExercises(),
             _unit.ListRoutines(),

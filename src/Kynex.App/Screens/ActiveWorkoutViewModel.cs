@@ -357,7 +357,7 @@ internal sealed partial class ActiveWorkoutViewModel : Screen
         Live.Refresh(now, IsActive, session.Rest?.StartedAt);
         RefreshZoneStrip();
         TickCardio(session, now);
-        Timed.Tick(IsRestRunning, IsRestOver);
+        Timed.Tick();
     }
 
     /// <inheritdoc/>
