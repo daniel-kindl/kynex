@@ -58,10 +58,10 @@ sequenceDiagram
     User->>UI: Complete set
     UI->>UI: "Saving set N"
     UI->>Core: RecordSetAsync
-    Core->>Store: one transaction
+    Core->>Store: one transaction: the set and its rest
     Store-->>Core: committed
     Core-->>UI: result
-    UI->>UI: show the set row, start the rest timer
+    UI->>UI: show the set row and the rest timer
 ```
 
 A set that does not commit is never shown as saved (R3 in the specification).

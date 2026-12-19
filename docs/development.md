@@ -27,7 +27,7 @@ The analyzers are strict: each enabled diagnostic is a build error. [AGENTS.md](
 
 ## Android host
 
-`src/Kynex.Android` is not in `Kynex.slnx`, so CI can build the portable code without the Android SDK. To build it, install the .NET `android` workload, the Android SDK platform 37 and JDK 21. `scripts/verify.sh --android` builds and checks it. Avalonia sends anonymous build telemetry by default. Set `AVALONIA_TELEMETRY_OPTOUT=1` to stop it. CI and the scripts set it.
+`src/Kynex.Android` is not in `Kynex.slnx`, so CI can build the portable code without the Android SDK. To build it, install the .NET `android` workload, the Android SDK platform 37 and JDK 21. `scripts/verify.sh --android` builds and checks it. The host opens the store in the app files folder. Its clock counts the time in which the device sleeps. Avalonia sends anonymous build telemetry by default. Set `AVALONIA_TELEMETRY_OPTOUT=1` to stop it. CI and the scripts set it.
 
 ### Smoke checks on a phone
 
@@ -52,7 +52,7 @@ dotnet tool restore
 dotnet stryker --output artifacts/mutation
 ```
 
-The run takes about 2 minutes and writes `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. A low score fails nothing. The [mutation test workflow](../.github/workflows/mutation.yml) runs on demand in CI. The [mutation testing evidence](evidence/mutation-testing.md) gives the baseline score.
+The run takes about 2 minutes and writes `artifacts/mutation/reports/mutation-report.html`. Git ignores the report. A low score fails nothing. The [mutation test workflow](../.github/workflows/mutation.yml) runs on demand in CI and uploads the report as the `mutation-report` artifact. The [mutation testing evidence](evidence/mutation-testing.md) gives the baseline score.
 
 ## Evidence
 
