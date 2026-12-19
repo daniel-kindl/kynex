@@ -529,7 +529,7 @@
     <x:String x:Key="BackupStorageFull">The phone does not have enough free storage. Free some storage, then try again. Nothing changed.</x:String>
     <x:String x:Key="BackupStoreFailed">Kynex could not complete the operation. Nothing changed. Try again.</x:String>
     <x:String x:Key="SystemBackupTitle">Android backup</x:String>
-    <x:String x:Key="SystemBackupLimit">Android can also copy Kynex to your Google account, up to 25 MB and with no warning above it. Save a backup file regularly.</x:String>
+    <x:String x:Key="SystemBackupLimit">With backup and a screen lock on, Android also copies Kynex to your Google account. Above 25 MB it copies nothing and gives no warning, so save a backup file regularly.</x:String>
 
     <!-- Timed sets -->
     <x:String x:Key="TimedStartNoTime">Start set {0}</x:String>
