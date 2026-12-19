@@ -141,13 +141,6 @@
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         </Style>
-        <!-- The bottom bar: one tonal step above the canvas, with a line at its top edge, so it reads as one fixed bar. -->
-        <Style Selector="Border.bar">
-            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
-            <Setter Property="Padding" Value="16,8" />
-        </Style>
         <!-- The status line under the header: it stays while the workout scrolls, so the time and the heart rate always show. -->
         <Style Selector="Border.status-line">
             <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
@@ -702,7 +695,7 @@
                                             <StackPanel>
                                                 <!-- The menu button sits next to the text, or under it when both do not fit, as with the largest font setting. -->
                                                 <views:LabelValuePanel Spacing="{StaticResource Space2}" Margin="0,0,4,0">
-                                                    <Button Classes="row" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
+                                                    <Button Classes="row" Padding="14,10" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}">
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Name}" FontWeight="Medium" TextWrapping="Wrap" />
                                                             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">

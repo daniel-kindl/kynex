@@ -116,7 +116,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" IsVisible="{Binding !!HeartRate.ZonesText.Length}" TextWrapping="Wrap" />
-                    <TextBlock Classes="secondary" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
+                    <TextBlock Classes="label hint" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding HeartRate.Status}" IsVisible="{Binding HeartRate.HasStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     <Button HorizontalAlignment="Stretch" Margin="0,8,0,0" Command="{Binding HeartRate.RecalculateCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource RecalculateZones}" />
                     <Button HorizontalAlignment="Stretch" Command="{Binding HeartRate.EditZonesCommand}" IsVisible="{Binding HeartRate.CanRecalculate}" Content="{StaticResource EditZones}" />
@@ -149,7 +149,7 @@
 
         <!-- The primary action at the bottom, in reach of one thumb: Done ends the summary, and Repeat starts this
              workout again from History. -->
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+        <Border Grid.Row="2" Classes="bar">
             <Panel MaxWidth="{StaticResource ContentMaxWidth}">
                 <Button x:Name="InitialFocus" Classes="primary" Command="{Binding DoneCommand}" IsVisible="{Binding IsSummary}" Content="{StaticResource Done}" />
                 <Button Classes="primary" Command="{Binding RepeatCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource RepeatWorkout}">

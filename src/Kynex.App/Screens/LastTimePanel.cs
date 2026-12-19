@@ -9,17 +9,18 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// The "Last time" line under the name of the current strength exercise: the working sets of the newest completed
-/// workout that has the exercise (R5), in the display unit. It shows the first sets and counts the rest, so it stays
-/// short. It is empty when no completed workout has the exercise. The panel reads each activity once.
+/// The "Last time" lines under the name of the current strength exercise: the date of the newest completed workout that
+/// has the exercise, then its working sets (R5), in the display unit. Equal sets in a row are one line, for example
+/// "3 sets of 65 kg × 5", in set order. It shows the first groups and counts the other sets, so it stays short. It is empty
+/// when no completed workout has the exercise. The panel reads each activity once.
 /// </summary>
 /// <param name="context">The screen context.</param>
 internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
 {
-    /// <summary>The number of sets that the line shows.</summary>
-    private const int SHOWN_SETS = 3;
+    /// <summary>The number of groups that the lines show.</summary>
+    private const int SHOWN_GROUPS = 3;
 
-    private readonly Dictionary<Guid, IReadOnlyList<SetMeasurement>> _read = [];
+    private readonly Dictionary<Guid, LastTimeSets?> _read = [];
     private int _request;
 
     /// <summary>Gets the text of the line, or an empty text.</summary>
@@ -51,11 +52,11 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
             return;
         }
 
-        if (!_read.TryGetValue(activity.Id, out IReadOnlyList<SetMeasurement>? sets))
+        if (!_read.TryGetValue(activity.Id, out LastTimeSets? last))
         {
             try
             {
-                sets = (await context.Services.Sessions.FindLastTimeAsync(activity.Exercise, ScreenContext.NoCancel).ConfigureAwait(true))?.Sets ?? [];
+                last = await context.Services.Sessions.FindLastTimeAsync(activity.Exercise, ScreenContext.NoCancel).ConfigureAwait(true);
             }
             catch (WorkoutStoreException)
             {
@@ -68,7 +69,7 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
                 return;
             }
 
-            _read[activity.Id] = sets;
+            _read[activity.Id] = last;
         }
 
         // A slower earlier read must not replace the line of a later selection.
@@ -77,18 +78,35 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
             return;
         }
 
-        Text = sets.Count == 0 ? string.Empty : Line(sets, unit);
+        Text = last is not { Sets.Count: > 0 } ? string.Empty : Lines(last, unit);
     }
 
-    private string Line(IReadOnlyList<SetMeasurement> sets, WeightUnit unit)
+    private string Lines(LastTimeSets last, WeightUnit unit)
     {
-        string separator = context.Formatter.Format(TextKey.LAST_TIME_SEPARATOR);
-        List<string> parts = [.. sets.Take(SHOWN_SETS).Select(set => context.Formatter.SetValues(set, unit))];
-        if (sets.Count > SHOWN_SETS)
+        DateOnly date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(last.StartedUtc, context.TimeZone).DateTime);
+        List<string> lines = [context.Formatter.Format(TextKey.LAST_TIME, context.Formatter.ShortDate(date, SessionText.Today(context)))];
+        List<(string Values, int Count)> groups = [];
+        foreach (string values in last.Sets.Select(set => context.Formatter.SetValues(set, unit)))
         {
-            parts.Add(context.Formatter.Format(TextKey.LAST_TIME_MORE, context.Formatter.Count(sets.Count - SHOWN_SETS)));
+            if (groups.Count > 0 && string.Equals(groups[^1].Values, values, StringComparison.Ordinal))
+            {
+                groups[^1] = (values, groups[^1].Count + 1);
+            }
+            else
+            {
+                groups.Add((values, 1));
+            }
         }
 
-        return context.Formatter.Format(TextKey.LAST_TIME, string.Join(separator, parts));
+        lines.AddRange(groups.Take(SHOWN_GROUPS).Select(group => group.Count == 1
+            ? context.Formatter.Format(TextKey.LAST_TIME_GROUP_ONE, group.Values)
+            : context.Formatter.Format(TextKey.LAST_TIME_GROUP, context.Formatter.Count(group.Count), group.Values)));
+        int hidden = groups.Skip(SHOWN_GROUPS).Sum(static group => group.Count);
+        if (hidden > 0)
+        {
+            lines.Add(context.Formatter.Format(TextKey.LAST_TIME_MORE, context.Formatter.Count(hidden)));
+        }
+
+        return string.Join('\n', lines);
     }
 }

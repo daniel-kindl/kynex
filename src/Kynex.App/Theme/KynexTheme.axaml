@@ -359,6 +359,15 @@
         <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
     </Style>
 
+    <!-- The bottom bar of a screen with one main action: one tonal step above the canvas, with a line at its top edge,
+         so it reads as one fixed bar. -->
+    <Style Selector="Border.bar">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+
     <!-- A choice, such as a timer alert or a warm-up set: an outlined segment. The chosen one has a raised surface, a 2 dp
          action border and a semibold label, so the state does not depend on color only. -->
     <Style Selector="ToggleButton.choice">

@@ -83,7 +83,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+        <Border Grid.Row="2" Classes="bar">
             <Panel MaxWidth="{StaticResource ContentMaxWidth}">
                 <Button Classes="primary" Command="{Binding SaveCommand}" Content="{StaticResource SaveZones}" />
             </Panel>

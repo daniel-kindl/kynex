@@ -187,9 +187,10 @@
     <x:String x:Key="SetsTitle">Sets</x:String>
     <x:String x:Key="NoSetsYet">No sets yet.</x:String>
     <x:String x:Key="ActivitiesTitle">Exercises</x:String>
-    <x:String x:Key="LastTime">Last time {0}</x:String>
-    <x:String x:Key="LastTimeSeparator" xml:space="preserve"> · </x:String>
-    <x:String x:Key="LastTimeMore">+{0}</x:String>
+    <x:String x:Key="LastTime">Last time · {0}</x:String>
+    <x:String x:Key="LastTimeGroup">{0} sets of {1}</x:String>
+    <x:String x:Key="LastTimeGroupOne">1 set of {0}</x:String>
+    <x:String x:Key="LastTimeMore">+{0} more</x:String>
     <x:String x:Key="ActiveEmpty">Add the first exercise of this workout.</x:String>
     <x:String x:Key="AddExercise">Add exercise</x:String>
     <x:String x:Key="Finish">Finish workout</x:String>
