@@ -28,7 +28,7 @@ You need Android 15 (API 35) or later.
 2. Optional: check that the APK is genuine with `apksigner verify --print-certs kynex-X.Y.Z.apk`. The certificate SHA-256 digest must equal the [pinned certificate](docs/release/release-workflow.md#pin-the-certificate).
 3. Open the APK on the phone, allow the install of unknown apps when Android asks, and confirm.
 
-Kynex then checks for updates by itself, at launch and in Settings, Updates. It never installs during a workout.
+Kynex then checks for updates by itself, at launch and in Settings, Updates. Before it installs an update, it checks that the APK is this app, at that version, with the same signing key, and Android asks you to confirm. It never installs during a workout. See the [security policy](SECURITY.md#releases).
 
 ## First use
 
@@ -42,7 +42,7 @@ The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each work
 - English only.
 - One heart rate sensor at a time.
 - No cloud sync. Backup and restore are manual.
-- With 1,000 workouts on the reference phone, opening History or a workout detail can take longer than the 150 ms target ([issue 166](https://github.com/daniel-kindl/kynex/issues/166)).
+- With 1,000 workouts on the reference phone, the Galaxy A14 5G (SM-A146P) on Android 15, opening History or a workout detail can take longer than the 150 ms target ([issue 166](https://github.com/daniel-kindl/kynex/issues/166)).
 
 ## Docs
 
