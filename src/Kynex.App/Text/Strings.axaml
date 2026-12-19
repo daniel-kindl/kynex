@@ -16,13 +16,13 @@
     <x:String x:Key="StoreErrorTitle">Kynex cannot open your workouts</x:String>
     <x:String x:Key="StoreErrorSafe">Your workouts stay on this phone.</x:String>
     <x:String x:Key="StoreErrorText">Kynex cannot open them now.</x:String>
-    <x:String x:Key="StoreErrorStep">Make sure that you have the newest version of Kynex, then open the app again.</x:String>
-    <x:String x:Key="StoreUpdateFailedSafe">Your data from before the update is safe in a recovery copy on this phone.</x:String>
-    <x:String x:Key="StoreUpdateFailedText">Kynex could not update your data to this version. Kynex does not change or delete the copy.</x:String>
-    <x:String x:Key="StoreUpdateFailedHint">Save the recovery copy to a place that you choose, so that a second copy exists. Then try again.</x:String>
-    <x:String x:Key="StoreUninstallWarning">Do not uninstall Kynex, because that deletes the data on this phone.</x:String>
+    <x:String x:Key="StoreErrorStep">Update Kynex, then open it again.</x:String>
+    <x:String x:Key="StoreUpdateFailedSafe">Your data from before the update is safe in a recovery copy.</x:String>
+    <x:String x:Key="StoreUpdateFailedText">Kynex could not update it to this version.</x:String>
+    <x:String x:Key="StoreUpdateFailedHint">Save the copy to another place, then try again.</x:String>
+    <x:String x:Key="StoreUninstallWarning">Do not uninstall Kynex. That deletes the data on this phone.</x:String>
     <x:String x:Key="StoreDataUnchanged">Your data did not change.</x:String>
-    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data safely.</x:String>
+    <x:String x:Key="StoreLowStorageText">Kynex needs more free space to update your data.</x:String>
     <x:String x:Key="StoreLowStorageStep">Free some space on the phone, then try again.</x:String>
     <x:String x:Key="StoreNewerDataText">Your data comes from a newer version of Kynex. This version cannot open it.</x:String>
     <x:String x:Key="StoreNewerDataStep">Install the newest version of Kynex.</x:String>
@@ -101,7 +101,7 @@
     <x:String x:Key="ConfirmDeleteRoutine">Delete routine</x:String>
     <x:String x:Key="RoutineEmpty">This routine has no exercises yet. Add the first exercise.</x:String>
     <x:String x:Key="TargetsTitle">Targets</x:String>
-    <x:String x:Key="NoTargetsYet">No targets yet. A workout from this routine then starts with empty values.</x:String>
+    <x:String x:Key="NoTargetsYet">No targets yet. A workout starts with empty values.</x:String>
     <x:String x:Key="AddTarget">Add target</x:String>
     <x:String x:Key="SaveTarget">Save target</x:String>
     <x:String x:Key="CancelTarget">Cancel change</x:String>
@@ -116,7 +116,7 @@
     <x:String x:Key="ConfirmRemoveRoutineActivity">Remove exercise</x:String>
     <x:String x:Key="RestLabel">Rest after each set (seconds or m:ss)</x:String>
     <x:String x:Key="RestIs">Rest: {0}</x:String>
-    <x:String x:Key="RestUsesDefault">Rest: the default of the exercise or the app.</x:String>
+    <x:String x:Key="RestUsesDefault">Uses the default rest.</x:String>
     <x:String x:Key="RestPlaceholder">Default</x:String>
     <x:String x:Key="StatusInvalidRest">Type the rest as seconds or m:ss, up to one day.</x:String>
 
@@ -457,12 +457,12 @@
     <x:String x:Key="OpenBackup">Backup and restore</x:String>
     <x:String x:Key="BackupTitle">Backup and restore</x:String>
     <x:String x:Key="BackupExportTitle">Save a backup file</x:String>
-    <x:String x:Key="BackupExportHint">The backup file has all your workouts with their heart rate data, your routines, your exercises and the settings.</x:String>
+    <x:String x:Key="BackupExportHint">Has your workouts, heart rate data, routines, exercises and settings.</x:String>
     <x:String x:Key="LabelBackupPassword">Password</x:String>
     <x:String x:Key="LabelBackupPasswordRepeat">Type the password again</x:String>
-    <x:String x:Key="BackupPasswordHint">The password must have at least 8 characters. Kynex cannot open the file without the password, and cannot recover a lost password.</x:String>
+    <x:String x:Key="BackupPasswordHint">At least 8 characters. A lost password cannot be recovered.</x:String>
     <x:String x:Key="BackupWithoutPassword">Save without a password</x:String>
-    <x:String x:Key="BackupWithoutPasswordHint">Each person who has a file without a password can read your workouts and your heart rate data.</x:String>
+    <x:String x:Key="BackupWithoutPasswordHint">Anyone with the file can read your workouts and heart rate data.</x:String>
     <x:String x:Key="SaveBackup">Save backup file</x:String>
     <x:String x:Key="BackupFileName">kynex-backup-{0}.kynexbackup</x:String>
     <x:String x:Key="BackupSaved">Kynex saved the backup file with a password. Workouts in the file: {0}.</x:String>
@@ -479,7 +479,6 @@
     <x:String x:Key="ExportDatabaseDone">Database exported.</x:String>
     <x:String x:Key="ExportDatabaseFailed">Kynex could not export the database. Delete the file and try again.</x:String>
     <x:String x:Key="RestoreTitle">Restore a backup file</x:String>
-    <x:String x:Key="RestoreHint">Kynex shows what the backup changes before it changes data. Nothing changes until you select Restore.</x:String>
     <x:String x:Key="ChooseBackupFile">Choose backup file</x:String>
     <x:String x:Key="LabelRestorePassword">Password of the backup file</x:String>
     <x:String x:Key="OpenBackupFile">Open backup file</x:String>
@@ -503,7 +502,7 @@
     <x:String x:Key="RestoreNamedReplaceLocal">Replaced with the version in the backup</x:String>
     <x:String x:Key="RestoreNamedRemoveLocal">Removed, because the backup does not have it</x:String>
     <x:String x:Key="RestoreConflictsTitle">Choose a version</x:String>
-    <x:String x:Key="RestoreConflictsHint">The phone and the backup have a different version of these items. Choose one for each item.</x:String>
+    <x:String x:Key="RestoreConflictsHint">Choose the phone or the backup version of each item.</x:String>
     <x:String x:Key="ConflictWorkout">Workout on {0}</x:String>
     <x:String x:Key="ConflictRoutine">Routine: {0}</x:String>
     <x:String x:Key="ConflictExercise">Exercise: {0}</x:String>
@@ -530,8 +529,7 @@
     <x:String x:Key="BackupStorageFull">The phone does not have enough free storage. Free some storage, then try again. Nothing changed.</x:String>
     <x:String x:Key="BackupStoreFailed">Kynex could not complete the operation. Nothing changed. Try again.</x:String>
     <x:String x:Key="SystemBackupTitle">Android backup</x:String>
-    <x:String x:Key="SystemBackupText">Android can also copy Kynex data to your Google account, when backup and a screen lock are on.</x:String>
-    <x:String x:Key="SystemBackupLimit">Android copies at most 25 MB for each app and gives no warning above it, so save a backup file regularly.</x:String>
+    <x:String x:Key="SystemBackupLimit">Android can also copy Kynex to your Google account, up to 25 MB and with no warning above it. Save a backup file regularly.</x:String>
 
     <!-- Timed sets -->
     <x:String x:Key="TimedStartNoTime">Start set {0}</x:String>
@@ -564,5 +562,5 @@
     <x:String x:Key="TimerAlertOff">Off</x:String>
     <x:String x:Key="TimerTitle">Timer</x:String>
     <x:String x:Key="CountOnPastTarget">Count on past the target</x:String>
-    <x:String x:Key="CountOnPastTargetHint">The time counts up from the target until you tap Stop. Stop saves the real time.</x:String>
+    <x:String x:Key="CountOnPastTargetHint">Counts up past the target until you tap Stop, then saves the real time.</x:String>
 </ResourceDictionary>

@@ -52,7 +52,6 @@
                     <StackPanel Spacing="{StaticResource Space3}">
                         <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource RestoreTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="label hint" Text="{StaticResource RestoreHint}" TextWrapping="Wrap" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding Restore.ChooseCommand}" Content="{StaticResource ChooseBackupFile}" />
 
                         <Border Classes="surface" IsVisible="{Binding Restore.HasError}">
@@ -152,7 +151,6 @@
                     <StackPanel Spacing="{StaticResource Space3}">
                         <Border Classes="divider" Margin="0,0,0,8" />
                         <TextBlock Classes="heading" Text="{StaticResource SystemBackupTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
-                        <TextBlock Classes="label hint" Text="{StaticResource SystemBackupText}" TextWrapping="Wrap" />
                         <TextBlock Classes="label hint" Text="{StaticResource SystemBackupLimit}" TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>

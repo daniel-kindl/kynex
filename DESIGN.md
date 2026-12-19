@@ -255,7 +255,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 
 ### Steppers
 
-**Capsule stepper:** each number with − and + is one outlined box with round ends (`Border.capsule`). It has the − button, the value and the + button. The buttons have no fill and no outline. The value of an input has no fill and no visible outline, at least 72 dp wide (`InlineValueWidth`). Focus and a changed value still show its outline in blue. It uses the heading size, bold, with tabular digits. A value that only the steppers change, as in Settings, is semibold body text at least 40 dp wide. In a workout the buttons are 56 dp. Elsewhere they are 48 dp (`compact`), as in Settings, the routine editor and Edit workout. The rest strip in a workout is compact too, so the bar stays low. The name is on the left and the capsule on the right of one row (`SetEntryView`). When both do not fit, as with large text, the capsule goes under the name. The capsules of one card or group share one width and end on one edge. A set card shows a short name, such as "Weight", with the unit on the line below. The accessible name keeps the unit, such as "Weight (kg)".
+**Capsule stepper:** each number with − and + is one outlined box with round ends (`Border.capsule`). It has the − button, the value and the + button. The buttons have no fill and no outline. The value of an input has no fill and no visible outline, at least 72 dp wide (`InlineValueWidth`). Focus and a changed value still show its outline in blue. It uses the heading size, bold, with tabular digits. A value that only the steppers change, as in Settings, is semibold body text at least 40 dp wide. In a workout the buttons are 56 dp. Elsewhere they are 48 dp (`compact`), as in Settings, the routine editor and Edit workout. The name is on the left and the capsule on the right of one row (`SetEntryView`). When both do not fit, as with large text, the capsule goes under the name. The capsules of one card or group share one width and end on one edge. A set card shows a short name, such as "Weight", with the unit on the line below. The accessible name keeps the unit, such as "Weight (kg)".
 
 ### Inputs / Fields
 
@@ -281,7 +281,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 - **Trend:** the last 5 minutes as a 2 dp Chalk White line, 56 dp high, with a dot on a live value. A time with no value is hatched in the Row Line color. The line never bridges it.
 - **Chart:** the heart rate over the workout, 200 dp high, on the zone bands at a quarter strength. The line keeps at least 3:1 on each band. The zone limits are on the left, the zone numbers on the right and the minutes below. A text under it explains the hatching.
 - **Time-in-zone bar:** the zone name, the time and the share on one line, then a bar 12 dp high in the zone color.
-- **Rest strip:** one row above the bottom bar. It has the rest time in the title size and a 6 dp bar of the passed share in Signal Blue. It also has −15 and +15 in a compact capsule, and Skip as an icon button. With the largest font the buttons go under the time. It shows no change of the heart rate. When the time is over, the row says "Rest over" with a check icon for 10 s. Then it hides. A new set or Skip hides it at once.
+- **Rest strip:** one row above the bottom bar. It has the rest time in the title size and a 6 dp bar of the passed share in Signal Blue. It also has −15 and +15 in a 56 dp capsule, and Skip as an icon button. With the largest font the buttons go under the time. It shows no change of the heart rate. When the time is over, the row says "Rest over" with a check icon for 10 s. Then it hides. A new set or Skip hides it at once.
 
 ### Timed set
 
@@ -386,3 +386,5 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 - 2026-12-19, approved: each Cancel is quiet text. A screen with one main action has it in the bottom bar. Each exercise row moves and removes from its ⋮ menu.
 - 2026-12-19, decision: a group of Last time holds equal sets in a row only, so the lines keep the set order. Warm-up uses the choice style and keeps its check mark, since it is one toggle.
 - 2026-12-19, superseded: the timer alerts as outline pills with a check mark. They are choice segments.
+- 2026-12-19, approved: the rest strip capsule is 56 dp, as each capsule in a workout.
+- 2026-12-19, approved: fewer and shorter hints on Backup, the store error screen and the routine editor. The data safety warnings stay.

@@ -578,7 +578,7 @@
                         <ProgressBar Grid.Column="1" Classes="rest" MinWidth="24" VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding RestProgress}" AutomationProperties.Name="{StaticResource RestTitle}" />
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space1}">
-                        <Border Classes="capsule compact">
+                        <Border Classes="capsule">
                             <StackPanel Orientation="Horizontal">
                                 <Button Classes="stepper rest" Padding="4,0" Command="{Binding SubtractRestCommand}" Content="{StaticResource RestMinus15}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}" />
                                 <Button Classes="stepper rest" Padding="4,0" Command="{Binding AddRestCommand}" Content="{StaticResource RestPlus15}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}" />
