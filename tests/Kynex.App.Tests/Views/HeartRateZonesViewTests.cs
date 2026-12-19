@@ -44,7 +44,8 @@ public sealed class HeartRateZonesViewTests : IDisposable
             Assert.Equal(2, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, UiTree.Text("ZoneLimitsTitle"))));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("ZonesEstimate"));
             _ = UiTree.Find<TextBlock>(window, "171 to 190 bpm");
-            Assert.Equal(8, UiTree.All<TextBox>(window).Count(static box => !string.IsNullOrEmpty(AutomationProperties.GetName(box))));
+            // Owner decision 2026-12-19: the top of zone 5 is always the maximum, so it has no field. Age, maximum and five starts.
+            Assert.Equal(7, UiTree.All<TextBox>(window).Count(static box => !string.IsNullOrEmpty(AutomationProperties.GetName(box))));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Zones-" + Size(width, height, textScale));
