@@ -4,13 +4,17 @@
 // Usage: node --test scripts/perf-001.test.mjs
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFile, spawnSync } from "node:child_process";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { describe, test } from "node:test";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const HERE = new URL(".", import.meta.url).pathname;
+const WINDOW_PADDING = Array.from({ length: 30_000 }, (_, index) => `  window line ${index + 1}\n`).join("");
 
 // The fake adb keeps its state in files. LOCK_AFTER is the number of timed
 // launches ("am start -W") after which the device shows its lock screen.
@@ -32,7 +36,7 @@ case "$*" in
     else
       echo "isKeyguardShowing=false"
     fi
-    seq 1 30000 | sed 's/^/  window line /' ;;
+    cat "$state/window.txt" ;;
   "shell am start -W "*)
     echo $((launches + 1)) > "$state/launches"
     echo "Status: ok" ;;
@@ -83,126 +87,153 @@ function fake(folder, name, text) {
 }
 
 // Copy the script into a new repository root with fake tools, and run it.
-function run(args, { lockAfter = 1000, lockOnMode = "" } = {}) {
+async function run(args, { lockAfter = 1000, lockOnMode = "" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "perf-001-"));
-  const state = join(root, "state");
-  const bin = join(root, "bin");
-  const sdk = join(root, "sdk");
-  for (const folder of ["scripts", "src/Kynex.Android", "state", "bin", "sdk/build-tools/99.0.0"]) {
-    mkdirSync(join(root, folder), { recursive: true });
+  try {
+    const state = join(root, "state");
+    const bin = join(root, "bin");
+    const sdk = join(root, "sdk");
+    for (const folder of ["scripts", "src/Kynex.Android", "state", "bin", "sdk/build-tools/99.0.0"]) {
+      mkdirSync(join(root, folder), { recursive: true });
+    }
+    copyFileSync(join(HERE, "perf-001.sh"), join(root, "scripts/perf-001.sh"));
+    copyFileSync(join(HERE, "perf-001-summary.mjs"), join(root, "scripts/perf-001-summary.mjs"));
+    writeFileSync(join(root, "Directory.Packages.props"), '<PackageVersion Include="Avalonia" Version="12.2.1" />\n');
+    writeFileSync(join(state, "window.txt"), WINDOW_PADDING);
+    fake(bin, "adb", FAKE_ADB);
+    fake(bin, "dotnet", FAKE_DOTNET);
+    fake(bin, "sleep", "#!/usr/bin/env bash\nexit 0\n");
+    const clockEnv = join(bin, "fake-clock.sh");
+    writeFileSync(clockEnv, 'sleep() { local d="${1%%.*}"; SECONDS=$((SECONDS + ${d:-0})); }\n');
+    fake(join(sdk, "build-tools/99.0.0"), "aapt2", FAKE_AAPT2);
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    spawnSync("git", ["-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "t"], { cwd: root });
+    const out = join(root, "out");
+    let status = 0;
+    let output = "";
+    try {
+      const result = await execFileAsync("bash", [join(root, "scripts/perf-001.sh"), "--serial", "FAKE", "--out", out, ...args], {
+        cwd: root,
+        encoding: "utf8",
+        timeout: 30_000,
+        maxBuffer: 10 * 1024 * 1024,
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          ANDROID_HOME: sdk,
+          BASH_ENV: clockEnv,
+          FAKE_STATE: state,
+          LOCK_AFTER: String(lockAfter),
+          LOCK_ON_MODE: lockOnMode,
+        },
+      });
+      output = result.stdout + result.stderr;
+    } catch (error) {
+      status = typeof error.code === "number" ? error.code : null;
+      output = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+    }
+    const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
+    return {
+      status,
+      output,
+      adb: read(join(state, "adb.log")),
+      dotnet: read(join(state, "dotnet.log")),
+      samples: read(join(out, "samples.tsv")),
+      summary: read(join(out, "summary.tsv")),
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
-  copyFileSync(join(HERE, "perf-001.sh"), join(root, "scripts/perf-001.sh"));
-  copyFileSync(join(HERE, "perf-001-summary.mjs"), join(root, "scripts/perf-001-summary.mjs"));
-  writeFileSync(join(root, "Directory.Packages.props"), '<PackageVersion Include="Avalonia" Version="12.2.1" />\n');
-  fake(bin, "adb", FAKE_ADB);
-  fake(bin, "dotnet", FAKE_DOTNET);
-  fake(bin, "sleep", "#!/usr/bin/env bash\nexit 0\n");
-  fake(join(sdk, "build-tools/99.0.0"), "aapt2", FAKE_AAPT2);
-  spawnSync("git", ["init", "-q"], { cwd: root });
-  spawnSync("git", ["-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "t"], { cwd: root });
-  const out = join(root, "out");
-  const result = spawnSync("bash", [join(root, "scripts/perf-001.sh"), "--serial", "FAKE", "--out", out, ...args], {
-    cwd: root,
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ANDROID_HOME: sdk, FAKE_STATE: state, LOCK_AFTER: String(lockAfter), LOCK_ON_MODE: lockOnMode },
-  });
-  const read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
-  return {
-    status: result.status,
-    output: result.stdout + result.stderr,
-    adb: read(join(state, "adb.log")),
-    dotnet: read(join(state, "dotnet.log")),
-    samples: read(join(out, "samples.tsv")),
-    summary: read(join(out, "summary.tsv")),
-  };
 }
 
-test("a locked device stops the run before the build", () => {
-  const run1 = run([], { lockAfter: 0 });
-  assert.equal(run1.status, 2);
-  assert.match(run1.output, /STOPPED: the device is locked/);
-  assert.doesNotMatch(run1.dotnet, /^build/m);
-  assert.doesNotMatch(run1.adb, / install /);
-});
+describe("perf-001.sh", { concurrency: true }, () => {
+  test("a locked device stops the run before the build", async () => {
+    const run1 = await run([], { lockAfter: 0 });
+    assert.equal(run1.status, 2);
+    assert.match(run1.output, /STOPPED: the device is locked/);
+    assert.doesNotMatch(run1.dotnet, /^build/m);
+    assert.doesNotMatch(run1.adb, / install /);
+  });
 
-test("a device that locks during the cold starts stops the run and records no failure", () => {
-  // Three warm-up launches and four timed cold starts. The lock screen shows
-  // at the fifth cold start, so the app does not draw.
-  const run1 = run([], { lockAfter: 8 });
-  assert.equal(run1.status, 2);
-  assert.match(run1.output, /STOPPED: the device is locked/);
-  assert.doesNotMatch(run1.samples, /FAIL|ABORTED/);
-  assert.equal(run1.samples.split("\n").filter((line) => line.startsWith("cold-start\t")).length, 4);
-  assert.equal(run1.summary, "");
-  assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
-});
+  test("a device that locks during the cold starts stops the run and records no failure", async () => {
+    // Three warm-up launches and four timed cold starts. The lock screen shows
+    // at the fifth cold start, so the app does not draw.
+    const run1 = await run([], { lockAfter: 8 });
+    assert.equal(run1.status, 2);
+    assert.match(run1.output, /STOPPED: the device is locked/);
+    assert.doesNotMatch(run1.samples, /FAIL|ABORTED/);
+    assert.equal(run1.samples.split("\n").filter((line) => line.startsWith("cold-start\t")).length, 4);
+    assert.equal(run1.summary, "");
+    assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+  });
 
-test("the smoke build has its own output folders, so a later build of the app does not reuse its app ID", () => {
-  const run1 = run([]);
-  assert.match(run1.dotnet, /^build .*-p:ApplicationId=dev\.danielkindl\.kynex\.smoke$/m);
-  assert.match(run1.dotnet, /^env OutputPath=bin\/Release-smoke\/ IntermediateOutputPath=obj\/Release-smoke\/$/m);
-});
+  test("the smoke build has its own output folders, so a later build of the app does not reuse its app ID", async () => {
+    const run1 = await run(["--only", "setsave"]);
+    assert.match(run1.dotnet, /^build .*-p:ApplicationId=dev\.danielkindl\.kynex\.smoke$/m);
+    assert.match(run1.dotnet, /^env OutputPath=bin\/Release-smoke\/ IntermediateOutputPath=obj\/Release-smoke\/$/m);
+  });
 
-test("an unlocked device runs each operation, and the reconnect is NOT RUN without --reconnect", () => {
-  const run1 = run([]);
-  assert.equal(run1.status, 3, run1.output);
-  assert.match(run1.summary, /^reconnect\t0\t.*\tNOT RUN$/m);
-  assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
-  assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
-  assert.match(run1.summary, /^navigation\t100\t0\t.*\tPASS$/m);
-});
+  test("an unlocked device runs each operation, and the reconnect is NOT RUN without --reconnect", async () => {
+    const run1 = await run([]);
+    assert.equal(run1.status, 3, run1.output);
+    assert.match(run1.summary, /^reconnect\t0\t.*\tNOT RUN$/m);
+    assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
+    assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
+    assert.match(run1.summary, /^navigation\t100\t0\t.*\tPASS$/m);
+  });
 
-test("--only cold-start times only the cold starts", () => {
-  const run1 = run(["--only", "cold-start"]);
-  assert.equal(run1.status, 3, run1.output);
-  assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
-  assert.match(run1.summary, /^setsave\t0\t.*\tNOT RUN$/m);
-  assert.doesNotMatch(run1.adb, /--es perf (setsave|navigation)/);
-});
+  test("--only cold-start times only the cold starts", async () => {
+    const run1 = await run(["--only", "cold-start"]);
+    assert.equal(run1.status, 3, run1.output);
+    assert.match(run1.summary, /^cold-start\t30\t0\t.*\tPASS$/m);
+    assert.match(run1.summary, /^setsave\t0\t.*\tNOT RUN$/m);
+    assert.doesNotMatch(run1.adb, /--es perf (setsave|navigation)/);
+  });
 
-test("an unknown --only value is a usage error", () => {
-  const run1 = run(["--only", "reconnect-fast"]);
-  assert.equal(run1.status, 2);
-  assert.match(run1.output, /Usage:/);
-  assert.equal(run1.dotnet, "");
-});
-
-test("a device that locks during a mode stops the run and keeps no trial of that mode", () => {
-  const run1 = run(["--only", "setsave"], { lockOnMode: "setsave" });
-  assert.equal(run1.status, 2, run1.output);
-  assert.match(run1.output, /STOPPED: the device is locked/);
-  assert.doesNotMatch(run1.samples, /^setsave\t/m);
-  assert.equal(run1.summary, "");
-});
-
-test("--only setsave runs no cold start and no navigation", () => {
-  const run1 = run(["--only", "setsave"]);
-  assert.equal(run1.status, 3, run1.output);
-  assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
-  assert.doesNotMatch(run1.adb, /am start -W/);
-  assert.doesNotMatch(run1.adb, /--es perf navigation/);
-});
-
-test("--only with --reconnect does not ask for the sensor", () => {
-  const run1 = run(["--only", "navigation", "--reconnect"]);
-  assert.equal(run1.status, 3, run1.output);
-  assert.doesNotMatch(run1.output, /== Reconnect/);
-});
-
-test("--only with no value or an empty value is a usage error", () => {
-  for (const args of [["--only"], ["--only", ""]]) {
-    const run1 = run(args);
-    assert.equal(run1.status, 2, run1.output);
+  test("an unknown --only value is a usage error", async () => {
+    const run1 = await run(["--only", "reconnect-fast"]);
+    assert.equal(run1.status, 2);
     assert.match(run1.output, /Usage:/);
     assert.equal(run1.dotnet, "");
-  }
-});
+  });
 
-test("a device that locks during the warm-up stops the run and removes the smoke app", () => {
-  // The lock screen shows at the second warm-up launch, so the app does not draw.
-  const run1 = run([], { lockAfter: 2 });
-  assert.equal(run1.status, 2, run1.output);
-  assert.match(run1.output, /STOPPED: the device is locked/);
-  assert.doesNotMatch(run1.samples, /^cold-start\t/m);
-  assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+  test("a device that locks during a mode stops the run and keeps no trial of that mode", async () => {
+    const run1 = await run(["--only", "setsave"], { lockOnMode: "setsave" });
+    assert.equal(run1.status, 2, run1.output);
+    assert.match(run1.output, /STOPPED: the device is locked/);
+    assert.doesNotMatch(run1.samples, /^setsave\t/m);
+    assert.equal(run1.summary, "");
+  });
+
+  test("--only setsave runs no cold start and no navigation", async () => {
+    const run1 = await run(["--only", "setsave"]);
+    assert.equal(run1.status, 3, run1.output);
+    assert.match(run1.summary, /^setsave\t100\t0\t.*\tPASS$/m);
+    assert.doesNotMatch(run1.adb, /am start -W/);
+    assert.doesNotMatch(run1.adb, /--es perf navigation/);
+  });
+
+  test("--only with --reconnect does not ask for the sensor", async () => {
+    const run1 = await run(["--only", "navigation", "--reconnect"]);
+    assert.equal(run1.status, 3, run1.output);
+    assert.doesNotMatch(run1.output, /== Reconnect/);
+  });
+
+  test("--only with no value or an empty value is a usage error", async () => {
+    for (const args of [["--only"], ["--only", ""]]) {
+      const run1 = await run(args);
+      assert.equal(run1.status, 2, run1.output);
+      assert.match(run1.output, /Usage:/);
+      assert.equal(run1.dotnet, "");
+    }
+  });
+
+  test("a device that locks during the warm-up stops the run and removes the smoke app", async () => {
+    // The lock screen shows at the second warm-up launch, so the app does not draw.
+    const run1 = await run([], { lockAfter: 2 });
+    assert.equal(run1.status, 2, run1.output);
+    assert.match(run1.output, /STOPPED: the device is locked/);
+    assert.doesNotMatch(run1.samples, /^cold-start\t/m);
+    assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+  });
 });

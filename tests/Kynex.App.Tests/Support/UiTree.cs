@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -155,22 +154,13 @@ internal static class UiTree
     }
 
     /// <summary>Lets the asynchronous commands and the layout complete.</summary>
-    public static async Task WaitAsync()
+    public static Task WaitAsync()
     {
-        for (int index = 0; index < 5; index++)
-        {
-            await Task.Delay(1, TestContext.Current.CancellationToken).ConfigureAwait(true);
-            Settle();
-        }
+        return Ui.DrainAsync(Settle);
     }
 
     public static void Capture(Window window, string name)
     {
-        string directory = Path.Combine(AppContext.BaseDirectory, "captures");
-        _ = Directory.CreateDirectory(directory);
-        Settle();
-        using Avalonia.Media.Imaging.WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
-        frame.Save(Path.Combine(directory, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        Ui.Capture(window, name, Settle);
     }
 }

@@ -30,6 +30,7 @@ internal sealed class TestWorkspace : IDisposable
     public TestWorkspace()
     {
         _ = Directory.CreateDirectory(_directory);
+        StoreFile.WriteBlank(StorePath);
         HeartRateSource = new FakeHeartRateSource(Clock);
         BackupKit = new TestBackup(Path.Combine(_directory, "backup-work"));
         Updates = new TestUpdates(_directory);
@@ -105,6 +106,7 @@ internal sealed class TestWorkspace : IDisposable
         _recording?.WhenIdleAsync(CancellationToken.None).GetAwaiter().GetResult();
         _recording?.Dispose();
         _capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        StoreFile.ClearPool(StorePath);
         Directory.Delete(_directory, recursive: true);
     }
 

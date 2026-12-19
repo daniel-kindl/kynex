@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using Kynex.Infrastructure.Storage;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kynex.App.Tests.Support;
 
@@ -13,6 +16,52 @@ namespace Kynex.App.Tests.Support;
 /// </summary>
 internal static class StoreFile
 {
+    private static readonly Lazy<byte[]> s_blankDatabase = new(CreateBlankDatabase);
+
+    /// <summary>Writes a pre-migrated blank store file, so tests avoid running every migration on each workspace.</summary>
+    /// <param name="path">The destination store path.</param>
+    public static void WriteBlank(string path)
+    {
+        File.WriteAllBytes(path, s_blankDatabase.Value);
+    }
+
+    /// <summary>Clears the SQLite connection pool for one store file without evicting pools of parallel tests.</summary>
+    /// <param name="path">The store path.</param>
+    public static void ClearPool(string path)
+    {
+        using SqliteConnection connection = new(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            DefaultTimeout = 30,
+        }.ToString());
+        SqliteConnection.ClearPool(connection);
+    }
+
+    private static byte[] CreateBlankDatabase()
+    {
+        string folder = Directory.CreateTempSubdirectory("kynex-app-template-").FullName;
+        try
+        {
+            string path = Path.Combine(folder, "kynex.db");
+            _ = SqliteWorkoutStore.Open(path, NullLogger<SqliteWorkoutStore>.Instance);
+            ClearPool(path);
+            using (SqliteConnection connection = new(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+            {
+                connection.Open();
+                using SqliteCommand command = connection.CreateCommand();
+                command.CommandText = "PRAGMA journal_mode = DELETE;";
+                _ = command.ExecuteNonQuery();
+            }
+
+            return File.ReadAllBytes(path);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
     /// <summary>Reads each row of each table, as "table: value | value", in sorted order.</summary>
     /// <param name="path">The path of the store file.</param>
     /// <returns>The rows.</returns>
