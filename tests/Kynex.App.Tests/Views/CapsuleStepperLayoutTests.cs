@@ -72,6 +72,27 @@ public sealed class CapsuleStepperLayoutTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task TheRestStripCapsuleIsWorkoutSize()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            active.Entry.WeightText = "100";
+            active.Entry.RepsText = "5";
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CompleteSet"))).ConfigureAwait(true);
+
+            Border rest = Assert.Single(Capsules(window), IsRest);
+            AssertAligned(window, [rest], WORKOUT_HEIGHT);
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Capsules-rest-320-100");
+        });
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
