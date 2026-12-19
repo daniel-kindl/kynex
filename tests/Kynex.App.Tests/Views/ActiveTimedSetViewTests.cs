@@ -105,7 +105,7 @@ public sealed class ActiveTimedSetViewTests : IDisposable
     }
 
     [Fact]
-    public Task TheRingKeepsTheTargetRulesAtTheLargestTextAndInLandscape()
+    public Task TheRingKeepsTheTargetRulesInLandscape()
     {
         return Ui.RunAsync(async () =>
         {

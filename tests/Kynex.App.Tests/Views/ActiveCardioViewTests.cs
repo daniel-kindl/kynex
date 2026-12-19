@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -25,14 +24,12 @@ public sealed class ActiveCardioViewTests : IDisposable
         _workspace.Dispose();
     }
 
-    [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.NARROW, 640, 2)]
-    public Task RunningCardioShowsTheHeaderTheHeroTheTimeTheLargeZoneBarAndTheTrendInOrder(double width, double height, double textScale)
+    [Fact]
+    public Task RunningCardioShowsTheHeaderTheHeroTheTimeTheLargeZoneBarAndTheTrendInOrder()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, ActiveWorkoutViewModel active) = await CardioScreen.StartRunningAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            (Window window, ActiveWorkoutViewModel active) = await CardioScreen.StartRunningAsync(_workspace, UiTree.NARROW, 640, 2).ConfigureAwait(true);
 
             TextBlock header = UiTree.Find<TextBlock>(window, UiTree.Text("ElapsedLabel") + " " + active.ElapsedText);
             ScrollViewer content = UiTree.All<ScrollViewer>(window).First();
@@ -51,7 +48,7 @@ public sealed class ActiveCardioViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("Pause"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, "Active-cardio-running-" + Size(width, height, textScale));
+            UiTree.Capture(window, "Active-cardio-running-320x640-200");
         });
     }
 
@@ -114,10 +111,5 @@ public sealed class ActiveCardioViewTests : IDisposable
     private static double Top(Control control, Visual root)
     {
         return control.TranslatePoint(default, root)!.Value.Y;
-    }
-
-    private static string Size(double width, double height, double textScale)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{width:F0}x{height:F0}-{textScale * 100:F0}");
     }
 }

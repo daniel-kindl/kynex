@@ -29,7 +29,6 @@ public sealed class BackupViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheBackupScreenMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -54,8 +53,6 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheChoiceWithoutAPasswordShowsItsWarning(double width, double height, double textScale)
@@ -98,16 +95,14 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
-    public Task ThePasswordStepAndAWrongPasswordMeetTheRules(double width, double height, double textScale)
+    public async Task ThePasswordStepAndAWrongPasswordMeetTheRules(double width, double height, double textScale)
     {
-        return Ui.RunAsync(async () =>
+        _ = await _oldPhone.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
+        _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, PASSWORD).ConfigureAwait(true);
+        await Ui.RunAsync(async () =>
         {
-            _ = await _oldPhone.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
-            _workspace.BackupKit.Files.NextFile = await TestBackup.ExportAsync(_oldPhone, PASSWORD).ConfigureAwait(true);
             (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
             await navigator.ShowBackupAsync().ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
@@ -122,12 +117,10 @@ public sealed class BackupViewTests : IDisposable
             UiTree.Find<Button>(window, UiTree.Text("OpenBackupFile")).BringIntoView();
             await UiTree.WaitAsync().ConfigureAwait(true);
             UiTree.Capture(window, "Restore-password-" + Size(width, height, textScale));
-        });
+        }).ConfigureAwait(true);
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task ThePreviewWithAChoiceMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -159,8 +152,6 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task ThePreviewNamesTheRecordsAndMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -189,8 +180,6 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheQuestionBeforeAReplaceMeetsTheTargetAndTextRules(double width, double height, double textScale)

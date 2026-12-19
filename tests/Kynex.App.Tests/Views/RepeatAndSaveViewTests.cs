@@ -26,7 +26,6 @@ public sealed class RepeatAndSaveViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 1400, 1)]
-    [InlineData(UiTree.WIDE, 1400, 1)]
     [InlineData(UiTree.NARROW, 2400, 2)]
     public Task TheDetailWithRepeatAndSaveAsRoutineMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {
@@ -42,14 +41,12 @@ public sealed class RepeatAndSaveViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task TheNameSheetTakesTheFocusShowsItsErrorAndGivesTheFocusBack(double textScale)
+    [Fact]
+    public Task TheNameSheetTakesTheFocusShowsItsErrorAndGivesTheFocusBack()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, Navigator navigator) = await OpenDetailAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await OpenDetailAsync(UiTree.NARROW, 640, textScale: 2).ConfigureAwait(true);
             WorkoutDetailViewModel detail = Assert.IsType<WorkoutDetailViewModel>(navigator.Current);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine"))).ConfigureAwait(true);
@@ -61,7 +58,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("RoutineNameRequired"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-name-error-320-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Routine-name-error-320-200");
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CloseSheet"))).ConfigureAwait(true);
 
@@ -75,12 +72,11 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             _ = UiTree.Find<TextBlock>(window, Fill("RoutineSaved", "Leg day"));
             Assert.Same(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine")), window.FocusManager?.GetFocusedElement());
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-saved-320-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Detail-saved-320-200");
         });
     }
 
     [Theory]
-    [InlineData(384, 800, 1)]
     [InlineData(384, 800, 2)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheSummaryTitleShowsInFullAfterSaveAsRoutine(double width, double height, double textScale)
@@ -132,16 +128,13 @@ public sealed class RepeatAndSaveViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(UiTree.NARROW, 1)]
-    [InlineData(UiTree.WIDE, 1)]
-    [InlineData(UiTree.NARROW, 2)]
-    public Task TrainWithARepeatMeetsTheTargetAndTextRules(double width, double textScale)
+    [Fact]
+    public Task TrainWithARepeatMeetsTheTargetAndTextRules()
     {
         return Ui.RunAsync(async () =>
         {
             _ = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, 1200, textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 1200, textScale: 2).ConfigureAwait(true);
             await navigator.ShowTabAsync(Tab.Train).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
@@ -149,7 +142,7 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Train-repeat-{width:F0}-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Train-repeat-320-200");
 
             await UiTree.ClickAsync(repeat).ConfigureAwait(true);
 

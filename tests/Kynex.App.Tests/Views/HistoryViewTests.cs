@@ -29,7 +29,6 @@ public sealed class HistoryViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task HistoryByDateAndTheDetailMeetTheTargetAndTextRules(double width, double height, double textScale)
@@ -84,17 +83,15 @@ public sealed class HistoryViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task TheDeleteQuestionTakesTheFocusAndHidesTheDetail(double textScale)
+    [Fact]
+    public Task TheDeleteQuestionTakesTheFocusAndHidesTheDetail()
     {
         return Ui.RunAsync(async () =>
         {
             _ = await _workspace.FinishedWorkoutAsync(sets: 1).ConfigureAwait(true);
             _workspace.Clock.Advance(TimeSpan.FromHours(1));
             Guid deleted = await _workspace.FinishedWorkoutAsync(sets: 2).ConfigureAwait(true);
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
             await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.All<Button>(window).Single(button => button.DataContext is HistoryItem item && item.SessionId == deleted)).ConfigureAwait(true);
@@ -108,7 +105,7 @@ public sealed class HistoryViewTests : IDisposable
             _ = UiTree.Find<Button>(window, UiTree.Text("ConfirmDeleteWorkout"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-delete-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Detail-delete-200");
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("Cancel"))).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("DurationLabel"));

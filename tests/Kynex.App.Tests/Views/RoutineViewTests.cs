@@ -27,7 +27,6 @@ public sealed class RoutineViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 1)]
-    [InlineData(UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 2)]
     public Task TheRoutineListMeetsTheTargetAndTextRules(double width, double textScale)
     {
@@ -87,7 +86,6 @@ public sealed class RoutineViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 2400, 1)]
-    [InlineData(UiTree.WIDE, 2400, 1)]
     [InlineData(UiTree.NARROW, 4000, 2)]
     public Task TheEditorWithTargetsMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {

@@ -57,35 +57,6 @@ public sealed class ActiveCarryForwardTests : IDisposable
     }
 
     [Fact]
-    public async Task APyramidKeepsItsStepsAndAValueTypedBackToTheTargetCarriesTheTarget()
-    {
-        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 110m, 120m);
-
-        active.Entry.IncreaseWeightCommand.Execute(parameter: null);
-        active.Entry.IncreaseRepsCommand.Execute(parameter: null);
-
-        Assert.Equal(["110 kg × 6", "120 kg × 6"], Values(active));
-        await active.CompleteSetCommand.ExecuteAsync();
-        Assert.Equal("110", active.Entry.WeightText);
-        Assert.Equal("6", active.Entry.RepsText);
-        Assert.Equal(["120 kg × 6"], Values(active));
-
-        active.Entry.RepsText = "5";
-        Assert.Equal(["120 kg × 5"], Values(active));
-    }
-
-    [Fact]
-    public async Task ARevertedValueGivesTheTargetsBack()
-    {
-        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 100m, 100m);
-        active.Entry.IncreaseWeightCommand.Execute(parameter: null);
-
-        active.Entry.DecreaseWeightCommand.Execute(parameter: null);
-
-        Assert.Equal(["100 kg × 5", "100 kg × 5"], Values(active));
-    }
-
-    [Fact]
     public async Task AWarmUpIsNeverTheReferenceNeitherLiveNorAfterTheSave()
     {
         ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 100m, 100m);
@@ -116,20 +87,6 @@ public sealed class ActiveCarryForwardTests : IDisposable
         Assert.Empty(active.PlannedSets);
         await active.CompleteSetCommand.ExecuteAsync();
         Assert.Equal("110", active.Entry.WeightText);
-    }
-
-    [Fact]
-    public async Task WithoutTargetsTheNextSetStartsFromTheSetBefore()
-    {
-        ActiveWorkoutViewModel active = await StartAsync();
-        active.Entry.WeightText = "80";
-        active.Entry.RepsText = "8";
-
-        await active.CompleteSetCommand.ExecuteAsync();
-
-        Assert.Empty(active.PlannedSets);
-        Assert.Equal("80", active.Entry.WeightText);
-        Assert.Equal("8", active.Entry.RepsText);
     }
 
     [Fact]

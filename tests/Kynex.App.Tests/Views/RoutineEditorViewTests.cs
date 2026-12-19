@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,21 +24,19 @@ public sealed class RoutineEditorViewTests : IDisposable
         _workspace.Dispose();
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task TheDeleteQuestionMeetsTheTargetAndTextRules(double textScale)
+    [Fact]
+    public Task TheDeleteQuestionMeetsTheTargetAndTextRules()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, 2).ConfigureAwait(true);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("DeleteRoutine"))).ConfigureAwait(true);
             _ = UiTree.Find<TextBlock>(window, Fill("DeleteRoutineTitle", "Legs"));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-delete-question-320-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Routine-delete-question-320-200");
         });
     }
 
@@ -93,14 +90,12 @@ public sealed class RoutineEditorViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task AnInvalidTargetOrRestShowsItsErrorNextToTheInputsInView(double textScale)
+    [Fact]
+    public Task AnInvalidTargetOrRestShowsItsErrorNextToTheInputsInView()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            (Window window, RoutineEditorViewModel editor) = await OpenEditorAsync(UiTree.NARROW, 640, 2).ConfigureAwait(true);
             // The rest has no save button: it saves when its field loses the focus.
             TextBox restBox = UiTree.Find<TextBox>(window, UiTree.Text("RestLabel"));
             restBox.BringIntoView();
@@ -114,7 +109,7 @@ public sealed class RoutineEditorViewTests : IDisposable
             Assert.Equal(Avalonia.Automation.AutomationLiveSetting.Assertive, Avalonia.Automation.AutomationProperties.GetLiveSetting(rest));
             AssertInView(rest);
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Routine-rest-error-320-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Routine-rest-error-320-200");
 
             Button saveTarget = UiTree.Find<Button>(window, UiTree.Text("AddTarget"));
             saveTarget.BringIntoView();

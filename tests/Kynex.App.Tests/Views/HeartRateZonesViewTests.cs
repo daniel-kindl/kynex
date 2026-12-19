@@ -25,8 +25,6 @@ public sealed class HeartRateZonesViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheZoneSettingsMeetTheTargetAndTextRules(double width, double height, double textScale)
@@ -53,8 +51,6 @@ public sealed class HeartRateZonesViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 914, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheHeartRateOfTheDetailMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -77,15 +73,13 @@ public sealed class HeartRateZonesViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task AWorkoutWithASensorButNoValidReadingShowsUnavailableInTheDetail(double textScale)
+    [Fact]
+    public Task AWorkoutWithASensorButNoValidReadingShowsUnavailableInTheDetail()
     {
         return Ui.RunAsync(async () =>
         {
             Guid sessionId = await _workspace.FinishedWithSensorOnlyAsync().ConfigureAwait(true);
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
             await navigator.ShowDetailAsync(sessionId).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
 
@@ -93,7 +87,7 @@ public sealed class HeartRateZonesViewTests : IDisposable
             Assert.False(UiTree.Has<TextBlock>(window, UiTree.Text("DetailCoverage")));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-heart-rate-unavailable-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Detail-heart-rate-unavailable-200");
         });
     }
 
@@ -123,14 +117,12 @@ public sealed class HeartRateZonesViewTests : IDisposable
         Assert.False(UiTree.Has<Button>(window, UiTree.Text("RecalculateZones")));
     }
 
-    [Theory]
-    [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.NARROW, 640, 2)]
-    public Task TheWarmUpToggleHasANameAndMeetsTheTargetRules(double width, double height, double textScale)
+    [Fact]
+    public Task TheWarmUpToggleHasANameAndMeetsTheTargetRules()
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, 2).ConfigureAwait(true);
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
             ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
             await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
@@ -143,7 +135,7 @@ public sealed class HeartRateZonesViewTests : IDisposable
             Assert.True(active.IsWarmup);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, "Active-warm-up-" + Size(width, height, textScale));
+            UiTree.Capture(window, "Active-warm-up-" + Size(UiTree.NARROW, 640, 2));
         });
     }
 

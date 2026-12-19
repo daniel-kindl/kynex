@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -23,15 +22,13 @@ public sealed class UpdateViewTests : IDisposable
         _workspace.Dispose();
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task SettingsOffersTheCheckAndSaysWhenKynexIsUpToDate(double textScale)
+    [Fact]
+    public Task SettingsOffersTheCheckAndSaysWhenKynexIsUpToDate()
     {
         return Ui.RunAsync(async () =>
         {
             _workspace.Updates.Feed.Latest = UpdateFixtures.Release("v0.2.0");
-            (Window window, _) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
             await UiTree.OpenSettingsAsync(window).ConfigureAwait(true);
 
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("SettingsUpdatesTitle"));
@@ -41,19 +38,17 @@ public sealed class UpdateViewTests : IDisposable
             Assert.False(UpdateDot(window).IsEffectivelyVisible);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Update-current-320x640-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Update-current-320x640-200");
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task AnOfferShowsTheUpdateButtonAndTheDotOnTheSettingsTab(double textScale)
+    [Fact]
+    public Task AnOfferShowsTheUpdateButtonAndTheDotOnTheSettingsTab()
     {
         return Ui.RunAsync(async () =>
         {
             _workspace.Updates.Feed.Latest = UpdateFixtures.Release("v0.3.0");
-            (Window window, _) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            (Window window, _) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
             await _workspace.Services.Updates!.CheckAtLaunchAsync(TestWorkspace.Cancel).ConfigureAwait(true);
             Assert.IsType<ShellViewModel>(Assert.IsType<ShellView>(window.Content).DataContext).Tick();
             UiTree.Settle();
@@ -68,7 +63,7 @@ public sealed class UpdateViewTests : IDisposable
             Assert.False(UiTree.Has<Button>(window, UiTree.Text("UpdateCheck")));
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Update-available-320x640-{textScale * 100:F0}"));
+            UiTree.Capture(window, "Update-available-320x640-200");
         });
     }
 

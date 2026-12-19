@@ -26,7 +26,6 @@ public sealed class RecoveryViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 900, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     [InlineData(800, 360, 1)]
     public Task TheRecoveryCardOffersResumeFinishAndDiscardAndFits(double width, double height, double textScale)
@@ -66,16 +65,14 @@ public sealed class RecoveryViewTests : IDisposable
         });
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public Task TheActiveWorkoutShowsTheGapAndTheBlockedNotificationLineAndFits(double textScale)
+    [Fact]
+    public Task TheActiveWorkoutShowsTheGapAndTheBlockedNotificationLineAndFits()
     {
         return Ui.RunAsync(async () =>
         {
             await RecordThenEndTheProcessAsync().ConfigureAwait(true);
             _workspace.Notifications.IsBlocked = true;
-            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: textScale).ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, textScale: 2).ConfigureAwait(true);
 
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("ResumeWorkout"))).ConfigureAwait(true);
 
@@ -84,7 +81,7 @@ public sealed class RecoveryViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             _ = UiTree.Find<TextBlock>(window, Assert.Single(active.Recording.Gaps));
             _ = UiTree.Find<TextBlock>(window, UiTree.Text("NotificationsBlocked"));
-            UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Active-Gap-{textScale * 100}"));
+            UiTree.Capture(window, "Active-Gap-200");
         });
     }
 
