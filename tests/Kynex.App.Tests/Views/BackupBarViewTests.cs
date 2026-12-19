@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
@@ -45,6 +46,32 @@ public sealed class BackupBarViewTests : IDisposable
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Backup-bar-320x640-" + (textScale * 100).ToString("F0", CultureInfo.InvariantCulture));
         }).ConfigureAwait(true);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task AnExportErrorScrollsIntoViewAfterSave(double textScale)
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, textScale).ConfigureAwait(true);
+            await navigator.ShowBackupAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            BackupViewModel backup = Assert.IsType<BackupViewModel>(navigator.Current);
+            backup.Password = "short";
+            backup.PasswordRepeat = "short";
+            ScrollViewer scroll = UiTree.All<ScrollViewer>(window).First();
+            scroll.ScrollToEnd();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveBackup"))).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            TextBlock error = UiTree.All<TextBlock>(window).Single(block => string.Equals(block.Text, backup.InputStatus, StringComparison.Ordinal));
+            Rect box = new Rect(error.Bounds.Size).TransformToAABB(error.TransformToVisual(scroll)!.Value);
+            Assert.True(box.Top >= -0.5 && box.Bottom <= scroll.Viewport.Height + 0.5, "The export error is not in view after Save.");
+        });
     }
 
     private static void AssertSaveIsTheOnePrimaryInTheBar(Window window)
