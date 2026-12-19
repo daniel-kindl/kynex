@@ -43,6 +43,10 @@ case "$*" in
   "shell am start "*"--es perf "*) echo "\${@: -1}" > "$state/mode" ;;
   "logcat -d -s KynexPerf:I")
     mode=$(cat "$state/mode")
+    if [[ -n "$FAIL_MODE" && "$mode" == "$FAIL_MODE" ]]; then
+      echo "I KynexPerf: ERROR $mode simulated failure"
+      exit 0
+    fi
     case "$mode" in
       seed) echo "I KynexPerf: SEEDED 1000" ;;
       setsave) for i in $(seq 0 99); do echo "I KynexPerf: SAMPLE setsave $i 5"; done ;;
@@ -87,7 +91,7 @@ function fake(folder, name, text) {
 }
 
 // Copy the script into a new repository root with fake tools, and run it.
-async function run(args, { lockAfter = 1000, lockOnMode = "" } = {}) {
+async function run(args, { lockAfter = 1000, lockOnMode = "", failMode = "" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "perf-001-"));
   try {
     const state = join(root, "state");
@@ -125,6 +129,7 @@ async function run(args, { lockAfter = 1000, lockOnMode = "" } = {}) {
           FAKE_STATE: state,
           LOCK_AFTER: String(lockAfter),
           LOCK_ON_MODE: lockOnMode,
+          FAIL_MODE: failMode,
         },
       });
       output = result.stdout + result.stderr;
@@ -234,6 +239,13 @@ describe("perf-001.sh", { concurrency: true }, () => {
     assert.equal(run1.status, 2, run1.output);
     assert.match(run1.output, /STOPPED: the device is locked/);
     assert.doesNotMatch(run1.samples, /^cold-start\t/m);
+    assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
+  });
+
+  test("a failed seed still removes the smoke app on exit", async () => {
+    const run1 = await run([], { failMode: "seed" });
+    assert.equal(run1.status, 2, run1.output);
+    assert.match(run1.output, /FAIL seed/);
     assert.match(run1.adb, /uninstall dev\.danielkindl\.kynex\.smoke\s*$/);
   });
 });

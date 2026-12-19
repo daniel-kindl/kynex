@@ -68,6 +68,14 @@ printf 'operation\ttrial\tmilliseconds\n' > "$SAMPLES"
 
 ADB=(adb)
 [[ -n "$SERIAL" ]] && ADB+=(-s "$SERIAL")
+INSTALLED=false
+cleanup() {
+  if [[ "$KEEP" != true && "$INSTALLED" == true ]]; then
+    "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+    INSTALLED=false
+  fi
+}
+trap cleanup EXIT
 prop() { "${ADB[@]}" shell getprop "$1" | tr -d '\r'; }
 setting() { "${ADB[@]}" shell settings get global "$1" | tr -d '\r'; }
 
@@ -86,6 +94,7 @@ require_unlocked() {
     echo "STOPPED: the device is locked. Unlock it, set the screen lock to a time longer than the run, and run the script again." >&2
     if [[ "$KEEP" != true && "${INSTALLED:-false}" == true ]]; then
       "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+      INSTALLED=false
     fi
     echo "Evidence so far: $OUT_DIR" >&2
     exit 2
@@ -276,8 +285,9 @@ if [[ "$RECONNECT" == true && -z "$ONLY" ]]; then
   printf 'reconnect\t-\tABORTED\n' >> "$SAMPLES"
 fi
 
-if [[ "$KEEP" != true ]]; then
+if [[ "$KEEP" != true && "$INSTALLED" == true ]]; then
   "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+  INSTALLED=false
 fi
 
 summarize
