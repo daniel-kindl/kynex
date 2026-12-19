@@ -1,7 +1,11 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 
 namespace Kynex.App.Views;
 
@@ -9,7 +13,8 @@ namespace Kynex.App.Views;
 /// A line of a label and its value. When both fit on one line, the label is on the left and the value ends on the right
 /// edge, so the values of a list share one edge. When they do not fit, as with large text on a narrow screen, the value
 /// goes under the label and each has the full width, so no text wraps one letter to a line. The first child is
-/// the label, the second the value.
+/// the label, the second the value. With <see cref="WrapsLabel"/>, the label may wrap on words next to the value, and
+/// the value goes under it only when the longest word of the label does not fit.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -21,8 +26,12 @@ public sealed partial class LabelValuePanel : Panel
 
     static LabelValuePanel()
     {
-        AffectsMeasure<LabelValuePanel>(SpacingProperty);
+        AffectsMeasure<LabelValuePanel>(SpacingProperty, WrapsLabelProperty);
     }
+
+    /// <summary>Gets or sets a value indicating whether the label may wrap on words next to the value.</summary>
+    [GeneratedStyledProperty]
+    public partial bool WrapsLabel { get; set; }
 
     /// <summary>Gets or sets the space between the label and the value on one line.</summary>
     [GeneratedStyledProperty]
@@ -43,10 +52,16 @@ public sealed partial class LabelValuePanel : Panel
         value.Measure(unbounded);
         double labelWidth = label.DesiredSize.Width;
         double valueWidth = value.DesiredSize.Width;
-        _stacked = labelWidth + Spacing + valueWidth > availableSize.Width;
+        double neededLabelWidth = WrapsLabel ? labelWidth - LineWidthBeyondLongestWord(label) : labelWidth;
+        _stacked = neededLabelWidth + Spacing + valueWidth > availableSize.Width;
         if (!_stacked)
         {
             double width = double.IsInfinity(availableSize.Width) ? labelWidth + Spacing + valueWidth : availableSize.Width;
+            if (WrapsLabel && !double.IsInfinity(availableSize.Width))
+            {
+                label.Measure(new Size(Math.Max(0, width - Spacing - valueWidth), availableSize.Height));
+            }
+
             return new Size(width, Math.Max(label.DesiredSize.Height, value.DesiredSize.Height));
         }
 
@@ -54,6 +69,29 @@ public sealed partial class LabelValuePanel : Panel
         label.Measure(bounded);
         value.Measure(bounded);
         return new Size(availableSize.Width, label.DesiredSize.Height + value.DesiredSize.Height);
+    }
+
+    /// <summary>How much wider the one-line text of the label is than its longest word: the width that wrapping can save.</summary>
+    /// <param name="label">The label, a text block or a panel with one.</param>
+    /// <returns>The width in dp, or 0 when the label has no text.</returns>
+    private static double LineWidthBeyondLongestWord(Control label)
+    {
+        TextBlock? text = label as TextBlock ?? label.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault();
+        if (text?.Text is not { Length: > 0 } content)
+        {
+            return 0;
+        }
+
+        Typeface typeface = new(text.FontFamily, text.FontStyle, text.FontWeight);
+        double line = Width(content);
+        double longest = content.Split(' ', StringSplitOptions.RemoveEmptyEntries).Max(Width);
+        return Math.Max(0, line - longest);
+
+        double Width(string part)
+        {
+            using TextLayout layout = new(part, typeface, text.FontSize, foreground: null);
+            return layout.WidthIncludingTrailingWhitespace;
+        }
     }
 
     /// <inheritdoc/>

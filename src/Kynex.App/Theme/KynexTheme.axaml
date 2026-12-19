@@ -314,6 +314,12 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
     </Style>
+    <!-- A compact inline stepper, such as in a settings row: the normal 48 dp target, since it is not a workout control. -->
+    <Style Selector="Button.stepper.inline.compact">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+    </Style>
     <!-- The value between the inline steppers: no fill and no visible outline. The outline keeps its width, so focus and a
          changed value still show it in blue. These styles come before the changed style, so that one wins. -->
     <Style Selector="TextBox.metric.inline">

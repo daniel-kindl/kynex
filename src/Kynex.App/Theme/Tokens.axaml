@@ -75,6 +75,7 @@
     <CornerRadius x:Key="ControlRadius">12</CornerRadius>
     <!-- A round control: half of PrimaryTargetHeight, such as the inline steppers of a set card. -->
     <CornerRadius x:Key="RoundRadius">28</CornerRadius>
+    <CornerRadius x:Key="CompactRoundRadius">24</CornerRadius>
     <!-- The space before a section with a heading of level 2 (Space8), and before a part of a section (Space6). -->
     <Thickness x:Key="SectionGap">0,32,0,0</Thickness>
     <Thickness x:Key="PartGap">0,24,0,0</Thickness>
@@ -85,6 +86,8 @@
     <x:Double x:Key="IconSize">24</x:Double>
     <!-- The value between the inline steppers of a set card: room for "102.5" in the heading size. -->
     <x:Double x:Key="InlineValueWidth">72</x:Double>
+    <!-- The value between the compact steppers of a settings row, such as "1:30". -->
+    <x:Double x:Key="CompactValueWidth">40</x:Double>
     <!-- The widest column of text and values. In landscape the content centers at this width, so a value stays near its label. -->
     <x:Double x:Key="ContentMaxWidth">640</x:Double>
 

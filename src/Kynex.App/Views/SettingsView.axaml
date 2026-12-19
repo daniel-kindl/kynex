@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.SettingsView"
              x:DataType="screens:SettingsViewModel">
     <UserControl.Styles>
@@ -8,19 +9,24 @@
         <Style Selector="Button.row.entry Path.icon.chevron">
             <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
         </Style>
-        <!-- A choice of the timer alerts: an outline pill. The chosen one has a raised surface, the action border and a check mark,
-             so the state does not depend on color only. -->
+        <!-- A choice of the timer alerts: one segment of an outlined row. The chosen one has a raised surface, a 2 dp action
+             border and a semibold label, so the state does not depend on color only. -->
         <Style Selector="ToggleButton.choice">
-            <Setter Property="CornerRadius" Value="24" />
             <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8" />
             <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
         <Style Selector="ToggleButton.choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.choice:checked">
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Styles>
     <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
@@ -49,72 +55,60 @@
                 <TextBlock Classes="heading" Text="{StaticResource SettingsTrainingTitle}" AutomationProperties.HeadingLevel="2" />
                 <Border Classes="group">
                     <StackPanel>
-                        <!-- The rest default: the name above, then Take away, the value and Add, so the largest font fits. -->
+                        <!-- The rest default: the name on the left and an inline stepper on the right. With large text the stepper goes under the name. -->
                         <Border Padding="{StaticResource RowPadding}">
-                            <StackPanel Spacing="{StaticResource Space2}">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                            <views:LabelValuePanel Spacing="{StaticResource Space2}" WrapsLabel="True">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}" VerticalAlignment="Center">
                                     <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="RestLabel" Grid.Column="1" Text="{StaticResource SettingsRestTimer}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
+                                    <Button Classes="icon stepper inline compact" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
                                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                                     </Button>
-                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
+                                    <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
+                                    <Button Grid.Column="2" Classes="icon stepper inline compact" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
                                         <Path Classes="icon" Data="{StaticResource IconPlus}" />
                                     </Button>
                                 </Grid>
-                            </StackPanel>
+                            </views:LabelValuePanel>
                         </Border>
-                        <!-- The get-ready time before a timed set (R24): the name above, then Shorter, the value and Longer, as the rest default. -->
+                        <!-- The get-ready time before a timed set (R24), as the rest default. -->
                         <Border Padding="{StaticResource RowPadding}">
-                            <StackPanel Spacing="{StaticResource Space2}">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
+                            <views:LabelValuePanel Spacing="{StaticResource Space2}" WrapsLabel="True">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}" VerticalAlignment="Center">
                                     <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="LeadInLabel" Grid.Column="1" Text="{StaticResource SettingsLeadIn}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                                    <Button Classes="icon stepper" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
+                                    <Button Classes="icon stepper inline compact" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
                                         <Path Classes="icon" Data="{StaticResource IconMinus}" />
                                     </Button>
-                                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding LeadInText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #LeadInLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseLeadInCommand}" AutomationProperties.Name="{StaticResource IncreaseLeadIn}">
+                                    <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding LeadInText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #LeadInLabel}" />
+                                    <Button Grid.Column="2" Classes="icon stepper inline compact" Command="{Binding IncreaseLeadInCommand}" AutomationProperties.Name="{StaticResource IncreaseLeadIn}">
                                         <Path Classes="icon" Data="{StaticResource IconPlus}" />
                                     </Button>
                                 </Grid>
-                            </StackPanel>
+                            </views:LabelValuePanel>
                         </Border>
-                        <!-- The timer alerts (R24): the name and a hint above, then the three choices. They wrap at the largest font. -->
+                        <!-- The timer alerts (R24): the name, then the three choices as one row of equal segments. They stack with large text. -->
                         <Border Padding="{StaticResource RowPadding}">
-                            <StackPanel Spacing="{StaticResource Space2}">
+                            <StackPanel Spacing="{StaticResource Space3}">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
-                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Top" />
-                                    <StackPanel Grid.Column="1" Spacing="{StaticResource Space1}">
-                                        <TextBlock x:Name="AlertsLabel" Text="{StaticResource SettingsTimerAlerts}" TextWrapping="Wrap" />
-                                        <TextBlock Classes="secondary" Text="{StaticResource SettingsTimerAlertsHelp}" TextWrapping="Wrap" />
-                                    </StackPanel>
+                                    <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="AlertsLabel" Grid.Column="1" Text="{StaticResource SettingsTimerAlerts}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
-                                <WrapPanel Orientation="Horizontal" ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}">
+                                <views:EqualRowPanel Spacing="{StaticResource Space2}">
                                     <ToggleButton Classes="choice" IsChecked="{Binding IsAlertSoundAndVibration, Mode=OneWay}" Command="{Binding SelectAlertSoundAndVibrationCommand}" AutomationProperties.Name="{StaticResource TimerAlertSoundAndVibration}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertSoundAndVibration}" />
-                                            <TextBlock Text="{StaticResource TimerAlertSoundAndVibration}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
-                                        </Grid>
+                                        <TextBlock Text="{StaticResource TimerAlertSoundShort}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
                                     </ToggleButton>
                                     <ToggleButton Classes="choice" IsChecked="{Binding IsAlertVibration, Mode=OneWay}" Command="{Binding SelectAlertVibrationCommand}" AutomationProperties.Name="{StaticResource TimerAlertVibration}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertVibration}" />
-                                            <TextBlock Text="{StaticResource TimerAlertVibration}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
-                                        </Grid>
+                                        <TextBlock Text="{StaticResource TimerAlertVibration}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
                                     </ToggleButton>
                                     <ToggleButton Classes="choice" IsChecked="{Binding IsAlertOff, Mode=OneWay}" Command="{Binding SelectAlertOffCommand}" AutomationProperties.Name="{StaticResource TimerAlertOff}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
-                                            <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsAlertOff}" />
-                                            <TextBlock Text="{StaticResource TimerAlertOff}" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[ToggleButton].Foreground}" />
-                                        </Grid>
+                                        <TextBlock Text="{StaticResource TimerAlertOff}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
                                     </ToggleButton>
-                                </WrapPanel>
+                                </views:EqualRowPanel>
                             </StackPanel>
                         </Border>
                         <Button Classes="row entry" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
