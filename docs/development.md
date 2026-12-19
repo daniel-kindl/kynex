@@ -56,7 +56,7 @@ The run takes about 2 minutes and writes `artifacts/mutation/reports/mutation-re
 
 ## Evidence
 
-The [evidence ledger](evidence/ledger.md) traces each requirement of the specification to its tests and device results. The [release evidence](evidence/release-evidence.md) gives the release audit and PERF-001. The other pages in [docs/evidence](evidence/) are dated records of device checks, for example [Android host compatibility](evidence/android-host-compatibility.md), [heart rate capture](evidence/heart-rate-capture.md), [background recording](evidence/background-recording.md), [backup and restore](evidence/backup-restore.md) and the [release workflow](evidence/release-workflow.md).
+The [evidence ledger](evidence/ledger.md) traces each requirement of the specification to its tests and device results. The [release evidence](evidence/release-evidence.md) gives the release audit and PERF-001. The other pages in [docs/evidence](evidence/) are dated records of device checks. Examples: [Android host compatibility](evidence/android-host-compatibility.md), [heart rate capture](evidence/heart-rate-capture.md), [background recording](evidence/background-recording.md), [backup and restore](evidence/backup-restore.md) and the [release workflow](evidence/release-workflow.md).
 
 ## Releases
 
