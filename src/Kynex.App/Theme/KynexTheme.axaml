@@ -309,13 +309,23 @@
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>
 
-    <!-- The inline stepper of a set card: round, with no outline, so the card stays calm. The − and + glyphs mark the control. -->
-    <Style Selector="Button.stepper.inline">
+    <!-- The capsule stepper: − value + in one outlined box with round ends, on every screen. The steppers inside have no
+         fill and no outline, so the box is one control. The compact capsule has the normal 48 dp targets, outside a workout. -->
+    <Style Selector="Border.capsule">
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="Border.capsule.compact">
+        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+    </Style>
+    <Style Selector="Border.capsule Button.stepper">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
     </Style>
-    <!-- A compact inline stepper, such as in a settings row: the normal 48 dp target, since it is not a workout control. -->
-    <Style Selector="Button.stepper.inline.compact">
+    <Style Selector="Border.capsule.compact Button.stepper">
         <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
         <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
         <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
@@ -342,6 +352,26 @@
     </Style>
     <Style Selector="Button.confirm:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
+    <!-- A choice, such as a timer alert or a warm-up set: an outlined segment. The chosen one has a raised surface, a 2 dp
+         action border and a semibold label, so the state does not depend on color only. -->
+    <Style Selector="ToggleButton.choice">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ToggleButton.choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.choice:checked">
+        <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <!-- A value that differs from the one offered, until the set is saved. A 2 dp Signal Blue outline. Its help text says

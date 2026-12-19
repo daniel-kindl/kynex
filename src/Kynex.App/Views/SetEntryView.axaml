@@ -12,41 +12,47 @@
                 <TextBlock x:Name="WeightLabel" Classes="label inline" Text="{Binding WeightShortLabel}" AutomationProperties.Name="{Binding WeightLabel}" />
                 <TextBlock Classes="label hint" Text="{Binding WeightUnitLine}" AutomationProperties.AccessibilityView="Raw" />
             </StackPanel>
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
-                <Button Classes="icon stepper inline" Command="{Binding DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
-                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                </Button>
-                <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding WeightChanged}" AutomationProperties.HelpText="{Binding WeightChange}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
-                <Button Grid.Column="2" Classes="icon stepper inline" Command="{Binding IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
-                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                </Button>
-            </Grid>
+            <Border Classes="capsule">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="icon stepper" Command="{Binding DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
+                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                    </Button>
+                    <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding WeightChanged}" AutomationProperties.HelpText="{Binding WeightChange}" Text="{Binding WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
+                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    </Button>
+                </Grid>
+            </Border>
         </views:LabelValuePanel>
 
         <views:LabelValuePanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowReps}">
             <TextBlock x:Name="RepsLabel" Classes="label inline" Text="{StaticResource LabelReps}" VerticalAlignment="Center" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
-                <Button Classes="icon stepper inline" Command="{Binding DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
-                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                </Button>
-                <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding RepsChanged}" AutomationProperties.HelpText="{Binding RepsChange}" Text="{Binding RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
-                <Button Grid.Column="2" Classes="icon stepper inline" Command="{Binding IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
-                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                </Button>
-            </Grid>
+            <Border Classes="capsule">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="icon stepper" Command="{Binding DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
+                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                    </Button>
+                    <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding RepsChanged}" AutomationProperties.HelpText="{Binding RepsChange}" Text="{Binding RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
+                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    </Button>
+                </Grid>
+            </Border>
         </views:LabelValuePanel>
 
         <views:LabelValuePanel Spacing="{StaticResource Space2}" IsVisible="{Binding ShowDurationInput}">
             <TextBlock x:Name="DurationLabel" Classes="label inline" Text="{StaticResource LabelDuration}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
-                <Button Classes="icon stepper inline" Command="{Binding DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
-                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                </Button>
-                <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding DurationChanged}" AutomationProperties.HelpText="{Binding DurationChange}" Text="{Binding DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
-                <Button Grid.Column="2" Classes="icon stepper inline" Command="{Binding IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
-                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                </Button>
-            </Grid>
+            <Border Classes="capsule">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Classes="icon stepper" Command="{Binding DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
+                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                    </Button>
+                    <TextBox Grid.Column="1" Classes="metric inline" Classes.changed="{Binding DurationChanged}" AutomationProperties.HelpText="{Binding DurationChange}" Text="{Binding DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
+                    <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
+                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                    </Button>
+                </Grid>
+            </Border>
         </views:LabelValuePanel>
     </StackPanel>
 </UserControl>

@@ -9,25 +9,6 @@
         <Style Selector="Button.row.entry Path.icon.chevron">
             <Setter Property="Stroke" Value="{StaticResource TextSecondaryBrush}" />
         </Style>
-        <!-- A choice of the timer alerts: one segment of an outlined row. The chosen one has a raised surface, a 2 dp action
-             border and a semibold label, so the state does not depend on color only. -->
-        <Style Selector="ToggleButton.choice">
-            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="8" />
-            <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="ToggleButton.choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        </Style>
-        <Style Selector="ToggleButton.choice:checked">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
     </UserControl.Styles>
     <!-- Each group is one surface with its rows. Sections are 32 dp apart, with a hairline above each heading but the
          first. In landscape the content centers at ContentMaxWidth. -->
@@ -62,15 +43,17 @@
                                     <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="RestLabel" Grid.Column="1" Text="{StaticResource SettingsRestTimer}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
-                                    <Button Classes="icon stepper inline compact" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper inline compact" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                </Grid>
+                                <Border Classes="capsule compact">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Button Classes="icon stepper" Command="{Binding DecreaseRestCommand}" AutomationProperties.Name="{StaticResource SubtractRest}">
+                                            <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding RestText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #RestLabel}" />
+                                        <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseRestCommand}" AutomationProperties.Name="{StaticResource AddRest}">
+                                            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
                             </views:LabelValuePanel>
                         </Border>
                         <!-- The get-ready time before a timed set (R24), as the rest default. -->
@@ -80,15 +63,17 @@
                                     <Path Classes="icon" Data="{StaticResource IconTimer}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="LeadInLabel" Grid.Column="1" Text="{StaticResource SettingsLeadIn}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space1}">
-                                    <Button Classes="icon stepper inline compact" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
-                                        <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                                    </Button>
-                                    <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding LeadInText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #LeadInLabel}" />
-                                    <Button Grid.Column="2" Classes="icon stepper inline compact" Command="{Binding IncreaseLeadInCommand}" AutomationProperties.Name="{StaticResource IncreaseLeadIn}">
-                                        <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                                    </Button>
-                                </Grid>
+                                <Border Classes="capsule compact">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Button Classes="icon stepper" Command="{Binding DecreaseLeadInCommand}" AutomationProperties.Name="{StaticResource DecreaseLeadIn}">
+                                            <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Classes="tabular" MinWidth="{StaticResource CompactValueWidth}" TextAlignment="Center" FontWeight="SemiBold" Text="{Binding LeadInText}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.LabeledBy="{Binding #LeadInLabel}" />
+                                        <Button Grid.Column="2" Classes="icon stepper" Command="{Binding IncreaseLeadInCommand}" AutomationProperties.Name="{StaticResource IncreaseLeadIn}">
+                                            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
                             </views:LabelValuePanel>
                         </Border>
                         <!-- The timer alerts (R24): the name, then the three choices as one row of equal segments. They stack with large text. -->
@@ -211,7 +196,7 @@
                     <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
                     <StackPanel Spacing="{StaticResource Space2}">
                         <Button HorizontalAlignment="Stretch" Classes="primary" Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
-                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

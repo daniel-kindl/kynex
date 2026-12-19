@@ -137,7 +137,12 @@
                             <TextBlock Text="{StaticResource SaveAsRoutine}" VerticalAlignment="Center" TextWrapping="Wrap" />
                         </DockPanel>
                     </Button>
-                    <Button x:Name="DeleteButton" HorizontalAlignment="Left" Margin="-16,8,0,0" Classes="quiet destructive" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" Content="{StaticResource DeleteWorkout}" />
+                    <Button x:Name="DeleteButton" HorizontalAlignment="Stretch" Classes="destructive" Command="{Binding DeleteCommand}" IsVisible="{Binding IsDetail}" AutomationProperties.Name="{StaticResource DeleteWorkout}">
+                        <DockPanel HorizontalAlignment="Center">
+                            <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconDelete}" VerticalAlignment="Center" />
+                            <TextBlock Text="{StaticResource DeleteWorkout}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[Button].Foreground}" />
+                        </DockPanel>
+                    </Button>
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
@@ -172,7 +177,7 @@
                                 Classes="danger"
                                 Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
                                 Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
-                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

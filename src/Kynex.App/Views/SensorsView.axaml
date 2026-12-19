@@ -58,11 +58,16 @@
                         </ItemsControl>
                     </Border>
                     <TextBlock Classes="label hint" Text="{Binding PreferredName, StringFormat={StaticResource SensorPreferredAway}}" IsVisible="{Binding ShowsPreferredName}" TextWrapping="Wrap" />
-                    <!-- Search again is a button, since it does work. Forget is red text. They wrap to a second line when both do not fit,
+                    <!-- Search again is a button, since it does work. Forget is red, with the trash icon. They wrap to a second line when both do not fit,
                          as with the largest font setting. -->
                     <WrapPanel ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}">
                         <Button Command="{Binding SearchCommand}" IsVisible="{Binding CanSearch}" Content="{StaticResource SensorsSearch}" />
-                        <Button Classes="quiet destructive" Command="{Binding ForgetCommand}" IsVisible="{Binding HasPreferred}" Content="{StaticResource SensorsForget}" />
+                        <Button Classes="destructive" Command="{Binding ForgetCommand}" IsVisible="{Binding HasPreferred}" AutomationProperties.Name="{StaticResource SensorsForget}">
+                            <DockPanel HorizontalAlignment="Center">
+                                <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconDelete}" VerticalAlignment="Center" />
+                                <TextBlock Text="{StaticResource SensorsForget}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[Button].Foreground}" />
+                            </DockPanel>
+                        </Button>
                     </WrapPanel>
                 </StackPanel>
             </StackPanel>

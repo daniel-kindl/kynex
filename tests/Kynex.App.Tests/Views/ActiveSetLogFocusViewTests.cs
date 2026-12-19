@@ -134,7 +134,7 @@ public sealed class ActiveSetLogFocusViewTests : IDisposable
 
     private static Control[] Inputs(Window window)
     {
-        return [.. UiTree.All<TextBox>(window), .. UiTree.All<Button>(window).Where(static button => HasClass(button, "stepper") && !HasClass(button, "small"))];
+        return [.. UiTree.All<TextBox>(window), .. UiTree.All<Button>(window).Where(static button => HasClass(button, "stepper") && !HasClass(button, "rest"))];
     }
 
     private static void AssertRowFocused(Window window, ActiveWorkoutViewModel active)

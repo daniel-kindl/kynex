@@ -122,45 +122,54 @@
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowWeight}">
                         <TextBlock x:Name="WeightLabel" Classes="label" Text="{Binding Entry.WeightLabel}" />
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                            <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
-                                <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                            </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
-                            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
-                                <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                            </Button>
-                        </Grid>
+                        <Border Classes="capsule">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseWeightCommand}" AutomationProperties.Name="{StaticResource DecreaseWeight}">
+                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                </Button>
+                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.WeightText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{Binding Entry.WeightLabel}" AutomationProperties.LabeledBy="{Binding #WeightLabel}" />
+                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseWeightCommand}" AutomationProperties.Name="{StaticResource IncreaseWeight}">
+                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                </Button>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowReps}">
                         <TextBlock x:Name="RepsLabel" Classes="label" Text="{StaticResource LabelReps}" />
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                            <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
-                                <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                            </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
-                            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
-                                <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                            </Button>
-                        </Grid>
+                        <Border Classes="capsule">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseRepsCommand}" AutomationProperties.Name="{StaticResource DecreaseReps}">
+                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                </Button>
+                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.RepsText}" TextInputOptions.ContentType="Digits" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelReps}" AutomationProperties.LabeledBy="{Binding #RepsLabel}" />
+                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseRepsCommand}" AutomationProperties.Name="{StaticResource IncreaseReps}">
+                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                </Button>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
                     <StackPanel Spacing="{StaticResource Space1}" IsVisible="{Binding Entry.ShowDuration}">
                         <TextBlock x:Name="DurationLabel" Classes="label" Text="{StaticResource LabelDuration}" />
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource Space2}">
-                            <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
-                                <Path Classes="icon" Data="{StaticResource IconMinus}" />
-                            </Button>
-                            <TextBox Grid.Column="1" Classes="metric" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
-                            <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
-                                <Path Classes="icon" Data="{StaticResource IconPlus}" />
-                            </Button>
-                        </Grid>
+                        <Border Classes="capsule">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Classes="icon stepper" Command="{Binding Entry.DecreaseDurationCommand}" AutomationProperties.Name="{StaticResource DecreaseDuration}">
+                                    <Path Classes="icon" Data="{StaticResource IconMinus}" />
+                                </Button>
+                                <TextBox Grid.Column="1" Classes="metric inline" Text="{Binding Entry.DurationText}" TextInputOptions.ContentType="Number" HorizontalContentAlignment="Center" AutomationProperties.Name="{StaticResource LabelDuration}" AutomationProperties.LabeledBy="{Binding #DurationLabel}" />
+                                <Button Grid.Column="2" Classes="icon stepper" Command="{Binding Entry.IncreaseDurationCommand}" AutomationProperties.Name="{StaticResource IncreaseDuration}">
+                                    <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                                </Button>
+                            </Grid>
+                        </Border>
                     </StackPanel>
 
-                    <Button Classes="primary" Command="{Binding SaveTargetCommand}" Content="{Binding SaveTargetLabel}" />
-                    <Button HorizontalAlignment="Stretch" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource CancelTarget}" />
+                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Button Classes="quiet" Padding="8" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource CancelTarget}" />
+                        <Button Grid.Column="1" Classes="confirm" HorizontalAlignment="Stretch" MinHeight="{StaticResource PrimaryTargetHeight}" Command="{Binding SaveTargetCommand}" Content="{Binding SaveTargetLabel}" />
+                    </Grid>
                     <!-- The message shows next to the control that caused it, so it is in view. -->
                     <Border x:Name="TargetStatusBox" Classes="surface" IsVisible="{Binding HasTargetStatus}">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
@@ -198,8 +207,13 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Quiet and left, as Delete on the workout detail. Its text lines up with the text above it. -->
-                <Button Classes="quiet destructive" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding DeleteCommand}" Content="{StaticResource DeleteRoutine}" />
+                <!-- An outlined button with red text and the trash icon, as each delete in the app. It asks a named question first. -->
+                <Button HorizontalAlignment="Stretch" Classes="destructive" Command="{Binding DeleteCommand}" AutomationProperties.Name="{StaticResource DeleteRoutine}">
+                    <DockPanel HorizontalAlignment="Center">
+                        <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconDelete}" VerticalAlignment="Center" />
+                        <TextBlock Text="{StaticResource DeleteRoutine}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[Button].Foreground}" />
+                    </DockPanel>
+                </Button>
                 <!-- The message shows next to the control that caused it, so it is in view. -->
                 <Border x:Name="DeleteStatusBox" Classes="surface" IsVisible="{Binding HasDeleteStatus}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
@@ -229,7 +243,7 @@
                                 Classes="danger"
                                 Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
                                 Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
-                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

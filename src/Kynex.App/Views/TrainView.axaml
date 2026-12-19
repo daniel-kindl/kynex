@@ -19,7 +19,12 @@
                         <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" IsVisible="{Binding IsRecovering}" />
                         <Button x:Name="InitialFocus" Classes="primary" Command="{Binding ResumeCommand}" Content="{StaticResource ResumeWorkout}" />
                         <Button HorizontalAlignment="Stretch" Command="{Binding FinishCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Finish}" />
-                        <Button HorizontalAlignment="Stretch" Classes="quiet destructive" Command="{Binding DiscardCommand}" IsVisible="{Binding IsRecovering}" Content="{StaticResource Discard}" />
+                        <Button HorizontalAlignment="Stretch" Classes="destructive" Command="{Binding DiscardCommand}" IsVisible="{Binding IsRecovering}" AutomationProperties.Name="{StaticResource Discard}">
+                            <DockPanel HorizontalAlignment="Center">
+                                <Path DockPanel.Dock="Left" Margin="0,0,8,0" Classes="icon" Data="{StaticResource IconDelete}" VerticalAlignment="Center" />
+                                <TextBlock Text="{StaticResource Discard}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{Binding $parent[Button].Foreground}" />
+                            </DockPanel>
+                        </Button>
                     </StackPanel>
                 </Border>
 

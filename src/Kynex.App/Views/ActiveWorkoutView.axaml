@@ -126,18 +126,6 @@
             <Setter Property="Padding" Value="{StaticResource RowPadding}" />
             <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
         </Style>
-        <!-- The warm-up toggle: an outline pill. When it is on, it has a raised surface and the action border, with a check mark. -->
-        <Style Selector="ToggleButton.pill">
-            <Setter Property="CornerRadius" Value="24" />
-            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="ToggleButton.pill:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.pill:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.pill:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        </Style>
         <!-- The row that opens the collapsed cardio values: a full-width surface row. It keeps its look while it is on, because
              the chevron and the name carry the state. -->
         <Style Selector="ToggleButton.values">
@@ -159,11 +147,6 @@
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="Padding" Value="16,8" />
-        </Style>
-        <!-- A stepper of the rest: the stepper look at the 48 dp target size, so the bar stays low. -->
-        <Style Selector="Button.stepper.small">
-            <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
-            <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
         </Style>
         <!-- The status line under the header: it stays while the workout scrolls, so the time and the heart rate always show. -->
         <Style Selector="Border.status-line">
@@ -420,7 +403,7 @@
                                     <TextBlock Classes="heading" Text="{Binding EntryTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
                                     <!-- A warm-up set adds no volume and no record (R4). It turns off after each set. The check mark and the
                                          raised surface show the on state, so it does not depend on color only. -->
-                                    <ToggleButton Grid.Column="1" Classes="pill" IsEnabled="{Binding CanToggleWarmup}" IsChecked="{Binding IsWarmup}" AutomationProperties.Name="{StaticResource WarmUpSet}">
+                                    <ToggleButton Grid.Column="1" Classes="choice" HorizontalAlignment="Right" IsEnabled="{Binding CanToggleWarmup}" IsChecked="{Binding IsWarmup}" AutomationProperties.Name="{StaticResource WarmUpSet}">
                                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                                             <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsWarmup}" />
                                             <TextBlock Text="{StaticResource WarmUpSet}" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
@@ -513,7 +496,7 @@
                                     <Button Margin="0,8,0,0" Command="{Binding HeartRate.AllowBluetoothCommand}" IsVisible="{Binding HeartRate.IsPermissionDenied}" Content="{StaticResource SensorsAllow}" />
                                 </StackPanel>
                                 <Button Grid.Column="1" Classes="icon" VerticalAlignment="Top" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}" ToolTip.Tip="{StaticResource OpenSensors}">
-                                    <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                                    <Path Classes="icon" Data="{StaticResource IconHeartRate}" />
                                 </Button>
                             </Grid>
                             <StackPanel>
@@ -577,7 +560,7 @@
                                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                                 <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                             </Grid>
-                            <Button HorizontalAlignment="Stretch" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
+                            <Button HorizontalAlignment="Stretch" Classes="confirm" Command="{Binding SaveCardioCommand}" Content="{StaticResource SaveCardio}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -602,9 +585,13 @@
                         <ProgressBar Grid.Column="1" Classes="rest" MinWidth="24" VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding RestProgress}" AutomationProperties.Name="{StaticResource RestTitle}" />
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space1}">
-                        <Button Classes="stepper small" Padding="4,0" Command="{Binding SubtractRestCommand}" Content="{StaticResource RestMinus15}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}" />
-                        <Button Classes="stepper small" Padding="4,0" Command="{Binding AddRestCommand}" Content="{StaticResource RestPlus15}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}" />
-                        <Button Classes="icon stepper small" Command="{Binding SkipRestCommand}" AutomationProperties.Name="{StaticResource SkipRest}" ToolTip.Tip="{StaticResource SkipRest}">
+                        <Border Classes="capsule compact">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Classes="stepper rest" Padding="4,0" Command="{Binding SubtractRestCommand}" Content="{StaticResource RestMinus15}" AutomationProperties.Name="{StaticResource SubtractRest}" ToolTip.Tip="{StaticResource SubtractRest}" />
+                                <Button Classes="stepper rest" Padding="4,0" Command="{Binding AddRestCommand}" Content="{StaticResource RestPlus15}" AutomationProperties.Name="{StaticResource AddRest}" ToolTip.Tip="{StaticResource AddRest}" />
+                            </StackPanel>
+                        </Border>
+                        <Button Classes="icon" Command="{Binding SkipRestCommand}" AutomationProperties.Name="{StaticResource SkipRest}" ToolTip.Tip="{StaticResource SkipRest}">
                             <Path Classes="icon" Data="{StaticResource IconSkip}" />
                         </Button>
                     </StackPanel>
@@ -781,7 +768,7 @@
                         </Button>
                         <Button Classes="sheet-action" Command="{Binding OpenSensorsCommand}" AutomationProperties.Name="{StaticResource OpenSensors}">
                             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                                <Path Classes="icon" Data="{StaticResource IconHeartRate}" />
                                 <TextBlock Text="{StaticResource OpenSensors}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
@@ -818,7 +805,7 @@
                                 Classes.primary="{Binding !Confirmation.IsDestructive, FallbackValue=False}"
                                 Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
                                 Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
-                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
+                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
