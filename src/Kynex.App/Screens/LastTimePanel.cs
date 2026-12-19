@@ -55,7 +55,7 @@ internal sealed class LastTimePanel(ScreenContext context) : ObservableObject
         {
             try
             {
-                sets = await context.Services.Sessions.FindLastTimeAsync(activity.Exercise, ScreenContext.NoCancel).ConfigureAwait(true);
+                sets = (await context.Services.Sessions.FindLastTimeAsync(activity.Exercise, ScreenContext.NoCancel).ConfigureAwait(true))?.Sets ?? [];
             }
             catch (WorkoutStoreException)
             {

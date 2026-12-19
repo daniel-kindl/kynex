@@ -64,7 +64,7 @@ public sealed class LastTimeTests : IDisposable
         _ = await sessions.AddActivityAsync(sessionId, Guid.NewGuid(), squat, Cancel);
 
         Assert.Empty(Assert.Single((await sessions.FindAsync(sessionId, Cancel))!.Activities).Targets);
-        Assert.Empty(await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel));
+        Assert.Null(await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class LastTimeTests : IDisposable
         _ = await sessions.RecordSetAsync(discarded, discardedActivity, Guid.NewGuid(), Measurements.Lift(200m, 1), Cancel);
         _ = await sessions.DiscardAsync(discarded, Cancel);
 
-        IReadOnlyList<SetMeasurement> last = await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel);
+        IReadOnlyList<SetMeasurement> last = (await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel))!.Sets;
 
         Assert.Equal([Measurements.Lift(100m, 5)], last);
     }
@@ -92,14 +92,14 @@ public sealed class LastTimeTests : IDisposable
     {
         Guid bench = BuiltInExercises.All.First(static exercise => string.Equals(exercise.BuiltInKey, "bench-press", StringComparison.Ordinal)).Id;
         _ = await FinishedAsync(bench, (60m, 8, false));
-        Assert.Equal([Measurements.Lift(60m, 8)], await _store.Sessions().FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(bench)), Cancel));
+        Assert.Equal([Measurements.Lift(60m, 8)], (await _store.Sessions().FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(bench)), Cancel))!.Sets);
 
         _ = _database.Scalar("UPDATE session_activity SET exercise_id = NULL, builtin_key = NULL; SELECT 0;");
 
         ExerciseSnapshot byName = new(exerciseId: Guid.NewGuid(), builtInKey: null, name: "bench PRESS", MeasurementForm.WeightAndReps);
-        Assert.Equal([Measurements.Lift(60m, 8)], await _store.Sessions().FindLastTimeAsync(byName, Cancel));
+        Assert.Equal([Measurements.Lift(60m, 8)], (await _store.Sessions().FindLastTimeAsync(byName, Cancel))!.Sets);
         ExerciseSnapshot otherForm = new(exerciseId: Guid.NewGuid(), builtInKey: null, name: "bench press", MeasurementForm.Reps);
-        Assert.Empty(await _store.Sessions().FindLastTimeAsync(otherForm, Cancel));
+        Assert.Null(await _store.Sessions().FindLastTimeAsync(otherForm, Cancel));
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
