@@ -6,7 +6,8 @@
     <ApplicationId>dev.danielkindl.kynex</ApplicationId>
     <ApplicationVersion>400</ApplicationVersion>
     <ApplicationDisplayVersion>0.4.0</ApplicationDisplayVersion>
-    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(KynexAndroidRids)' == ''">android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(KynexAndroidRids)' != ''">$(KynexAndroidRids)</RuntimeIdentifiers>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RootNamespace>Kynex.Android</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
