@@ -113,6 +113,38 @@ public sealed class SetLogScrollTests : IDisposable
         });
     }
 
+    [Fact]
+    public Task SwitchingToAnExerciseWithMoreSetsDoesNotScroll()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 560).ConfigureAwait(true);
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("StartFreeWorkout"))).ConfigureAwait(true);
+            ActiveWorkoutViewModel active = Assert.IsType<ActiveWorkoutViewModel>(navigator.Current);
+            await active.AddExerciseAsync(TestWorkspace.Squat).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            for (int set = 1; set <= 6; set++)
+            {
+                await CompleteAsync(window, active).ConfigureAwait(true);
+            }
+
+            await active.AddExerciseAsync(TestWorkspace.Bench).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            await CompleteAsync(window, active).ConfigureAwait(true);
+            StackPanel card = CurrentSet(window);
+            ScrollViewer page = card.FindAncestorOfType<ScrollViewer>()!;
+            page.Offset = default;
+            UiTree.Settle();
+
+            await active.Activities[0].SelectCommand.ExecuteAsync().ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal(6, active.Selected?.Sets.Count);
+            Assert.True(page.Offset.Y == 0, "Switching the exercise scrolled the page.");
+            Assert.False(IsInView(card, page), "The card is in view without a scroll, so the test proves nothing.");
+        });
+    }
+
     private static StackPanel CurrentSet(Window window)
     {
         return UiTree.All<StackPanel>(window).Single(static panel => string.Equals(panel.Name, "CurrentSet", StringComparison.Ordinal));
