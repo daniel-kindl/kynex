@@ -142,6 +142,7 @@ public sealed class ActiveSetLogViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     [InlineData(914, UiTree.WIDE, 1)]
     public Task ATapOnADoneRowOpensItWithStepperSaveCancelAndARedDelete(double width, double height, double textScale)
@@ -225,6 +226,7 @@ public sealed class ActiveSetLogViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     [InlineData(914, UiTree.WIDE, 1)]
     public Task AfterTheLastPlannedSetANextButtonLeadsOnAndCompleteSetStaysThePrimary(double width, double height, double textScale)

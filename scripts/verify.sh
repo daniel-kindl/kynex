@@ -64,12 +64,18 @@ run_step() {
   local log="$LOG_DIR/${name}.log"
   shift
   local start=$SECONDS
-  if "$@" >"$log" 2>&1; then
-    local elapsed=$((SECONDS - start))
+  local status=0
+  set +e
+  (
+    set -euo pipefail
+    "$@"
+  ) >"$log" 2>&1
+  status=$?
+  set -e
+  local elapsed=$((SECONDS - start))
+  if (( status == 0 )); then
     printf 'PASS %-24s (%ds)\n' "$name" "$elapsed"
   else
-    local status=$?
-    local elapsed=$((SECONDS - start))
     printf 'FAIL %-24s (%ds, exit %d)\n' "$name" "$elapsed" "$status" >&2
     printf 'Command: %s\n' "$*" >&2
     printf 'Log:     %s\n' "$log" >&2
@@ -80,19 +86,20 @@ run_step() {
 }
 
 run_repo_checks() {
-  node scripts/check-maps.mjs
-  node scripts/check-context.mjs
-  node scripts/check-dashes.mjs
-  node scripts/check-project-writing.mjs
-  node scripts/check-links.mjs
-  node scripts/check-consumer.mjs --tag kynex-bootstrap
-  node scripts/check-release-workflow.mjs
-  node scripts/check-evidence-ledger.mjs
+  node scripts/check-maps.mjs || return 1
+  node scripts/check-context.mjs || return 1
+  node scripts/check-dashes.mjs || return 1
+  node scripts/check-project-writing.mjs || return 1
+  node scripts/check-links.mjs || return 1
+  node scripts/check-consumer.mjs --tag kynex-bootstrap || return 1
+  node scripts/check-release-workflow.mjs || return 1
+  node scripts/check-evidence-ledger.mjs || return 1
   node --test \
     scripts/check-release-workflow.test.mjs \
     scripts/perf-001-summary.test.mjs \
     scripts/perf-001.test.mjs \
-    scripts/check-evidence-ledger.test.mjs
+    scripts/check-evidence-ledger.test.mjs \
+    scripts/verify.test.mjs || return 1
 }
 
 resolve_base_sha() {
@@ -121,12 +128,12 @@ resolve_base_sha() {
 
 run_adrs_and_titles() {
   local base
-  base=$(resolve_base_sha)
-  node scripts/check-adrs.mjs --base "$base"
+  base=$(resolve_base_sha) || return 1
+  node scripts/check-adrs.mjs --base "$base" || return 1
   git log --format=%s "${base}..HEAD" |
     while IFS= read -r title; do
       node scripts/check-title.mjs -- "$title" || exit 1
-    done
+    done || return 1
 }
 
 case "$MODE" in

@@ -53,6 +53,7 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheChoiceWithoutAPasswordShowsItsWarning(double width, double height, double textScale)
@@ -95,6 +96,7 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public async Task ThePasswordStepAndAWrongPasswordMeetTheRules(double width, double height, double textScale)
@@ -121,6 +123,7 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task ThePreviewWithAChoiceMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -152,6 +155,7 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task ThePreviewNamesTheRecordsAndMeetsTheTargetAndTextRules(double width, double height, double textScale)
@@ -180,6 +184,7 @@ public sealed class BackupViewTests : IDisposable
     }
 
     [Theory]
+    [InlineData(UiTree.NARROW, 640, 1)]
     [InlineData(914, UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheQuestionBeforeAReplaceMeetsTheTargetAndTextRules(double width, double height, double textScale)

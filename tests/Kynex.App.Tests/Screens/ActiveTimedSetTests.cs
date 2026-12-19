@@ -303,6 +303,7 @@ public sealed class ActiveTimedSetTests : IDisposable
         ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
         await active.CompleteSetCommand.ExecuteAsync();
         await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        active.Tick();
         Assert.Equal(0, Count("rest"));
 
         // The rest of 90 s ended 2 s ago, well inside the 10 s in which a late end still signals. At exactly 10 s the test sat on that

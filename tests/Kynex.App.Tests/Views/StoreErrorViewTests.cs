@@ -33,6 +33,7 @@ public sealed class StoreErrorViewTests
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", UiTree.NARROW, 640, 1)]
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", UiTree.NARROW, 640, 2)]
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", 840, UiTree.WIDE, 1)]
+    [InlineData(StoreProblem.LowStorage, "StoreLowStorageText", UiTree.NARROW, 640, 1)]
     [InlineData(StoreProblem.LowStorage, "StoreLowStorageText", UiTree.NARROW, 640, 2)]
     [InlineData(StoreProblem.NewerData, "StoreNewerDataText", UiTree.NARROW, 640, 1)]
     public Task EachProblemShowsItsTextAndMeetsTheTargetRules(StoreProblem problem, string textKey, double width, double height, double textScale)

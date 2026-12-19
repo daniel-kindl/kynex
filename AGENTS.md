@@ -20,19 +20,6 @@ These limits apply to every task. A project rule cannot remove them.
 - Kynex is a local-first Android workout logger. See the [specification](docs/specifications/kynex.md).
 - See the [README](README.md) for the portable core build and repository checks.
 
-## Verification
-
-Run these commands from the repository root. Use the .NET SDK in [global.json](global.json) and the Node.js version in [.node-version](.node-version). `scripts/verify.sh` serializes .NET calls under `~/.cache/dotnet-build.lock` when present.
-
-- Run: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class Kynex.App.Tests.Views.WorkoutAppTests` (about 3 s). Settings: isolated temporary SQLite store per workspace. Ready when Train shows Start Free Workout. Stop: automatic window and temp cleanup on exit. Device run: `scripts/android-smoke.sh --grant` on a connected phone.
-- Exercise: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class Kynex.App.Tests.Views.ActiveSetLogViewTests` (about 5 s). Drives real AXAML views and SQLite. Set `KYNEX_SAVE_CAPTURES=1` to save PNG captures. Android rendering and Bluetooth need a connected phone.
-- Fast check: `scripts/verify.sh --fast` (about 5 s). Runs all repository Node checks plus `Kynex.Core.Tests` and `Kynex.ReleaseTool.Tests`. Repo checks only: `scripts/verify.sh --repo` (about 3 s).
-- Focused check: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class <FullClassName>`. Replace the project and class name for the area you changed.
-- Full check: `scripts/verify.sh` (about 155 s). Runs locked restore, Release build with `-warnaserror`, all portable tests, `dotnet format --severity info`, all repository Node checks, and ADR and title checks. Run it before each handoff. Android host check: `scripts/verify.sh --android` (about 85 s). Coverage: none yet.
-- Reproduce: `dotnet test --project <TestProject> --configuration Release --no-build --no-restore -- --filter-method <FullMethodName>`. For fake-device perf script tests, run `node --test --test-name-pattern '<pattern>' scripts/perf-001.test.mjs`.
-- Diagnose: full step logs go to `artifacts/verify/`. Optional UI captures go to `tests/Kynex.App.Tests/bin/Release/net11.0/captures/`. Device evidence goes to `artifacts/android-smoke/` and `artifacts/perf-001/`. Headless PERF-001 table: `scripts/perf-001-headless.sh` writes `tests/Kynex.App.Tests/bin/Release/net11.0/perf-001-headless.md`.
-- Oracle: `tests/`, `scripts/*.test.mjs`, `scripts/check-*.mjs`, `scripts/verify.sh`, `docs/evidence/ledger.md`, `.github/workflows/verify.yml`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `stryker-config.json`. Add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision. `check-evidence-ledger.mjs` fails when a test cites a requirement that its ledger row does not list.
-
 ### Folders and docs
 
 - Specification: [docs/specifications/kynex.md](docs/specifications/kynex.md), the only current one.
@@ -64,3 +51,16 @@ Run these commands from the repository root. Use the .NET SDK in [global.json](g
 - The default branch is `main`.
 - GitHub allows only squash merge. The pull request title becomes the commit title. The title must use the format `type(scope): description`.
 - The required CI check is `Verify`.
+
+## Verification
+
+Run these commands from the repository root. Use the .NET SDK in [global.json](global.json) and the Node.js version in [.node-version](.node-version). `scripts/verify.sh` serializes .NET calls under `~/.cache/dotnet-build.lock` when present.
+
+- Run: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class Kynex.App.Tests.Views.WorkoutAppTests` (about 3 s). Settings: isolated temporary SQLite store per workspace. Ready when Train shows Start Free Workout. Stop: automatic window and temp cleanup on exit. Device run: `scripts/android-smoke.sh --grant` on a connected phone.
+- Exercise: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class Kynex.App.Tests.Views.ActiveSetLogViewTests` (about 5 s). Drives real AXAML views and SQLite. Set `KYNEX_SAVE_CAPTURES=1` to save PNG captures. Android rendering and Bluetooth need a connected phone.
+- Fast check: `scripts/verify.sh --fast` (about 5 s, needs a prior Release build). Runs all repository Node checks plus `Kynex.Core.Tests` and `Kynex.ReleaseTool.Tests`. Repo checks only: `scripts/verify.sh --repo` (about 3 s).
+- Focused check: `dotnet test --project tests/Kynex.App.Tests --configuration Release --no-build --no-restore -- --filter-class <FullClassName>`. Replace the project and class name for the area you changed.
+- Full check: `scripts/verify.sh` (about 125 s). Runs locked restore, Release build with `-warnaserror`, all portable tests, `dotnet format --severity info`, all repository Node checks, and ADR and title checks. Run it before each handoff. Android host check: `scripts/verify.sh --android` (about 85 s). Coverage: none yet.
+- Reproduce: `dotnet test --project <TestProject> --configuration Release --no-build --no-restore -- --filter-method <FullMethodName>`. For fake-device perf script tests, run `node --test --test-name-pattern '<pattern>' scripts/perf-001.test.mjs`.
+- Diagnose: full step logs go to `artifacts/verify/`. Optional UI captures go to `tests/Kynex.App.Tests/bin/Release/net11.0/captures/`. Device evidence goes to `artifacts/android-smoke/` and `artifacts/perf-001/`. Headless PERF-001 table: `scripts/perf-001-headless.sh` writes `tests/Kynex.App.Tests/bin/Release/net11.0/perf-001-headless.md`.
+- Oracle: `tests/`, `scripts/*.test.mjs`, `scripts/check-*.mjs`, `scripts/verify.sh`, `docs/evidence/ledger.md`, `.github/workflows/verify.yml`, `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `stryker-config.json`. Add new checks freely. Do not change or remove an existing expectation, skip or runner setting without the owner's decision. `check-evidence-ledger.mjs` fails when a test cites a requirement that its ledger row does not list.

@@ -48,13 +48,13 @@ internal static class Ui
     public static void Capture(Window window, string name, Action settle)
     {
         settle();
+        using WriteableBitmap? frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
         if (!string.Equals(Environment.GetEnvironmentVariable("KYNEX_SAVE_CAPTURES"), "1", StringComparison.Ordinal))
         {
             return;
         }
 
-        using WriteableBitmap? frame = window.CaptureRenderedFrame();
-        Assert.NotNull(frame);
         string directory = Path.Combine(AppContext.BaseDirectory, "captures");
         _ = Directory.CreateDirectory(directory);
         frame.Save(Path.Combine(directory, name + ".png"), new PngBitmapEncoderOptions());

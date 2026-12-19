@@ -57,6 +57,24 @@ public sealed class ActiveCarryForwardTests : IDisposable
     }
 
     [Fact]
+    public async Task APyramidKeepsItsStepsAndAValueTypedBackToTheTargetCarriesTheTarget()
+    {
+        ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 110m, 120m);
+
+        active.Entry.IncreaseWeightCommand.Execute(parameter: null);
+        active.Entry.IncreaseRepsCommand.Execute(parameter: null);
+
+        Assert.Equal(["110 kg × 6", "120 kg × 6"], Values(active));
+        await active.CompleteSetCommand.ExecuteAsync();
+        Assert.Equal("110", active.Entry.WeightText);
+        Assert.Equal("6", active.Entry.RepsText);
+        Assert.Equal(["120 kg × 6"], Values(active));
+
+        active.Entry.RepsText = "5";
+        Assert.Equal(["120 kg × 5"], Values(active));
+    }
+
+    [Fact]
     public async Task AWarmUpIsNeverTheReferenceNeitherLiveNorAfterTheSave()
     {
         ActiveWorkoutViewModel active = await StartWithTargetsAsync(100m, 100m, 100m);

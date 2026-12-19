@@ -28,7 +28,7 @@ The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this
 - `src/Kynex.App` has the workout UI in AXAML: Train, History, Settings, the active workout, the summary and the detail. Its tests render each screen with Avalonia.Headless. Set `KYNEX_SAVE_CAPTURES=1` to save PNG captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
 - [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
-The [CI workflow](.github/workflows/verify.yml) lists the checks and their arguments.
+Run `scripts/verify.sh --repo` to run all repository checks that the [CI workflow](.github/workflows/verify.yml) runs.
 
 ## Mutation tests
 

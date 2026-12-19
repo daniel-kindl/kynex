@@ -36,7 +36,15 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: "**/packages.lock.json"
+          cache-dependency-path: |
+            src/Kynex.App/packages.lock.json
+            src/Kynex.Core/packages.lock.json
+            src/Kynex.Infrastructure/packages.lock.json
+            tests/Kynex.App.Tests/packages.lock.json
+            tests/Kynex.Core.Tests/packages.lock.json
+            tests/Kynex.Infrastructure.Tests/packages.lock.json
+            tests/Kynex.ReleaseTool.Tests/packages.lock.json
+            tools/Kynex.ReleaseTool/packages.lock.json
       - name: Restore and audit dependencies
         run: dotnet restore Kynex.slnx --locked-mode
       - name: Build
@@ -71,7 +79,15 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: "**/packages.lock.json"
+          cache-dependency-path: |
+            src/Kynex.App/packages.lock.json
+            src/Kynex.Core/packages.lock.json
+            src/Kynex.Infrastructure/packages.lock.json
+            tests/Kynex.App.Tests/packages.lock.json
+            tests/Kynex.Core.Tests/packages.lock.json
+            tests/Kynex.Infrastructure.Tests/packages.lock.json
+            tests/Kynex.ReleaseTool.Tests/packages.lock.json
+            tools/Kynex.ReleaseTool/packages.lock.json
       - name: Restore dependencies
         run: dotnet restore Kynex.slnx --locked-mode
       - name: Verify C# formatting
@@ -114,7 +130,7 @@ jobs:
   verify:
     name: Verify
     needs: [build-test, format, repo-checks]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

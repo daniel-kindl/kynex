@@ -38,12 +38,14 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
         });
     }
 
-    [Fact]
-    public Task ARunningRestAndAPauseFitANarrowWindow()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task ARunningRestAndAPauseFitANarrowWindow(double textScale)
     {
         return Ui.RunAsync(async () =>
         {
-            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, textScale: 2).ConfigureAwait(true);
+            (Window window, ActiveWorkoutViewModel active) = await ShowWorkoutAsync(UiTree.NARROW, 640, textScale).ConfigureAwait(true);
             active.Entry.WeightText = "100";
             active.Entry.RepsText = "5";
             await UiTree.ClickAsync(CompleteSet(window)).ConfigureAwait(true);
@@ -54,7 +56,7 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
             Assert.True(UiTree.Find<TextBlock>(window, UiTree.Text("PausedBanner")).IsEffectivelyVisible);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
-            UiTree.Capture(window, "Active-rest-paused-200");
+            UiTree.Capture(window, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Active-rest-paused-{textScale * 100:F0}"));
         });
     }
 
