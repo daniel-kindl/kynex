@@ -71,6 +71,7 @@ public sealed class LastTimeTests : IDisposable
     public async Task ADiscardedWorkoutAndAWorkoutOfOnlyWarmUpSetsAreSkipped()
     {
         Guid squat = await Exercises.CreateAsync(_database, "Squat", MeasurementForm.WeightAndReps);
+        DateTimeOffset firstStart = _clock.GetUtcNow();
         _ = await FinishedAsync(squat, (100m, 5, false));
         _clock.Advance(TimeSpan.FromDays(1));
         _ = await FinishedAsync(squat, (40m, 10, true));
@@ -82,9 +83,10 @@ public sealed class LastTimeTests : IDisposable
         _ = await sessions.RecordSetAsync(discarded, discardedActivity, Guid.NewGuid(), Measurements.Lift(200m, 1), Cancel);
         _ = await sessions.DiscardAsync(discarded, Cancel);
 
-        IReadOnlyList<SetMeasurement> last = (await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel))!.Sets;
+        LastTimeSets last = (await sessions.FindLastTimeAsync(ExerciseSnapshot.Of(await FindAsync(squat)), Cancel))!;
 
-        Assert.Equal([Measurements.Lift(100m, 5)], last);
+        Assert.Equal([Measurements.Lift(100m, 5)], last.Sets);
+        Assert.Equal(firstStart, last.StartedUtc);
     }
 
     [Fact]

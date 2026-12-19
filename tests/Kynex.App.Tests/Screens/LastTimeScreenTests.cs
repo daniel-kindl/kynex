@@ -33,7 +33,7 @@ public sealed class LastTimeScreenTests : IDisposable
         Assert.Equal("100", active.Entry.WeightText);
         Assert.Equal("5", active.Entry.RepsText);
         Assert.True(active.LastTime.HasText);
-        Assert.Equal("Last time 100 kg × 5 · 100 kg × 5", active.LastTime.Text);
+        Assert.Equal("Last time · 5 Dec\n2 sets of 100 kg × 5", active.LastTime.Text);
         Assert.Empty(active.Selected!.Sets);
         SessionActivity stored = Assert.Single((await _workspace.Services.Sessions.FindAsync(active.SessionId, TestWorkspace.Cancel))!.Activities);
         Assert.Equal(2, stored.Targets.Count);
@@ -68,14 +68,37 @@ public sealed class LastTimeScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task TheLineShowsThreeSetsAndCountsTheRest()
+    public async Task EqualSetsInARowAreOneGroupInSetOrder()
     {
-        _ = await _workspace.FinishedWorkoutAsync(sets: 5);
+        _ = await _workspace.FinishedWorkoutAsync([100m, 100m, 105m, 100m]);
         ActiveWorkoutViewModel active = await StartFreeAsync();
 
         await active.AddExerciseAsync(TestWorkspace.Squat);
 
-        Assert.Equal("Last time 100 kg × 5 · 100 kg × 5 · 100 kg × 5 · +2", active.LastTime.Text);
+        Assert.Equal("Last time · 5 Dec\n2 sets of 100 kg × 5\n1 set of 105 kg × 5\n1 set of 100 kg × 5", active.LastTime.Text);
+    }
+
+    [Fact]
+    public async Task TheLineShowsThreeGroupsAndCountsTheRestOfTheSets()
+    {
+        _ = await _workspace.FinishedWorkoutAsync([100m, 100m, 102.5m, 105m, 107.5m, 110m]);
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+
+        Assert.Equal("Last time · 5 Dec\n2 sets of 100 kg × 5\n1 set of 102.5 kg × 5\n1 set of 105 kg × 5\n+2 more", active.LastTime.Text);
+    }
+
+    [Fact]
+    public async Task AWorkoutOfAnEarlierYearShowsTheYear()
+    {
+        _ = await _workspace.FinishedWorkoutAsync(sets: 1);
+        _workspace.Clock.Advance(TimeSpan.FromDays(40));
+        ActiveWorkoutViewModel active = await StartFreeAsync();
+
+        await active.AddExerciseAsync(TestWorkspace.Squat);
+
+        Assert.Equal("Last time · 5 Dec 2026\n1 set of 100 kg × 5", active.LastTime.Text);
     }
 
     [Fact]
@@ -87,7 +110,7 @@ public sealed class LastTimeScreenTests : IDisposable
 
         await active.AddExerciseAsync(TestWorkspace.Squat);
 
-        Assert.Equal("Last time 220.46 lb × 5", active.LastTime.Text);
+        Assert.Equal("Last time · 5 Dec\n1 set of 220.46 lb × 5", active.LastTime.Text);
     }
 
     [Fact]
@@ -101,7 +124,7 @@ public sealed class LastTimeScreenTests : IDisposable
 
         await active.Activities.Single(static item => string.Equals(item.Name, "Back squat", StringComparison.Ordinal)).SelectCommand.ExecuteAsync();
 
-        Assert.Equal("Last time 100 kg × 5", active.LastTime.Text);
+        Assert.Equal("Last time · 5 Dec\n1 set of 100 kg × 5", active.LastTime.Text);
     }
 
     [Fact]
