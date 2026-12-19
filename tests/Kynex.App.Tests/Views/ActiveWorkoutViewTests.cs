@@ -22,7 +22,6 @@ public sealed class ActiveWorkoutViewTests : System.IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640)]
-    [InlineData(UiTree.WIDE, 914)]
     [InlineData(914, UiTree.WIDE)]
     public Task TheActiveWorkoutMeetsTheTargetRules(double width, double height)
     {

@@ -44,7 +44,15 @@ public sealed class WorkoutAppReadyTests : IDisposable
         {
             WorkoutApp app = new(_workspace.Services);
             await LaunchAsync(app, static () => { }).ConfigureAwait(true);
-            await app.WhenLaunchCheckedAsync().ConfigureAwait(true);
+            for (int attempt = 0; attempt < 200 && _workspace.Updates.Feed.Calls == 0; attempt++)
+            {
+                await app.WhenLaunchCheckedAsync().ConfigureAwait(true);
+                if (_workspace.Updates.Feed.Calls == 0)
+                {
+                    await Task.Delay(10, TestWorkspace.Cancel).ConfigureAwait(true);
+                }
+            }
+
             await app.WhenLaunchCheckedAsync().ConfigureAwait(true);
         });
 

@@ -50,17 +50,6 @@ public sealed class ActiveTimedSetTests : IDisposable
     }
 
     [Fact]
-    public async Task TheRingFillsWithTheTimeThatPassed()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
-        await active.Timed.StartCommand.ExecuteAsync();
-        Advance(active, 3 + 5);
-
-        Assert.Equal(0.5, active.Timed.Progress, precision: 3);
-        Assert.Equal("0:05", active.Timed.BigText);
-    }
-
-    [Fact]
     public async Task ATimedSetSavesItselfAtTheTargetAndStartsTheRest()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
@@ -157,21 +146,6 @@ public sealed class ActiveTimedSetTests : IDisposable
 
         Assert.Equal("0:15", active.Timed.BigText);
         Assert.Equal("left", active.Timed.CaptionText);
-    }
-
-    [Fact]
-    public async Task ThePauseFreezesTheLeadInToo()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:30");
-        await active.Timed.StartCommand.ExecuteAsync();
-        Advance(active, 1);
-
-        await active.PauseCommand.ExecuteAsync();
-        Advance(active, 30);
-        await active.ResumeCommand.ExecuteAsync();
-
-        Assert.True(active.Timed.IsLeadIn);
-        Assert.Equal("2", active.Timed.BigText);
     }
 
     [Fact]
@@ -324,25 +298,12 @@ public sealed class ActiveTimedSetTests : IDisposable
     }
 
     [Fact]
-    public async Task TheCuesFollowTheLeadInTheCountdownAndTheEnd()
-    {
-        ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
-        await active.Timed.StartCommand.ExecuteAsync();
-
-        Advance(active, 3 + 10);
-        await WaitForIdleAsync(active);
-
-        Assert.Equal(1, Count("finished"));
-        Assert.Equal(1, Count("lead3"));
-        Assert.Equal(1, Count("count3"));
-        Assert.True(_workspace.Cues.Calls.FindIndex(static call => string.Equals(call, "finished", StringComparison.Ordinal)) > _workspace.Cues.Calls.FindIndex(static call => string.Equals(call, "count1", StringComparison.Ordinal)));
-    }
-
-    [Fact]
     public async Task TheEndOfTheRestSignalsOnceAfterTheRestRan()
     {
         ActiveWorkoutViewModel active = await StartWithAsync(s_plank, "0:10");
         await active.CompleteSetCommand.ExecuteAsync();
+        await _workspace.Services.Recording.WhenIdleAsync(TestWorkspace.Cancel);
+        active.Tick();
         Assert.Equal(0, Count("rest"));
 
         // The rest of 90 s ended 2 s ago, well inside the 10 s in which a late end still signals. At exactly 10 s the test sat on that

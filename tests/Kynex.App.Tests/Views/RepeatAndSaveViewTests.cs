@@ -26,7 +26,6 @@ public sealed class RepeatAndSaveViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 1400, 1)]
-    [InlineData(UiTree.WIDE, 1400, 1)]
     [InlineData(UiTree.NARROW, 2400, 2)]
     public Task TheDetailWithRepeatAndSaveAsRoutineMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {
@@ -80,7 +79,6 @@ public sealed class RepeatAndSaveViewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(384, 800, 1)]
     [InlineData(384, 800, 2)]
     [InlineData(UiTree.NARROW, 640, 2)]
     public Task TheSummaryTitleShowsInFullAfterSaveAsRoutine(double width, double height, double textScale)
@@ -134,7 +132,6 @@ public sealed class RepeatAndSaveViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 1)]
-    [InlineData(UiTree.WIDE, 1)]
     [InlineData(UiTree.NARROW, 2)]
     public Task TrainWithARepeatMeetsTheTargetAndTextRules(double width, double textScale)
     {

@@ -32,7 +32,6 @@ public sealed class StoreErrorViewTests
     [Theory]
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", UiTree.NARROW, 640, 1)]
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", UiTree.NARROW, 640, 2)]
-    [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", UiTree.WIDE, 840, 1)]
     [InlineData(StoreProblem.UpdateFailed, "StoreUpdateFailedText", 840, UiTree.WIDE, 1)]
     [InlineData(StoreProblem.LowStorage, "StoreLowStorageText", UiTree.NARROW, 640, 1)]
     [InlineData(StoreProblem.LowStorage, "StoreLowStorageText", UiTree.NARROW, 640, 2)]

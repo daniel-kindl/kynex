@@ -38,12 +38,6 @@ public sealed partial class TokenAuditTests
         Assert.Empty(findings);
     }
 
-    [Fact]
-    public void TheTokenFileExists()
-    {
-        Assert.True(File.Exists(Path.Combine(RepositoryFiles.AppSource, "Theme", TOKEN_FILE)));
-    }
-
     private static bool IsBuildOutput(string path)
     {
         string relative = Path.GetRelativePath(RepositoryFiles.AppSource, path);

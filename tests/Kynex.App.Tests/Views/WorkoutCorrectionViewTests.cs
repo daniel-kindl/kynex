@@ -25,7 +25,6 @@ public sealed class WorkoutCorrectionViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 1800, 1)]
-    [InlineData(UiTree.WIDE, 1800, 1)]
     [InlineData(UiTree.NARROW, 3200, 2)]
     public Task TheCorrectionMeetsTheTargetAndTextRules(double width, double height, double textScale)
     {

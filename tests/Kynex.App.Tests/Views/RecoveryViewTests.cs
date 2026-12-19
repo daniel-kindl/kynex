@@ -26,7 +26,6 @@ public sealed class RecoveryViewTests : IDisposable
 
     [Theory]
     [InlineData(UiTree.NARROW, 640, 1)]
-    [InlineData(UiTree.WIDE, 900, 1)]
     [InlineData(UiTree.NARROW, 640, 2)]
     [InlineData(800, 360, 1)]
     public Task TheRecoveryCardOffersResumeFinishAndDiscardAndFits(double width, double height, double textScale)

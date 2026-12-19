@@ -11,13 +11,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     shell: bash
 
 jobs:
-  verify:
-    name: Verify
+  build-test:
+    name: Build and test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -27,39 +31,85 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
+          cache: true
+          cache-dependency-path: |
+            src/Kynex.App/packages.lock.json
+            src/Kynex.Core/packages.lock.json
+            src/Kynex.Infrastructure/packages.lock.json
+            tests/Kynex.App.Tests/packages.lock.json
+            tests/Kynex.Core.Tests/packages.lock.json
+            tests/Kynex.Infrastructure.Tests/packages.lock.json
+            tests/Kynex.ReleaseTool.Tests/packages.lock.json
+            tools/Kynex.ReleaseTool/packages.lock.json
       - name: Restore and audit dependencies
         run: dotnet restore Kynex.slnx --locked-mode
       - name: Build
         run: dotnet build Kynex.slnx --configuration Release --no-restore -warnaserror
       - name: Test
-        run: dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restore
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/verify
+          dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restore 2>&1 | tee artifacts/verify/test.log
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-failure-logs
+          path: artifacts/verify/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      AVALONIA_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            src/Kynex.App/packages.lock.json
+            src/Kynex.Core/packages.lock.json
+            src/Kynex.Infrastructure/packages.lock.json
+            tests/Kynex.App.Tests/packages.lock.json
+            tests/Kynex.Core.Tests/packages.lock.json
+            tests/Kynex.Infrastructure.Tests/packages.lock.json
+            tests/Kynex.ReleaseTool.Tests/packages.lock.json
+            tools/Kynex.ReleaseTool/packages.lock.json
+      - name: Restore dependencies
+        run: dotnet restore Kynex.slnx --locked-mode
       - name: Verify C# formatting
         run: dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
+
+  repo-checks:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       - name: Verify repository format
         # The checks are copies of the dkstack checks with Kynex changes.
         # scripts/dkstack-hashes.json pins each copy under kynex-bootstrap.
-        run: |
-          node scripts/check-maps.mjs
-          node scripts/check-context.mjs
-          node scripts/check-dashes.mjs
-          node scripts/check-project-writing.mjs
-          node scripts/check-links.mjs
-          node scripts/check-consumer.mjs --tag kynex-bootstrap
-          node scripts/check-release-workflow.mjs
-          node --test scripts/check-release-workflow.test.mjs
-          node --test scripts/perf-001-summary.test.mjs
-          node --test scripts/perf-001.test.mjs
-          node scripts/check-evidence-ledger.mjs
-          node --test scripts/check-evidence-ledger.test.mjs
+        run: bash scripts/verify.sh --repo
       - name: Verify ADRs and titles
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -77,6 +127,24 @@ jobs:
               done
           fi
 
+  verify:
+    name: Verify
+    needs: [build-test, format, repo-checks]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check portable verification results
+        env:
+          BUILD_TEST: ${{ needs.build-test.result }}
+          FORMAT: ${{ needs.format.result }}
+          REPO_CHECKS: ${{ needs.repo-checks.result }}
+        run: |
+          if [[ "$BUILD_TEST" != "success" || "$FORMAT" != "success" || "$REPO_CHECKS" != "success" ]]; then
+            echo "Verify failed: build-test=$BUILD_TEST format=$FORMAT repo-checks=$REPO_CHECKS" >&2
+            exit 1
+          fi
+
   android:
     name: Android host
     runs-on: ubuntu-24.04
@@ -92,6 +160,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
       - name: Install the Android workload
         # Pin the workload set that the device evidence used.
         run: dotnet workload install android --version 11.0.100.1
@@ -101,8 +171,10 @@ jobs:
         # Restore with the Release configuration, so NuGet downloads the ReadyToRun packs.
         run: dotnet restore src/Kynex.Android/Kynex.Android.csproj --locked-mode -p:Configuration=Release
       - name: Build
+        # Build the reference ARM64 ABI here; release.yml builds the universal multi-ABI APK.
         run: >-
           dotnet build src/Kynex.Android/Kynex.Android.csproj --configuration Release --no-restore -warnaserror
+          -p:KynexAndroidRids=android-arm64
           -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME_21_X64"
       - name: Verify C# formatting
         run: dotnet format src/Kynex.Android/Kynex.Android.csproj --verify-no-changes --no-restore --severity info

@@ -130,7 +130,19 @@ internal sealed class TemporaryDatabase : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        ClearStorePool(Path);
         Directory.Delete(_folder, recursive: true);
+    }
+
+    internal static void ClearStorePool(string path)
+    {
+        using SqliteConnection connection = new(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            DefaultTimeout = 30,
+        }.ToString());
+        SqliteConnection.ClearPool(connection);
     }
 }

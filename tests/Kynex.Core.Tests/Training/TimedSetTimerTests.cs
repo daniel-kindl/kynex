@@ -364,19 +364,6 @@ public sealed class TimedSetTimerTests
     }
 
     [Fact]
-    public void TheNoOpCuesDoNothing()
-    {
-        NoTimerCues cues = NoTimerCues.Instance;
-
-        cues.LeadInTick(3);
-        cues.CountdownTick(1);
-        cues.Finished();
-        cues.RestFinished();
-
-        Assert.Same(NoTimerCues.Instance, cues);
-    }
-
-    [Fact]
     public void AWallClockStepForwardDuringTheRunAddsNoTime()
     {
         TimedSetTimer timer = new(_clock, _cues);

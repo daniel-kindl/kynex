@@ -2,11 +2,13 @@
 # Runs the Kynex Android host smoke checks on a connected device (issue #6).
 #
 # Usage: scripts/android-smoke.sh [--serial SERIAL] [--out DIR] [--timeout SECONDS]
-#                                 [--grant]
+#                                 [--grant] [--keep]
 #
 # --grant grants the runtime permissions with "pm grant" after install, for
 # devices without a person to answer the prompts (for example an emulator).
 # Without it, a person answers the real permission prompts on the device.
+# --keep keeps the smoke app installed after the run. Without it, the smoke
+# package is removed on exit so the device stays clean.
 #
 # The script builds and installs a clean Release APK, launches the harness
 # with the intent extra "smoke", and reads the harness results from logcat
@@ -20,6 +22,8 @@ SERIAL=""
 OUT_DIR=""
 TIMEOUT=240
 GRANT=false
+KEEP=false
+INSTALLED=false
 # Smoke builds use their own application ID, like a debug build. The clean
 # install below can then never remove the data of a real Kynex install.
 PACKAGE=dev.danielkindl.kynex.smoke
@@ -57,6 +61,7 @@ while [[ $# -gt 0 ]]; do
     --out) need_value "$@"; OUT_DIR="$2"; shift 2 ;;
     --timeout) need_value "$@"; TIMEOUT="$2"; shift 2 ;;
     --grant) GRANT=true; shift ;;
+    --keep) KEEP=true; shift ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -81,9 +86,21 @@ mkdir -p "$OUT_DIR"
 ADB=(adb)
 [[ -n "$SERIAL" ]] && ADB+=(-s "$SERIAL")
 
+cleanup() {
+  if [[ "$KEEP" != true && "$INSTALLED" == true ]]; then
+    "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
 if [[ ! -f "$PROJECT" ]]; then
   echo "FAIL build: $PROJECT does not exist" >&2
   exit 1
+fi
+
+if [[ "$("${ADB[@]}" get-state 2>/dev/null | tr -d '\r')" != "device" ]]; then
+  echo "FAIL device: no authorized Android device found (use --serial when multiple devices are connected)" >&2
+  exit 2
 fi
 
 echo "== Build ($FRAMEWORK, Release)"
@@ -109,6 +126,7 @@ echo "== Device"
 echo "== Clean install"
 "${ADB[@]}" uninstall "$PACKAGE" >/dev/null 2>&1 || true
 "${ADB[@]}" install "$APK" >/dev/null
+INSTALLED=true
 
 if [[ "$GRANT" == true ]]; then
   echo "== Grant runtime permissions (pm grant)"

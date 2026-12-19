@@ -16,15 +16,8 @@ namespace Kynex.App.Tests.Theme;
 /// The circle of a radio button and the box of a check box stay on the center line of the first line
 /// of their label at each font setting, also when the label wraps (issue #129).
 /// </summary>
-public sealed class GlyphAlignmentTests : IDisposable
+public sealed class GlyphAlignmentTests
 {
-    private readonly TestWorkspace _workspace = new();
-
-    public void Dispose()
-    {
-        _workspace.Dispose();
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
