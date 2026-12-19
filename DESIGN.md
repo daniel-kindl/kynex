@@ -250,7 +250,7 @@ All controls and surfaces have corners with a 12 dp radius. Buttons and fields h
 - **Destructive:** a secondary button with Danger Text and the trash icon before its text (`Button.destructive`). Use it for each action that deletes data, such as Delete workout, Delete routine, Discard or Forget sensor. In a set header and a row it is the trash icon only. It is never quiet text. An action that deletes a workout, a set, an exercise or a routine asks a named question first. Forget sensor acts at once, because it deletes no training data.
 - **Icon:** no background, with a 24 dp icon and 12 dp padding, so the target is 48 dp. Each icon button has an accessible name.
 - **Choice** (`ToggleButton.choice`): an outlined segment for one of a few options, such as a timer alert or Warm-up. The chosen one has a raised surface, a 2 dp Signal Blue border and a semibold label.
-- **Bottom bar** (`Border.bar`): a sub-screen with one main action that ends it has it in the bottom bar, such as Save zones or Done. A tab screen and a prompt tied to a state, such as Allow Bluetooth or Save a copy, keep the action next to its text.
+- **Bottom bar** (`Border.bar`): a sub-screen with one main action that ends it has it in the bottom bar, such as Save zones or Done. A tab screen and a prompt tied to a state, such as Allow Bluetooth or Save a copy, keep the action next to its text. On Backup and restore, Save backup file is in the bottom bar. Open backup file and a merge Restore are confirm buttons.
 - **Row menu:** an exercise row has a ⋮ button. It opens Move up, Move down and Remove in the row (`ActivityActionsView`). The workout sheet, the routine editor and Edit workout share it.
 
 ### Steppers
@@ -388,3 +388,4 @@ A question over the screen on Raised Slate, with a 12 dp radius and 24 dp paddin
 - 2026-12-19, superseded: the timer alerts as outline pills with a check mark. They are choice segments.
 - 2026-12-19, approved: the rest strip capsule is 56 dp, as each capsule in a workout.
 - 2026-12-19, approved: fewer and shorter hints on Backup, the store error screen and the routine editor. The data safety warnings stay.
+- 2026-12-19, approved: Save backup file in the bottom bar of Backup and restore. Last time keeps the wording "3 sets of 65 kg × 5".

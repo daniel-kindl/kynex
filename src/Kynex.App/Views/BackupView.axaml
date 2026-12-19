@@ -4,7 +4,7 @@
              x:Class="Kynex.App.Views.BackupView"
              x:DataType="screens:BackupViewModel">
     <Grid>
-        <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowsScreen}">
+        <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding ShowsScreen}">
             <!-- The header has only Back. The title is in the body, so it wraps there with the largest font. -->
             <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
                 <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
@@ -45,7 +45,6 @@
                         <Border Classes="surface" IsVisible="{Binding HasStatus}">
                             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Border>
-                        <Button Classes="primary" Command="{Binding ExportCommand}" Content="{StaticResource SaveBackup}" />
                     </StackPanel>
 
                     <!-- Restore a backup file: preview, a choice for each difference, then the restore (R17). -->
@@ -72,7 +71,7 @@
                                 <TextBlock x:Name="RestorePasswordLabel" Classes="label" Text="{StaticResource LabelRestorePassword}" TextWrapping="Wrap" />
                                 <TextBox Text="{Binding Restore.Password}" PasswordChar="•" TextInputOptions.ContentType="Password" AutomationProperties.Name="{StaticResource LabelRestorePassword}" AutomationProperties.LabeledBy="{Binding #RestorePasswordLabel}" />
                             </StackPanel>
-                            <Button Classes="primary" Command="{Binding Restore.OpenCommand}" Content="{StaticResource OpenBackupFile}" />
+                            <Button Classes="confirm" HorizontalAlignment="Stretch" Command="{Binding Restore.OpenCommand}" Content="{StaticResource OpenBackupFile}" />
                         </StackPanel>
 
                         <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding Restore.HasPreview}">
@@ -141,8 +140,8 @@
                                 <TextBlock Text="{StaticResource RestoreChoicesMissing}" TextWrapping="Wrap" IsVisible="{Binding Restore.ChoicesMissing}" />
                             </StackPanel>
 
-                            <!-- Replace deletes the data that the backup does not have, so its action is red. Merge keeps all data. -->
-                            <Button HorizontalAlignment="Stretch" Classes.primary="{Binding !Restore.IsReplace}" Classes.destructive="{Binding Restore.IsReplace}" Command="{Binding Restore.RestoreCommand}" Content="{StaticResource RestoreRun}" />
+                            <!-- Replace deletes the data that the backup does not have, so its action is red. Merge keeps all data, so it is a confirm button. -->
+                            <Button HorizontalAlignment="Stretch" Classes.confirm="{Binding !Restore.IsReplace}" Classes.destructive="{Binding Restore.IsReplace}" Command="{Binding Restore.RestoreCommand}" Content="{StaticResource RestoreRun}" />
                             <Button Classes="quiet" HorizontalAlignment="Stretch" Command="{Binding Restore.CancelCommand}" Content="{StaticResource Cancel}" />
                         </StackPanel>
                     </StackPanel>
@@ -155,6 +154,13 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+
+            <!-- The one main action of the screen at the bottom, in reach of one thumb. It saves with the password above. -->
+            <Border Grid.Row="2" Classes="bar">
+                <Panel MaxWidth="{StaticResource ContentMaxWidth}">
+                    <Button Classes="primary" Command="{Binding ExportCommand}" Content="{StaticResource SaveBackup}" />
+                </Panel>
+            </Border>
         </Grid>
 
         <!-- The question before a replace, which deletes the data that the backup does not have. It scrolls with the
