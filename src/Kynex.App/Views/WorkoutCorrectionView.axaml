@@ -145,10 +145,11 @@
                         <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                         <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                     </Grid>
-                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. Cancel holds
+                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. The
+                         visible text is "Cancel" so Save keeps its room, and the name says what it cancels. Cancel holds
                          its own gap, so a lone Save fills the row. -->
                     <Grid ColumnDefinitions="Auto,*">
-                        <Button Classes="quiet" Padding="8" Margin="0,0,8,0" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource CancelCorrection}" />
+                        <Button Classes="quiet" Padding="8" Margin="0,0,8,0" Command="{Binding CancelEditCommand}" IsVisible="{Binding IsCorrecting}" Content="{StaticResource Cancel}" AutomationProperties.Name="{StaticResource CancelCorrection}" />
                         <Button Grid.Column="1" Classes="confirm" HorizontalAlignment="Stretch" MinHeight="{StaticResource PrimaryTargetHeight}" Command="{Binding SaveSetCommand}" Content="{Binding SaveSetLabel}" />
                     </Grid>
                 </StackPanel>

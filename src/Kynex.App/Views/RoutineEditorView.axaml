@@ -118,10 +118,11 @@
                     <!-- The same rows as a set card, with the compact capsule, since this is not a workout. -->
                     <views:SetEntryView Classes="compact" DataContext="{Binding Entry}" />
 
-                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. Cancel holds
+                    <!-- Cancel is quiet text, and Save fills the rest of the row with the action border, as in a set card. The
+                         visible text is "Cancel" so Save keeps its room, and the name says what it cancels. Cancel holds
                          its own gap, so a lone Save fills the row. -->
                     <Grid ColumnDefinitions="Auto,*">
-                        <Button Classes="quiet" Padding="8" Margin="0,0,8,0" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource CancelTarget}" />
+                        <Button Classes="quiet" Padding="8" Margin="0,0,8,0" Command="{Binding CancelTargetCommand}" IsVisible="{Binding IsEditingTarget}" Content="{StaticResource Cancel}" AutomationProperties.Name="{StaticResource CancelTarget}" />
                         <Button Grid.Column="1" Classes="confirm" HorizontalAlignment="Stretch" MinHeight="{StaticResource PrimaryTargetHeight}" Command="{Binding SaveTargetCommand}" Content="{Binding SaveTargetLabel}" />
                     </Grid>
                     <!-- The message shows next to the control that caused it, so it is in view. -->
