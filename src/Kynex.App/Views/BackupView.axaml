@@ -38,11 +38,11 @@
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                             <TextBlock Grid.Column="1" Classes="label hint" Text="{StaticResource BackupWithoutPasswordHint}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
+                        <Grid x:Name="ExportInputStatus" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}" IsVisible="{Binding HasInputStatus}">
                             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
                             <TextBlock Grid.Column="1" Text="{Binding InputStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Grid>
-                        <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                        <Border x:Name="ExportStatus" Classes="surface" IsVisible="{Binding HasStatus}">
                             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                         </Border>
                     </StackPanel>
