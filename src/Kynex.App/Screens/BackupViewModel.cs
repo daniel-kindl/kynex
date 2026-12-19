@@ -134,6 +134,8 @@ internal sealed class BackupViewModel : Screen
             result = await _backup.Commands.ExportAsync(output, password, ScreenContext.NoCancel).ConfigureAwait(true);
         }
 
+        // A result equal to the last one must still change, so the view brings it into view again.
+        Status = null;
         Status = (result.Failure, password is null) switch
         {
             (BackupFailure.None, true) => Context.Formatter.Format(TextKey.BACKUP_SAVED_PLAIN, Context.Formatter.Count(result.Value!.Counts.Workouts)),
