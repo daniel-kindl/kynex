@@ -408,15 +408,14 @@
 
     <!-- Heart rate zones -->
     <x:String x:Key="ZonesTitle">Heart rate zones</x:String>
-    <x:String x:Key="ZonesEstimate">Zones are a rough estimate, not a medical threshold.</x:String>
-    <x:String x:Key="ZonesFutureOnly">A change applies to workouts that start after it. Each earlier workout keeps its zones.</x:String>
+    <x:String x:Key="ZonesEstimate">Zones are an estimate, not a medical threshold. A change applies to new workouts.</x:String>
     <x:String x:Key="LabelZoneAge">Age in years, optional</x:String>
     <x:String x:Key="LabelZoneMaximum">Maximum heart rate (bpm), optional</x:String>
     <x:String x:Key="HintZoneMaximum">It replaces the estimate from your age.</x:String>
     <x:String x:Key="ZonesMaximumTitle">Maximum heart rate</x:String>
-    <x:String x:Key="HintZoneLimits">Each limit is a percent of your maximum heart rate.</x:String>
+    <x:String x:Key="HintZoneLimits">The start of each zone, in percent of your maximum heart rate.</x:String>
+    <x:String x:Key="PercentSign">%</x:String>
     <x:String x:Key="ZoneLimitsTitle">Zone limits</x:String>
-    <x:String x:Key="ZonesPreviewTitle">Your zones</x:String>
     <x:String x:Key="SaveZones">Save zones</x:String>
     <x:String x:Key="UseDefaultZones">Use the default limits</x:String>
     <x:String x:Key="RecalculateZones">Recalculate using current zones</x:String>

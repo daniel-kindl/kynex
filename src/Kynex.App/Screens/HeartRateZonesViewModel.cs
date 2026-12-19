@@ -28,6 +28,11 @@ internal sealed class HeartRateZonesViewModel : Screen
         }
 
         Limits.Add(new ZoneLimitEntry(context.Formatter.Format(TextKey.ZONE_LIMIT_TOP, context.Formatter.Count(ZoneSettings.ZoneCount))));
+        for (int index = 0; index < ZoneSettings.ZoneCount; index++)
+        {
+            Rows.Add(new ZoneRow(index + 1, context.Formatter.Format(TextKey.ZONE_NAME, context.Formatter.Count(index + 1)), Limits[index]));
+        }
+
         SaveCommand = new AsyncCommand(SaveAsync);
         DefaultsCommand = new AsyncCommand(UseDefaultsAsync);
         BackCommand = CreateBackCommand();
@@ -50,6 +55,12 @@ internal sealed class HeartRateZonesViewModel : Screen
 
     /// <summary>Gets the six zone limits: the start of each zone, then the end of the top zone.</summary>
     public ObservableCollection<ZoneLimitEntry> Limits { get; } = [];
+
+    /// <summary>
+    /// Gets the rows of the zone table: each zone with the field of its start and its saved range. The end of the top
+    /// zone has no row: it stays in <see cref="Limits"/>, so a save keeps it.
+    /// </summary>
+    public ObservableCollection<ZoneRow> Rows { get; } = [];
 
     /// <summary>Gets the saved state: not configured, or the maximum heart rate and its source.</summary>
     public string StateText
@@ -141,6 +152,11 @@ internal sealed class HeartRateZonesViewModel : Screen
             Zones.Add(new DetailLine(
                 Context.Formatter.Format(TextKey.ZONE_NAME, Context.Formatter.Count(index + 1)),
                 Context.Formatter.Format(TextKey.HEART_RATE_RANGE, Context.Formatter.Count(boundaries[index]), Context.Formatter.Count(top))));
+        }
+
+        for (int index = 0; index < Rows.Count; index++)
+        {
+            Rows[index].Range = index < Zones.Count ? Zones[index].Value : string.Empty;
         }
 
         HasZones = Zones.Count > 0;
