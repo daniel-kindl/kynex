@@ -18,6 +18,7 @@ namespace Kynex.App.Screens;
 internal sealed class RoutineEditorViewModel : Screen
 {
     private Routine? _routine;
+    private Guid? _openActionsId;
     private DisplayUnits _units = DisplayUnits.Default;
     private Guid? _selectedId;
 
@@ -435,7 +436,17 @@ internal sealed class RoutineEditorViewModel : Screen
                 }),
                 new AsyncCommand(() => MoveAsync(activityId, index - 1, count), () => index > 0),
                 new AsyncCommand(() => MoveAsync(activityId, index + 1, count), () => index < count - 1),
-                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))));
+                new AsyncCommand(() => AskRemoveActivityAsync(activityId, name))))
+        {
+            // The menu stays open when a move makes new rows, so the focus can stay on the move button.
+            IsActionsOpen = activityId == _openActionsId,
+            ActionsName = Context.Formatter.Format(TextKey.ACTIONS_NAME, name),
+            ToggleActionsCommand = new AsyncCommand(() =>
+            {
+                _openActionsId = ActivityItem.ToggleActions(Activities, activityId);
+                return Task.CompletedTask;
+            }),
+        };
     }
 
     /// <summary>Moves an activity, then gives the focus to the same move button, or to the other one at an end of the list.</summary>

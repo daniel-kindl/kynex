@@ -309,6 +309,85 @@
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>
 
+    <!-- The capsule stepper: − value + in one outlined box with round ends, on every screen. The steppers inside have no
+         fill and no outline, so the box is one control. It keeps its own width and ends on the right edge, also under its
+         label, so the capsules of a screen line up. The compact capsule has the normal 48 dp targets, outside a workout. -->
+    <Style Selector="Border.capsule">
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Border.capsule Button.stepper">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
+    </Style>
+    <Style Selector="Border.capsule.compact, .compact Border.capsule">
+        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+    </Style>
+    <Style Selector="Border.capsule.compact Button.stepper, .compact Border.capsule Button.stepper">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="MinWidth" Value="{StaticResource TargetSize}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CompactRoundRadius}" />
+    </Style>
+    <!-- The value between the inline steppers: no fill and no visible outline. The outline keeps its width, so focus and a
+         changed value still show it in blue. These styles come before the changed style, so that one wins. -->
+    <Style Selector="TextBox.metric.inline">
+        <Setter Property="MinWidth" Value="{StaticResource InlineValueWidth}" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.metric.inline /template/ Border#PART_BorderElement, TextBox.metric.inline:pointerover /template/ Border#PART_BorderElement, TextBox.metric.inline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="TextBox.metric.inline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <Style Selector=".compact Border.capsule TextBox.metric">
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+    </Style>
+    <!-- The confirm action inside a card, such as Save set N: a secondary button with the action border, so it stands out
+         from Cancel without a second primary button on the screen. -->
+    <Style Selector="Button.confirm">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <Style Selector="Button.confirm:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
+    <!-- The bottom bar of a screen with one main action: one tonal step above the canvas, with a line at its top edge,
+         so it reads as one fixed bar. -->
+    <Style Selector="Border.bar">
+        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+
+    <!-- A choice, such as a timer alert or a warm-up set: an outlined segment. The chosen one has a raised surface, a 2 dp
+         action border and a semibold label, so the state does not depend on color only. -->
+    <Style Selector="ToggleButton.choice">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="MinHeight" Value="{StaticResource TargetSize}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ToggleButton.choice:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.choice:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.choice:checked">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
     <!-- A value that differs from the one offered, until the set is saved. A 2 dp Signal Blue outline. Its help text says
          "Changed from ...", so color is not the only cue. Focus keeps the same blue, so the focus ring is the thicker line. -->
     <Style Selector="TextBox.metric.changed">

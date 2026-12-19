@@ -14,6 +14,25 @@ internal sealed partial class SqliteSessionUnit
         return FindLastTimeActivity(exercise) is { } activityId ? ReadWorkingMeasurements(activityId) : [];
     }
 
+    public LastTimeSets? FindLastTime(ExerciseSnapshot exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return FindLastTimeActivity(exercise) is { } activityId ? new LastTimeSets(ReadSessionStart(activityId), ReadWorkingMeasurements(activityId)) : null;
+    }
+
+    /// <summary>Reads the start of the session of an activity: the start of its first active period.</summary>
+    /// <param name="activityId">The activity.</param>
+    /// <returns>The start.</returns>
+    private DateTimeOffset ReadSessionStart(string activityId)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT min(p.started_utc) FROM session_active_period AS p JOIN session_activity AS a ON a.session_id = p.session_id "
+            + "WHERE a.id = $activity;";
+        _ = command.Parameters.AddWithValue("$activity", activityId);
+        return StoredValue.ToInstant((string)command.ExecuteScalar()!);
+    }
+
     /// <summary>
     /// Finds the activity of the exercise in the newest completed session that has a working set of it. An activity with an
     /// identifier matches by the identifier or the built-in key. An activity from schema 1 has neither, so it matches by name

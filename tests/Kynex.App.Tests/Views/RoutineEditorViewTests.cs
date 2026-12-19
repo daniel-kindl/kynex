@@ -53,6 +53,7 @@ public sealed class RoutineEditorViewTests : IDisposable
             await editor.AddExerciseAsync(TestWorkspace.PullUp).ConfigureAwait(true);
             await UiTree.WaitAsync().ConfigureAwait(true);
             string squat = editor.Activities[0].Name;
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, Fill("ActionsName", squat))).ConfigureAwait(true);
             Button down = UiTree.Find<Button>(window, Fill("MoveDownName", squat));
             _ = down.Focus(NavigationMethod.Tab);
 

@@ -227,12 +227,12 @@ public sealed class WorkoutSessionCommands
     /// </summary>
     /// <param name="exercise">The exercise.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The values in set order, or an empty list when no completed workout has a working set of the exercise.</returns>
+    /// <returns>The values in set order with the start of their workout, or null when no completed workout has a working set of the exercise.</returns>
     /// <exception cref="WorkoutStoreException">The store could not read.</exception>
-    public Task<IReadOnlyList<SetMeasurement>> FindLastTimeAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
+    public Task<LastTimeSets?> FindLastTimeAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(exercise);
-        return _repository.ReadAsync(FIND_LAST_TIME, unit => unit.FindLastTimeSets(exercise), cancellationToken);
+        return _repository.ReadAsync(FIND_LAST_TIME, unit => unit.FindLastTime(exercise), cancellationToken);
     }
 
     /// <summary>Adds a cardio activity at the end of a draft or active session. All its values start absent.</summary>

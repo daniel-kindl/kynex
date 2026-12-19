@@ -83,7 +83,8 @@ public sealed class ViewPatternTests
         Assert.All(finish, button => Assert.DoesNotContain("destructive", (string?)button.Attribute("Classes") ?? string.Empty, StringComparison.Ordinal));
         Assert.All(finish, button => Assert.DoesNotContain("danger", (string?)button.Attribute("Classes") ?? string.Empty, StringComparison.Ordinal));
         Assert.Equal("{Binding Restore.IsReplace}", (string?)restore.Attribute("Classes.destructive"));
-        Assert.Equal("{Binding !Restore.IsReplace}", (string?)restore.Attribute("Classes.primary"));
+        // Save backup file is the one primary action of the screen, so a merge restore is a confirm button.
+        Assert.Equal("{Binding !Restore.IsReplace}", (string?)restore.Attribute("Classes.confirm"));
     }
 
     private static bool HasWarningIcon(XElement block)

@@ -12,7 +12,7 @@ namespace Kynex.App.Views;
 
 /// <summary>
 /// The view of the active workout. The code moves the focus only: into a question, the picker or the workout sheet when it opens, and
-/// back to the workout when it closes. It also scrolls a running timed-set ring into view.
+/// back to the workout when it closes. It also scrolls a running timed-set ring, and the next set after a completed one, into view.
 /// </summary>
 [SuppressMessage(
     "Maintainability",
@@ -23,6 +23,8 @@ public sealed partial class ActiveWorkoutView : UserControl
     private ActiveWorkoutViewModel? _screen;
     private bool _sheetClosed;
     private Guid? _openedSetId;
+    private Guid? _loggedExercise;
+    private int _loggedSets;
 
     /// <summary>Initializes a new instance of the <see cref="ActiveWorkoutView"/> class.</summary>
     public ActiveWorkoutView()
@@ -38,6 +40,9 @@ public sealed partial class ActiveWorkoutView : UserControl
         _screen = DataContext as ActiveWorkoutViewModel;
         _screen?.PropertyChanged += OnScreenChanged;
         _screen?.Timed.PropertyChanged += OnTimedChanged;
+        // A view made again, such as after the sensor screen, starts from the sets already done, so the next set scrolls.
+        _loggedExercise = _screen?.Selected?.ActivityId;
+        _loggedSets = _screen?.Selected?.Sets.Count ?? 0;
         base.OnDataContextChanged(e);
     }
 
@@ -57,10 +62,30 @@ public sealed partial class ActiveWorkoutView : UserControl
             Dispatcher.UIThread.Post(() => MoveFocusForSet(_openedSetId, closed), DispatcherPriority.Loaded);
         }
 
+        if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.EntryTitle), StringComparison.Ordinal))
+        {
+            ScrollToNextSet();
+        }
+
         if (string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.ShowsWorkout), StringComparison.Ordinal)
             || string.Equals(e.PropertyName, nameof(ActiveWorkoutViewModel.IsSheetOpen), StringComparison.Ordinal))
         {
             Dispatcher.UIThread.Post(MoveFocus, DispatcherPriority.Loaded);
+        }
+    }
+
+    private void ScrollToNextSet()
+    {
+        // Each done set adds a row above the current set, so the card moves down. After a set of the same exercise
+        // is done, the card scrolls into view above the bottom bar. An edit or another exercise leaves the scroll as it is.
+        Guid? exercise = _screen?.Selected?.ActivityId;
+        int sets = _screen?.Selected?.Sets.Count ?? 0;
+        bool added = exercise is not null && exercise == _loggedExercise && sets > _loggedSets;
+        _loggedExercise = exercise;
+        _loggedSets = sets;
+        if (added)
+        {
+            Dispatcher.UIThread.Post(CurrentSet.BringIntoView, DispatcherPriority.Loaded);
         }
     }
 

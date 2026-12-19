@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.HeartRateZonesView"
              x:DataType="screens:HeartRateZonesViewModel">
     <Grid RowDefinitions="Auto,*,Auto">
@@ -17,7 +18,6 @@
                 <StackPanel Spacing="{StaticResource Space3}">
                     <TextBlock Classes="title" Text="{StaticResource ZonesTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
                     <TextBlock Classes="label hint" Text="{StaticResource ZonesEstimate}" TextWrapping="Wrap" />
-                    <TextBlock Classes="label hint" Text="{StaticResource ZonesFutureOnly}" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- A save shows a success line. A problem shows in a card with the alert icon. -->
@@ -33,13 +33,6 @@
                         </Grid>
                     </Border>
                 </Panel>
-
-                <!-- The saved zones. The not configured state shows no zone. -->
-                <StackPanel Spacing="{StaticResource Space3}">
-                    <TextBlock Classes="heading" Text="{StaticResource ZonesPreviewTitle}" AutomationProperties.HeadingLevel="2" />
-                    <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding Zones}" IsVisible="{Binding HasZones}" ItemTemplate="{StaticResource DetailLineTemplate}" />
-                </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space3}">
                     <Border Classes="divider" Margin="0,0,0,8" />
@@ -59,27 +52,38 @@
                     <Border Classes="divider" Margin="0,0,0,8" />
                     <TextBlock Classes="heading" Text="{StaticResource ZoneLimitsTitle}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="label hint" Text="{StaticResource HintZoneLimits}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding Limits}">
+                    <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" />
+                    <!-- One row for each zone: the color, the name, the start in percent and the saved range in bpm. The range
+                         goes under the row when both do not fit. The end of zone 5 has no field. It stays in the limits, so a save keeps it. -->
+                    <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource Space3}" />
+                                <StackPanel Spacing="{StaticResource Space2}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="screens:ZoneLimitEntry">
-                                <StackPanel Spacing="{StaticResource Space1}">
-                                    <TextBlock x:Name="LimitLabel" Classes="label" Text="{Binding Label}" TextWrapping="Wrap" />
-                                    <TextBox Text="{Binding Text}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{Binding Label}" AutomationProperties.LabeledBy="{Binding #LimitLabel}" />
-                                </StackPanel>
+                            <DataTemplate x:DataType="screens:ZoneRow">
+                                <views:LabelValuePanel Spacing="{StaticResource Space3}">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space3}">
+                                        <Border Width="{StaticResource Space3}" Height="{StaticResource TargetSize}" CornerRadius="4" Background="{Binding Number, Converter={x:Static views:ZoneBrushConverter.Instance}}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="ZoneName" Grid.Column="1" Text="{Binding Name}" MinWidth="{StaticResource ZoneNameWidth}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="2" Classes="tabular" MinWidth="{StaticResource ZoneFieldWidth}" Text="{Binding Start.Text}" TextInputOptions.ContentType="Digits" AutomationProperties.Name="{Binding Start.Label}" AutomationProperties.LabeledBy="{Binding #ZoneName}" VerticalAlignment="Center">
+                                            <TextBox.InnerRightContent>
+                                                <TextBlock Classes="secondary" Text="{StaticResource PercentSign}" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                            </TextBox.InnerRightContent>
+                                        </TextBox>
+                                    </Grid>
+                                    <TextBlock Classes="secondary tabular" Text="{Binding Range}" IsVisible="{Binding HasRange}" TextAlignment="Right" VerticalAlignment="Center" />
+                                </views:LabelValuePanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Classes="quiet" HorizontalAlignment="Left" Margin="-16,0,0,0" Command="{Binding DefaultsCommand}" Content="{StaticResource UseDefaultZones}" />
+                    <Button HorizontalAlignment="Left" Command="{Binding DefaultsCommand}" Content="{StaticResource UseDefaultZones}" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+        <Border Grid.Row="2" Classes="bar">
             <Panel MaxWidth="{StaticResource ContentMaxWidth}">
                 <Button Classes="primary" Command="{Binding SaveCommand}" Content="{StaticResource SaveZones}" />
             </Panel>
