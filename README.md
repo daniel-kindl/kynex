@@ -21,6 +21,20 @@ Kynex needs Android 15 (API 35) or later.
 
 Kynex then checks for a newer release by itself. See [Releases](#releases).
 
+## First use
+
+Kynex opens on Train. Tap Start free workout, or make a routine on Train first. When the first workout starts, Android asks to allow notifications. Without them, pause and resume the workout in the app. To record heart rate, open Settings, Heart rate sensor, and allow Bluetooth when Android asks. The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each workflow with its taps.
+
+## Limits
+
+- Android 15 or later only. No watch app, no GPS and no other platform.
+- English only.
+- One heart rate sensor at a time.
+- No account and no cloud sync. Backup and restore are manual.
+- On the reference device with 1,000 workouts, the move to History and to a workout detail can take longer than the 150 ms target. See [issue 166](https://github.com/daniel-kindl/kynex/issues/166).
+
+The [specification](docs/specifications/kynex.md#3-scope) lists what is removed, deferred and out of scope.
+
 ## Build and check
 
 Install the .NET SDK specified in [global.json](global.json). Run these commands from the repository root:
@@ -32,14 +46,14 @@ dotnet test --solution Kynex.slnx --configuration Release --no-build --no-restor
 dotnet format Kynex.slnx --verify-no-changes --no-restore --severity info
 ```
 
-`Kynex.slnx` contains the portable core, the SQLite store, the workout UI and their tests. It does not need the Android SDK.
+`Kynex.slnx` contains the portable core, the SQLite store, the workout UI, the release tool and their tests. It does not need the Android SDK.
 The tests use xunit v3 on Microsoft.Testing.Platform. `global.json` selects this test runner for `dotnet test`.
 
 - `src/Kynex.Core` has the workout session lifecycle, the exercise catalog, routines and their commands. It has no database or platform package.
 - `src/Kynex.App` has the workout UI in AXAML: Train, History, Settings, the active workout, the summary and the detail. Its tests render each screen with Avalonia.Headless. Set `KYNEX_SAVE_CAPTURES=1` to save PNG captures to `tests/Kynex.App.Tests/bin/Release/net11.0/captures`.
 - `src/Kynex.Infrastructure` has the SQLite store. A command reports success only after a durable commit. Each schema step is a SQL file in `Storage/Schema`, and a failed step keeps the old data.
 - [CONTEXT.md](CONTEXT.md) defines the domain terms. Use the Node.js version in [.node-version](.node-version) to run the repository checks.
-Run `scripts/verify.sh --repo` to run all repository checks that the [CI workflow](.github/workflows/verify.yml) runs.
+Run `scripts/verify.sh` before you open a pull request. It runs the commands above and all repository checks that the [CI workflow](.github/workflows/verify.yml) runs. `scripts/verify.sh --repo` runs only the repository checks. [AGENTS.md](AGENTS.md#verification) lists the fast and focused checks.
 
 ## Mutation tests
 
