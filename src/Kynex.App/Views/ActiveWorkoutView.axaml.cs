@@ -40,6 +40,9 @@ public sealed partial class ActiveWorkoutView : UserControl
         _screen = DataContext as ActiveWorkoutViewModel;
         _screen?.PropertyChanged += OnScreenChanged;
         _screen?.Timed.PropertyChanged += OnTimedChanged;
+        // A view made again, such as after the sensor screen, starts from the sets already done, so the next set scrolls.
+        _loggedExercise = _screen?.Selected?.ActivityId;
+        _loggedSets = _screen?.Selected?.Sets.Count ?? 0;
         base.OnDataContextChanged(e);
     }
 
