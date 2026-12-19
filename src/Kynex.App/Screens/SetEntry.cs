@@ -54,6 +54,8 @@ internal sealed class SetEntry : ObservableObject
                 OnPropertyChanged(nameof(ShowDuration));
                 OnPropertyChanged(nameof(ShowDurationInput));
                 OnPropertyChanged(nameof(WeightLabel));
+                OnPropertyChanged(nameof(WeightShortLabel));
+                OnPropertyChanged(nameof(WeightUnitLine));
             }
         }
     }
@@ -67,6 +69,8 @@ internal sealed class SetEntry : ObservableObject
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(WeightLabel));
+                OnPropertyChanged(nameof(WeightShortLabel));
+                OnPropertyChanged(nameof(WeightUnitLine));
             }
         }
     }
@@ -110,6 +114,25 @@ internal sealed class SetEntry : ObservableObject
                 _ => TextKey.LABEL_WEIGHT,
             };
             return _formatter.Format(key, unit);
+        }
+    }
+
+    /// <summary>Gets the short visible label of the weight input. <see cref="WeightLabel"/> stays its accessible name.</summary>
+    public string WeightShortLabel => _formatter.Format(Form switch
+    {
+        MeasurementForm.AssistedReps => TextKey.LABEL_ASSISTANCE_SHORT,
+        MeasurementForm.Bodyweight => TextKey.LABEL_ADDED_LOAD_SHORT,
+        MeasurementForm.WeightAndReps or MeasurementForm.Reps or MeasurementForm.Duration or MeasurementForm.WeightAndDuration or null => TextKey.LABEL_WEIGHT_SHORT,
+        _ => TextKey.LABEL_WEIGHT_SHORT,
+    });
+
+    /// <summary>Gets the unit line under the short weight label, such as "kg" or "kg, optional".</summary>
+    public string WeightUnitLine
+    {
+        get
+        {
+            string unit = _formatter.Format(Unit == WeightUnit.Pounds ? TextKey.UNIT_POUNDS : TextKey.UNIT_KILOGRAMS);
+            return Form == MeasurementForm.Bodyweight ? _formatter.Format(TextKey.LABEL_UNIT_OPTIONAL, unit) : unit;
         }
     }
 

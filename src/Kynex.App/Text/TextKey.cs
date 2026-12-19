@@ -183,6 +183,18 @@ internal static class TextKey
     /// <summary>The label of the added load input. {0} is the unit symbol.</summary>
     internal const string LABEL_ADDED_LOAD = "LabelAddedLoad";
 
+    /// <summary>The short visible label of the weight input in a set card. The unit is on the line below.</summary>
+    internal const string LABEL_WEIGHT_SHORT = "LabelWeightShort";
+
+    /// <summary>The short visible label of the assistance input in a set card.</summary>
+    internal const string LABEL_ASSISTANCE_SHORT = "LabelAssistanceShort";
+
+    /// <summary>The short visible label of the added load input in a set card.</summary>
+    internal const string LABEL_ADDED_LOAD_SHORT = "LabelAddedLoadShort";
+
+    /// <summary>The unit line of an optional input in a set card. {0} is the unit symbol.</summary>
+    internal const string LABEL_UNIT_OPTIONAL = "LabelUnitOptional";
+
     /// <summary>The accessible name of a picker choice. {0} is the name.</summary>
     internal const string ADD_ACTIVITY_NAME = "AddActivityName";
 

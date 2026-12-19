@@ -147,6 +147,11 @@
     <x:String x:Key="LabelWeight">Weight ({0})</x:String>
     <x:String x:Key="LabelAssistance">Assistance ({0})</x:String>
     <x:String x:Key="LabelAddedLoad">Added load ({0}), optional</x:String>
+    <x:String x:Key="SaveSetShort">Save</x:String>
+    <x:String x:Key="LabelWeightShort">Weight</x:String>
+    <x:String x:Key="LabelAssistanceShort">Assistance</x:String>
+    <x:String x:Key="LabelAddedLoadShort">Added load</x:String>
+    <x:String x:Key="LabelUnitOptional">{0}, optional</x:String>
     <x:String x:Key="LabelReps">Reps</x:String>
     <x:String x:Key="LabelDuration">Time (m:ss)</x:String>
     <x:String x:Key="IncreaseWeight">Add one weight step</x:String>
@@ -167,7 +172,6 @@
     <x:String x:Key="CompleteSet">Complete set</x:String>
     <x:String x:Key="SavingSet">Saving set {0}</x:String>
     <x:String x:Key="SaveSet">Save set {0}</x:String>
-    <x:String x:Key="DeleteSet">Delete</x:String>
     <x:String x:Key="CloseSetName">Close {0}</x:String>
     <x:String x:Key="SetInProgress">{0} · in progress</x:String>
     <x:String x:Key="PlannedSetName">{0}, planned, {1}</x:String>

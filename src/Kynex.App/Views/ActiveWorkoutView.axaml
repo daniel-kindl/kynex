@@ -389,23 +389,20 @@
                                         </Button>
                                         <Border Classes="card" Margin="8" IsVisible="{Binding IsOpen}">
                                             <StackPanel Spacing="{StaticResource Space4}">
-                                                <Button Classes="row" Padding="0" Background="{StaticResource TransparentBrush}" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding CloseName}">
-                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space3}">
+                                                <!-- The header closes the card. Delete is the red trash icon on its right. -->
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                                    <Button Classes="row" Padding="0" Background="{StaticResource TransparentBrush}" Command="{Binding EditCommand}" AutomationProperties.Name="{Binding CloseName}">
                                                         <TextBlock Classes="heading" Text="{Binding Number}" VerticalAlignment="Center" />
-                                                        <Path Grid.Column="1" Classes="icon" Data="{StaticResource IconDone}" Stroke="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                                                    </Grid>
-                                                </Button>
-                                                <views:SetEntryView DataContext="{Binding Editor}" x:DataType="screens:SetItem" />
-                                                <WrapPanel ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space2}">
-                                                    <Button Classes="destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
-                                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-                                                            <Path Classes="icon" Data="{StaticResource IconDelete}" />
-                                                            <TextBlock Text="{StaticResource DeleteSet}" VerticalAlignment="Center" Foreground="{Binding $parent[Button].Foreground}" />
-                                                        </StackPanel>
                                                     </Button>
-                                                    <Button Command="{Binding EditCommand}" Content="{StaticResource Cancel}" />
-                                                    <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" />
-                                                </WrapPanel>
+                                                    <Button Grid.Column="1" Classes="icon destructive" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                                        <Path Classes="icon" Data="{StaticResource IconDelete}" />
+                                                    </Button>
+                                                </Grid>
+                                                <views:SetEntryView DataContext="{Binding Editor}" x:DataType="screens:SetItem" />
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                                                    <Button Classes="quiet" Padding="8" Command="{Binding EditCommand}" Content="{StaticResource Cancel}" />
+                                                    <Button Grid.Column="1" Classes="confirm" Padding="8" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}" Content="{StaticResource SaveSetShort}" AutomationProperties.Name="{Binding SaveLabel}" />
+                                                </Grid>
                                             </StackPanel>
                                         </Border>
                                         <Border Classes="divider rowline" Margin="16,0,0,0" />

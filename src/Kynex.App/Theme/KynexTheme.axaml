@@ -309,6 +309,35 @@
         <Setter Property="MinHeight" Value="{StaticResource PrimaryTargetHeight}" />
     </Style>
 
+    <!-- The inline stepper of a set card: round, with no outline, so the card stays calm. The − and + glyphs mark the control. -->
+    <Style Selector="Button.stepper.inline">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource RoundRadius}" />
+    </Style>
+    <!-- The value between the inline steppers: no fill and no visible outline. The outline keeps its width, so focus and a
+         changed value still show it in blue. These styles come before the changed style, so that one wins. -->
+    <Style Selector="TextBox.metric.inline">
+        <Setter Property="MinWidth" Value="{StaticResource InlineValueWidth}" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.metric.inline /template/ Border#PART_BorderElement, TextBox.metric.inline:pointerover /template/ Border#PART_BorderElement, TextBox.metric.inline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource TransparentBrush}" />
+    </Style>
+    <Style Selector="TextBox.metric.inline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+    </Style>
+    <!-- The confirm action inside a card, such as Save set N: a secondary button with the action border, so it stands out
+         from Cancel without a second primary button on the screen. -->
+    <Style Selector="Button.confirm">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+    <Style Selector="Button.confirm:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.confirm:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+    </Style>
+
     <!-- A value that differs from the one offered, until the set is saved. A 2 dp Signal Blue outline. Its help text says
          "Changed from ...", so color is not the only cue. Focus keeps the same blue, so the focus ring is the thicker line. -->
     <Style Selector="TextBox.metric.changed">
