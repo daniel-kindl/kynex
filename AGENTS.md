@@ -25,7 +25,7 @@ These limits apply to every task. A project rule cannot remove them.
 - Specification: [docs/specifications/kynex.md](docs/specifications/kynex.md), the only current one.
 - Database: [docs/database.md](docs/database.md) and the tested example queries in `docs/sql/`.
 - ADRs: `docs/adr/`. The folder does not exist yet. The CI checks it when it exists.
-- Users and developers: the [README](README.md). An Android app for users is not available yet.
+- Users and developers: the [README](README.md). Users install the signed APK from GitHub Releases.
 - Evidence: `docs/evidence/`.
 - Operators: none. Kynex is a local-first app and has no service to operate.
 - Changes: the [changelog](CHANGELOG.md).
