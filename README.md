@@ -6,7 +6,7 @@ The [specification](docs/specifications/kynex.md) is the only current descriptio
 
 - **Train, History, Settings.** Train starts a saved routine, a free workout or a repeat, and resumes an open workout. History shows each workout and corrects it. Settings has the rest timer, the heart rate sensor, the zones, backup and restore, Export database and Updates.
 - **Logging first.** The set inputs start from the last time or from the routine. One tap on Complete set saves a set and starts the rest timer. Kynex says that a set is saved only after the database commit.
-- **Timed sets.** On `main`, not yet released: an exercise measured in time counts down its target and saves the set at the target. Timer alerts tick and vibrate at the end of a timed set and a rest, also with the screen off. Settings, Training sets the get-ready time and the alerts.
+- **Timed sets.** On `main`, not yet released: an exercise measured in time counts down its target and, by default, saves the set at the target. Timer alerts mark the end of a timed set and a rest, also with the screen off. Settings, Training sets the get-ready time and the alerts.
 - **Heart rate.** One preferred standard Bluetooth LE sensor records a heart rate ledger, also with the screen off. A missing sensor never stops logging.
 - **You own the data.** Backup files can have a password. Settings, Data, Export database saves a plain SQLite copy of the whole history. The [database guide](docs/database.md) documents each table, and [docs/sql](docs/sql/) has tested example queries.
 - **Reference device.** The Galaxy A14 5G (SM-A146P), Android 15 (API 35), which is also the minimum.
@@ -15,11 +15,11 @@ The [specification](docs/specifications/kynex.md) is the only current descriptio
 
 Kynex needs Android 15 (API 35) or later.
 
-1. Open the [latest release](https://github.com/daniel-kindl/kynex/releases/latest) on the phone and download the `kynex-X.Y.Z.apk` asset.
-2. Open the file and allow the browser or the file manager to install unknown apps when Android asks.
-3. Confirm the install.
+1. Download the `kynex-X.Y.Z.apk` asset of the [latest release](https://github.com/daniel-kindl/kynex/releases/latest).
+2. Check that the APK is genuine. With the Android SDK build tools, run `apksigner verify --print-certs kynex-X.Y.Z.apk`. The certificate SHA-256 digest must equal the [pinned certificate](docs/release/release-workflow.md#pin-the-certificate).
+3. Open the APK on the phone. Allow the browser or the file manager to install unknown apps when Android asks, and confirm the install.
 
-Kynex then checks for a newer release by itself. See [Releases](#releases). To check that the APK is genuine, compare its signing certificate SHA-256 with the [pinned certificate](docs/release/release-workflow.md#pin-the-certificate).
+Kynex then checks for a newer release by itself. See [Releases](#releases).
 
 ## Build and check
 
