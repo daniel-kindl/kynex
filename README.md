@@ -23,7 +23,7 @@ Kynex then checks for a newer release by itself. See [Releases](#releases).
 
 ## First use
 
-Kynex opens on Train. Tap Start free workout, or make a routine on Train first. When the first workout starts, Android asks to allow notifications. Without them, pause and resume the workout in the app. To record heart rate, open Settings, Heart rate sensor, and allow Bluetooth when Android asks. The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each workflow with its taps.
+Kynex opens on Train. Tap Start free workout, or make a routine on Train first. When the first workout starts, Android asks to allow notifications. Without them, pause and resume the workout in the app. To record heart rate, open Settings, Heart rate sensor, tap Allow Bluetooth and allow it in the Android prompt. The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each workflow with its taps.
 
 ## Limits
 
