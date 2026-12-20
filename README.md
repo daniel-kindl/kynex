@@ -55,3 +55,7 @@ The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each work
 | [Release workflow](docs/release/release-workflow.md) | How the owner builds and signs a release |
 | [Changelog](CHANGELOG.md) | What changed in each release |
 | [Security policy](SECURITY.md) | Private vulnerability reports, backups and updates |
+
+## License
+
+Kynex is licensed under the [Apache License 2.0](LICENSE). The icon paths are from Tabler Icons under the MIT License: see [Icons.LICENSE](src/Kynex.App/Theme/Icons.LICENSE).
