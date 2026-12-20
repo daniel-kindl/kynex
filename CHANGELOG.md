@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0
+
 - Add timer alerts. A timed set and a rest tick at 3, 2 and 1 seconds, then end with a long vibration and a tone. The lead-in of a timed set ticks the last 3 seconds too. With Count on past the target, the end alert comes once. The sound follows the ringer mode of the phone: normal gives sound and vibration, vibrate gives vibration only, and silent gives nothing. Settings, Training, Timer alerts has Sound and vibration (the default), Vibration and Off, and a backup carries it. A rest that ended more than 10 seconds before Kynex looked gives no late alert. The app asks for the `VIBRATE` and `WAKE_LOCK` permissions, which Android grants at install. The app writes schema 28.
 - Keep a timed set and a rest going with the screen off. The recording service ticks the timers, so the alerts come on time and a set saves at its target. This also works in a workout without a sensor and without the Bluetooth permission, because the service has the type specialUse for the timers (the app asks for `FOREGROUND_SERVICE_SPECIAL_USE`, which Android grants at install). A pause from the notification pauses the timed set, a paused rest gives no cue, and a late Stop of an earlier set stops nothing. The workout notification shows the countdown with the system chronometer, and a timed set has a Stop set action that saves the real time. In the overtime it counts up.
 
