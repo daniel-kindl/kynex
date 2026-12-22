@@ -68,6 +68,25 @@ public sealed class CardioHistoryTests
     }
 
     [Fact]
+    public void TheHeartRateWeightsTwoBlocksByTheirCoveredTimeWithoutThePause()
+    {
+        WorkoutSession session = Started();
+        Guid first = Add(session, CardioType.Running, metres: null);
+        Assert.Equal(SessionChange.Applied, session.StartCardio(first, T0));
+        Assert.Equal(SessionChange.Applied, session.Pause(T0.AddSeconds(4)));
+        Assert.Equal(SessionChange.Applied, session.Resume(T0.AddSeconds(14)));
+        Assert.Equal(SessionChange.Applied, session.StopCardio(first, T0.AddSeconds(20)));
+        Guid second = Add(session, CardioType.Running, metres: null);
+        Assert.Equal(SessionChange.Applied, session.StartCardio(second, T0.AddSeconds(30)));
+        Assert.Equal(SessionChange.Applied, session.StopCardio(second, T0.AddSeconds(33)));
+        Assert.Equal(SessionChange.Applied, session.Complete(T0.AddSeconds(60)));
+        HeartRateEntry[] ledger = [Sample(0, 120), Sample(6, 200), Sample(14, 150), Sample(30, 170)];
+
+        // 120 bpm for 4 s up to the pause, 150 bpm for 5 s and 170 bpm for 3 s: 1,740 / 12. The 200 bpm is in the pause.
+        Assert.Equal(145m, CardioHistory.Of(session, ledger, CardioType.Running).AverageHeartRate);
+    }
+
+    [Fact]
     public void ReadingsOutsideTheBlockAndATypedAverageGiveNoHeartRate()
     {
         WorkoutSession session = Started();
