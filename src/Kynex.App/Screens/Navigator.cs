@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
+using Kynex.Core.Training;
 
 namespace Kynex.App.Screens;
 
@@ -105,6 +106,14 @@ internal sealed class Navigator : ObservableObject
     public Task ShowDetailAsync(Guid sessionId)
     {
         return PushAsync(new WorkoutDetailViewModel(Context, sessionId, isSummary: false));
+    }
+
+    /// <summary>Shows the page of a strength exercise on the current screen. Back returns to it.</summary>
+    /// <param name="exercise">The exercise as the workout recorded it.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowExerciseAsync(ExerciseSnapshot exercise)
+    {
+        return PushAsync(new ExerciseViewModel(Context, exercise));
     }
 
     /// <summary>Shows the correction of a finished workout on its detail. Back returns to the detail.</summary>

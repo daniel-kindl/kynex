@@ -14,8 +14,8 @@ namespace Kynex.Core.Tests.Progress;
 public sealed class ExerciseHistoryTests
 {
     private static readonly DateTimeOffset s_t0 = new(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
-    private static readonly Guid s_first = new("00000000-0000-0000-0000-000000000001");
-    private static readonly Guid s_second = new("00000000-0000-0000-0000-000000000002");
+    private static readonly Guid s_first = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+    private static readonly Guid s_second = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
 
     [Fact]
     public void TheEstimateIsTheBestEpleyValueOfEachWorkout()
@@ -25,7 +25,7 @@ public sealed class ExerciseHistoryTests
             ExerciseMetric.EstimatedOneRepMax);
 
         // 100 × (1 + 6 / 30) = 120, 105 × (1 + 3 / 30) = 115.5, 90 × (1 + 10 / 30) = 120.
-        Assert.Equal([120m, 120m], points.Select(static point => decimal.Round(point.Value, 6)));
+        Assert.Equal([120m, 120m], points.Select(static point => decimal.Round(point.Value, 6, MidpointRounding.AwayFromZero)));
         Assert.Equal([s_first, s_second], points.Select(static point => point.SessionId));
         Assert.Equal([s_t0, s_t0.AddDays(2)], points.Select(static point => point.StartedAt));
     }
@@ -44,7 +44,7 @@ public sealed class ExerciseHistoryTests
         ExercisePoint estimate = Assert.Single(ExerciseHistory.Points(sets, ExerciseMetric.EstimatedOneRepMax));
 
         Assert.Equal(s_second, estimate.SessionId);
-        Assert.Equal(84m, decimal.Round(estimate.Value, 6));
+        Assert.Equal(84m, decimal.Round(estimate.Value, 6, MidpointRounding.AwayFromZero));
         Assert.Equal([60m, 60m], ExerciseHistory.Points(sets, ExerciseMetric.TopWeight).Select(static point => point.Value));
         Assert.Equal([780m, 720m], ExerciseHistory.Points(sets, ExerciseMetric.Volume).Select(static point => point.Value));
     }
@@ -61,8 +61,8 @@ public sealed class ExerciseHistoryTests
     [Fact]
     public void TheOtherFormsUseTheirOwnValues()
     {
-        ExerciseSet[] assisted = [Set(MeasurementForm.AssistedReps, 30m, 8, null), Set(MeasurementForm.AssistedReps, 20m, 5, null)];
-        ExerciseSet[] holds = [Set(MeasurementForm.Duration, null, null, 45), Set(MeasurementForm.Duration, null, null, 60)];
+        ExerciseSet[] assisted = [Set(MeasurementForm.AssistedReps, 30m, 8, seconds: null), Set(MeasurementForm.AssistedReps, 20m, 5, seconds: null)];
+        ExerciseSet[] holds = [Set(MeasurementForm.Duration, kilograms: null, repetitions: null, 45), Set(MeasurementForm.Duration, kilograms: null, repetitions: null, 60)];
 
         Assert.Equal(20m, Assert.Single(ExerciseHistory.Points(assisted, ExerciseMetric.LeastAssistance)).Value);
         Assert.Equal(8m, Assert.Single(ExerciseHistory.Points(assisted, ExerciseMetric.MostRepetitions)).Value);
@@ -96,7 +96,7 @@ public sealed class ExerciseHistoryTests
     [Fact]
     public void AnAssistedRecordIsTheLeastAssistance()
     {
-        ExerciseSet record = Assert.Single(ExerciseHistory.Records([Set(MeasurementForm.AssistedReps, 30m, 8, null), Set(MeasurementForm.AssistedReps, 20m, 8, null)]));
+        ExerciseSet record = Assert.Single(ExerciseHistory.Records([Set(MeasurementForm.AssistedReps, 30m, 8, seconds: null), Set(MeasurementForm.AssistedReps, 20m, 8, seconds: null)]));
 
         Assert.Equal(20m, record.Measurement.Weight!.Kilograms);
     }
@@ -104,10 +104,10 @@ public sealed class ExerciseHistoryTests
     [Fact]
     public void ABodyweightRecordNeedsAnAddedLoadAndTheOtherFormsHaveNone()
     {
-        ExerciseSet loaded = Set(MeasurementForm.Bodyweight, 10m, 6, null);
+        ExerciseSet loaded = Set(MeasurementForm.Bodyweight, 10m, 6, seconds: null);
 
-        Assert.Equal([loaded], ExerciseHistory.Records([Set(MeasurementForm.Bodyweight, null, 12, null), loaded]));
-        Assert.Empty(ExerciseHistory.Records([Set(MeasurementForm.Reps, null, 12, null), Set(MeasurementForm.Duration, null, null, 60)]));
+        Assert.Equal([loaded], ExerciseHistory.Records([Set(MeasurementForm.Bodyweight, kilograms: null, 12, seconds: null), loaded]));
+        Assert.Empty(ExerciseHistory.Records([Set(MeasurementForm.Reps, kilograms: null, 12, seconds: null), Set(MeasurementForm.Duration, kilograms: null, repetitions: null, 60)]));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class ExerciseHistoryTests
 
     private static ExerciseSet Lift(Guid session, int day, decimal kilograms, int repetitions)
     {
-        return Set(MeasurementForm.WeightAndReps, kilograms, repetitions, null) with { SessionId = session, StartedAt = s_t0.AddDays(day) };
+        return Set(MeasurementForm.WeightAndReps, kilograms, repetitions, seconds: null) with { SessionId = session, StartedAt = s_t0.AddDays(day) };
     }
 
     private static ExerciseSet Set(MeasurementForm form, decimal? kilograms, int? repetitions, int? seconds)

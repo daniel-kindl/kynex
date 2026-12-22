@@ -15,6 +15,8 @@ namespace Kynex.App.Tests.Views;
 /// <summary>R11 in a headless window: the exercise name in the detail opens the page, and Back returns the focus to it.</summary>
 public sealed class ExerciseViewTests : IDisposable
 {
+    private static readonly decimal[][] s_workouts = [[100m, 100m, 100m], [102.5m, 102.5m], [105m, 100m], [102.5m, 105m], [107.5m, 105m, 100m], [110m, 105m], [107.5m, 107.5m], [112.5m, 107.5m, 105m]];
+
     private readonly TestWorkspace _workspace = new();
 
     public void Dispose()
@@ -46,6 +48,11 @@ public sealed class ExerciseViewTests : IDisposable
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Exercise-" + Size(width, height, textScale));
+
+            UiTree.All<ScrollViewer>(window).First().ScrollToEnd();
+            await UiTree.WaitAsync().ConfigureAwait(true);
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Exercise-end-" + Size(width, height, textScale));
         });
     }
 
@@ -64,7 +71,7 @@ public sealed class ExerciseViewTests : IDisposable
                 await ((Presentation.AsyncCommand)volume.Command!).ExecuteAsync().ConfigureAwait(true);
                 await UiTree.WaitAsync().ConfigureAwait(true);
 
-                Assert.Equal([UiTree.Text("MetricVolume")], UiTree.All<ToggleButton>(window).Where(static button => button.IsChecked == true).Select(UiTree.NameOf));
+                Assert.Equal([UiTree.Text("MetricVolume")], UiTree.All<ToggleButton>(window).Where(static button => button.IsChecked == true).Select(UiTree.NameOf), StringComparer.Ordinal);
             }
 
             UiTree.Capture(window, "Exercise-volume");
@@ -90,8 +97,7 @@ public sealed class ExerciseViewTests : IDisposable
     private async Task<(Window Window, Navigator Navigator)> OpenDetailAsync(double width, double height, double textScale)
     {
         Guid last = Guid.Empty;
-        decimal[][] workouts = [[100m, 100m, 100m], [102.5m, 102.5m], [105m, 100m], [102.5m, 105m], [107.5m, 105m, 100m], [110m, 105m], [107.5m, 107.5m], [112.5m, 107.5m, 105m]];
-        foreach (decimal[] weights in workouts)
+        foreach (decimal[] weights in s_workouts)
         {
             if (last != Guid.Empty)
             {

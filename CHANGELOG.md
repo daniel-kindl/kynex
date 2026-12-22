@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a page for each strength exercise. Tap the name of an exercise in a workout from History, or in the summary after Finish. The page shows one chart with a choice of the estimated one-rep maximum, the top weight or the volume of each workout, with the latest and the best value. Below it is the best weight for each rep count, with its date. Exercises without a weight show reps or time. Warm-up sets do not count. The database does not change.
+
 ## 0.5.0
 
 - Add timer alerts. A timed set and a rest tick at 3, 2 and 1 seconds, then end with a long vibration and a tone. The lead-in of a timed set ticks the last 3 seconds too. With Count on past the target, the end alert comes once. The sound follows the ringer mode of the phone: normal gives sound and vibration, vibrate gives vibration only, and silent gives nothing. Settings, Training, Timer alerts has Sound and vibration (the default), Vibration and Off, and a backup carries it. A rest that ended more than 10 seconds before Kynex looked gives no late alert. The app asks for the `VIBRATE` and `WAKE_LOCK` permissions, which Android grants at install. The app writes schema 28.

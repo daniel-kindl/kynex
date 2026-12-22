@@ -563,4 +563,26 @@
     <x:String x:Key="TimerTitle">Timer</x:String>
     <x:String x:Key="CountOnPastTarget">Count on past the target</x:String>
     <x:String x:Key="CountOnPastTargetHint">Counts up past the target until you tap Stop, then saves the real time.</x:String>
+
+    <!-- Exercise page -->
+    <x:String x:Key="ExerciseOpenHelp">Opens the progress of the exercise</x:String>
+    <x:String x:Key="ExerciseEmpty">No finished workout has a working set of this exercise. Warm-up sets do not count.</x:String>
+    <x:String x:Key="ExerciseNoValue">No set has this value yet.</x:String>
+    <x:String x:Key="ExerciseLatest">Latest · {0}</x:String>
+    <x:String x:Key="ExerciseBest">Best · {0}</x:String>
+    <x:String x:Key="ExerciseChart">{0} chart, {1} to {2}</x:String>
+    <x:String x:Key="ExerciseHintEstimate">An estimate, not a tested maximum. It uses the Epley formula and sets of {0} or fewer reps.</x:String>
+    <x:String x:Key="ExerciseHintVolume">Weight × reps, added up for each workout.</x:String>
+    <x:String x:Key="ExerciseRecords">Best weight by reps</x:String>
+    <x:String x:Key="ExerciseRecordsAssisted">Least assistance by reps</x:String>
+    <x:String x:Key="ExerciseRecord">{0} reps · {1}</x:String>
+    <x:String x:Key="ExerciseRecordOne">{0} rep · {1}</x:String>
+    <x:String x:Key="MetricEstimatedOneRepMax">Est. 1RM</x:String>
+    <x:String x:Key="MetricTopWeight">Top weight</x:String>
+    <x:String x:Key="MetricVolume">Volume</x:String>
+    <x:String x:Key="MetricLeastAssistance">Least assistance</x:String>
+    <x:String x:Key="MetricMostRepetitions">Most reps</x:String>
+    <x:String x:Key="MetricTotalRepetitions">Total reps</x:String>
+    <x:String x:Key="MetricLongestDuration">Longest set</x:String>
+    <x:String x:Key="MetricTotalDuration">Total time</x:String>
 </ResourceDictionary>

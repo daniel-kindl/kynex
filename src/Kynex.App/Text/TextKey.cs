@@ -847,4 +847,55 @@ internal static class TextKey
 
     /// <summary>The lead-in. {0} is the seconds.</summary>
     internal const string LEAD_IN_VALUE = "LeadInValue";
+
+    /// <summary>The label of the newest value on the exercise page. {0} is its date.</summary>
+    internal const string EXERCISE_LATEST = "ExerciseLatest";
+
+    /// <summary>The label of the best value on the exercise page. {0} is its date.</summary>
+    internal const string EXERCISE_BEST = "ExerciseBest";
+
+    /// <summary>The name of the exercise chart for a screen reader: the metric, the first date and the last date.</summary>
+    internal const string EXERCISE_CHART = "ExerciseChart";
+
+    /// <summary>What the estimated one-rep maximum is. {0} is the most reps of a set that counts.</summary>
+    internal const string EXERCISE_HINT_ESTIMATE = "ExerciseHintEstimate";
+
+    /// <summary>What the volume is.</summary>
+    internal const string EXERCISE_HINT_VOLUME = "ExerciseHintVolume";
+
+    /// <summary>The heading of the best weight for each rep count.</summary>
+    internal const string EXERCISE_RECORDS = "ExerciseRecords";
+
+    /// <summary>The heading of the least assistance for each rep count.</summary>
+    internal const string EXERCISE_RECORDS_ASSISTED = "ExerciseRecordsAssisted";
+
+    /// <summary>The label of a record: the rep count and the date.</summary>
+    internal const string EXERCISE_RECORD = "ExerciseRecord";
+
+    /// <summary>The label of a record of one rep: the count and the date.</summary>
+    internal const string EXERCISE_RECORD_ONE = "ExerciseRecordOne";
+
+    /// <summary>The estimated one-rep maximum.</summary>
+    internal const string METRIC_ESTIMATED_ONE_REP_MAX = "MetricEstimatedOneRepMax";
+
+    /// <summary>The heaviest weight.</summary>
+    internal const string METRIC_TOP_WEIGHT = "MetricTopWeight";
+
+    /// <summary>The volume.</summary>
+    internal const string METRIC_VOLUME = "MetricVolume";
+
+    /// <summary>The least assistance.</summary>
+    internal const string METRIC_LEAST_ASSISTANCE = "MetricLeastAssistance";
+
+    /// <summary>The most reps in one set.</summary>
+    internal const string METRIC_MOST_REPETITIONS = "MetricMostRepetitions";
+
+    /// <summary>The reps of a workout.</summary>
+    internal const string METRIC_TOTAL_REPETITIONS = "MetricTotalRepetitions";
+
+    /// <summary>The longest set.</summary>
+    internal const string METRIC_LONGEST_DURATION = "MetricLongestDuration";
+
+    /// <summary>The time of all sets of a workout.</summary>
+    internal const string METRIC_TOTAL_DURATION = "MetricTotalDuration";
 }
