@@ -14,7 +14,7 @@
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="screens:MetricChoice">
+                <DataTemplate x:DataType="screens:ViewChoice">
                     <ToggleButton Classes="choice" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Name}">
                         <TextBlock Text="{Binding Name}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
                     </ToggleButton>

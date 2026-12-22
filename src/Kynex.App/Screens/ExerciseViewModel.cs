@@ -34,7 +34,7 @@ internal sealed class ExerciseViewModel : TrendViewModel
         BackCommand = CreateBackCommand();
         _metrics = ExerciseHistory.MetricsOf(exercise.Form);
         _metric = _metrics[0];
-        Metrics = [.. _metrics.Select(metric => new MetricChoice(context.Formatter.Format(NameKey(metric)), () =>
+        Metrics = [.. _metrics.Select(metric => new ViewChoice(context.Formatter.Format(NameKey(metric)), () =>
         {
             Select(metric);
             return Task.CompletedTask;

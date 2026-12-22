@@ -261,6 +261,22 @@ internal sealed class ValueFormatter(ITextSource text, CultureInfo culture)
         return date.ToString("D", culture);
     }
 
+    /// <summary>Shows the month and the year of a date in the format of the locale.</summary>
+    /// <param name="date">A date in the month.</param>
+    /// <returns>For example "December 2026".</returns>
+    public string Month(DateOnly date)
+    {
+        return date.ToString("Y", culture);
+    }
+
+    /// <summary>Shows the shortest name of a weekday in the locale, for the head of a calendar.</summary>
+    /// <param name="date">A date on the weekday.</param>
+    /// <returns>For example "M".</returns>
+    public string Weekday(DateOnly date)
+    {
+        return culture.DateTimeFormat.GetShortestDayName(date.DayOfWeek);
+    }
+
     /// <summary>Shows the date of an instant in the short date format of the locale.</summary>
     /// <param name="instant">The instant.</param>
     /// <param name="zone">The local time zone.</param>

@@ -268,6 +268,17 @@ device check can prove.
   (store test).
   AC: the page fits 320 dp with 200% text (view test).
   AC: Back returns the focus to the button of History (view test).
+  History shows its workouts as a list or in a calendar, with a choice at the
+  top. It opens as the list. The calendar shows one month, from Monday, and
+  marks each day with a workout. It opens on the month of today and goes back to
+  the month of the first workout. A workout is on its local start date, as in
+  the list. A tap on a marked day shows its workouts. A month opens with its
+  latest marked day selected.
+  AC: each mark, each month and each selected day equals a stated value, also
+  across New Year, in another zone and after a delete (screen test).
+  AC: the calendar fits 320 dp with 200% text, and each day has a name with its
+  date and its number of workouts (view test).
+  AC: Back from the detail returns the focus to the workout (view test).
 - **R12. Routines.** A routine has ordered strength and cardio activities
   with targets and optional rest overrides. A workout copies the routine.
   Changing one never changes the other.
@@ -520,7 +531,8 @@ table. These rules hold for every table:
   routines and exercises. The active workout is its own focused screen.
 - The active workout shows the current exercise, the set log and Complete
   set first. Complete set is at least 56 dp tall and in thumb reach. Each
-  touch target is at least 48 x 48 dp.
+  touch target is at least 48 x 48 dp. One exception: on a screen narrower than
+  336 dp, a calendar day is at least 45 dp wide.
 - The set log lists the done sets with a check. Then it shows the current
   set as a card with its inputs and a Warm-up toggle. The planned sets (targets)
   follow as gray rows with no check. A plan never looks like a record.

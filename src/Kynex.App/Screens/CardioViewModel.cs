@@ -40,7 +40,7 @@ internal sealed class CardioViewModel : TrendViewModel
         TitleText = CardioNames.Of(context.Formatter, type);
         BackCommand = CreateBackCommand();
         _metrics = CardioHistory.MetricsOf(type);
-        Metrics = [.. _metrics.Select(metric => new MetricChoice(context.Formatter.Format(NameKey(metric)), () => SelectAsync(metric)))];
+        Metrics = [.. _metrics.Select(metric => new ViewChoice(context.Formatter.Format(NameKey(metric)), () => SelectAsync(metric)))];
     }
 
     /// <summary>Gets the name of the cardio type.</summary>

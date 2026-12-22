@@ -31,6 +31,18 @@ internal static class TextKey
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
 
+    /// <summary>The choice of History that shows the workouts as a list.</summary>
+    internal const string HISTORY_LIST = "HistoryList";
+
+    /// <summary>The choice of History that shows the workouts in a calendar.</summary>
+    internal const string HISTORY_CALENDAR = "HistoryCalendar";
+
+    /// <summary>What a screen reader says for a day of the calendar: the date and the number of workouts.</summary>
+    internal const string HISTORY_DAY = "HistoryDay";
+
+    /// <summary>What a screen reader says for a day of the calendar with one workout.</summary>
+    internal const string HISTORY_DAY_ONE = "HistoryDayOne";
+
     /// <summary>The name line of a History row for a workout with no activities.</summary>
     internal const string HISTORY_NO_EXERCISES = "HistoryNoExercises";
 
