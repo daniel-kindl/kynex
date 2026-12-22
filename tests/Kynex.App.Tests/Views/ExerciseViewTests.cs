@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
 using Kynex.App.Views;
@@ -53,6 +54,25 @@ public sealed class ExerciseViewTests : IDisposable
             await UiTree.WaitAsync().ConfigureAwait(true);
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, "Exercise-end-" + Size(width, height, textScale));
+        });
+    }
+
+    [Fact]
+    public Task TheLongestMetricNameFitsTheNarrowPageWithTheLargestText()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            Guid workout = await _workspace.FinishedAssistedWorkoutAsync().ConfigureAwait(true);
+            (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, UiTree.NARROW, 640, 2).ConfigureAwait(true);
+            await navigator.ShowDetailAsync(workout).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, "Assisted pull-up")).ConfigureAwait(true);
+
+            ToggleButton least = UiTree.Find<ToggleButton>(window, UiTree.Text("MetricLeastAssistance"));
+            Assert.Equal(TextWrapping.Wrap, Assert.Single(UiTree.All<TextBlock>(least)).TextWrapping);
+            Assert.Empty(TargetAudit.ClippedText(window));
+            UiTree.Capture(window, "Exercise-assisted");
         });
     }
 

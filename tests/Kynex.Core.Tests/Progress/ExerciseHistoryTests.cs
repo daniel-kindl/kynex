@@ -110,6 +110,23 @@ public sealed class ExerciseHistoryTests
         Assert.Empty(ExerciseHistory.Records([Set(MeasurementForm.Reps, kilograms: null, 12, seconds: null), Set(MeasurementForm.Duration, kilograms: null, repetitions: null, 60)]));
     }
 
+    [Theory]
+    [InlineData(ExerciseMetric.TopWeight, 30, 20, 30, 0)]
+    [InlineData(ExerciseMetric.TopWeight, 20, 30, 30, 1)]
+    [InlineData(ExerciseMetric.LeastAssistance, 20, 30, 20, 0)]
+    [InlineData(ExerciseMetric.LeastAssistance, 30, 20, 20, 1)]
+    public void TheBestIsTheEarliestOfTheHighestOrTheLeastAssistance(ExerciseMetric metric, int first, int second, int third, int best)
+    {
+        ExercisePoint[] points =
+        [
+            new(s_first, s_t0, UtcOffset: null, first),
+            new(s_second, s_t0.AddDays(2), UtcOffset: null, second),
+            new(s_second, s_t0.AddDays(4), UtcOffset: null, third),
+        ];
+
+        Assert.Same(points[best], ExerciseHistory.Best(points, metric));
+    }
+
     [Fact]
     public void NoSetGivesNoPointAndNoRecord()
     {
