@@ -276,8 +276,8 @@ device check can prove.
   latest marked day selected.
   AC: each mark, each month and each selected day equals a stated value, also
   across New Year, in another zone and after a delete (screen test).
-  AC: the calendar fits 320 dp with 200% text, and each day has a name with its
-  date and its number of workouts (view test).
+  AC: the calendar fits 320 dp with 200% text (view test).
+  AC: the name of each day has its date and its number of workouts (view test).
   AC: Back from the detail returns the focus to the workout (view test).
 - **R12. Routines.** A routine has ordered strength and cardio activities
   with targets and optional rest overrides. A workout copies the routine.
