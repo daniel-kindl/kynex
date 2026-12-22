@@ -15,6 +15,9 @@
         <DataTemplate DataType="screens:WorkoutDetailViewModel">
             <views:WorkoutDetailView />
         </DataTemplate>
+        <DataTemplate DataType="screens:ExerciseViewModel">
+            <views:ExerciseView />
+        </DataTemplate>
         <DataTemplate DataType="screens:WorkoutCorrectionViewModel">
             <views:WorkoutCorrectionView />
         </DataTemplate>

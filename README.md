@@ -17,6 +17,7 @@ No account, no server, no telemetry. Kynex goes online only to check GitHub for 
 - **Routines and repeats.** Start a saved routine, a free workout or a repeat of an earlier workout.
 - **Heart rate.** One standard Bluetooth LE sensor records with the screen off. A missing sensor never stops logging.
 - **History.** Look at each workout and correct it later.
+- **Exercise progress.** Tap an exercise in a workout to see its estimated one-rep maximum, top weight and volume over time. The page also has the best weight for each rep count. On `main`, not yet released.
 - **Your data.** Backups with an optional password, and Export database saves a plain [SQLite file](docs/database.md) with [example queries](docs/sql/).
 - **Timed sets and timer alerts.** On `main`, not yet released.
 

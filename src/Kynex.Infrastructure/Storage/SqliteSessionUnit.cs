@@ -12,7 +12,7 @@ namespace Kynex.Infrastructure.Storage;
 /// <param name="connection">The open connection.</param>
 /// <param name="transaction">The transaction of the unit.</param>
 internal sealed partial class SqliteSessionUnit(SqliteConnection connection, SqliteTransaction transaction)
-    : SqliteTimedSetUnit(connection, transaction), IWorkoutSessionUnit
+    : SqliteExerciseUnit(connection, transaction), IWorkoutSessionUnit
 {
     public WorkoutSession? Find(Guid sessionId)
     {

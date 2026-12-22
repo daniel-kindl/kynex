@@ -1,13 +1,30 @@
 using System;
 using System.Collections.Generic;
+using Kynex.Core.Progress;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
 namespace Kynex.Infrastructure.Storage;
 
-/// <summary>Reads the working sets of an exercise from the newest completed workout that has them (R5).</summary>
-internal sealed partial class SqliteSessionUnit
+/// <summary>
+/// Reads the working sets of an exercise from the completed workouts inside one SQLite transaction: from the newest one
+/// (R5) and from all of them (R11). The session unit builds on it, as it builds on the timed set unit, so that the
+/// session unit does not couple to these types.
+/// </summary>
+/// <param name="connection">The open connection.</param>
+/// <param name="transaction">The transaction of the unit.</param>
+internal abstract class SqliteExerciseUnit(SqliteConnection connection, SqliteTransaction transaction)
+    : SqliteTimedSetUnit(connection, transaction)
 {
+    /// <summary>
+    /// The condition that the activity a is the exercise that <see cref="AddExercise"/> gives. An activity with an identifier
+    /// matches by the identifier or the built-in key. An activity from schema 1 has neither, so it matches by name and form.
+    /// </summary>
+    private const string SAME_EXERCISE =
+        "a.measurement_form = $form "
+        + "AND (a.exercise_id = $id OR (a.builtin_key IS NOT NULL AND a.builtin_key = $key) "
+        + "OR (a.exercise_id IS NULL AND a.builtin_key IS NULL AND a.exercise_name = $name COLLATE NOCASE))";
+
     public IReadOnlyList<SetMeasurement> FindLastTimeSets(ExerciseSnapshot exercise)
     {
         ArgumentNullException.ThrowIfNull(exercise);
@@ -18,6 +35,31 @@ internal sealed partial class SqliteSessionUnit
     {
         ArgumentNullException.ThrowIfNull(exercise);
         return FindLastTimeActivity(exercise) is { } activityId ? new LastTimeSets(ReadSessionStart(activityId), ReadWorkingMeasurements(activityId)) : null;
+    }
+
+    public IReadOnlyList<ExerciseSet> ReadExerciseSets(ExerciseSnapshot exercise)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT s.id, (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) AS started, "
+            + "a.measurement_form, w.weight_kilograms, w.repetitions, w.duration_seconds, s.utc_offset_minutes "
+            + "FROM session_activity AS a JOIN workout_session AS s ON s.id = a.session_id JOIN working_set AS w ON w.activity_id = a.id "
+            + "WHERE s.state = 'completed' AND w.warmup = 0 AND " + SAME_EXERCISE + " "
+            + "ORDER BY started, s.id, a.ordinal, w.ordinal;";
+        AddExercise(command, exercise);
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<ExerciseSet> sets = [];
+        while (reader.Read())
+        {
+            sets.Add(new ExerciseSet(
+                Guid.Parse(reader.GetString(0)),
+                StoredValue.ToInstant(reader.GetString(1)),
+                reader.IsDBNull(6) ? null : TimeSpan.FromMinutes(reader.GetInt64(6)),
+                StoredMeasurement.ReadMeasurement(reader)));
+        }
+
+        return sets;
     }
 
     /// <summary>Reads the start of the session of an activity: the start of its first active period.</summary>
@@ -34,9 +76,7 @@ internal sealed partial class SqliteSessionUnit
     }
 
     /// <summary>
-    /// Finds the activity of the exercise in the newest completed session that has a working set of it. An activity with an
-    /// identifier matches by the identifier or the built-in key. An activity from schema 1 has neither, so it matches by name
-    /// and form.
+    /// Finds the activity of the exercise in the newest completed session that has a working set of it.
     /// </summary>
     /// <param name="exercise">The exercise.</param>
     /// <returns>The identifier of the activity, or null.</returns>
@@ -45,16 +85,19 @@ internal sealed partial class SqliteSessionUnit
         using SqliteCommand command = CreateCommand();
         command.CommandText =
             "SELECT a.id FROM session_activity AS a JOIN workout_session AS s ON s.id = a.session_id "
-            + "WHERE s.state = 'completed' AND a.measurement_form = $form "
-            + "AND (a.exercise_id = $id OR (a.builtin_key IS NOT NULL AND a.builtin_key = $key) "
-            + "OR (a.exercise_id IS NULL AND a.builtin_key IS NULL AND a.exercise_name = $name COLLATE NOCASE)) "
+            + "WHERE s.state = 'completed' AND " + SAME_EXERCISE + " "
             + "AND EXISTS (SELECT 1 FROM working_set AS w WHERE w.activity_id = a.id AND w.warmup = 0) "
             + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) DESC, s.id, a.ordinal LIMIT 1;";
+        AddExercise(command, exercise);
+        return command.ExecuteScalar() as string;
+    }
+
+    private static void AddExercise(SqliteCommand command, ExerciseSnapshot exercise)
+    {
         _ = command.Parameters.AddWithValue("$form", StoredForm.ToText(exercise.Form));
         _ = command.Parameters.AddWithValue("$id", exercise.ExerciseId is { } id ? StoredValue.ToText(id) : DBNull.Value);
         _ = command.Parameters.AddWithValue("$key", (object?)exercise.BuiltInKey ?? DBNull.Value);
         _ = command.Parameters.AddWithValue("$name", exercise.Name);
-        return command.ExecuteScalar() as string;
     }
 
     private List<SetMeasurement> ReadWorkingMeasurements(string activityId)

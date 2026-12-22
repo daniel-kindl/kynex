@@ -14,8 +14,8 @@ local-first Android app for strength and cardio training.
 - The data is the long-term asset. Years later, the owner opens the database
   with ordinary tools and answers questions that nobody planned for.
 - Visualization reads the same data. A workout shows the heart rate zone
-  and a short trend, and the history shows the heart rate over time. Wider
-  analysis comes later.
+  and a short trend, the history shows the heart rate over time, and an
+  exercise shows its progress. Wider analysis comes later.
 
 The primary user is the owner. Kynex has no account, no server and no
 subscription, and it works without a network for as long as Android runs it.
@@ -49,6 +49,7 @@ Only the updater uses the network.
 - A workout notification with pause, resume and the route back to the app.
 - History, workout detail, simple per-workout summaries and correction of
   completed workouts.
+- A page for each strength exercise with its progress and its best sets.
 - Crash and process-death recovery of the open workout.
 - Manual backup and restore, with optional password encryption.
 - A database snapshot that the user saves outside the app.
@@ -70,7 +71,8 @@ permissions and docs:
   writes or shows them.
 - The Progress screen: charts, personal records, muscle volume, cardio
   comparisons. The SQL examples in [docs/sql](../sql/) answer these
-  questions from the database.
+  questions from the database. The exercise page (R11) answers the questions
+  about one exercise again, with no tab of its own.
 
 ### Deferred
 
@@ -79,7 +81,7 @@ Not now, and no code is kept for them:
 - Signed update manifests, a revocation ledger, release notes in the app,
   a resumable download and a scheduled check in the background. The
   updater of R20 to R23 has none of them.
-- Analytics screens and charts. Health Connect. Cloud sync. An API server.
+- Analytics screens and charts beyond the exercise page (R11). Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
 - RPE or RIR entry. Set types beyond warm-up.
@@ -210,7 +212,27 @@ device check can prove.
   primary muscle groups. It is also stored in the database. A custom
   exercise has a name and a form. Archiving hides it from new activities
   and keeps history.
+  The name of a strength exercise in the workout detail and in the summary
+  opens its page. The page shows one metric at a time, with one value for
+  each completed workout. It gives the latest value, the best value and a
+  chart. The form sets the metrics. Weight and reps: estimated one-rep
+  maximum, top weight and volume. Assisted reps: least assistance and total
+  reps. Reps and bodyweight: most reps in a set and total reps. Duration:
+  longest set and total time. Weight and duration: top weight and longest
+  set. The estimate uses the Epley formula, weight × (1 + reps / 30), on sets
+  of 12 reps or fewer. One rep is its own maximum. The page calls
+  it "Est. 1RM". Below the chart is the best weight for each rep count that the
+  user did, with its date. Assisted reps show the least assistance. A
+  bodyweight exercise lists only sets with an added load. Warm-up sets do not
+  count. Kynex derives each value from the stored sets when the page opens
+  and stores none.
   AC: the stored catalog equals the code catalog (drift test).
+  AC: each metric and each record equals a hand-calculated value, and the
+  earliest set wins a tie (unit test).
+  AC: an open, a discarded and a deleted workout and a warm-up set add nothing
+  (store test).
+  AC: the page fits 320 dp with 200% text and the chart has a name (view test).
+  AC: Back returns the focus to the name of the exercise (view test).
 - **R12. Routines.** A routine has ordered strength and cardio activities
   with targets and optional rest overrides. A workout copies the routine.
   Changing one never changes the other.
@@ -500,6 +522,11 @@ table. These rules hold for every table:
   workout on the zone bands. It shows the time in each zone as a bar. A
   pause has no heart rate, so it is hatched as well. A chart follows the coverage
   rules of HR-001: a gap is hatched and the line never bridges it.
+- The exercise page has the choice of the metric first. Then come the latest
+  and the best value as text, and the chart. Last is the best weight for each
+  rep count.
+  The active workout keeps its title for the workout sheet, so it does not
+  open the page.
 - No onboarding, no dashboard, no motivational text.
 
 ## 9. Privacy

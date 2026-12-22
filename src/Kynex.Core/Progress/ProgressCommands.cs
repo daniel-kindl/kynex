@@ -14,6 +14,7 @@ namespace Kynex.Core.Progress;
 public sealed class ProgressCommands
 {
     private const string FIND_PROGRESS = "find-progress";
+    private const string READ_EXERCISE = "read-exercise";
     private const string RECALCULATE_ZONES = "recalculate-zones";
     private const string SAVE_SUMMARIES = "save-heart-rate-summaries";
     private const int NO_ZONE_VIEW = -1;
@@ -47,6 +48,17 @@ public sealed class ProgressCommands
             cancellationToken).ConfigureAwait(false);
         await SaveAsync(calculated, cancellationToken).ConfigureAwait(false);
         return workout;
+    }
+
+    /// <summary>Reads each working set of an exercise in the completed workouts (R11), for <see cref="ExerciseHistory"/>.</summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The sets, the oldest workout first.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<ExerciseSet>> ReadExerciseAsync(ExerciseSnapshot exercise, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        return _repository.ReadAsync(READ_EXERCISE, unit => unit.ReadExerciseSets(exercise), cancellationToken);
     }
 
     /// <summary>

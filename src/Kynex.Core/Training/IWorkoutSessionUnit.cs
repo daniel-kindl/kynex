@@ -47,6 +47,14 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     LastTimeSets? FindLastTime(ExerciseSnapshot exercise);
 
     /// <summary>
+    /// Reads each working set of an exercise in the completed sessions (R11). It matches the exercise as
+    /// <see cref="FindLastTimeSets"/> does. A warm-up set is left out.
+    /// </summary>
+    /// <param name="exercise">The exercise.</param>
+    /// <returns>The sets, the oldest session first, in the order of the session.</returns>
+    IReadOnlyList<ExerciseSet> ReadExerciseSets(ExerciseSnapshot exercise);
+
+    /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that
     /// the given session does not have. Pass only a session that is new, or that this unit read.
