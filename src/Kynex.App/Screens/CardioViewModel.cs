@@ -26,7 +26,9 @@ internal sealed class CardioViewModel : TrendViewModel
     private DistanceUnit _unit = DistanceUnit.Kilometres;
     private CardioMetric _metric;
     private bool _hasHeartRate;
-    private CancellationTokenSource? _heartRateRead;
+    private bool _isLeft;
+    private Task<IReadOnlyList<CardioWorkout>?>? _heartRateRead;
+    private CancellationTokenSource? _heartRateCancellation;
 
     /// <summary>Initializes a new instance of the <see cref="CardioViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -71,9 +73,13 @@ internal sealed class CardioViewModel : TrendViewModel
             return;
         }
 
+        if (_isLeft)
+        {
+            return;
+        }
+
         Status = null;
         HasTrend = true;
-        _hasHeartRate = false;
 
         // A run without a distance has no pace, so the page starts with the first metric that has a value. The page does not
         // wait for the heart rate: it shows, and the heart rate follows.
@@ -83,7 +89,8 @@ internal sealed class CardioViewModel : TrendViewModel
     /// <inheritdoc/>
     public override void Deactivate()
     {
-        _heartRateRead?.Cancel();
+        _isLeft = true;
+        _heartRateCancellation?.Cancel();
     }
 
     /// <inheritdoc/>
@@ -142,14 +149,28 @@ internal sealed class CardioViewModel : TrendViewModel
         if (metric == CardioMetric.HeartRate && !_hasHeartRate)
         {
             ShowNoTrend(index, TextKey.CARDIO_LOADING);
-            bool isRead = await ReadHeartRateAsync().ConfigureAwait(true);
-            if (_metric != metric)
+
+            // The user can choose the heart rate again during the read. Both choices then wait for the same read.
+            Task<IReadOnlyList<CardioWorkout>?> read = _heartRateRead ??= ReadHeartRateAsync();
+            IReadOnlyList<CardioWorkout>? workouts = await read.ConfigureAwait(true);
+            if (workouts is not null)
             {
-                // The user chose another metric during the read. Its trend stays.
+                _workouts = workouts;
+                _hasHeartRate = true;
+            }
+            else if (ReferenceEquals(_heartRateRead, read))
+            {
+                // The next choice of the heart rate reads again.
+                _heartRateRead = null;
+            }
+
+            if (_isLeft || _metric != metric)
+            {
+                // The user left the page or chose another metric during the read. What shows stays.
                 return;
             }
 
-            if (!isRead)
+            if (workouts is null)
             {
                 ShowNoTrend(index, textKey: null);
                 Status = Context.Formatter.Format(TextKey.STATUS_READ_FAILED);
@@ -171,26 +192,23 @@ internal sealed class CardioViewModel : TrendViewModel
     /// Reads the workouts again with their heart rate. The sensor writes about one entry each second, so with many long
     /// workouts this takes seconds. Only a choice of the heart rate starts it, and leaving the page stops it.
     /// </summary>
-    /// <returns>True when the page has the heart rate.</returns>
-    private async Task<bool> ReadHeartRateAsync()
+    /// <returns>The workouts, or null when the store failed or the user left the page.</returns>
+    private async Task<IReadOnlyList<CardioWorkout>?> ReadHeartRateAsync()
     {
-        using CancellationTokenSource read = new();
-        _heartRateRead = read;
+        using CancellationTokenSource cancellation = new();
+        _heartRateCancellation = cancellation;
         try
         {
-            _workouts = await Context.Services.Sessions.Progress.ReadCardioAsync(_type, read.Token).ConfigureAwait(true);
-            _hasHeartRate = true;
+            return await Context.Services.Sessions.Progress.ReadCardioAsync(_type, cancellation.Token).ConfigureAwait(true);
         }
         catch (Exception exception) when (exception is WorkoutStoreException or OperationCanceledException)
         {
-            return false;
+            return null;
         }
         finally
         {
-            _heartRateRead = null;
+            _heartRateCancellation = null;
         }
-
-        return true;
     }
 
     private static string NameKey(CardioMetric metric)

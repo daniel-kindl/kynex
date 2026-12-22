@@ -75,6 +75,10 @@ public sealed class CardioScreenTests : IDisposable
 
         Assert.False(page.HasChart);
         Assert.Empty(page.Values);
+
+        await page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal("150 bpm", page.Values[0].Value);
     }
 
     [Fact]
@@ -173,6 +177,57 @@ public sealed class CardioScreenTests : IDisposable
         // The list of the workouts was the held read. No ledger is read after it.
         _ = Assert.Single(_workspace.Sessions.Reads, static name => string.Equals(name, "read-cardio-heart-rate", StringComparison.Ordinal));
         Assert.False(page.HasChart);
+        Assert.False(page.HasStatus);
+    }
+
+    [Fact]
+    public async Task AChoiceOfTheHeartRateJoinsTheReadThatThePageStarted()
+    {
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["read-cardio-heart-rate"] = held.Task;
+        CardioViewModel page = await OpenAsync(await _workspace.FinishedCardioAsync(CardioType.Running, TimeSpan.FromMinutes(30), metres: null, beatsPerMinute: 150));
+
+        Task chosen = page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal("[CardioLoading]", page.NoValueText);
+        _ = Assert.Single(_workspace.Sessions.Reads, static name => string.Equals(name, "read-cardio-heart-rate", StringComparison.Ordinal));
+        held.SetResult();
+        await chosen.ConfigureAwait(true);
+        Assert.Equal("150 bpm", page.Values[0].Value);
+    }
+
+    [Fact]
+    public async Task LeavingThePageStopsTheReadThatThePageStarted()
+    {
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["read-cardio-heart-rate"] = held.Task;
+        CardioViewModel page = await OpenAsync(await _workspace.FinishedCardioAsync(CardioType.Running, TimeSpan.FromMinutes(30), metres: null, beatsPerMinute: 150));
+        Task chosen = page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.True(await _navigator.GoBackAsync());
+        held.SetResult();
+        await chosen.ConfigureAwait(true);
+
+        _ = Assert.Single(_workspace.Sessions.Reads, static name => string.Equals(name, "read-cardio-heart-rate", StringComparison.Ordinal));
+        Assert.False(page.HasStatus);
+        Assert.False(page.HasChart);
+    }
+
+    [Fact]
+    public async Task APageThatTheUserLeftWhileItOpenedDoesNotReadTheHeartRate()
+    {
+        _ = await _workspace.FinishedCardioAsync(CardioType.Running, TimeSpan.FromMinutes(30), metres: null, beatsPerMinute: 150);
+        await _navigator.StartAsync(_workspace.Context(_navigator, new PageText()));
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["read-cardio"] = held.Task;
+        CardioViewModel page = new(_workspace.Context(_navigator, new PageText()), CardioType.Running);
+        Task opened = page.ActivateAsync();
+
+        page.Deactivate();
+        held.SetResult();
+        await opened.ConfigureAwait(true);
+
+        Assert.DoesNotContain("read-cardio-heart-rate", _workspace.Sessions.Reads, StringComparer.Ordinal);
     }
 
     private static IEnumerable<(string Label, string Value)> Lines(CardioViewModel page)
