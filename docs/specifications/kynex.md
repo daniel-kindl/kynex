@@ -274,8 +274,8 @@ device check can prove.
   the month of the first workout. A workout is on its local start date, as in
   the list. A tap on a marked day shows its workouts. A month opens with its
   latest marked day selected.
-  AC: each mark, each month and each selected day equals a stated value, also
-  across New Year, in another zone and after a delete (screen test).
+  AC: each mark, month and selected day equals a stated value, also across New
+  Year, in another zone and after a delete (screen test).
   AC: the calendar fits 320 dp with 200% text (view test).
   AC: the name of each day has its date and its number of workouts (view test).
   AC: Back from the detail returns the focus to the workout (view test).
