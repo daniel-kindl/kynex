@@ -116,6 +116,14 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new ExerciseViewModel(Context, exercise));
     }
 
+    /// <summary>Shows the page of a cardio type on the current screen. Back returns to it.</summary>
+    /// <param name="type">The cardio type.</param>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowCardioAsync(CardioType type)
+    {
+        return PushAsync(new CardioViewModel(Context, type));
+    }
+
     /// <summary>Shows the sets per muscle of a week on the current screen. Back returns to it.</summary>
     /// <returns>A task that completes when the screen has its data.</returns>
     public Task ShowMuscleSetsAsync()

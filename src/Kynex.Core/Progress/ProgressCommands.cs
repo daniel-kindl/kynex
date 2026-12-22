@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Kynex.Core.Training;
@@ -14,6 +15,8 @@ namespace Kynex.Core.Progress;
 public sealed class ProgressCommands
 {
     private const string FIND_PROGRESS = "find-progress";
+    private const string READ_CARDIO = "read-cardio";
+    private const string READ_CARDIO_HEART_RATE = "read-cardio-heart-rate";
     private const string READ_EXERCISE = "read-exercise";
     private const string READ_SET_COUNTS = "read-set-counts";
     private const string RECALCULATE_ZONES = "recalculate-zones";
@@ -69,6 +72,48 @@ public sealed class ProgressCommands
     public Task<IReadOnlyList<ActivitySetCount>> ReadSetCountsAsync(CancellationToken cancellationToken)
     {
         return _repository.ReadAsync(READ_SET_COUNTS, static unit => unit.ReadSetCounts(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the values of each completed workout with a cardio activity of a type (R11), for <see cref="CardioHistory"/>.
+    /// The ledger of a long workout has thousands of entries, so each workout has its own short read, and the caller can
+    /// cancel between two of them.
+    /// </summary>
+    /// <param name="type">The cardio type.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The workouts, the oldest first.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public async Task<IReadOnlyList<CardioWorkout>> ReadCardioAsync(CardioType type, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> ids = await _repository.ReadAsync(READ_CARDIO_HEART_RATE, unit => unit.ListCompletedWithCardio(type), cancellationToken).ConfigureAwait(false);
+        List<CardioWorkout> workouts = [];
+        foreach (Guid id in ids)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CardioWorkout? workout = await _repository.ReadAsync(
+                READ_CARDIO_HEART_RATE,
+                unit => unit.Find(id) is { } session ? CardioHistory.Of(session, unit.ReadHeartRate(id), type) : null,
+                cancellationToken).ConfigureAwait(false);
+            if (workout is not null)
+            {
+                workouts.Add(workout);
+            }
+        }
+
+        return workouts;
+    }
+
+    /// <summary>Reads the same workouts as <see cref="ReadCardioAsync"/> without their heart rate, which is much faster.</summary>
+    /// <param name="type">The cardio type.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The workouts with no heart rate, the oldest first.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<CardioWorkout>> ReadCardioWithoutHeartRateAsync(CardioType type, CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync<IReadOnlyList<CardioWorkout>>(
+            READ_CARDIO,
+            unit => [.. unit.ListCompletedWithCardio(type).Select(unit.Find).OfType<WorkoutSession>().Select(session => CardioHistory.Of(session, [], type))],
+            cancellationToken);
     }
 
     /// <summary>

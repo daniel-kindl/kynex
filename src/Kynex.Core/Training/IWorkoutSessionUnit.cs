@@ -61,6 +61,11 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     /// <returns>The counts, the oldest session first.</returns>
     IReadOnlyList<ActivitySetCount> ReadSetCounts();
 
+    /// <summary>Lists the completed sessions that have a cardio activity of a type (R11).</summary>
+    /// <param name="type">The cardio type.</param>
+    /// <returns>The session identifiers, the oldest session first. Each session comes once.</returns>
+    IReadOnlyList<Guid> ListCompletedWithCardio(CardioType type);
+
     /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that

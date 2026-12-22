@@ -25,27 +25,7 @@
 
                 <TextBlock Classes="secondary" Text="{StaticResource ExerciseEmpty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap" />
 
-                <!-- One metric at a time: the choice, its latest and best value as text, then the chart. The text carries the
-                     values, so the chart is not the only source. -->
-                <StackPanel Spacing="{StaticResource Space4}" IsVisible="{Binding HasSets}">
-                    <ItemsControl ItemsSource="{Binding Metrics}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <views:EqualRowPanel Spacing="{StaticResource Space2}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="screens:MetricChoice">
-                                <ToggleButton Classes="choice" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Name}">
-                                    <TextBlock Text="{Binding Name}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
-                                </ToggleButton>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl ItemsSource="{Binding Values}" IsVisible="{Binding HasChart}" ItemTemplate="{StaticResource DetailLineTemplate}" />
-                    <views:ExerciseChart Data="{Binding Chart}" ChartHeight="200" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding HasChart}" AutomationProperties.Name="{Binding ChartName}" />
-                    <TextBlock Classes="secondary" Text="{StaticResource ExerciseNoValue}" IsVisible="{Binding !HasChart}" TextWrapping="Wrap" />
-                </StackPanel>
+                <views:TrendView IsVisible="{Binding HasSets}" />
 
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasRecords}">
                     <TextBlock Classes="heading" Text="{Binding RecordsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />

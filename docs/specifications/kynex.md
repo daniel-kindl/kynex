@@ -50,6 +50,7 @@ Only the updater uses the network.
 - History, workout detail, simple per-workout summaries and correction of
   completed workouts.
 - A page for each strength exercise with its progress and its best sets.
+- A page for each cardio type with its pace or time, distance and heart rate.
 - The working sets of each muscle in a week.
 - Crash and process-death recovery of the open workout.
 - Manual backup and restore, with optional password encryption.
@@ -73,8 +74,8 @@ permissions and docs:
 - The Progress screen: charts, personal records, muscle volume, cardio
   comparisons. The SQL examples in [docs/sql](../sql/) answer these
   questions from the database. The exercise page (R11) answers the questions
-  about one exercise again, and the sets per muscle (R11) show each week. Neither
-  has a tab of its own.
+  about one exercise again, and the cardio page (R11) those about one cardio
+  type. The sets per muscle (R11) show each week. None has a tab of its own.
 
 ### Deferred
 
@@ -83,8 +84,8 @@ Not now, and no code is kept for them:
 - Signed update manifests, a revocation ledger, release notes in the app,
   a resumable download and a scheduled check in the background. The
   updater of R20 to R23 has none of them.
-- Analytics screens and charts beyond the exercise page and the sets per
-  muscle (R11). Health Connect. Cloud sync. An API server.
+- Analytics screens and charts beyond the exercise page, the cardio page and
+  the sets per muscle (R11). Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
 - RPE or RIR entry. Set types beyond warm-up.
@@ -236,6 +237,25 @@ device check can prove.
   (store test).
   AC: the page fits 320 dp with 200% text and the chart has a name (view test).
   AC: Back returns the focus to the name of the exercise (view test).
+  The name of a cardio activity in the workout detail and in the summary opens
+  the page of its type. The page shows one metric at a time, with one value for
+  each completed workout, as the exercise page does. Running and walking: pace,
+  distance and heart rate. Indoor cycling and other cardio: time, distance and
+  heart rate. All activities of the type in a workout count together. A pause
+  does not count as time. The pace uses only the activities with a time and a
+  distance. The heart rate is the average of the sensor inside the activities, by
+  HR-001. An average that the user typed does not count. A workout without the
+  value has no point. The page gives the latest and the best value, and the first
+  value for the heart rate. It starts with the first metric that has a value.
+  Kynex reads the sensor data only when the page shows the heart rate, so the
+  page opens at once.
+  AC: each metric equals a hand-calculated value, also with a pause and with two
+  activities of the type (unit test).
+  AC: an open, a discarded and a deleted workout add nothing (store test).
+  AC: a slow or a failed read of the sensor data keeps the other metrics
+  (screen test).
+  AC: the page fits 320 dp with 200% text and the chart has a name (view test).
+  AC: Back returns the focus to the name of the activity (view test).
   A button next to the title of History opens the sets per muscle. The page shows the
   working sets of each muscle group in one week, the most first, also a group
   with none. It opens on the week of today and goes back to the week of the
@@ -542,6 +562,8 @@ table. These rules hold for every table:
   rep count.
   The active workout keeps its title for the workout sheet, so it does not
   open the page.
+- The cardio page has the same order, without the records. A faster pace is
+  higher on the chart.
 - The sets per muscle have the week first, with a step back and a step
   forward. Then comes one row for each muscle: its name, a bar and its sets.
 - No onboarding, no dashboard, no motivational text.
