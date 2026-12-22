@@ -14,8 +14,8 @@ local-first Android app for strength and cardio training.
 - The data is the long-term asset. Years later, the owner opens the database
   with ordinary tools and answers questions that nobody planned for.
 - Visualization reads the same data. A workout shows the heart rate zone
-  and a short trend, and the history shows the heart rate over time. Wider
-  analysis comes later.
+  and a short trend, the history shows the heart rate over time, and an
+  exercise shows its progress. Wider analysis comes later.
 
 The primary user is the owner. Kynex has no account, no server and no
 subscription, and it works without a network for as long as Android runs it.
@@ -49,6 +49,9 @@ Only the updater uses the network.
 - A workout notification with pause, resume and the route back to the app.
 - History, workout detail, simple per-workout summaries and correction of
   completed workouts.
+- A page for each strength exercise with its progress and its best sets.
+- A page for each cardio type with its pace or time, distance and heart rate.
+- The working sets of each muscle in a week.
 - Crash and process-death recovery of the open workout.
 - Manual backup and restore, with optional password encryption.
 - A database snapshot that the user saves outside the app.
@@ -70,7 +73,9 @@ permissions and docs:
   writes or shows them.
 - The Progress screen: charts, personal records, muscle volume, cardio
   comparisons. The SQL examples in [docs/sql](../sql/) answer these
-  questions from the database.
+  questions from the database. The exercise page (R11) answers the questions
+  about one exercise again, and the cardio page (R11) those about one cardio
+  type. The sets per muscle (R11) show each week. None has a tab of its own.
 
 ### Deferred
 
@@ -79,7 +84,8 @@ Not now, and no code is kept for them:
 - Signed update manifests, a revocation ledger, release notes in the app,
   a resumable download and a scheduled check in the background. The
   updater of R20 to R23 has none of them.
-- Analytics screens and charts. Health Connect. Cloud sync. An API server.
+- Analytics screens and charts beyond the exercise page, the cardio page and
+  the sets per muscle (R11). Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
 - RPE or RIR entry. Set types beyond warm-up.
@@ -210,7 +216,69 @@ device check can prove.
   primary muscle groups. It is also stored in the database. A custom
   exercise has a name and a form. Archiving hides it from new activities
   and keeps history.
+  The name of a strength exercise in the workout detail and in the summary
+  opens its page. The page shows one metric at a time, with one value for
+  each completed workout. It gives the latest value, the best value and a
+  chart. The form sets the metrics. Weight and reps: estimated one-rep
+  maximum, top weight and volume. Assisted reps: least assistance and total
+  reps. Reps and bodyweight: most reps in a set and total reps. Duration:
+  longest set and total time. Weight and duration: top weight and longest
+  set. The estimate uses the Epley formula, weight × (1 + reps / 30), on sets
+  of 12 reps or fewer. One rep is its own maximum. The page calls
+  it "Est. 1RM". Below the chart is the best weight for each rep count that the
+  user did, with its date. Assisted reps show the least assistance. A
+  bodyweight exercise lists only sets with an added load. Warm-up sets do not
+  count. Kynex derives each value from the stored sets when the page opens
+  and stores none.
   AC: the stored catalog equals the code catalog (drift test).
+  AC: each metric and each record equals a hand-calculated value, and the
+  earliest set wins a tie (unit test).
+  AC: an open, a discarded and a deleted workout and a warm-up set add nothing
+  (store test).
+  AC: the page fits 320 dp with 200% text and the chart has a name (view test).
+  AC: Back returns the focus to the name of the exercise (view test).
+  The name of a cardio activity in the workout detail and in the summary opens
+  the page of its type. The page shows one metric at a time, with one value for
+  each completed workout, as the exercise page does. Running and walking: pace,
+  distance and heart rate. Indoor cycling and other cardio: time, distance and
+  heart rate. All activities of the type in a workout count together. A pause
+  does not count as time. The pace uses only the activities with a time and a
+  distance. The heart rate is the average of the sensor inside the activities, by
+  HR-001. An average that the user typed does not count. A workout without the
+  value has no point. The page gives the latest and the best value, and the first
+  value for the heart rate. It starts with the first metric that has a value.
+  Kynex reads the sensor data only when the page shows the heart rate, so the
+  page opens at once.
+  AC: each metric equals a hand-calculated value, also with a pause and with two
+  activities of the type (unit test).
+  AC: an open, a discarded and a deleted workout add nothing (store test).
+  AC: a slow or a failed read of the sensor data keeps the other metrics
+  (screen test).
+  AC: the page fits 320 dp with 200% text and the chart has a name (view test).
+  AC: Back returns the focus to the name of the activity (view test).
+  A button next to the title of History opens the sets per muscle. The page shows the
+  working sets of each muscle group in one week, the most first, also a group
+  with none. It opens on the week of today and goes back to the week of the
+  first workout. A week starts on Monday. A workout is in the week of its local
+  start date, as in History. A set counts once for each primary muscle of its
+  exercise, in every form. A warm-up set and a custom exercise do not count.
+  AC: each count and each week equals a stated value, also at midnight on
+  Sunday and across New Year (unit test).
+  AC: an open, a discarded and a deleted workout and a warm-up set add nothing
+  (store test).
+  AC: the page fits 320 dp with 200% text (view test).
+  AC: Back returns the focus to the button of History (view test).
+  History shows its workouts as a list or in a calendar, with a choice at the
+  top. It opens as the list. The calendar shows one month, from Monday, and
+  marks each day with a workout. It opens on the month of today and goes back to
+  the month of the first workout. A workout is on its local start date, as in
+  the list. A tap on a marked day shows its workouts. A month opens with its
+  latest marked day selected.
+  AC: each mark, month and selected day equals a stated value, also across New
+  Year, in another zone and after a delete (screen test).
+  AC: the calendar fits 320 dp with 200% text (view test).
+  AC: the name of each day has its date and its number of workouts (view test).
+  AC: Back from the detail returns the focus to the workout (view test).
 - **R12. Routines.** A routine has ordered strength and cardio activities
   with targets and optional rest overrides. A workout copies the routine.
   Changing one never changes the other.
@@ -463,7 +531,8 @@ table. These rules hold for every table:
   routines and exercises. The active workout is its own focused screen.
 - The active workout shows the current exercise, the set log and Complete
   set first. Complete set is at least 56 dp tall and in thumb reach. Each
-  touch target is at least 48 x 48 dp.
+  touch target is at least 48 x 48 dp. One exception: on a screen narrower than
+  336 dp, a calendar day is at least 45 dp wide.
 - The set log lists the done sets with a check. Then it shows the current
   set as a card with its inputs and a Warm-up toggle. The planned sets (targets)
   follow as gray rows with no check. A plan never looks like a record.
@@ -500,6 +569,15 @@ table. These rules hold for every table:
   workout on the zone bands. It shows the time in each zone as a bar. A
   pause has no heart rate, so it is hatched as well. A chart follows the coverage
   rules of HR-001: a gap is hatched and the line never bridges it.
+- The exercise page has the choice of the metric first. Then come the latest
+  and the best value as text, and the chart. Last is the best weight for each
+  rep count.
+  The active workout keeps its title for the workout sheet, so it does not
+  open the page.
+- The cardio page has the same order, without the records. A faster pace is
+  higher on the chart.
+- The sets per muscle have the week first, with a step back and a step
+  forward. Then comes one row for each muscle: its name, a bar and its sets.
 - No onboarding, no dashboard, no motivational text.
 
 ## 9. Privacy

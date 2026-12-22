@@ -16,7 +16,10 @@ No account, no server, no telemetry. Kynex goes online only to check GitHub for 
 - **Fast logging.** Each set starts from the last time or the routine. One tap on Complete set saves it and starts the rest timer.
 - **Routines and repeats.** Start a saved routine, a free workout or a repeat of an earlier workout.
 - **Heart rate.** One standard Bluetooth LE sensor records with the screen off. A missing sensor never stops logging.
-- **History.** Look at each workout and correct it later.
+- **History.** Look at each workout and correct it later. A calendar shows the days with a workout. The calendar is on `main`, not yet released.
+- **Exercise progress.** Tap an exercise in a workout to see its estimated one-rep maximum, top weight and volume over time. The page also has the best weight for each rep count. On `main`, not yet released.
+- **Cardio progress.** Tap a cardio activity in a workout to see its pace or time, distance and heart rate over time. On `main`, not yet released.
+- **Sets per muscle.** See how many working sets each muscle got in a week. On `main`, not yet released.
 - **Your data.** Backups with an optional password, and Export database saves a plain [SQLite file](docs/database.md) with [example queries](docs/sql/).
 - **Timed sets and timer alerts.** On `main`, not yet released.
 

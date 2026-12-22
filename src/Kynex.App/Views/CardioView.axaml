@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
+             x:Class="Kynex.App.Views.CardioView"
+             x:DataType="screens:CardioViewModel">
+    <Grid RowDefinitions="Auto,*">
+        <!-- The header has only Back. The title is in the body, so a name wraps there with the largest font. -->
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space8}">
+                <TextBlock Classes="title" Text="{Binding TitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <views:TrendView IsVisible="{Binding HasTrend}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
