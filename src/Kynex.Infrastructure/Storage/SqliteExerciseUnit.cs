@@ -8,7 +8,7 @@ namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
 /// Reads the working sets of an exercise from the completed workouts inside one SQLite transaction: from the newest one
-/// (R5) and from all of them (R11). The session unit builds on it, as it builds on the timed set unit, so that the
+/// (R5) and from all of them (R11), and counts the working sets of each activity. The session unit builds on it, as it builds on the timed set unit, so that the
 /// session unit does not couple to these types.
 /// </summary>
 /// <param name="connection">The open connection.</param>
@@ -60,6 +60,30 @@ internal abstract class SqliteExerciseUnit(SqliteConnection connection, SqliteTr
         }
 
         return sets;
+    }
+
+    public IReadOnlyList<ActivitySetCount> ReadSetCounts()
+    {
+        // An activity from schema 1 has no identifier and no key, so it finds its built-in exercise by name and form.
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id) AS started, s.utc_offset_minutes, "
+            + "coalesce(a.builtin_key, (SELECT b.builtin_key FROM builtin_exercise AS b WHERE b.exercise_id = a.exercise_id "
+            + "OR (a.exercise_id IS NULL AND b.measurement_form = a.measurement_form AND b.name = a.exercise_name COLLATE NOCASE))), count(*) "
+            + "FROM session_activity AS a JOIN workout_session AS s ON s.id = a.session_id JOIN working_set AS w ON w.activity_id = a.id "
+            + "WHERE s.state = 'completed' AND w.warmup = 0 GROUP BY a.id ORDER BY started, s.id, a.ordinal;";
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<ActivitySetCount> counts = [];
+        while (reader.Read())
+        {
+            counts.Add(new ActivitySetCount(
+                StoredValue.ToInstant(reader.GetString(0)),
+                reader.IsDBNull(1) ? null : TimeSpan.FromMinutes(reader.GetInt64(1)),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                reader.GetInt32(3)));
+        }
+
+        return counts;
     }
 
     /// <summary>Reads the start of the session of an activity: the start of its first active period.</summary>

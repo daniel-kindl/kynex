@@ -479,6 +479,14 @@ internal static class TextKey
         return "ExerciseName." + builtInKey;
     }
 
+    /// <summary>Gets the key of the name of a muscle group.</summary>
+    /// <param name="muscle">The muscle group, as the exercise catalog names it.</param>
+    /// <returns>For example "Muscle.Chest".</returns>
+    internal static string Muscle(string muscle)
+    {
+        return "Muscle." + muscle;
+    }
+
     /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
     internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
 

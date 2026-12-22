@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kynex.App.Tests.Views;
 
-/// <summary>R11 in a headless window: a row of History opens the sets per muscle, and Back returns the focus to the row.</summary>
+/// <summary>R11 in a headless window: a button of History opens the sets per muscle, and Back returns the focus to it.</summary>
 public sealed class MuscleSetsViewTests : IDisposable
 {
     private readonly TestWorkspace _workspace = new();
@@ -38,7 +38,7 @@ public sealed class MuscleSetsViewTests : IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("MuscleSetsTitle"))).ConfigureAwait(true);
 
             _ = Assert.IsType<MuscleSetsViewModel>(navigator.Current);
-            Assert.True(UiTree.Find<Button>(window, UiTree.Text("PreviousWeek")).IsEffectivelyEnabled is false);
+            Assert.False(UiTree.Find<Button>(window, UiTree.Text("PreviousWeek")).IsEffectivelyEnabled);
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.LabelsNotInName(window));
             Assert.Empty(TargetAudit.ClippedText(window));
@@ -52,7 +52,19 @@ public sealed class MuscleSetsViewTests : IDisposable
     }
 
     [Fact]
-    public Task BackReturnsTheFocusToTheRow()
+    public Task HistoryOpensWithTheFocusOnTheFirstWorkout()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, Navigator navigator) = await ShowHistoryAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+
+            HistoryItem first = Assert.IsType<HistoryViewModel>(navigator.Current).Workouts()[0];
+            Assert.Same(first, Assert.IsType<Button>(window.FocusManager?.GetFocusedElement()).DataContext);
+        });
+    }
+
+    [Fact]
+    public Task BackReturnsTheFocusToTheButton()
     {
         return Ui.RunAsync(async () =>
         {

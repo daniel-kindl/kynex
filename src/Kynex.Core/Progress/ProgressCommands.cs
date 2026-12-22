@@ -15,6 +15,7 @@ public sealed class ProgressCommands
 {
     private const string FIND_PROGRESS = "find-progress";
     private const string READ_EXERCISE = "read-exercise";
+    private const string READ_SET_COUNTS = "read-set-counts";
     private const string RECALCULATE_ZONES = "recalculate-zones";
     private const string SAVE_SUMMARIES = "save-heart-rate-summaries";
     private const int NO_ZONE_VIEW = -1;
@@ -59,6 +60,15 @@ public sealed class ProgressCommands
     {
         ArgumentNullException.ThrowIfNull(exercise);
         return _repository.ReadAsync(READ_EXERCISE, unit => unit.ReadExerciseSets(exercise), cancellationToken);
+    }
+
+    /// <summary>Counts the working sets of each strength exercise in each completed workout (R11), for <see cref="MuscleWeek"/>.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The counts, the oldest workout first.</returns>
+    /// <exception cref="WorkoutStoreException">The store could not read.</exception>
+    public Task<IReadOnlyList<ActivitySetCount>> ReadSetCountsAsync(CancellationToken cancellationToken)
+    {
+        return _repository.ReadAsync(READ_SET_COUNTS, static unit => unit.ReadSetCounts(), cancellationToken);
     }
 
     /// <summary>

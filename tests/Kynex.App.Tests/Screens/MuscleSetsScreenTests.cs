@@ -62,7 +62,7 @@ public sealed class MuscleSetsScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task HistoryWithoutAWorkoutHasNoRowForThePage()
+    public async Task HistoryWithoutAWorkoutHasNoButtonForThePage()
     {
         Assert.False((await ShowHistoryAsync()).HasWorkouts);
 

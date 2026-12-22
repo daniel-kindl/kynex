@@ -15,6 +15,7 @@ namespace Kynex.App.Screens;
 internal sealed class HistoryViewModel : Screen
 {
     private (long Revision, TimeZoneInfo Zone)? _shown;
+    private MuscleSetsLink? _openedLink;
 
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -22,6 +23,12 @@ internal sealed class HistoryViewModel : Screen
         : base(context)
     {
         StartFreeCommand = CreateStartFreeCommand();
+        MuscleSets = new MuscleSetsLink(() =>
+        {
+            LastOpened = null;
+            _openedLink = MuscleSets;
+            return Context.Navigator.ShowMuscleSetsAsync();
+        });
     }
 
     /// <inheritdoc/>
@@ -44,11 +51,23 @@ internal sealed class HistoryViewModel : Screen
         private set => SetProperty(ref field, value);
     }
 
+    /// <summary>Gets a value indicating whether a workout is finished.</summary>
+    public bool HasWorkouts
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Gets the button that opens the sets per muscle.</summary>
+    public MuscleSetsLink MuscleSets { get; }
+
     /// <summary>Gets the session of the row that opened the detail, so that focus can return to it.</summary>
     public Guid? LastOpened { get; private set; }
 
     /// <inheritdoc/>
-    public override object? FocusTarget => LastOpened is { } sessionId ? Rows.OfType<HistoryItem>().FirstOrDefault(item => item.SessionId == sessionId) : null;
+    public override object? FocusTarget => LastOpened is { } sessionId
+        ? Rows.OfType<HistoryItem>().FirstOrDefault(item => item.SessionId == sessionId)
+        : _openedLink;
 
     /// <summary>Gets the command that starts a free workout, the next action of the empty state.</summary>
     public AsyncCommand StartFreeCommand { get; }
@@ -79,6 +98,7 @@ internal sealed class HistoryViewModel : Screen
 
             Rows = rows;
             IsEmpty = rows.Count == 0;
+            HasWorkouts = rows.Count > 0;
             _shown = (revision, zone);
         }
         catch (WorkoutStoreException)

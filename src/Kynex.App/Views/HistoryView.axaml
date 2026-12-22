@@ -17,7 +17,15 @@
     </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
-            <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" AutomationProperties.HeadingLevel="1" />
+            <!-- The button is taller than the title. Its margin keeps the list at its place and the icon at the right edge. -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="title" Text="{StaticResource HistoryTitle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="1" />
+                <Panel Grid.Column="1" Margin="0,-8,-12,-8" VerticalAlignment="Center" IsVisible="{Binding HasWorkouts}">
+                    <Button Classes="icon" DataContext="{Binding MuscleSets}" x:DataType="screens:MuscleSetsLink" Command="{Binding OpenCommand}" AutomationProperties.Name="{StaticResource MuscleSetsTitle}">
+                        <Path Classes="icon" Data="{StaticResource IconChartBar}" />
+                    </Button>
+                </Panel>
+            </Grid>
 
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
@@ -47,7 +55,8 @@
                     <!-- A workout: its exercises first, so two workouts of one day differ at a glance, then the times and
                          the sets, with an icon in place of the word Sets. The active time is on the right, and a chevron says the row opens the detail. -->
                     <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
-                        <Button Classes="row history"
+                        <!-- The name gives the first row the focus when History opens, not the button next to the title. -->
+                        <Button x:Name="InitialFocus" Classes="row history"
                                 Command="{Binding OpenCommand}"
                                 AutomationProperties.Name="{Binding AccessibleName}">
                             <!-- The names and the active time on the first line. The times and the sets take the full width
