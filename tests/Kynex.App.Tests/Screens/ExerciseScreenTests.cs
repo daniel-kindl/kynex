@@ -108,7 +108,7 @@ public sealed class ExerciseScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task ACardioActivityHasNoPage()
+    public async Task ACardioActivityOpensItsOwnPage()
     {
         WorkoutSessionCommands sessions = _workspace.Services.Sessions;
         Guid sessionId = (await sessions.StartAsync(TestWorkspace.Cancel)).Session!.Id;
@@ -118,7 +118,9 @@ public sealed class ExerciseScreenTests : IDisposable
 
         WorkoutDetailViewModel detail = await ShowDetailAsync(sessionId);
 
-        Assert.False(Assert.Single(detail.Activities).CanOpen);
+        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync();
+
+        _ = Assert.IsType<CardioViewModel>(_navigator.Current);
     }
 
     [Fact]
