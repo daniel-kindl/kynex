@@ -571,8 +571,6 @@
     <x:String x:Key="ExerciseLatest">Latest · {0}</x:String>
     <x:String x:Key="ExerciseBest">Best · {0}</x:String>
     <x:String x:Key="ExerciseChart">{0} chart, {1} to {2}</x:String>
-    <x:String x:Key="ExerciseHintEstimate">An estimate, not a tested maximum. It uses the Epley formula and sets of {0} or fewer reps.</x:String>
-    <x:String x:Key="ExerciseHintVolume">Weight × reps, added up for each workout.</x:String>
     <x:String x:Key="ExerciseRecords">Best weight by reps</x:String>
     <x:String x:Key="ExerciseRecordsAssisted">Least assistance by reps</x:String>
     <x:String x:Key="ExerciseRecord">{0} reps · {1}</x:String>

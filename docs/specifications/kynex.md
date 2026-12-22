@@ -220,8 +220,8 @@ device check can prove.
   reps. Reps and bodyweight: most reps in a set and total reps. Duration:
   longest set and total time. Weight and duration: top weight and longest
   set. The estimate uses the Epley formula, weight × (1 + reps / 30), on sets
-  of 12 reps or fewer. One rep is its own maximum. The page says that it is
-  an estimate. Below the chart is the best weight for each rep count that the
+  of 12 reps or fewer. One rep is its own maximum. The page calls
+  it "Est. 1RM". Below the chart is the best weight for each rep count that the
   user did, with its date. Assisted reps show the least assistance. A
   bodyweight exercise lists only sets with an added load. Warm-up sets do not
   count. Kynex derives each value from the stored sets when the page opens

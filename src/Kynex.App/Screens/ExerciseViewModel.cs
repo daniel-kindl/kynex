@@ -70,20 +70,6 @@ internal sealed class ExerciseViewModel : Screen
         private set => SetProperty(ref field, value);
     }
 
-    /// <summary>Gets the text that says how the metric is made, or an empty text.</summary>
-    public string HintText
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = string.Empty;
-
-    /// <summary>Gets a value indicating whether the metric has a hint.</summary>
-    public bool HasHint
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
-
     /// <summary>Gets the heading of the records.</summary>
     public string RecordsTitle { get; }
 
@@ -144,8 +130,6 @@ internal sealed class ExerciseViewModel : Screen
         }
 
         IReadOnlyList<ExercisePoint> points = ExerciseHistory.Points(_sets, metric);
-        HintText = Hint(metric);
-        HasHint = HintText.Length > 0;
         Values.Clear();
         Chart = points.Count > 0 ? ToChart(points) : null;
         HasChart = Chart is not null;
@@ -228,18 +212,6 @@ internal sealed class ExerciseViewModel : Screen
     {
         bool isWeight = _metric is ExerciseMetric.EstimatedOneRepMax or ExerciseMetric.TopWeight or ExerciseMetric.Volume or ExerciseMetric.LeastAssistance;
         return isWeight && _unit == WeightUnit.Pounds ? Weight.ToPounds(value) : value;
-    }
-
-    private string Hint(ExerciseMetric metric)
-    {
-        return metric switch
-        {
-            ExerciseMetric.EstimatedOneRepMax => Context.Formatter.Format(TextKey.EXERCISE_HINT_ESTIMATE, Context.Formatter.Count(ExerciseHistory.MaximumEstimateRepetitions)),
-            ExerciseMetric.Volume => Context.Formatter.Format(TextKey.EXERCISE_HINT_VOLUME),
-            ExerciseMetric.TopWeight or ExerciseMetric.LeastAssistance or ExerciseMetric.MostRepetitions or ExerciseMetric.TotalRepetitions
-                or ExerciseMetric.LongestDuration or ExerciseMetric.TotalDuration => string.Empty,
-            _ => throw new InvalidOperationException("The metric is not a defined value."),
-        };
     }
 
     /// <summary>Shows the local date of the start of a workout, in its stored offset, else in the zone of the device.</summary>

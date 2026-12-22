@@ -11,11 +11,9 @@ namespace Kynex.Core.Progress;
 /// </summary>
 public static class ExerciseHistory
 {
+    /// <summary>The most reps of a set that gives an estimate. With more reps it is not reliable.</summary>
     private const int MAXIMUM_ESTIMATE_REPETITIONS = 12;
     private const decimal EPLEY_DIVISOR = 30m;
-
-    /// <summary>Gets the most reps of a set that gives an estimated one-rep maximum. With more reps the estimate is not reliable.</summary>
-    public static int MaximumEstimateRepetitions => MAXIMUM_ESTIMATE_REPETITIONS;
 
     /// <summary>Gets the metrics that the sets of a measurement form can give, the first one to show first.</summary>
     /// <param name="form">The measurement form.</param>
@@ -112,7 +110,7 @@ public static class ExerciseHistory
     /// maximum.
     /// </summary>
     /// <param name="set">The set.</param>
-    /// <returns>The estimate in kilograms, or null for a set of more reps than <see cref="MaximumEstimateRepetitions"/>.</returns>
+    /// <returns>The estimate in kilograms, or null for a set of more than 12 reps.</returns>
     private static decimal? OneRepMax(SetMeasurement set)
     {
         int repetitions = Repetitions(set);

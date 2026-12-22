@@ -37,7 +37,6 @@ public sealed class ExerciseScreenTests : IDisposable
         // 105 × (1 + 5 / 30) = 122.5 and 120 × (1 + 5 / 30) = 140.
         Assert.Equal([("Latest · 8 Dec", "122.5 kg"), ("Best · 5 Dec", "140 kg")], page.Values.Select(static line => (line.Label, line.Value)));
         Assert.Equal([140d, 122.5d], page.Chart!.Points.Select(static point => Math.Round(point.Value, 6, MidpointRounding.AwayFromZero)));
-        Assert.True(page.HasHint);
         Assert.False(page.IsEmpty);
     }
 
@@ -55,7 +54,6 @@ public sealed class ExerciseScreenTests : IDisposable
         await page.Metrics[1].SelectCommand.ExecuteAsync();
 
         Assert.Equal(["110 kg", "110 kg"], page.Values.Select(static line => line.Value), StringComparer.Ordinal);
-        Assert.False(page.HasHint);
     }
 
     [Fact]

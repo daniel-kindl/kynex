@@ -45,7 +45,6 @@
                     <ItemsControl ItemsSource="{Binding Values}" IsVisible="{Binding HasChart}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                     <views:ExerciseChart Data="{Binding Chart}" ChartHeight="200" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding HasChart}" AutomationProperties.Name="{Binding ChartName}" />
                     <TextBlock Classes="secondary" Text="{StaticResource ExerciseNoValue}" IsVisible="{Binding !HasChart}" TextWrapping="Wrap" />
-                    <TextBlock Classes="label hint" Text="{Binding HintText}" IsVisible="{Binding HasHint}" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasRecords}">

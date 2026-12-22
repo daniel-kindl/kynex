@@ -857,12 +857,6 @@ internal static class TextKey
     /// <summary>The name of the exercise chart for a screen reader: the metric, the first date and the last date.</summary>
     internal const string EXERCISE_CHART = "ExerciseChart";
 
-    /// <summary>What the estimated one-rep maximum is. {0} is the most reps of a set that counts.</summary>
-    internal const string EXERCISE_HINT_ESTIMATE = "ExerciseHintEstimate";
-
-    /// <summary>What the volume is.</summary>
-    internal const string EXERCISE_HINT_VOLUME = "ExerciseHintVolume";
-
     /// <summary>The heading of the best weight for each rep count.</summary>
     internal const string EXERCISE_RECORDS = "ExerciseRecords";
 
