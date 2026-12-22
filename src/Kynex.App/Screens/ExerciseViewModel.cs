@@ -15,9 +15,10 @@ namespace Kynex.App.Screens;
 /// The page of a strength exercise (R11): one metric at a time over all completed workouts, with its latest and its best
 /// value, and the best weight for each rep count. Each value comes from the stored sets when the page shows.
 /// </summary>
-internal sealed class ExerciseViewModel : Screen
+internal sealed class ExerciseViewModel : TrendViewModel
 {
     private readonly ExerciseSnapshot _exercise;
+    private readonly IReadOnlyList<ExerciseMetric> _metrics;
     private IReadOnlyList<ExerciseSet> _sets = [];
     private WeightUnit _unit = WeightUnit.Kilograms;
     private ExerciseMetric _metric;
@@ -26,14 +27,18 @@ internal sealed class ExerciseViewModel : Screen
     /// <param name="context">The screen context.</param>
     /// <param name="exercise">The exercise as a workout recorded it.</param>
     public ExerciseViewModel(ScreenContext context, ExerciseSnapshot exercise)
-        : base(context)
+        : base(context, TextKey.EXERCISE_NO_VALUE)
     {
         _exercise = exercise;
         TitleText = context.Formatter.ExerciseName(exercise);
         BackCommand = CreateBackCommand();
-        IReadOnlyList<ExerciseMetric> metrics = ExerciseHistory.MetricsOf(exercise.Form);
-        _metric = metrics[0];
-        Metrics = [.. metrics.Select(metric => new MetricChoice(metric, context.Formatter.Format(NameKey(metric)), Select))];
+        _metrics = ExerciseHistory.MetricsOf(exercise.Form);
+        _metric = _metrics[0];
+        Metrics = [.. _metrics.Select(metric => new MetricChoice(context.Formatter.Format(NameKey(metric)), () =>
+        {
+            Select(metric);
+            return Task.CompletedTask;
+        }))];
         RecordsTitle = context.Formatter.Format(exercise.Form == MeasurementForm.AssistedReps ? TextKey.EXERCISE_RECORDS_ASSISTED : TextKey.EXERCISE_RECORDS);
     }
 
@@ -42,33 +47,6 @@ internal sealed class ExerciseViewModel : Screen
 
     /// <summary>Gets the command that goes back to the workout.</summary>
     public AsyncCommand BackCommand { get; }
-
-    /// <summary>Gets the metrics of the exercise. One is selected.</summary>
-    public IReadOnlyList<MetricChoice> Metrics { get; }
-
-    /// <summary>Gets the latest and the best value of the metric, each with its date.</summary>
-    public ObservableCollection<DetailLine> Values { get; } = [];
-
-    /// <summary>Gets the chart of the metric, or null when no workout has a value for it.</summary>
-    public ExerciseChartData? Chart
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
-
-    /// <summary>Gets the name of the chart for a screen reader.</summary>
-    public string ChartName
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    } = string.Empty;
-
-    /// <summary>Gets a value indicating whether the metric has a value to show.</summary>
-    public bool HasChart
-    {
-        get;
-        private set => SetProperty(ref field, value);
-    }
 
     /// <summary>Gets the heading of the records.</summary>
     public string RecordsTitle { get; }
@@ -124,29 +102,8 @@ internal sealed class ExerciseViewModel : Screen
     private void Select(ExerciseMetric metric)
     {
         _metric = metric;
-        foreach (MetricChoice choice in Metrics)
-        {
-            choice.Update(metric);
-        }
-
         IReadOnlyList<ExercisePoint> points = ExerciseHistory.Points(_sets, metric);
-        Values.Clear();
-        Chart = points.Count > 0 ? ToChart(points) : null;
-        HasChart = Chart is not null;
-        if (ExerciseHistory.Best(points, metric) is not { } best)
-        {
-            ChartName = string.Empty;
-            return;
-        }
-
-        ExercisePoint latest = points[^1];
-        Values.Add(new DetailLine(Context.Formatter.Format(TextKey.EXERCISE_LATEST, Date(latest.StartedAt, latest.UtcOffset)), ValueText(latest.Value)));
-        Values.Add(new DetailLine(Context.Formatter.Format(TextKey.EXERCISE_BEST, Date(best.StartedAt, best.UtcOffset)), ValueText(best.Value)));
-        ChartName = Context.Formatter.Format(
-            TextKey.EXERCISE_CHART,
-            Context.Formatter.Format(NameKey(metric)),
-            Date(points[0].StartedAt, points[0].UtcOffset),
-            Date(latest.StartedAt, latest.UtcOffset));
+        ShowTrend(_metrics.ToList().IndexOf(metric), points, TextKey.EXERCISE_BEST, ExerciseHistory.Best(points, metric));
     }
 
     private void ShowRecords()
@@ -163,26 +120,11 @@ internal sealed class ExerciseViewModel : Screen
         HasRecords = Records.Count > 0;
     }
 
-    private ExerciseChartData ToChart(IReadOnlyList<ExercisePoint> points)
-    {
-        ExerciseChartPoint[] shown = [.. points.Select(point => new ExerciseChartPoint(point.StartedAt, (double)InDisplayUnit(point.Value)))];
-        IReadOnlyList<double> ticks = ChartScale.Ticks(shown.Min(static point => point.Value), shown.Max(static point => point.Value));
-        ExercisePoint first = points[0];
-        ExercisePoint last = points[^1];
-        List<ChartLabel> dates = [new(first.StartedAt, Date(first.StartedAt, first.UtcOffset))];
-        if (points.Count > 1)
-        {
-            dates.Add(new ChartLabel(last.StartedAt, Date(last.StartedAt, last.UtcOffset)));
-        }
-
-        return new ExerciseChartData(shown, [.. ticks.Select(tick => new ExerciseChartTick(tick, TickText(tick)))], dates);
-    }
-
     /// <summary>Shows a value of the selected metric with its unit. The estimate has one decimal, because more would look measured.</summary>
     /// <param name="value">The value in the canonical unit.</param>
     /// <returns>For example "122.5 kg", "8 reps" or "1:30".</returns>
     /// <exception cref="InvalidOperationException">The metric is not a defined value.</exception>
-    private string ValueText(decimal value)
+    protected override string ValueText(decimal value)
     {
         decimal shown = InDisplayUnit(value);
         return _metric switch
@@ -196,7 +138,14 @@ internal sealed class ExerciseViewModel : Screen
         };
     }
 
-    private string TickText(double tick)
+    /// <inheritdoc/>
+    protected override IReadOnlyList<double> Ticks(double low, double high)
+    {
+        return ChartScale.Ticks(low, high);
+    }
+
+    /// <inheritdoc/>
+    protected override string TickText(double tick)
     {
         return _metric is ExerciseMetric.LongestDuration or ExerciseMetric.TotalDuration
             ? Context.Formatter.Duration(TimeSpan.FromSeconds(tick))
@@ -208,25 +157,11 @@ internal sealed class ExerciseViewModel : Screen
         return Context.Formatter.Format(_unit == WeightUnit.Pounds ? TextKey.WEIGHT_POUNDS : TextKey.WEIGHT_KILOGRAMS, number);
     }
 
-    private decimal InDisplayUnit(decimal value)
+    /// <inheritdoc/>
+    protected override decimal InDisplayUnit(decimal value)
     {
         bool isWeight = _metric is ExerciseMetric.EstimatedOneRepMax or ExerciseMetric.TopWeight or ExerciseMetric.Volume or ExerciseMetric.LeastAssistance;
         return isWeight && _unit == WeightUnit.Pounds ? Weight.ToPounds(value) : value;
-    }
-
-    /// <summary>Shows the local date of the start of a workout, in its stored offset, else in the zone of the device.</summary>
-    /// <param name="startedAt">The start.</param>
-    /// <param name="offset">The stored offset, or null.</param>
-    /// <returns>For example "5 Dec".</returns>
-    private string Date(DateTimeOffset startedAt, TimeSpan? offset)
-    {
-        DateTimeOffset local = offset is { } stored ? startedAt.ToOffset(stored) : TimeZoneInfo.ConvertTime(startedAt, Context.TimeZone);
-        return Context.Formatter.ShortDate(DateOnly.FromDateTime(local.DateTime), SessionText.Today(Context));
-    }
-
-    private static int Whole(decimal value)
-    {
-        return (int)decimal.Round(value, MidpointRounding.AwayFromZero);
     }
 
     private static string NameKey(ExerciseMetric metric)

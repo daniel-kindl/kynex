@@ -93,11 +93,86 @@ public sealed class CardioScreenTests : IDisposable
         WorkoutDetailViewModel detail = await ShowDetailAsync(sessionId);
         _ = _workspace.Sessions.FailedReads.Add("read-cardio");
 
-        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync();
+        await Assert.Single(detail.Activities).OpenCommand.ExecuteAsync();
 
         CardioViewModel page = Assert.IsType<CardioViewModel>(_navigator.Current);
         Assert.True(page.HasStatus);
         Assert.False(page.HasTrend);
+    }
+
+    [Fact]
+    public async Task ThePageReadsTheSensorDataOnlyForTheHeartRateAndOnce()
+    {
+        CardioViewModel page = await OpenTwoRunsAsync();
+        Assert.DoesNotContain("read-cardio-heart-rate", _workspace.Sessions.Reads, StringComparer.Ordinal);
+
+        await page.Metrics[2].SelectCommand.ExecuteAsync();
+        int reads = _workspace.Sessions.Reads.Count;
+        await page.Metrics[0].SelectCommand.ExecuteAsync();
+        await page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal(2, page.Chart!.Points.Count);
+        Assert.Equal(reads, _workspace.Sessions.Reads.Count);
+    }
+
+    [Fact]
+    public async Task ASlowReadSaysSoAndDoesNotReplaceAMetricThatTheUserChoseMeanwhile()
+    {
+        CardioViewModel page = await OpenTwoRunsAsync();
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["read-cardio-heart-rate"] = held.Task;
+
+        Task read = page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal("[CardioLoading]", page.NoValueText);
+        Assert.False(page.HasChart);
+        Assert.Empty(page.Values);
+
+        await page.Metrics[1].SelectCommand.ExecuteAsync();
+        held.SetResult();
+        await read.ConfigureAwait(true);
+
+        Assert.Equal([false, true, false], page.Metrics.Select(static metric => metric.IsSelected));
+        Assert.Equal("5 km", page.Values[0].Value);
+    }
+
+    [Fact]
+    public async Task AFailedReadOfTheHeartRateSaysSoAndKeepsTheOtherMetrics()
+    {
+        CardioViewModel page = await OpenTwoRunsAsync();
+        _ = _workspace.Sessions.FailedReads.Add("read-cardio-heart-rate");
+
+        await page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.True(page.HasStatus);
+        Assert.Empty(page.NoValueText);
+
+        await page.Metrics[0].SelectCommand.ExecuteAsync();
+
+        Assert.False(page.HasStatus);
+        Assert.True(page.HasChart);
+
+        _ = _workspace.Sessions.FailedReads.Remove("read-cardio-heart-rate");
+        await page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.Equal("148 bpm", page.Values[0].Value);
+    }
+
+    [Fact]
+    public async Task LeavingThePageStopsTheReadOfTheHeartRate()
+    {
+        CardioViewModel page = await OpenTwoRunsAsync();
+        TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _workspace.Sessions.HeldReads["read-cardio-heart-rate"] = held.Task;
+        Task read = page.Metrics[2].SelectCommand.ExecuteAsync();
+
+        Assert.True(await _navigator.GoBackAsync());
+        held.SetResult();
+        await read.ConfigureAwait(true);
+
+        // The list of the workouts was the held read. No ledger is read after it.
+        _ = Assert.Single(_workspace.Sessions.Reads, static name => string.Equals(name, "read-cardio-heart-rate", StringComparison.Ordinal));
+        Assert.False(page.HasChart);
     }
 
     private static IEnumerable<(string Label, string Value)> Lines(CardioViewModel page)
@@ -115,7 +190,7 @@ public sealed class CardioScreenTests : IDisposable
     private async Task<CardioViewModel> OpenAsync(Guid sessionId)
     {
         WorkoutDetailViewModel detail = await ShowDetailAsync(sessionId).ConfigureAwait(false);
-        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync().ConfigureAwait(false);
+        await Assert.Single(detail.Activities).OpenCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<CardioViewModel>(_navigator.Current);
     }
 

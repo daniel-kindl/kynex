@@ -118,7 +118,7 @@ public sealed class ExerciseScreenTests : IDisposable
 
         WorkoutDetailViewModel detail = await ShowDetailAsync(sessionId);
 
-        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync();
+        await Assert.Single(detail.Activities).OpenCommand.ExecuteAsync();
 
         _ = Assert.IsType<CardioViewModel>(_navigator.Current);
     }
@@ -129,7 +129,7 @@ public sealed class ExerciseScreenTests : IDisposable
         WorkoutDetailViewModel detail = await ShowDetailAsync(await _workspace.FinishedWorkoutAsync([100m]));
         _ = _workspace.Sessions.FailedReads.Add("read-exercise");
 
-        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync();
+        await Assert.Single(detail.Activities).OpenCommand.ExecuteAsync();
 
         ExerciseViewModel page = Assert.IsType<ExerciseViewModel>(_navigator.Current);
         Assert.True(page.HasStatus);
@@ -139,7 +139,7 @@ public sealed class ExerciseScreenTests : IDisposable
     private async Task<ExerciseViewModel> OpenAsync(Guid sessionId)
     {
         WorkoutDetailViewModel detail = await ShowDetailAsync(sessionId).ConfigureAwait(false);
-        await Assert.Single(detail.Activities).OpenCommand!.ExecuteAsync().ConfigureAwait(false);
+        await Assert.Single(detail.Activities).OpenCommand.ExecuteAsync().ConfigureAwait(false);
         return Assert.IsType<ExerciseViewModel>(_navigator.Current);
     }
 

@@ -900,4 +900,40 @@ internal static class TextKey
 
     /// <summary>The time of all sets of a workout.</summary>
     internal const string METRIC_TOTAL_DURATION = "MetricTotalDuration";
+
+    /// <summary>The text for a metric of the exercise page that no set has.</summary>
+    internal const string EXERCISE_NO_VALUE = "ExerciseNoValue";
+
+    /// <summary>What a screen reader says about the name of an exercise in a finished workout.</summary>
+    internal const string EXERCISE_OPEN_HELP = "ExerciseOpenHelp";
+
+    /// <summary>What a screen reader says about the name of a cardio activity in a finished workout.</summary>
+    internal const string CARDIO_OPEN_HELP = "CardioOpenHelp";
+
+    /// <summary>The text for a metric of the cardio page that no workout has.</summary>
+    internal const string CARDIO_NO_VALUE = "CardioNoValue";
+
+    /// <summary>The text in place of the heart rate chart while Kynex reads the sensor data.</summary>
+    internal const string CARDIO_LOADING = "CardioLoading";
+
+    /// <summary>The label of the first value on the cardio page. {0} is its date.</summary>
+    internal const string CARDIO_FIRST = "CardioFirst";
+
+    /// <summary>A pace for one kilometre. {0} is the time.</summary>
+    internal const string PACE_KILOMETRES = "PaceKilometres";
+
+    /// <summary>A pace for one mile. {0} is the time.</summary>
+    internal const string PACE_MILES = "PaceMiles";
+
+    /// <summary>The pace.</summary>
+    internal const string METRIC_PACE = "MetricPace";
+
+    /// <summary>The distance.</summary>
+    internal const string METRIC_DISTANCE = "MetricDistance";
+
+    /// <summary>The active time.</summary>
+    internal const string METRIC_TIME = "MetricTime";
+
+    /// <summary>The average heart rate of the sensor.</summary>
+    internal const string METRIC_HEART_RATE = "MetricHeartRate";
 }

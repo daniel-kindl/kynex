@@ -8,7 +8,7 @@ namespace Kynex.Infrastructure.Storage;
 
 /// <summary>
 /// Reads the working sets of an exercise from the completed workouts inside one SQLite transaction: from the newest one
-/// (R5) and from all of them (R11), and counts the working sets of each activity. The session unit builds on it, as it builds on the timed set unit, so that the
+/// (R5) and from all of them (R11), counts the working sets of each activity, and lists the workouts of a cardio type. The session unit builds on it, as it builds on the timed set unit, so that the
 /// session unit does not couple to these types.
 /// </summary>
 /// <param name="connection">The open connection.</param>
@@ -84,6 +84,24 @@ internal abstract class SqliteExerciseUnit(SqliteConnection connection, SqliteTr
         }
 
         return counts;
+    }
+
+    public IReadOnlyList<Guid> ListCompletedWithCardio(CardioType type)
+    {
+        using SqliteCommand command = CreateCommand();
+        command.CommandText =
+            "SELECT s.id FROM workout_session AS s "
+            + "WHERE s.state = 'completed' AND EXISTS (SELECT 1 FROM session_cardio AS c WHERE c.session_id = s.id AND c.cardio_type = $type) "
+            + "ORDER BY (SELECT min(p.started_utc) FROM session_active_period AS p WHERE p.session_id = s.id), s.id;";
+        _ = command.Parameters.AddWithValue("$type", StoredCardio.ToText(type));
+        using SqliteDataReader reader = command.ExecuteReader();
+        List<Guid> ids = [];
+        while (reader.Read())
+        {
+            ids.Add(Guid.Parse(reader.GetString(0)));
+        }
+
+        return ids;
     }
 
     /// <summary>Reads the start of the session of an activity: the start of its first active period.</summary>

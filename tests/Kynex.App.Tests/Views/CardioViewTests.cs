@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -17,6 +16,8 @@ namespace Kynex.App.Tests.Views;
 public sealed class CardioViewTests : IDisposable
 {
     private static readonly (int Seconds, int Metres, int BeatsPerMinute)[] s_runs = [(1711, 4600, 156), (1830, 5000, 154), (1766, 4800, 155), (1903, 5300, 151), (1988, 5600, 150), (1931, 5500, 147)];
+
+    private static readonly string[] s_metrics = ["MetricPace", "MetricDistance", "MetricHeartRate"];
 
     private readonly TestWorkspace _workspace = new();
 
@@ -43,7 +44,7 @@ public sealed class CardioViewTests : IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("CardioRunning"))).ConfigureAwait(true);
 
             _ = Assert.IsType<CardioViewModel>(navigator.Current);
-            foreach (string metric in new[] { "MetricPace", "MetricDistance", "MetricHeartRate" })
+            foreach (string metric in s_metrics)
             {
                 await UiTree.ClickAsync(UiTree.Find<ToggleButton>(window, UiTree.Text(metric))).ConfigureAwait(true);
                 ExerciseChart chart = Assert.Single(UiTree.All<ExerciseChart>(window));

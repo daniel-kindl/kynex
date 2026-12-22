@@ -297,11 +297,11 @@ internal sealed class WorkoutDetailViewModel : Screen
         foreach (SessionActivity activity in session.Activities)
         {
             int index = Activities.Count;
-            Activities.Add(activity.IsCardio ? CardioActivity(session, activity, units.Distance) : DetailActivity.OfStrength(Context, activity, units.Weight, () => _lastOpened = index));
+            Activities.Add(activity.IsCardio ? CardioActivity(session, activity, units.Distance, () => _lastOpened = index) : DetailActivity.OfStrength(Context, activity, units.Weight, () => _lastOpened = index));
         }
     }
 
-    private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit)
+    private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit, Action opened)
     {
         CardioEntry cardio = activity.Cardio!;
         string absent = Context.Formatter.Format(TextKey.VALUE_ABSENT);
@@ -314,7 +314,12 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TYPED_AVERAGE_HEART_RATE), TypedBeatsText(cardio.AverageHeartRate, absent)),
             new(Context.Formatter.Format(TextKey.DETAIL_TYPED_PEAK_HEART_RATE), TypedBeatsText(cardio.PeakHeartRate, absent)),
         ];
-        return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines, OpenCommand: null);
+        AsyncCommand open = new(() =>
+        {
+            opened();
+            return Context.Navigator.ShowCardioAsync(cardio.Type);
+        });
+        return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines, Context.Formatter.Format(TextKey.CARDIO_OPEN_HELP), open);
     }
 
     private string TypedBeatsText(HeartRateBpm? heartRate, string absent)

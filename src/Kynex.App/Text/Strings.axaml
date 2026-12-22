@@ -584,6 +584,18 @@
     <x:String x:Key="MetricLongestDuration">Longest set</x:String>
     <x:String x:Key="MetricTotalDuration">Total time</x:String>
 
+    <!-- Cardio page -->
+    <x:String x:Key="CardioOpenHelp">Opens the progress of the activity</x:String>
+    <x:String x:Key="CardioNoValue">Nothing recorded yet.</x:String>
+    <x:String x:Key="CardioLoading">Loading</x:String>
+    <x:String x:Key="CardioFirst">First · {0}</x:String>
+    <x:String x:Key="PaceKilometres">{0} /km</x:String>
+    <x:String x:Key="PaceMiles">{0} /mi</x:String>
+    <x:String x:Key="MetricPace">Pace</x:String>
+    <x:String x:Key="MetricDistance">Distance</x:String>
+    <x:String x:Key="MetricTime">Time</x:String>
+    <x:String x:Key="MetricHeartRate">Heart rate</x:String>
+
     <!-- Sets per muscle -->
     <x:String x:Key="MuscleSetsTitle">Sets per muscle</x:String>
     <x:String x:Key="PreviousWeek">Previous week</x:String>
