@@ -41,15 +41,24 @@ public static class WorkoutCalendar
     public static DateTimeOffset LocalStart(WorkoutSummary workout, TimeZoneInfo fallback)
     {
         ArgumentNullException.ThrowIfNull(workout);
+        return LocalStart(workout.StartedAt, workout.UtcOffset, fallback);
+    }
 
+    /// <summary>Gets the start of a workout in its local time.</summary>
+    /// <param name="startedAt">The start.</param>
+    /// <param name="offset">The stored UTC offset of the start, or null.</param>
+    /// <param name="fallback">The zone of the device now.</param>
+    /// <returns>The local start.</returns>
+    public static DateTimeOffset LocalStart(DateTimeOffset startedAt, TimeSpan? offset, TimeZoneInfo fallback)
+    {
         // With a stored offset, ZoneFor gives the device zone only when that zone has the stored offset at the start,
         // else a zone with the fixed stored offset. Both give the start in the stored offset, so History, which does this
         // for each workout, needs no zone lookup. A day from either end of the calendar, the zone conversion keeps a
         // local time that falls outside it at the edge, so those starts take the zone path.
-        DateTime utc = workout.StartedAt.UtcDateTime;
-        return workout.UtcOffset is { } stored && utc > DateTime.MinValue.AddDays(1) && utc < DateTime.MaxValue.AddDays(-1)
-            ? workout.StartedAt.ToOffset(stored)
-            : TimeZoneInfo.ConvertTime(workout.StartedAt, ZoneFor(workout.UtcOffset, workout.StartedAt, fallback));
+        DateTime utc = startedAt.UtcDateTime;
+        return offset is { } stored && utc > DateTime.MinValue.AddDays(1) && utc < DateTime.MaxValue.AddDays(-1)
+            ? startedAt.ToOffset(stored)
+            : TimeZoneInfo.ConvertTime(startedAt, ZoneFor(offset, startedAt, fallback));
     }
 
     /// <summary>Gets the end of a finished workout in its local time.</summary>

@@ -17,6 +17,7 @@ namespace Kynex.App.Screens;
 /// </summary>
 internal sealed class WorkoutDetailViewModel : Screen
 {
+    private int? _lastOpened;
     private (string Date, string Start) _when = (string.Empty, string.Empty);
 
     /// <summary>Initializes a new instance of the <see cref="WorkoutDetailViewModel"/> class.</summary>
@@ -150,6 +151,10 @@ internal sealed class WorkoutDetailViewModel : Screen
 
     /// <inheritdoc/>
     public override bool HasOverlay => Confirmation is not null || NameSheet.IsOpen;
+
+    /// <inheritdoc/>
+    /// <remarks>Back from the page of an exercise returns the focus to its name.</remarks>
+    public override object? FocusTarget => _lastOpened is { } index && index < Activities.Count ? Activities[index] : null;
 
     /// <inheritdoc/>
     public override async Task ActivateAsync()
@@ -291,19 +296,12 @@ internal sealed class WorkoutDetailViewModel : Screen
         Activities.Clear();
         foreach (SessionActivity activity in session.Activities)
         {
-            Activities.Add(activity.IsCardio ? CardioActivity(session, activity, units.Distance) : StrengthActivity(activity, units.Weight));
+            int index = Activities.Count;
+            Activities.Add(activity.IsCardio ? CardioActivity(session, activity, units.Distance, () => _lastOpened = index) : DetailActivity.OfStrength(Context, activity, units.Weight, () => _lastOpened = index));
         }
     }
 
-    private DetailActivity StrengthActivity(SessionActivity activity, WeightUnit unit)
-    {
-        List<DetailLine> lines = [.. activity.Sets.Select((set, index) => new DetailLine(
-            SessionText.SetNumber(Context, set, index + 1),
-            Context.Formatter.SetValues(set.Measurement, unit)))];
-        return new DetailActivity(Context.Formatter.ExerciseName(activity) ?? string.Empty, lines);
-    }
-
-    private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit)
+    private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit, Action opened)
     {
         CardioEntry cardio = activity.Cardio!;
         string absent = Context.Formatter.Format(TextKey.VALUE_ABSENT);
@@ -316,7 +314,12 @@ internal sealed class WorkoutDetailViewModel : Screen
             new(Context.Formatter.Format(TextKey.DETAIL_TYPED_AVERAGE_HEART_RATE), TypedBeatsText(cardio.AverageHeartRate, absent)),
             new(Context.Formatter.Format(TextKey.DETAIL_TYPED_PEAK_HEART_RATE), TypedBeatsText(cardio.PeakHeartRate, absent)),
         ];
-        return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines);
+        AsyncCommand open = new(() =>
+        {
+            opened();
+            return Context.Navigator.ShowCardioAsync(cardio.Type);
+        });
+        return new DetailActivity(CardioNames.Of(Context.Formatter, cardio.Type), lines, Context.Formatter.Format(TextKey.CARDIO_OPEN_HELP), open);
     }
 
     private string TypedBeatsText(HeartRateBpm? heartRate, string absent)

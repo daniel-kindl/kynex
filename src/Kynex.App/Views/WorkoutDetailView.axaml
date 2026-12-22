@@ -12,6 +12,11 @@
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
         </Style>
+        <!-- The name of an exercise that opens its page. It has no fill, so it keeps the left edge of its sets. -->
+        <Style Selector="Button.row.name">
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
     </UserControl.Styles>
     <Grid>
     <!-- The detail. It hides while a question or the name sheet shows, so a screen reader reads only the overlay. -->
@@ -74,7 +79,13 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="screens:DetailActivity">
                             <StackPanel Spacing="{StaticResource Space2}">
-                                <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                                <!-- The name opens the page of the exercise or the cardio type (R11). A chevron says so. -->
+                                <Button Classes="row name" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding OpenHelp}" AutomationProperties.HeadingLevel="2">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space2}">
+                                        <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <Path Grid.Column="1" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
                                 <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                             </StackPanel>
                         </DataTemplate>

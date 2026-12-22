@@ -31,6 +31,18 @@ internal static class TextKey
     /// <summary>The accessible name of a History row. {0} date, {1} time, {2} duration, {3} size, {4} the names.</summary>
     internal const string HISTORY_ROW = "HistoryRow";
 
+    /// <summary>The choice of History that shows the workouts as a list.</summary>
+    internal const string HISTORY_LIST = "HistoryList";
+
+    /// <summary>The choice of History that shows the workouts in a calendar.</summary>
+    internal const string HISTORY_CALENDAR = "HistoryCalendar";
+
+    /// <summary>What a screen reader says for a day of the calendar: the date and the number of workouts.</summary>
+    internal const string HISTORY_DAY = "HistoryDay";
+
+    /// <summary>What a screen reader says for a day of the calendar with one workout.</summary>
+    internal const string HISTORY_DAY_ONE = "HistoryDayOne";
+
     /// <summary>The name line of a History row for a workout with no activities.</summary>
     internal const string HISTORY_NO_EXERCISES = "HistoryNoExercises";
 
@@ -479,6 +491,14 @@ internal static class TextKey
         return "ExerciseName." + builtInKey;
     }
 
+    /// <summary>Gets the key of the name of a muscle group.</summary>
+    /// <param name="muscle">The muscle group, as the exercise catalog names it.</param>
+    /// <returns>For example "Muscle.Chest".</returns>
+    internal static string Muscle(string muscle)
+    {
+        return "Muscle." + muscle;
+    }
+
     /// <summary>The action, and the title of the name sheet, that saves a finished workout as a routine.</summary>
     internal const string SAVE_AS_ROUTINE = "SaveAsRoutine";
 
@@ -847,4 +867,85 @@ internal static class TextKey
 
     /// <summary>The lead-in. {0} is the seconds.</summary>
     internal const string LEAD_IN_VALUE = "LeadInValue";
+
+    /// <summary>The label of the newest value on the exercise page. {0} is its date.</summary>
+    internal const string EXERCISE_LATEST = "ExerciseLatest";
+
+    /// <summary>The label of the best value on the exercise page. {0} is its date.</summary>
+    internal const string EXERCISE_BEST = "ExerciseBest";
+
+    /// <summary>The name of the exercise chart for a screen reader: the metric, the first date and the last date.</summary>
+    internal const string EXERCISE_CHART = "ExerciseChart";
+
+    /// <summary>The heading of the best weight for each rep count.</summary>
+    internal const string EXERCISE_RECORDS = "ExerciseRecords";
+
+    /// <summary>The heading of the least assistance for each rep count.</summary>
+    internal const string EXERCISE_RECORDS_ASSISTED = "ExerciseRecordsAssisted";
+
+    /// <summary>The label of a record: the rep count and the date.</summary>
+    internal const string EXERCISE_RECORD = "ExerciseRecord";
+
+    /// <summary>The label of a record of one rep: the count and the date.</summary>
+    internal const string EXERCISE_RECORD_ONE = "ExerciseRecordOne";
+
+    /// <summary>The estimated one-rep maximum.</summary>
+    internal const string METRIC_ESTIMATED_ONE_REP_MAX = "MetricEstimatedOneRepMax";
+
+    /// <summary>The heaviest weight.</summary>
+    internal const string METRIC_TOP_WEIGHT = "MetricTopWeight";
+
+    /// <summary>The volume.</summary>
+    internal const string METRIC_VOLUME = "MetricVolume";
+
+    /// <summary>The least assistance.</summary>
+    internal const string METRIC_LEAST_ASSISTANCE = "MetricLeastAssistance";
+
+    /// <summary>The most reps in one set.</summary>
+    internal const string METRIC_MOST_REPETITIONS = "MetricMostRepetitions";
+
+    /// <summary>The reps of a workout.</summary>
+    internal const string METRIC_TOTAL_REPETITIONS = "MetricTotalRepetitions";
+
+    /// <summary>The longest set.</summary>
+    internal const string METRIC_LONGEST_DURATION = "MetricLongestDuration";
+
+    /// <summary>The time of all sets of a workout.</summary>
+    internal const string METRIC_TOTAL_DURATION = "MetricTotalDuration";
+
+    /// <summary>The text for a metric of the exercise page that no set has.</summary>
+    internal const string EXERCISE_NO_VALUE = "ExerciseNoValue";
+
+    /// <summary>What a screen reader says about the name of an exercise in a finished workout.</summary>
+    internal const string EXERCISE_OPEN_HELP = "ExerciseOpenHelp";
+
+    /// <summary>What a screen reader says about the name of a cardio activity in a finished workout.</summary>
+    internal const string CARDIO_OPEN_HELP = "CardioOpenHelp";
+
+    /// <summary>The text for a metric of the cardio page that no workout has.</summary>
+    internal const string CARDIO_NO_VALUE = "CardioNoValue";
+
+    /// <summary>The text in place of the heart rate chart while Kynex reads the sensor data.</summary>
+    internal const string CARDIO_LOADING = "CardioLoading";
+
+    /// <summary>The label of the first value on the cardio page. {0} is its date.</summary>
+    internal const string CARDIO_FIRST = "CardioFirst";
+
+    /// <summary>A pace for one kilometre. {0} is the time.</summary>
+    internal const string PACE_KILOMETRES = "PaceKilometres";
+
+    /// <summary>A pace for one mile. {0} is the time.</summary>
+    internal const string PACE_MILES = "PaceMiles";
+
+    /// <summary>The pace.</summary>
+    internal const string METRIC_PACE = "MetricPace";
+
+    /// <summary>The distance.</summary>
+    internal const string METRIC_DISTANCE = "MetricDistance";
+
+    /// <summary>The active time.</summary>
+    internal const string METRIC_TIME = "MetricTime";
+
+    /// <summary>The average heart rate of the sensor.</summary>
+    internal const string METRIC_HEART_RATE = "MetricHeartRate";
 }

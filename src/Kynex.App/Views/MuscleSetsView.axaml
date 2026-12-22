@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:screens="using:Kynex.App.Screens"
+             x:Class="Kynex.App.Views.MuscleSetsView"
+             x:DataType="screens:MuscleSetsViewModel">
+    <UserControl.Styles>
+        <!-- The sets of a muscle: a bar 12 dp high in the color of the charts, with no track. -->
+        <Style Selector="ProgressBar.muscle">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="12" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <!-- An arrow at the first or the last week has no fill, so it does not look like a box. -->
+        <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="4,4,4,0" MinHeight="{StaticResource TargetSize}">
+            <Button x:Name="InitialFocus" Classes="icon" Command="{Binding BackCommand}" AutomationProperties.Name="{StaticResource Back}">
+                <Path Classes="icon" Data="{StaticResource IconBack}" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Margin="16,8,16,24" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
+                <TextBlock Classes="title" Text="{StaticResource MuscleSetsTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+
+                <Border Classes="surface" IsVisible="{Binding HasStatus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
+                        <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarningBrush}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="{StaticResource Space3}" IsVisible="{Binding HasRows}">
+                    <!-- The icons keep the edges of the page: each button has 12 dp around its icon. -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="-12,0">
+                        <Button Classes="icon" Command="{Binding PreviousCommand}" AutomationProperties.Name="{StaticResource PreviousWeek}">
+                            <Path Classes="icon" Data="{StaticResource IconBack}" />
+                        </Button>
+                        <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding WeekText}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                        <Button Grid.Column="2" Classes="icon" Command="{Binding NextCommand}" AutomationProperties.Name="{StaticResource NextWeek}">
+                            <Path Classes="icon" Data="{StaticResource IconChevronRight}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- The text has each value, so a screen reader skips the bar. -->
+                    <ItemsControl ItemsSource="{Binding Rows}" Grid.IsSharedSizeScope="True">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{StaticResource Space3}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:MuscleRow">
+                                <Grid ColumnSpacing="{StaticResource Space3}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Name" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Count" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Classes.secondary="{Binding !HasSets}" />
+                                    <ProgressBar Grid.Column="1" Classes="muscle" Minimum="0" Maximum="{Binding Maximum}" Value="{Binding Sets}" IsVisible="{Binding HasSets}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock Grid.Column="2" Classes="tabular" Classes.secondary="{Binding !HasSets}" Text="{Binding Count}" FontWeight="SemiBold" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

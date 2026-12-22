@@ -124,6 +124,12 @@
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
     <x:String x:Key="HistoryRow">{4}. {0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryList">List</x:String>
+    <x:String x:Key="HistoryCalendar">Calendar</x:String>
+    <x:String x:Key="PreviousMonth">Previous month</x:String>
+    <x:String x:Key="NextMonth">Next month</x:String>
+    <x:String x:Key="HistoryDay">{0}, {1} workouts</x:String>
+    <x:String x:Key="HistoryDayOne">{0}, {1} workout</x:String>
     <x:String x:Key="HistoryNoExercises">No exercises</x:String>
     <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
     <!-- Sets -->
@@ -563,4 +569,52 @@
     <x:String x:Key="TimerTitle">Timer</x:String>
     <x:String x:Key="CountOnPastTarget">Count on past the target</x:String>
     <x:String x:Key="CountOnPastTargetHint">Counts up past the target until you tap Stop, then saves the real time.</x:String>
+
+    <!-- Exercise page -->
+    <x:String x:Key="ExerciseOpenHelp">Opens the progress of the exercise</x:String>
+    <x:String x:Key="ExerciseEmpty">No finished workout has a working set of this exercise. Warm-up sets do not count.</x:String>
+    <x:String x:Key="ExerciseNoValue">No set has this value yet.</x:String>
+    <x:String x:Key="ExerciseLatest">Latest · {0}</x:String>
+    <x:String x:Key="ExerciseBest">Best · {0}</x:String>
+    <x:String x:Key="ExerciseChart">{0} chart, {1} to {2}</x:String>
+    <x:String x:Key="ExerciseRecords">Best weight by reps</x:String>
+    <x:String x:Key="ExerciseRecordsAssisted">Least assistance by reps</x:String>
+    <x:String x:Key="ExerciseRecord">{0} reps · {1}</x:String>
+    <x:String x:Key="ExerciseRecordOne">{0} rep · {1}</x:String>
+    <x:String x:Key="MetricEstimatedOneRepMax">Est. 1RM</x:String>
+    <x:String x:Key="MetricTopWeight">Top weight</x:String>
+    <x:String x:Key="MetricVolume">Volume</x:String>
+    <x:String x:Key="MetricLeastAssistance">Least assistance</x:String>
+    <x:String x:Key="MetricMostRepetitions">Most reps</x:String>
+    <x:String x:Key="MetricTotalRepetitions">Total reps</x:String>
+    <x:String x:Key="MetricLongestDuration">Longest set</x:String>
+    <x:String x:Key="MetricTotalDuration">Total time</x:String>
+
+    <!-- Cardio page -->
+    <x:String x:Key="CardioOpenHelp">Opens the progress of the activity</x:String>
+    <x:String x:Key="CardioNoValue">Nothing recorded yet.</x:String>
+    <x:String x:Key="CardioLoading">Loading</x:String>
+    <x:String x:Key="CardioFirst">First · {0}</x:String>
+    <x:String x:Key="PaceKilometres">{0} /km</x:String>
+    <x:String x:Key="PaceMiles">{0} /mi</x:String>
+    <x:String x:Key="MetricPace">Pace</x:String>
+    <x:String x:Key="MetricDistance">Distance</x:String>
+    <x:String x:Key="MetricTime">Time</x:String>
+    <x:String x:Key="MetricHeartRate">Heart rate</x:String>
+
+    <!-- Sets per muscle -->
+    <x:String x:Key="MuscleSetsTitle">Sets per muscle</x:String>
+    <x:String x:Key="PreviousWeek">Previous week</x:String>
+    <x:String x:Key="NextWeek">Next week</x:String>
+    <x:String x:Key="Muscle.Quadriceps">Quadriceps</x:String>
+    <x:String x:Key="Muscle.Glutes">Glutes</x:String>
+    <x:String x:Key="Muscle.Chest">Chest</x:String>
+    <x:String x:Key="Muscle.Triceps">Triceps</x:String>
+    <x:String x:Key="Muscle.Shoulders">Shoulders</x:String>
+    <x:String x:Key="Muscle.Hamstrings">Hamstrings</x:String>
+    <x:String x:Key="Muscle.Back">Back</x:String>
+    <x:String x:Key="Muscle.Calves">Calves</x:String>
+    <x:String x:Key="Muscle.Biceps">Biceps</x:String>
+    <x:String x:Key="Muscle.Core">Core</x:String>
+    <x:String x:Key="Muscle.Forearms">Forearms</x:String>
 </ResourceDictionary>
