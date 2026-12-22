@@ -50,6 +50,7 @@ Only the updater uses the network.
 - History, workout detail, simple per-workout summaries and correction of
   completed workouts.
 - A page for each strength exercise with its progress and its best sets.
+- The working sets of each muscle in a week.
 - Crash and process-death recovery of the open workout.
 - Manual backup and restore, with optional password encryption.
 - A database snapshot that the user saves outside the app.
@@ -72,7 +73,8 @@ permissions and docs:
 - The Progress screen: charts, personal records, muscle volume, cardio
   comparisons. The SQL examples in [docs/sql](../sql/) answer these
   questions from the database. The exercise page (R11) answers the questions
-  about one exercise again, with no tab of its own.
+  about one exercise again, and the sets per muscle (R11) show each week. Neither
+  has a tab of its own.
 
 ### Deferred
 
@@ -81,7 +83,8 @@ Not now, and no code is kept for them:
 - Signed update manifests, a revocation ledger, release notes in the app,
   a resumable download and a scheduled check in the background. The
   updater of R20 to R23 has none of them.
-- Analytics screens and charts beyond the exercise page (R11). Health Connect. Cloud sync. An API server.
+- Analytics screens and charts beyond the exercise page and the sets per
+  muscle (R11). Health Connect. Cloud sync. An API server.
 - Other platforms. Translations. Extensive customization.
 - Merge of divergent backups beyond the current restore.
 - RPE or RIR entry. Set types beyond warm-up.
@@ -233,6 +236,18 @@ device check can prove.
   (store test).
   AC: the page fits 320 dp with 200% text and the chart has a name (view test).
   AC: Back returns the focus to the name of the exercise (view test).
+  A button next to the title of History opens the sets per muscle. The page shows the
+  working sets of each muscle group in one week, the most first, also a group
+  with none. It opens on the week of today and goes back to the week of the
+  first workout. A week starts on Monday. A workout is in the week of its local
+  start date, as in History. A set counts once for each primary muscle of its
+  exercise, in every form. A warm-up set and a custom exercise do not count.
+  AC: each count and each week equals a stated value, also at midnight on
+  Sunday and across New Year (unit test).
+  AC: an open, a discarded and a deleted workout and a warm-up set add nothing
+  (store test).
+  AC: the page fits 320 dp with 200% text (view test).
+  AC: Back returns the focus to the button of History (view test).
 - **R12. Routines.** A routine has ordered strength and cardio activities
   with targets and optional rest overrides. A workout copies the routine.
   Changing one never changes the other.
@@ -527,6 +542,8 @@ table. These rules hold for every table:
   rep count.
   The active workout keeps its title for the workout sheet, so it does not
   open the page.
+- The sets per muscle have the week first, with a step back and a step
+  forward. Then comes one row for each muscle: its name, a bar and its sets.
 - No onboarding, no dashboard, no motivational text.
 
 ## 9. Privacy

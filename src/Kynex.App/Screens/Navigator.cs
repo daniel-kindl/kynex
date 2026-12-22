@@ -116,6 +116,13 @@ internal sealed class Navigator : ObservableObject
         return PushAsync(new ExerciseViewModel(Context, exercise));
     }
 
+    /// <summary>Shows the sets per muscle of a week on the current screen. Back returns to it.</summary>
+    /// <returns>A task that completes when the screen has its data.</returns>
+    public Task ShowMuscleSetsAsync()
+    {
+        return PushAsync(new MuscleSetsViewModel(Context));
+    }
+
     /// <summary>Shows the correction of a finished workout on its detail. Back returns to the detail.</summary>
     /// <param name="sessionId">The finished session.</param>
     /// <returns>A task that completes when the screen has its data.</returns>

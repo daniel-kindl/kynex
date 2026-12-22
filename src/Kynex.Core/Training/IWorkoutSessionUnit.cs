@@ -55,6 +55,13 @@ public interface IWorkoutSessionUnit : IExerciseCatalogUnit, IRoutineUnit, IRest
     IReadOnlyList<ExerciseSet> ReadExerciseSets(ExerciseSnapshot exercise);
 
     /// <summary>
+    /// Counts the working sets of each strength exercise in each completed session (R11). An exercise without a working
+    /// set is left out.
+    /// </summary>
+    /// <returns>The counts, the oldest session first.</returns>
+    IReadOnlyList<ActivitySetCount> ReadSetCounts();
+
+    /// <summary>
     /// Writes the session, its active periods, its activities, its sets and their targets in this transaction. The
     /// stored session becomes equal to the given session: the save deletes each stored activity, set and target that
     /// the given session does not have. Pass only a session that is new, or that this unit read.

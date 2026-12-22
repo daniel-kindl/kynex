@@ -583,4 +583,20 @@
     <x:String x:Key="MetricTotalRepetitions">Total reps</x:String>
     <x:String x:Key="MetricLongestDuration">Longest set</x:String>
     <x:String x:Key="MetricTotalDuration">Total time</x:String>
+
+    <!-- Sets per muscle -->
+    <x:String x:Key="MuscleSetsTitle">Sets per muscle</x:String>
+    <x:String x:Key="PreviousWeek">Previous week</x:String>
+    <x:String x:Key="NextWeek">Next week</x:String>
+    <x:String x:Key="Muscle.Quadriceps">Quadriceps</x:String>
+    <x:String x:Key="Muscle.Glutes">Glutes</x:String>
+    <x:String x:Key="Muscle.Chest">Chest</x:String>
+    <x:String x:Key="Muscle.Triceps">Triceps</x:String>
+    <x:String x:Key="Muscle.Shoulders">Shoulders</x:String>
+    <x:String x:Key="Muscle.Hamstrings">Hamstrings</x:String>
+    <x:String x:Key="Muscle.Back">Back</x:String>
+    <x:String x:Key="Muscle.Calves">Calves</x:String>
+    <x:String x:Key="Muscle.Biceps">Biceps</x:String>
+    <x:String x:Key="Muscle.Core">Core</x:String>
+    <x:String x:Key="Muscle.Forearms">Forearms</x:String>
 </ResourceDictionary>
