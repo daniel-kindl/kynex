@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:screens="using:Kynex.App.Screens"
+             xmlns:views="using:Kynex.App.Views"
              x:Class="Kynex.App.Views.HistoryView"
              x:DataType="screens:HistoryViewModel">
     <UserControl.Styles>
@@ -14,7 +15,78 @@
         <Style Selector="Button.row.history, Border.surface.history">
             <Setter Property="Margin" Value="0,8,0,0" />
         </Style>
+        <!-- A day of the calendar. A day with a workout is a button with a dot. The selected one has the look of a choice. -->
+        <Style Selector="TextBlock.day">
+            <Setter Property="TextAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.day.future">
+            <Setter Property="Foreground" Value="{StaticResource TextDisabledBrush}" />
+        </Style>
+        <!-- The dimmed text has too little contrast on the surface of the selected day. -->
+        <Style Selector="ToggleButton.day:checked TextBlock.day.future">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Ellipse.day">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Fill" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="ToggleButton.day">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource TransparentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ToggleButton.day:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.day:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.day:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource ActionBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <!-- An arrow at the first or the last month has no fill, so it does not look like a box. -->
+        <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource TransparentBrush}" />
+        </Style>
     </UserControl.Styles>
+    <UserControl.DataTemplates>
+        <!-- A workout: its exercises first, so two workouts of one day differ at a glance, then the times and
+             the sets, with an icon in place of the word Sets. The active time is on the right, and a chevron says the row opens the detail. -->
+        <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
+            <!-- The name gives the first row the focus when History opens, not a control above it. -->
+            <Button x:Name="InitialFocus" Classes="row history"
+                    Command="{Binding OpenCommand}"
+                    AutomationProperties.Name="{Binding AccessibleName}">
+                <!-- The names and the active time on the first line. The times and the sets take the full width
+                     below, so they do not break at 320 dp. -->
+                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
+                    <TextBlock Text="{Binding Names}" FontWeight="Medium" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
+                    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ItemSpacing="{StaticResource Space3}">
+                        <TextBlock Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+                            <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Classes="secondary tabular" Text="{Binding SetCount}" VerticalAlignment="Center">
+                                <AutomationProperties.Name>
+                                    <MultiBinding StringFormat="{}{0} {1}">
+                                        <Binding Source="{StaticResource DetailSets}" />
+                                        <Binding Path="SetCount" />
+                                    </MultiBinding>
+                                </AutomationProperties.Name>
+                            </TextBlock>
+                        </StackPanel>
+                    </WrapPanel>
+                    <Path Grid.Column="2" Grid.RowSpan="2" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <ScrollViewer>
         <StackPanel Margin="{StaticResource ScreenPadding}" MaxWidth="{StaticResource ContentMaxWidth}" Spacing="{StaticResource Space6}">
             <!-- The button is taller than the title. Its margin keeps the list at its place and the icon at the right edge. -->
@@ -26,6 +98,21 @@
                     </Button>
                 </Panel>
             </Grid>
+
+            <ItemsControl ItemsSource="{Binding Views}" IsVisible="{Binding HasWorkouts}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <views:EqualRowPanel Spacing="{StaticResource Space2}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="screens:ViewChoice">
+                        <ToggleButton Classes="choice" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Name}">
+                            <TextBlock Text="{Binding Name}" TextAlignment="Center" VerticalAlignment="Center" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                        </ToggleButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <Border Classes="surface" IsVisible="{Binding HasStatus}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space2}">
@@ -42,7 +129,7 @@
             <!-- One heading for each local date, then the workouts of that date, the newest first, then the sessions of other
                  apps. One flat list, so that the panel builds only the rows on the screen. -->
             <!-- The list builds only the rows on the screen. VirtualTabNavigation keeps Tab and Shift+Tab on each row in order. -->
-            <ItemsControl Name="RowList" ItemsSource="{Binding Rows}">
+            <ItemsControl Name="RowList" ItemsSource="{Binding Rows}" IsVisible="{Binding Calendar, Converter={x:Static ObjectConverters.IsNull}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <VirtualizingStackPanel />
@@ -52,38 +139,70 @@
                     <DataTemplate DataType="screens:HistoryHeading" x:DataType="screens:HistoryHeading">
                         <TextBlock Classes="heading history" Classes.first="{Binding IsFirst}" Text="{Binding Text}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
                     </DataTemplate>
-                    <!-- A workout: its exercises first, so two workouts of one day differ at a glance, then the times and
-                         the sets, with an icon in place of the word Sets. The active time is on the right, and a chevron says the row opens the detail. -->
-                    <DataTemplate DataType="screens:HistoryItem" x:DataType="screens:HistoryItem">
-                        <!-- The name gives the first row the focus when History opens, not the button next to the title. -->
-                        <Button x:Name="InitialFocus" Classes="row history"
-                                Command="{Binding OpenCommand}"
-                                AutomationProperties.Name="{Binding AccessibleName}">
-                            <!-- The names and the active time on the first line. The times and the sets take the full width
-                                 below, so they do not break at 320 dp. -->
-                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space3}" RowSpacing="{StaticResource Space1}">
-                                <TextBlock Text="{Binding Names}" FontWeight="Medium" TextWrapping="Wrap" />
-                                <TextBlock Grid.Column="1" Classes="tabular" Text="{Binding Duration}" FontWeight="Medium" />
-                                <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ItemSpacing="{StaticResource Space3}">
-                                    <TextBlock Classes="secondary tabular" Text="{Binding Times}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
-                                        <Path Classes="icon" Data="{StaticResource IconSets}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Classes="secondary tabular" Text="{Binding SetCount}" VerticalAlignment="Center">
-                                            <AutomationProperties.Name>
-                                                <MultiBinding StringFormat="{}{0} {1}">
-                                                    <Binding Source="{StaticResource DetailSets}" />
-                                                    <Binding Path="SetCount" />
-                                                </MultiBinding>
-                                            </AutomationProperties.Name>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </WrapPanel>
-                                <Path Grid.Column="2" Grid.RowSpan="2" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
                 </ItemsControl.DataTemplates>
             </ItemsControl>
+
+            <!-- The calendar exists only while it shows, so its rows never stand next to the rows of the list. It takes the
+                 full width of the screen, so that each day is 48 dp wide from a screen of 336 dp. -->
+            <ContentControl Margin="-16,0" Content="{Binding Calendar}" IsVisible="{Binding Calendar, Converter={x:Static ObjectConverters.IsNotNull}}" HorizontalContentAlignment="Stretch">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="screens:HistoryCalendar">
+                        <StackPanel Spacing="{StaticResource Space3}">
+                            <!-- The icons keep the edges of the page: each button has 12 dp around its icon. -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0">
+                                <Button Classes="icon" Command="{Binding PreviousCommand}" AutomationProperties.Name="{StaticResource PreviousMonth}">
+                                    <Path Classes="icon" Data="{StaticResource IconBack}" />
+                                </Button>
+                                <TextBlock Grid.Column="1" Text="{Binding MonthText}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                                <Button Grid.Column="2" Classes="icon" Command="{Binding NextCommand}" AutomationProperties.Name="{StaticResource NextMonth}">
+                                    <Path Classes="icon" Data="{StaticResource IconChevronRight}" />
+                                </Button>
+                            </Grid>
+
+                            <StackPanel>
+                                <!-- Each day says its weekday, so a screen reader skips the letters. -->
+                                <ItemsControl ItemsSource="{Binding Weekdays}" AutomationProperties.AccessibilityView="Raw">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="7" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="label" Text="{Binding}" TextAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding Days}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="7" FirstColumn="{Binding FirstColumn}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="screens:CalendarDay">
+                                            <Panel MinHeight="{StaticResource TargetSize}">
+                                                <TextBlock Classes="day tabular secondary" Classes.future="{Binding IsFuture}" Text="{Binding Number}" IsVisible="{Binding !HasWorkouts}" VerticalAlignment="Center" AutomationProperties.Name="{Binding AccessibleName}" />
+                                                <ToggleButton Classes="day" IsVisible="{Binding HasWorkouts}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding AccessibleName}">
+                                                    <Panel>
+                                                        <TextBlock Classes="day tabular" Classes.future="{Binding IsFuture}" Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <Ellipse Classes="day" />
+                                                    </Panel>
+                                                </ToggleButton>
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <StackPanel IsVisible="{Binding HasSelection}" Margin="16,0">
+                                <TextBlock Classes="heading" Text="{Binding SelectedDate}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.HeadingLevel="2" AutomationProperties.LiveSetting="Polite" />
+                                <ItemsControl ItemsSource="{Binding Workouts}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

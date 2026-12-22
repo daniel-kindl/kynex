@@ -17,7 +17,7 @@ namespace Kynex.App.Screens;
 internal abstract class TrendViewModel(ScreenContext context, string noValueKey) : Screen(context)
 {
     /// <summary>Gets the metrics. One is selected.</summary>
-    public IReadOnlyList<MetricChoice> Metrics { get; protected init; } = [];
+    public IReadOnlyList<ViewChoice> Metrics { get; protected init; } = [];
 
     /// <summary>Gets the latest value of the metric and the value to compare it with, each with its date.</summary>
     public ObservableCollection<DetailLine> Values { get; } = [];

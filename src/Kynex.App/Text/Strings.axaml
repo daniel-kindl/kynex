@@ -124,6 +124,12 @@
     <x:String x:Key="HistoryTitle">History</x:String>
     <x:String x:Key="HistoryEmpty">No finished workouts yet. Your workouts show here after you finish them.</x:String>
     <x:String x:Key="HistoryRow">{4}. {0}, {1}. Duration {2}. {3}</x:String>
+    <x:String x:Key="HistoryList">List</x:String>
+    <x:String x:Key="HistoryCalendar">Calendar</x:String>
+    <x:String x:Key="PreviousMonth">Previous month</x:String>
+    <x:String x:Key="NextMonth">Next month</x:String>
+    <x:String x:Key="HistoryDay">{0}, {1} workouts</x:String>
+    <x:String x:Key="HistoryDayOne">{0}, {1} workout</x:String>
     <x:String x:Key="HistoryNoExercises">No exercises</x:String>
     <x:String x:Key="NameSeparator" xml:space="preserve">, </x:String>
     <!-- Sets -->
