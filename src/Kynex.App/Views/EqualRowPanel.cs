@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 
 namespace Kynex.App.Views;
 
@@ -18,6 +19,8 @@ namespace Kynex.App.Views;
     Justification = "Panel brings the levels from Avalonia. The row adds no level of its own.")]
 public sealed partial class EqualRowPanel : Panel
 {
+    private const double PIXEL_TOLERANCE = 0.001;
+
     private readonly List<double> _widths = [];
     private bool _stacked;
 
@@ -63,10 +66,13 @@ public sealed partial class EqualRowPanel : Panel
             return new Size(width, height + gaps);
         }
 
+        // A width of whole pixels, because the layout rounds a part of a pixel up and the last choice then ends past the row.
+        double scale = LayoutHelper.GetLayoutScale(this);
         bool isEqual = widest <= (width - gaps) / count;
         for (int index = 0; index < count; index++)
         {
-            _widths[index] = isEqual ? (width - gaps) / count : _widths[index] + (rest / count);
+            double share = isEqual ? (width - gaps) / count : _widths[index] + (rest / count);
+            _widths[index] = Math.Floor((share * scale) + PIXEL_TOLERANCE) / scale;
             Children[index].Measure(new Size(_widths[index], availableSize.Height));
             height = Math.Max(height, Children[index].DesiredSize.Height);
         }
@@ -77,6 +83,9 @@ public sealed partial class EqualRowPanel : Panel
     /// <inheritdoc/>
     protected override Size ArrangeOverride(Size finalSize)
     {
+        // The gaps take the part of a pixel that the widths leave, so the last choice ends at the end of the row.
+        double scale = LayoutHelper.GetLayoutScale(this);
+        double gap = Children.Count > 1 ? (finalSize.Width - _widths.Sum()) / (Children.Count - 1) : 0;
         double left = 0;
         double top = 0;
         for (int index = 0; index < Children.Count; index++)
@@ -89,8 +98,8 @@ public sealed partial class EqualRowPanel : Panel
             }
             else
             {
-                child.Arrange(new Rect(left, 0, _widths[index], finalSize.Height));
-                left += _widths[index] + Spacing;
+                child.Arrange(new Rect(LayoutHelper.RoundLayoutValue(left, scale), 0, _widths[index], finalSize.Height));
+                left += _widths[index] + gap;
             }
         }
 

@@ -22,6 +22,10 @@
         <Style Selector="TextBlock.day.future">
             <Setter Property="Foreground" Value="{StaticResource TextDisabledBrush}" />
         </Style>
+        <!-- The dimmed text has too little contrast on the surface of the selected day. -->
+        <Style Selector="ToggleButton.day:checked TextBlock.day.future">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
         <Style Selector="Ellipse.day">
             <Setter Property="Width" Value="6" />
             <Setter Property="Height" Value="6" />
@@ -181,7 +185,7 @@
                                                 <TextBlock Classes="day tabular secondary" Classes.future="{Binding IsFuture}" Text="{Binding Number}" IsVisible="{Binding !HasWorkouts}" VerticalAlignment="Center" AutomationProperties.Name="{Binding AccessibleName}" />
                                                 <ToggleButton Classes="day" IsVisible="{Binding HasWorkouts}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding AccessibleName}">
                                                     <Panel>
-                                                        <TextBlock Classes="day tabular" Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="day tabular" Classes.future="{Binding IsFuture}" Text="{Binding Number}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                         <Ellipse Classes="day" />
                                                     </Panel>
                                                 </ToggleButton>
