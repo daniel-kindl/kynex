@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -17,7 +18,10 @@ namespace Kynex.App.Tests.Views;
 /// <summary>R11 in a headless window: the calendar of History fits, names each day and keeps the focus.</summary>
 public sealed class HistoryCalendarViewTests : IDisposable
 {
+    private static readonly string[] s_numberColors = ["TextPrimaryColor", "TextDisabledColor"];
+
     private readonly TestWorkspace _workspace = new();
+    private TimeSpan _clockChange;
 
     public void Dispose()
     {
@@ -35,6 +39,7 @@ public sealed class HistoryCalendarViewTests : IDisposable
         return Ui.RunAsync(async () =>
         {
             (Window window, _) = await ShowCalendarAsync(width, height, textScale).ConfigureAwait(true);
+            Assert.Empty(UiTree.All<ToggleButton>(window).Where(IsCutOff).Select(UiTree.NameOf));
 
             Assert.False(UiTree.All<ItemsControl>(window).Any(static list => string.Equals(list.Name, "RowList", StringComparison.Ordinal)), "The list shows with the calendar.");
             Assert.Equal(["Saturday, December 5, 2026, 2 workouts", "Monday, December 21, 2026, 1 workout"], DayButtons(window).Select(UiTree.NameOf), StringComparer.Ordinal);
@@ -80,6 +85,23 @@ public sealed class HistoryCalendarViewTests : IDisposable
     }
 
     [Fact]
+    public Task AWorkoutAfterTodayIsDimmedUntilItIsSelected()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            // The clock of the device goes back to 12 December, so the workout on 21 December is after today.
+            _clockChange = TimeSpan.FromDays(-10);
+            (Window window, _) = await ShowCalendarAsync(UiTree.WIDE, 914, 1).ConfigureAwait(true);
+            Assert.Equal(["TextPrimaryColor", "TextPrimaryColor"], DayButtons(window).Select(NumberColor), StringComparer.Ordinal);
+
+            await UiTree.ClickAsync(DayButtons(window)[0]).ConfigureAwait(true);
+            await UiTree.WaitAsync().ConfigureAwait(true);
+
+            Assert.Equal(["TextPrimaryColor", "TextDisabledColor"], DayButtons(window).Select(NumberColor), StringComparer.Ordinal);
+        });
+    }
+
+    [Fact]
     public Task TheListComesBackWithEachWorkout()
     {
         return Ui.RunAsync(async () =>
@@ -102,7 +124,13 @@ public sealed class HistoryCalendarViewTests : IDisposable
         return control.GetVisualAncestors().OfType<Control>().Any(parent =>
             parent.ClipToBounds
             && control.TranslatePoint(default, parent) is { } start
-            && (start.X < -0.5 || start.X + control.Bounds.Width > parent.Bounds.Width + 0.5));
+            && (start.X < -0.1 || start.X + control.Bounds.Width > parent.Bounds.Width + 0.1));
+    }
+
+    private static string NumberColor(ToggleButton day)
+    {
+        Color color = Assert.IsType<ISolidColorBrush>(UiTree.All<TextBlock>(day).Single().Foreground, exactMatch: false).Color;
+        return s_numberColors.Single(key => Resources.Color(key) == color);
     }
 
     private static IReadOnlyList<ToggleButton> DayButtons(Window window)
@@ -119,6 +147,7 @@ public sealed class HistoryCalendarViewTests : IDisposable
         _workspace.Clock.Advance(TimeSpan.FromDays(16));
         _ = await _workspace.FinishedWorkoutAsync(sets: 3).ConfigureAwait(true);
         _workspace.Clock.Advance(TimeSpan.FromDays(1));
+        _workspace.Clock.MoveWallClock(_clockChange);
         (Window window, Navigator navigator) = await UiTree.ShowAppAsync(_workspace, width, height, textScale).ConfigureAwait(true);
         await navigator.ShowTabAsync(Tab.History).ConfigureAwait(true);
         await UiTree.WaitAsync().ConfigureAwait(true);

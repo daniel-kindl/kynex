@@ -14,6 +14,7 @@ public sealed class EqualRowPanelTests
 {
     [Theory]
     [InlineData(208, "0,0,100,40", "108,0,100,40")]
+    [InlineData(207, "0,0,99,40", "108,0,99,40")]
     [InlineData(158, "0,0,55,40", "63,0,95,40")]
     [InlineData(138, "0,0,45,40", "53,0,85,40")]
     [InlineData(127, "0,0,127,40", "0,48,127,40")]
