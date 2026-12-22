@@ -43,6 +43,7 @@ public sealed class HistoryCalendarViewTests : IDisposable
 
             Assert.False(UiTree.All<ItemsControl>(window).Any(static list => string.Equals(list.Name, "RowList", StringComparison.Ordinal)), "The list shows with the calendar.");
             Assert.Equal(["Saturday, December 5, 2026, 2 workouts", "Monday, December 21, 2026, 1 workout"], DayButtons(window).Select(UiTree.NameOf), StringComparer.Ordinal);
+            Assert.All(Enumerable.Range(1, 31), day => Assert.True(HasDay(window, new DateOnly(2026, 12, day)), $"Day {day.ToString(CultureInfo.InvariantCulture)} has no name with its date and its number of workouts."));
             Assert.Equal([false, true], DayButtons(window).Select(static day => day.IsChecked));
             Assert.Equal(2, AutomationProperties.GetHeadingLevel(UiTree.Find<TextBlock>(window, "Monday, December 21, 2026")));
 
@@ -125,6 +126,18 @@ public sealed class HistoryCalendarViewTests : IDisposable
             parent.ClipToBounds
             && control.TranslatePoint(default, parent) is { } start
             && (start.X < -0.1 || start.X + control.Bounds.Width > parent.Bounds.Width + 0.1));
+    }
+
+    private static bool HasDay(Window window, DateOnly date)
+    {
+        string workouts = date.Day switch
+        {
+            5 => "2 workouts",
+            21 => "1 workout",
+            _ => "0 workouts",
+        };
+        string name = date.ToString("D", CultureInfo.GetCultureInfo("en-US")) + ", " + workouts;
+        return date.Day is 5 or 21 ? UiTree.Has<ToggleButton>(window, name) : UiTree.Has<TextBlock>(window, name);
     }
 
     private static string NumberColor(ToggleButton day)
