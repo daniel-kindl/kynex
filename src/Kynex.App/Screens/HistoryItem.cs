@@ -8,8 +8,8 @@ using Kynex.Core.Training;
 namespace Kynex.App.Screens;
 
 /// <summary>
-/// A finished workout in the History list. It formats its text the first time the list reads it, so a long history
-/// formats only the rows on the screen.
+/// A finished workout in the History list. It makes its text and its command the first time the list reads them, so a
+/// long history makes only those of the rows on the screen.
 /// </summary>
 internal sealed class HistoryItem
 {
@@ -30,7 +30,6 @@ internal sealed class HistoryItem
         _context = context;
         _zone = zone;
         _open = open;
-        OpenCommand = new AsyncCommand(() => _open(SessionId));
     }
 
     /// <summary>Gets the session.</summary>
@@ -58,7 +57,7 @@ internal sealed class HistoryItem
     public string AccessibleName => Text.AccessibleName;
 
     /// <summary>Gets the command that opens the detail.</summary>
-    public AsyncCommand OpenCommand { get; }
+    public AsyncCommand OpenCommand => field ??= new AsyncCommand(() => _open(SessionId));
 
     private RowText Text => field ??= Format();
 
