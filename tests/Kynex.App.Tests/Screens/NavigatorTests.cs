@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -130,6 +131,25 @@ public sealed class NavigatorTests : System.IDisposable
         Assert.False(navigator.Current.IsTopLevel);
         Assert.True(await navigator.GoBackAsync());
         _ = Assert.IsType<HistoryViewModel>(navigator.Current);
+    }
+
+    [Fact]
+    public async Task AScreenStartsItsReadBeforeItsViewIsBuilt()
+    {
+        Navigator navigator = await StartAsync();
+        _workspace.Sessions.Reads.Clear();
+        List<string[]> readsWhenShown = [];
+        navigator.PropertyChanged += (_, e) =>
+        {
+            if (string.Equals(e.PropertyName, nameof(Navigator.Current), System.StringComparison.Ordinal))
+            {
+                readsWhenShown.Add([.. _workspace.Sessions.Reads]);
+            }
+        };
+
+        await navigator.ShowTabAsync(Tab.History);
+
+        Assert.Equal(["list-summaries"], Assert.Single(readsWhenShown));
     }
 
     private async Task<Navigator> StartAsync()

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -38,6 +39,22 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-repeat-{width:F0}-{textScale * 100:F0}"));
+        });
+    }
+
+    [Fact]
+    public Task TheDetailOpensWithoutTheControlsOfItsNameSheetAndItsQuestion()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await OpenDetailAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+
+            Assert.DoesNotContain(window.GetVisualDescendants(), static visual => visual is App.Views.RoutineNameSheetView);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), static button => string.Equals(button.Name, "CancelQuestion", StringComparison.Ordinal));
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine"))).ConfigureAwait(true);
+
+            _ = Assert.Single(window.GetVisualDescendants().OfType<App.Views.RoutineNameSheetView>());
         });
     }
 
