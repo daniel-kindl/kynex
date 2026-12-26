@@ -91,3 +91,19 @@ void test('nothing moves when the visitor asks for reduced motion', async () => 
   assert.equal(await still.evaluate(() => document.getAnimations().length), 0);
   await still.close();
 });
+
+void test('a jump to a link or a screen does not move the content of a panel', async () => {
+  const page = await open(390, 'reduce');
+  for (const target of await page.locator('a:visible, img').all()) {
+    await target.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
+    });
+  }
+  const moved = await page.evaluate(() =>
+    [...document.body.querySelectorAll('*')]
+      .filter((element) => element.scrollTop !== 0 || element.scrollLeft !== 0)
+      .map((element) => element.className),
+  );
+  assert.deepEqual(moved, []);
+  await page.close();
+});

@@ -1,0 +1,26 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  screen: ImageMetadata;
+  alt: string;
+  /** The width of the phone on the page, for the choice of the file. */
+  sizes: string;
+  /** The phone shows before the visitor scrolls. */
+  first?: boolean;
+}
+
+const { screen, alt, sizes, first = false } = Astro.props;
+---
+
+<div class="phone" data-phone>
+  <Image
+    src={screen}
+    alt={alt}
+    widths={[320, 540, 760, 1080]}
+    sizes={sizes}
+    loading={first ? 'eager' : 'lazy'}
+    fetchpriority={first ? 'high' : 'auto'}
+  />
+</div>

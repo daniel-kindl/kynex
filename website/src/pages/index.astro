@@ -1,0 +1,249 @@
+---
+import { Image } from 'astro:assets';
+import interUrl from '../assets/fonts/inter-latin.woff2?url';
+import calendar from '../assets/screens/calendar.webp';
+import lastTime from '../assets/screens/last-time.webp';
+import progress from '../assets/screens/progress.webp';
+import rest from '../assets/screens/rest.webp';
+import setReady from '../assets/screens/set-ready.webp';
+import setSaved from '../assets/screens/set-saved.webp';
+import Phone from '../components/Phone.astro';
+import '../styles/global.css';
+
+const repository = 'https://github.com/daniel-kindl/kynex';
+const download = `${repository}/releases/latest`;
+const film = 'https://www.youtube.com/watch?v=J-GMeMmOCcI';
+
+const title = 'Kynex, a workout logger for Android';
+const description =
+  'Kynex fills in your next set from the last workout, and one tap saves it. Free and open source, with no account, no server and no telemetry.';
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const pageUrl = new URL(base, Astro.site).href;
+const imageUrl = new URL(`${base}social.png`, Astro.site).href;
+
+const question = ['What', 'did', 'you', 'squat', 'last', 'time?'];
+const guesses = ['130?', '135?', '140?'];
+
+const features = [
+  {
+    name: 'Heart rate',
+    text: 'Pair a standard Bluetooth sensor and see your zone while you lift. It records with the screen off.',
+  },
+  {
+    name: 'Timers',
+    text: 'A rest or a plank ends with a tone and a vibration, also in your pocket.',
+  },
+  {
+    name: 'Routines',
+    text: 'Start a saved routine, repeat an earlier workout or just begin.',
+  },
+  {
+    name: 'Cardio',
+    text: 'Log indoor cardio with pace, distance and heart rate over time.',
+  },
+  {
+    name: 'Progress',
+    text: 'Estimated one-rep max, top weight and volume for each exercise. Weekly sets for each muscle.',
+  },
+  {
+    name: 'Your data',
+    text: 'Back up with a password, or export everything as a plain SQLite file.',
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#FFD94A" />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="preload" as="font" type="font/woff2" href={interUrl} crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta
+      property="og:image:alt"
+      content="130? 135? 140? Next to the guesses, Kynex shows the last back squat: 137.5 kg."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <header class="panel yellow hero">
+      <nav class="links top" aria-label="Main">
+        <a class="name" href={base}>
+          Kynex.
+        </a>
+        <a href="#film">Film</a>
+        <a href="#install">Install</a>
+        <a href={repository}>GitHub</a>
+      </nav>
+      <div>
+        <h1>
+          {question.map((word, index) => (
+            <>
+              <span class="word" style={`--i:${String(index)}`}>
+                {word}
+              </span>{' '}
+            </>
+          ))}
+        </h1>
+        <div class="guesses" data-text aria-hidden="true">
+          {guesses.map((guess, index) => (
+            <span style={`--i:${String(index)}`}>{guess}</span>
+          ))}
+        </div>
+      </div>
+      <a class="button" href={download}>
+        Get Kynex for Android
+      </a>
+      <Phone
+        first
+        screen={setReady}
+        sizes="(max-width: 800px) 300px, 30vw"
+        alt="Kynex shows the last back squat, 3 sets of 137.5 kg for 5 reps, with the next set filled in."
+      />
+    </header>
+
+    <main>
+      <section class="panel blue">
+        <div class="remembers">
+          <h2>
+            Kynex
+            <br />
+            remembers.
+          </h2>
+          <Image
+            class="crop"
+            src={lastTime}
+            alt="Last time, 23 November: 3 sets of 137.5 kg for 5 reps."
+          />
+        </div>
+        <div class="number" aria-hidden="true">
+          137.5
+        </div>
+      </section>
+
+      <section class="panel paper tap">
+        <Phone
+          screen={setSaved}
+          sizes="(max-width: 800px) 300px, 33vw"
+          alt="Set 1 is saved with a check mark, set 2 is ready and the rest timer shows 1:30."
+        />
+        <h2>
+          One tap<i>.</i>
+          <br />
+          Saved<i>.</i>
+          <br />
+          Now put the phone away<i>.</i>
+        </h2>
+      </section>
+
+      <section class="panel ink again">
+        <h2>
+          Squat<i>.</i>
+          <br />
+          <span class="rest">
+            Rest<i>.</i>
+          </span>
+          <br />
+          Again<i>.</i>
+        </h2>
+        <Image
+          class="crop"
+          src={rest}
+          alt="The rest timer at 1:00, with buttons for 15 seconds less, 15 seconds more and skip."
+        />
+      </section>
+
+      <section class="panel paper weeks">
+        <h2>
+          Twelve weeks later<i>.</i>
+        </h2>
+        <div class="pair">
+          <Phone
+            screen={calendar}
+            sizes="(max-width: 800px) 42vw, 24vw"
+            alt="The calendar for November 2026 with a dot on each day with a workout."
+          />
+          <Phone
+            screen={progress}
+            sizes="(max-width: 800px) 42vw, 24vw"
+            alt="Back squat: the top weight goes from 110 to 140 kg between 7 September and 27 November."
+          />
+        </div>
+        <p class="demo">Demo data</p>
+      </section>
+
+      <section class="panel yellow without">
+        <h2>
+          No account.
+          <br />
+          No server.
+          <br />
+          No telemetry.
+          <br />
+          No notes.
+        </h2>
+      </section>
+
+      <section class="panel paper features" aria-label="Features">
+        <ul>
+          {features.map(({ name, text }) => (
+            <li>
+              <h3>{name}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <a class="panel ink film" id="film" href={film}>
+        <span class="grid" aria-hidden="true">
+          {Array.from({ length: 45 }, () => (
+            <span>
+              Again<i>.</i>
+            </span>
+          ))}
+        </span>
+        <span class="button">Watch the film</span>
+      </a>
+
+      <section class="panel blue install" id="install">
+        <div>
+          <h2>Get Kynex.</h2>
+          <a class="button" href={download}>
+            Download the APK
+          </a>
+        </div>
+        <div>
+          <ol>
+            <li>Download the APK from GitHub.</li>
+            <li>Open it and allow the install when Android asks.</li>
+            <li>Start lifting. Kynex tells you when there is an update.</li>
+          </ol>
+          <p>Android 15 or later. English only. Free and open source.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ink">
+      <div class="end" aria-hidden="true">
+        Kynex<i>.</i>
+      </div>
+      <nav class="links" aria-label="Project">
+        <span>Apache 2.0</span>
+        <a href={repository}>GitHub</a>
+        <a href={`${repository}/blob/main/CHANGELOG.md`}>Changelog</a>
+        <a href={`${repository}/blob/main/SECURITY.md`}>Security</a>
+        <a href="https://danielkindl.dev">Daniel Kindl</a>
+      </nav>
+    </footer>
+  </body>
+</html>
