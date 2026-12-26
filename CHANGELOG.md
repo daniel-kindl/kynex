@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0
+
 - Add a page for each strength exercise. Tap the name of an exercise in a workout from History, or in the summary after Finish. The page shows one chart with a choice of the estimated one-rep maximum, the top weight or the volume of each workout, with the latest and the best value. Below it is the best weight for each rep count, with its date. Exercises without a weight show reps or time. Warm-up sets do not count. The database does not change.
 - Add the cardio page. The name of a cardio activity in a finished workout opens it. It shows the pace, the distance and the heart rate of each workout, with a chart. Indoor cycling and other cardio show the time in place of the pace. A pause does not count, and the heart rate comes from the sensor only. The database does not change.
 - Add the sets per muscle. The chart button next to the title of History opens the working sets of each muscle in a week, with a step to the week before and after. A set counts for each primary muscle of its exercise. Warm-up sets and custom exercises do not count. The database does not change.
