@@ -97,3 +97,19 @@ updates:
       actions:
         patterns:
           - "*"
+
+  # The packages of the website. They are not part of the app.
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      website:
+        patterns:
+          - "*"
