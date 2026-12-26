@@ -9,7 +9,7 @@ import { checkWorkflows } from "./check-release-workflow.mjs";
 
 const folder = new URL("../.github/workflows/", import.meta.url);
 const real = new Map();
-for (const name of ["release.yml", "verify.yml", "mutation.yml"]) {
+for (const name of ["release.yml", "verify.yml", "mutation.yml", "website.yml"]) {
   real.set(name, await readFile(new URL(name, folder), "utf8"));
 }
 
@@ -91,6 +91,36 @@ test("an environment in another job fails", () => {
 test("an environment in the release job fails", () => {
   const errors = check("release.yml", "    name: Publish the release\n", "    name: Publish the release\n    environment: release\n");
   assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
+});
+
+const PAGES = "    environment: github-pages\n";
+
+for (const other of ["release", "release-dryrun", "github-pages-2", "${{ github.ref_name }}"]) {
+  test(`the environment ${other} in the website deploy fails`, () => {
+    const errors = check("website.yml", PAGES, `    environment: ${other}\n`);
+    assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
+  });
+}
+
+test("an environment on more lines in the website deploy fails", () => {
+  const errors = check("website.yml", PAGES, "    environment:\n      name: release\n");
+  assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
+});
+
+test("the github-pages environment in another job of the website fails", () => {
+  const errors = check("website.yml", "    name: Website checks\n", `    name: Website checks\n${PAGES}`);
+  assert.match(errors.join("\n"), /only the sign job of release.yml can use an environment/);
+});
+
+test("the github-pages environment in another workflow fails", () => {
+  const files = new Map(real);
+  files.set("other.yml", real.get("website.yml"));
+  assert.match(checkWorkflows(files).join("\n"), /other.yml:\d+: only the sign job of release.yml can use an environment/);
+});
+
+test("a secret in the website deploy fails", () => {
+  const errors = check("website.yml", PAGES, `${PAGES}    env:\n      TOKEN: \${{ secrets.KYNEX_APK_KEY_ALIAS }}\n`);
+  assert.match(errors.join("\n"), /only the sign job of release.yml can read a secret/);
 });
 
 for (const required of ["verify", "prepare", "build"]) {

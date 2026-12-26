@@ -8,6 +8,7 @@ Only the owner starts a release and approves the signing. One run prepares the v
 
 - Pull request builds and ordinary builds have no secret. Only the `sign` job of `release.yml` reads a secret.
 - The `sign` job uses a protected environment, so it waits for the owner's approval before it signs. It reads the APK signing secrets and the deploy key `KYNEX_RELEASE_DEPLOY_KEY`, and no other secret.
+- The deploy job of `website.yml` uses the environment `github-pages`, because GitHub Pages needs it. That environment has no secret and allows only `main`. No other job can use an environment.
 - The `sign` job needs the Verify checks, the `prepare` job and the APK build. If one of them fails, nothing is signed.
 - The `sign` job writes the keystore and the deploy key to temporary files with mode 0600. A `trap` removes each file at the end of its step.
 - Only the `sign` job can push, and only in the push step, which does not run in a dry run. Only that step reads the deploy key. It pushes over SSH to `git@github.com`. It checks the host key against the pinned ed25519 key of `github.com`. Each `StrictHostKeyChecking` option in a workflow must be `yes`. No job force-pushes or forces a tag.
