@@ -9,6 +9,7 @@ colors:
   blue: '#6FA8FF'
   yellow: '#FFD94A'
   white: '#F2F5F8'
+  note: '#55575A'
 # Type.
 typography:
   display:

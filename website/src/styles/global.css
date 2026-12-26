@@ -12,6 +12,7 @@
   --blue: #6fa8ff;
   --yellow: #ffd94a;
   --white: #f2f5f8;
+  --note: #55575a;
   --frame: #1b2027;
   --edge: clamp(20px, 5vw, 80px);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -60,6 +61,11 @@ img {
 :focus-visible {
   outline: 4px solid currentColor;
   outline-offset: 4px;
+}
+
+/* The ring is on the panel, so it needs the text color of the panel. */
+.button:focus-visible {
+  outline-color: var(--ink);
 }
 
 h1,
@@ -362,7 +368,7 @@ h2 {
   position: absolute;
   bottom: 28px;
   left: var(--edge);
-  color: #55575a;
+  color: var(--note);
   font-size: 16px;
 }
 

@@ -107,3 +107,33 @@ void test('a jump to a link or a screen does not move the content of a panel', a
   assert.deepEqual(moved, []);
   await page.close();
 });
+
+void test('the focus ring of each link is visible on its panel', async () => {
+  const page = await open(1440, 'reduce');
+  const links = await page.locator('a:visible').all();
+  assert.ok(links.length > 5);
+  for (const link of links) {
+    await page.keyboard.press('Tab');
+    const ratio = await link.evaluate((element) => {
+      const luminance = (color: string): number => {
+        const [red = 0, green = 0, blue = 0] = (color.match(/[\d.]+/g) ?? []).map((part) => {
+          const value = Number(part) / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+      };
+      if (element !== document.activeElement) return 0;
+      const style = getComputedStyle(element);
+      if (style.outlineStyle === 'none') return 0;
+      // A ring with a negative offset is inside the element, any other ring is around it.
+      const behind =
+        parseFloat(style.outlineOffset) < 0 ? element : element.closest('.panel, footer');
+      if (behind === null) return 0;
+      const ring = luminance(style.outlineColor);
+      const panel = luminance(getComputedStyle(behind).backgroundColor);
+      return (Math.max(ring, panel) + 0.05) / (Math.min(ring, panel) + 0.05);
+    });
+    assert.ok(ratio >= 3, `${String(await link.textContent())}: ${ratio.toFixed(2)}`);
+  }
+  await page.close();
+});
