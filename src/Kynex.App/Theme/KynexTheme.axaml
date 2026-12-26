@@ -94,6 +94,40 @@
 
     <FluentTheme />
 
+    <!-- The vertical scroll bar without the two line buttons of Fluent. They show only under a mouse pointer, and each
+         page built them with its scroll view, which made it open later. The track keeps the space they took, so the thumb has
+         the same place. -->
+    <Style Selector="ScrollBar:vertical">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid x:Name="Root" Background="{TemplateBinding Background}">
+                    <Rectangle x:Name="TrackRect" Fill="{DynamicResource ScrollBarTrackFill}" Opacity="0" />
+                    <Track Margin="0,48"
+                           Minimum="{TemplateBinding Minimum}"
+                           Maximum="{TemplateBinding Maximum}"
+                           Value="{TemplateBinding Value, Mode=TwoWay}"
+                           DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                           ViewportSize="{TemplateBinding ViewportSize}"
+                           Orientation="Vertical"
+                           IsDirectionReversed="True">
+                        <Track.DecreaseButton>
+                            <RepeatButton x:Name="PART_PageUpButton" Theme="{StaticResource FluentScrollBarPageButton}" Focusable="False" AutomationProperties.Name="{StaticResource ScrollPageUp}" />
+                        </Track.DecreaseButton>
+                        <Track.IncreaseButton>
+                            <RepeatButton x:Name="PART_PageDownButton" Theme="{StaticResource FluentScrollBarPageButton}" Focusable="False" AutomationProperties.Name="{StaticResource ScrollPageDown}" />
+                        </Track.IncreaseButton>
+                        <Thumb Theme="{StaticResource FluentScrollBarThumb}"
+                               Width="{DynamicResource ScrollBarSize}"
+                               MinHeight="{DynamicResource ScrollBarSize}"
+                               RenderTransform="{DynamicResource VerticalSmallScrollThumbScaleTransform}"
+                               RenderTransformOrigin="100%,50%"
+                               AutomationProperties.Name="{StaticResource ScrollPosition}" />
+                    </Track>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <Style Selector="TopLevel">
         <Setter Property="Background" Value="{StaticResource CanvasBrush}" />
     </Style>
