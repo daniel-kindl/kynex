@@ -1,0 +1,625 @@
+@font-face {
+  font-family: Inter;
+  src: url('../assets/fonts/inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #0b0d11;
+  --ink-raised: #252d36;
+  --paper: #f1eee7;
+  --blue: #6fa8ff;
+  --yellow: #ffd94a;
+  --white: #f2f5f8;
+  --note: #55575a;
+  --frame: #1b2027;
+  --edge: clamp(20px, 5vw, 80px);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow-x: clip;
+  background: var(--ink);
+  color: var(--ink);
+  font:
+    500 18px/1.45 Inter,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+i {
+  color: var(--blue);
+  font-style: normal;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:focus-visible {
+  outline: 4px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* The ring is on the panel, so it needs the text color of the panel. */
+.button:focus-visible {
+  outline-color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+.guesses,
+.number,
+.grid,
+.end,
+.name {
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+
+h2 {
+  font-size: clamp(52px, 9.6vw, 168px);
+}
+
+/* Panels */
+
+.panel {
+  position: relative;
+  overflow: clip;
+  padding: clamp(72px, 9vw, 144px) var(--edge);
+}
+
+.yellow {
+  background: var(--yellow);
+}
+
+.blue {
+  background: var(--blue);
+}
+
+.paper {
+  background: var(--paper);
+}
+
+.ink {
+  background: var(--ink);
+  color: var(--white);
+}
+
+/* Shared parts */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: 64px;
+  padding: 0 32px;
+  border-radius: 32px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:hover {
+  background: var(--ink-raised);
+}
+
+.phone {
+  --width: 300px;
+
+  flex: none;
+  overflow: clip;
+  width: var(--width);
+  aspect-ratio: 360 / 800;
+  border-radius: calc(var(--width) * 0.095);
+  background: var(--ink);
+  box-shadow:
+    0 0 0 calc(var(--width) * 0.02) var(--frame),
+    0 24px 50px rgb(11 13 17 / 35%);
+}
+
+.phone img {
+  width: 100%;
+  margin-top: 10%;
+}
+
+.crop {
+  border-radius: 20px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 32px;
+  font-weight: 700;
+}
+
+.links a {
+  padding: 12px 0;
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.links :first-child {
+  margin-right: auto;
+}
+
+/* The question */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  min-height: min(100svh, 1000px);
+  padding-top: 120px;
+  padding-bottom: 56px;
+}
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 24px var(--edge);
+}
+
+.name {
+  font-size: 32px;
+}
+
+.hero h1 {
+  max-width: 7em;
+  font-size: clamp(56px, 9.4vw, 168px);
+}
+
+.word {
+  display: inline-block;
+  animation: rise 0.45s var(--out) calc(var(--i) * 70ms) backwards;
+}
+
+.guesses {
+  display: flex;
+  gap: 0.35em;
+  margin-top: 0.35em;
+  font-size: clamp(40px, 6vw, 100px);
+}
+
+.guesses span {
+  position: relative;
+  opacity: 0.38;
+  animation: guess 0.7s calc(0.6s + var(--i) * 0.35s) backwards;
+}
+
+.guesses span::after {
+  content: '';
+  position: absolute;
+  inset: 48% -4% auto;
+  height: 0.09em;
+  border-radius: 1em;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  animation: strike 0.22s cubic-bezier(0.7, 0, 0.2, 1) calc(0.95s + var(--i) * 0.35s) backwards;
+}
+
+.hero .phone {
+  --width: clamp(230px, 30vw, 480px);
+
+  position: absolute;
+  top: 150px;
+  right: var(--edge);
+  transform: rotate(7deg);
+  animation: arrive 0.8s var(--out) 1.9s backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+@keyframes guess {
+  from {
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(100vh) rotate(16deg);
+  }
+}
+
+/* The answer */
+
+.remembers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.remembers .crop {
+  width: min(480px, 100%);
+}
+
+.number {
+  margin: 0.12em 0 0 -0.05em;
+  font-size: 39.5vw;
+  letter-spacing: -0.065em;
+  line-height: 0.76;
+}
+
+/* One tap */
+
+.tap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(40px, 8vw, 140px);
+  min-height: 900px;
+  padding-block: 0;
+}
+
+.tap .phone {
+  --width: clamp(250px, 33vw, 520px);
+
+  margin: -60px 0 -60px 2vw;
+  transform: rotate(-6deg);
+}
+
+.tap h2 {
+  padding-block: 96px;
+}
+
+/* Squat, rest, again */
+
+.again h2 {
+  margin-block: -0.1em;
+  font-size: clamp(72px, 16.5vw, 310px);
+  line-height: 1;
+}
+
+.again .rest {
+  padding-left: 0.95em;
+  color: var(--blue);
+}
+
+.again .rest i {
+  color: var(--white);
+}
+
+.again .crop {
+  width: min(900px, 100%);
+  margin: clamp(40px, 6vw, 88px) 0 0 auto;
+  border-radius: 28px;
+}
+
+/* Twelve weeks */
+
+.weeks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 40px;
+  min-height: 860px;
+  padding-bottom: 0;
+}
+
+.pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  margin-bottom: -140px;
+}
+
+.pair .phone {
+  --width: clamp(200px, 24vw, 390px);
+}
+
+.pair .phone + .phone {
+  margin-top: 110px;
+}
+
+.demo {
+  position: absolute;
+  bottom: 28px;
+  left: var(--edge);
+  color: var(--note);
+  font-size: 16px;
+}
+
+.without h2 {
+  font-size: clamp(44px, 13.2vw, 250px);
+  line-height: 0.9;
+}
+
+/* Features */
+
+.features {
+  padding-block: clamp(56px, 7vw, 112px);
+}
+
+.features li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: baseline;
+  gap: 12px 40px;
+  padding: 26px 0;
+  border-top: 4px solid var(--ink);
+}
+
+.features li:last-child {
+  border-bottom: 4px solid var(--ink);
+}
+
+.features h3 {
+  font-size: clamp(30px, 3.7vw, 60px);
+  line-height: 1;
+}
+
+.features p {
+  max-width: 32em;
+  font-size: clamp(18px, 1.6vw, 24px);
+  line-height: 1.35;
+}
+
+/* The film */
+
+.film {
+  display: block;
+  padding: 3vw var(--edge);
+  text-decoration: none;
+}
+
+.film:focus-visible {
+  outline-offset: -8px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  font-size: 4.9vw;
+  line-height: 1.2;
+}
+
+.film .button {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  transform: translate(-50%, -50%);
+}
+
+.film:hover .button {
+  background: var(--white);
+}
+
+/* Install */
+
+.install {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: end;
+  gap: clamp(40px, 7vw, 120px);
+}
+
+.install .button {
+  margin-top: 48px;
+}
+
+.install ol {
+  counter-reset: step;
+}
+
+.install li {
+  display: flex;
+  gap: 24px;
+  padding: 18px 0;
+  border-top: 4px solid var(--ink);
+  font-size: clamp(20px, 1.9vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  counter-increment: step;
+}
+
+.install li::before {
+  content: counter(step);
+  min-width: 0.7em;
+}
+
+.install p {
+  padding-top: 18px;
+  border-top: 4px solid var(--ink);
+}
+
+footer {
+  padding: clamp(56px, 7vw, 112px) var(--edge) 40px;
+}
+
+footer .links {
+  padding-top: 32px;
+}
+
+footer span {
+  font-weight: 500;
+}
+
+.end {
+  margin-left: -0.05em;
+  padding-bottom: 0.2em;
+  font-size: clamp(80px, 27vw, 480px);
+  line-height: 0.8;
+}
+
+/* The phones drift while the page scrolls, where the browser supports it. */
+
+@supports (animation-timeline: view()) {
+  .tap .phone {
+    animation: tilt linear both;
+    animation-timeline: view();
+  }
+
+  .pair .phone:first-child {
+    animation: lift linear both;
+    animation-timeline: view();
+  }
+
+  @keyframes tilt {
+    from {
+      transform: translateY(90px) rotate(-14deg);
+    }
+
+    to {
+      transform: translateY(-90px) rotate(2deg);
+    }
+  }
+
+  @keyframes lift {
+    from {
+      transform: translateY(120px);
+    }
+
+    to {
+      transform: translateY(-60px);
+    }
+  }
+}
+
+@media (max-width: 1000px) {
+  .hero {
+    min-height: 760px;
+  }
+
+  .weeks {
+    min-height: 0;
+  }
+
+  .pair {
+    gap: 16px;
+    margin-bottom: -60px;
+  }
+}
+
+@media (max-width: 800px) {
+  .top a:not(.name) {
+    display: none;
+  }
+
+  .hero {
+    gap: 32px;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .hero .phone {
+    position: static;
+    margin: 16px auto -200px;
+  }
+
+  .hero .phone,
+  .tap .phone {
+    --width: min(300px, 78vw);
+  }
+
+  .tap,
+  .weeks,
+  .install,
+  .features li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tap {
+    gap: 0;
+    min-height: 0;
+    padding-top: 72px;
+  }
+
+  .tap h2 {
+    order: -1;
+    padding-block: 0 48px;
+  }
+
+  .tap .phone {
+    margin: 0 auto -180px;
+  }
+
+  .pair {
+    order: 2;
+    justify-content: center;
+  }
+
+  .pair .phone {
+    --width: min(42vw, 260px);
+  }
+
+  .pair .phone + .phone {
+    margin-top: 56px;
+  }
+
+  .demo {
+    position: static;
+  }
+
+  .features li {
+    gap: 8px;
+    padding: 20px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::after {
+    animation: none !important;
+  }
+}

@@ -9,6 +9,9 @@
 //   that does not run in a dry run.
 // - The sign job uses only the release environment, or the dry-run choice
 //   between release-dryrun and release. An empty environment has no approval.
+// - The deploy job of website.yml is the one exception. It uses the environment
+//   github-pages, which GitHub Pages needs and which has no secret. No other
+//   name, form or job passes, and that job cannot read a secret either.
 // - release.yml starts only by hand (workflow_dispatch). Each job condition
 //   starts with the main guard and has no "||", so no other condition can skip
 //   it. A job condition has no status function (always, cancelled, failure),
@@ -37,6 +40,9 @@ import { pathToFileURL } from "node:url";
 const FOLDER = ".github/workflows";
 const RELEASE = "release.yml";
 const VERIFY = "verify.yml";
+const WEBSITE = "website.yml";
+const PAGES_JOB = "deploy";
+const PAGES_ENVIRONMENT = "    environment: github-pages";
 const SIGN = "sign";
 const PUBLISH = "release";
 const DEPLOY_SECRET = "KYNEX_RELEASE_DEPLOY_KEY";
@@ -209,7 +215,8 @@ export function checkWorkflows(files) {
           }
         }
       }
-      if (/^\s*environment:/.test(line) && !inSign) {
+      const isPages = file === WEBSITE && job === PAGES_JOB && line === PAGES_ENVIRONMENT;
+      if (/^\s*environment:/.test(line) && !inSign && !isPages) {
         error(file, index, `only the sign job of ${RELEASE} can use an environment`);
       }
       const inPublish = isRelease && job === PUBLISH;

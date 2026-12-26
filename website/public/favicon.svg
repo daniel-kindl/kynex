@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img">
+  <title>Kynex</title>
+  <desc>An angular K on a dark tile. A neutral stem and two blue arms. The tile makes the logo usable on any page.</desc>
+  <path fill="#0B0D11" d="M0,0 H108 V108 H0 Z" />
+  <path fill="#6FA8FF" d="M41,48.6 L63.4,30.9 L75.4,30.9 L41,62 Z" />
+  <path fill="#6FA8FF" d="M41,59.4 L63.4,77.1 L75.4,77.1 L41,46 Z" />
+  <path fill="#F2F5F8" d="M32.6,30.9 L42.5,30.9 L42.5,77.1 L32.6,77.1 Z" />
+</svg>
