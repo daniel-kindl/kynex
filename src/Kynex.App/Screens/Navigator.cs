@@ -227,7 +227,10 @@ internal sealed class Navigator : ObservableObject
         }
 
         _stack.Add(screen);
+
+        // The read starts before the view exists, so the store works while the UI thread builds the view.
+        Task activation = screen.ActivateAsync();
         OnPropertyChanged(nameof(Current));
-        await screen.ActivateAsync().ConfigureAwait(true);
+        await activation.ConfigureAwait(true);
     }
 }

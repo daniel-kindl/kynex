@@ -21,6 +21,7 @@ internal sealed class HistoryViewModel : Screen
     private readonly HistoryCalendar _calendar;
     private (long Revision, TimeZoneInfo Zone, DateOnly Today)? _shown;
     private MuscleSetsLink? _openedLink;
+    private Dictionary<DateOnly, IReadOnlyList<HistoryItem>>? _newDays;
 
     /// <summary>Initializes a new instance of the <see cref="HistoryViewModel"/> class.</summary>
     /// <param name="context">The screen context.</param>
@@ -124,11 +125,8 @@ internal sealed class HistoryViewModel : Screen
             Rows = rows;
             IsEmpty = rows.Count == 0;
             HasWorkouts = rows.Count > 0;
-            _calendar.Update(days);
-            if (IsEmpty)
-            {
-                SetView(LIST);
-            }
+            _newDays = days;
+            SetView(IsEmpty || Calendar is null ? LIST : CALENDAR);
 
             _shown = (revision, zone, today);
         }
@@ -144,8 +142,16 @@ internal sealed class HistoryViewModel : Screen
         return Task.CompletedTask;
     }
 
+    /// <summary>Selects the list or the calendar. The calendar takes new workouts only when it shows, so the list opens without the work of a month.</summary>
+    /// <param name="view">The view.</param>
     private void SetView(int view)
     {
+        if (view == CALENDAR && _newDays is { } days)
+        {
+            _calendar.Update(days);
+            _newDays = null;
+        }
+
         Calendar = view == CALENDAR ? _calendar : null;
         Views[LIST].Update(view == LIST);
         Views[CALENDAR].Update(view == CALENDAR);

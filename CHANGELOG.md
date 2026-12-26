@@ -6,6 +6,7 @@
 - Add the cardio page. The name of a cardio activity in a finished workout opens it. It shows the pace, the distance and the heart rate of each workout, with a chart. Indoor cycling and other cardio show the time in place of the pace. A pause does not count, and the heart rate comes from the sensor only. The database does not change.
 - Add the sets per muscle. The chart button next to the title of History opens the working sets of each muscle in a week, with a step to the week before and after. A set counts for each primary muscle of its exercise. Warm-up sets and custom exercises do not count. The database does not change.
 - Add a calendar to History. A choice at the top switches between the list and the calendar. The calendar shows one month and marks each day with a workout. Tap a day to see its workouts, and step to the month before and after. The database does not change.
+- History and the workout detail open faster with a long history. On the Galaxy A14 5G with 1,000 workouts, the PERF-001 navigation p95 fell from about 175 ms to about 145 ms, against the 150 ms limit. See [PERF-001 on the SM-A146P](docs/evidence/perf-001-sm-a146p.md).
 
 ## 0.5.0
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Presentation;
@@ -56,7 +55,11 @@ internal sealed class WorkoutDetailViewModel : Screen
     } = string.Empty;
 
     /// <summary>Gets the date, the start time, the end time and the paused time.</summary>
-    public ObservableCollection<DetailLine> Overview { get; } = [];
+    public IReadOnlyList<DetailLine> Overview
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
     /// <summary>Gets the notes of the workout, or an empty text.</summary>
     public string NotesText
@@ -90,7 +93,11 @@ internal sealed class WorkoutDetailViewModel : Screen
     public WorkoutHeartRate HeartRate { get; }
 
     /// <summary>Gets the activities in order.</summary>
-    public ObservableCollection<DetailActivity> Activities { get; } = [];
+    public IReadOnlyList<DetailActivity> Activities
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
     /// <summary>Gets the command that goes to Train after the summary.</summary>
     public AsyncCommand DoneCommand { get; }
@@ -281,24 +288,25 @@ internal sealed class WorkoutDetailViewModel : Screen
         SizeText = SessionText.Size(Context, session);
         NotesText = session.Notes ?? string.Empty;
         HasNotes = session.Notes is not null;
-        Overview.Clear();
+        List<DetailLine> overview = [];
         // The detail has the date as its title, so only the summary lists it.
         if (IsSummary)
         {
-            Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
+            overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_DATE), date));
         }
 
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_EXERCISES), Context.Formatter.Count(session.Activities.Count)));
-        Overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_SETS), Context.Formatter.Count(session.Activities.Sum(static activity => activity.Sets.Count))));
-        Activities.Clear();
-        foreach (SessionActivity activity in session.Activities)
-        {
-            int index = Activities.Count;
-            Activities.Add(activity.IsCardio ? CardioActivity(session, activity, units.Distance, () => _lastOpened = index) : DetailActivity.OfStrength(Context, activity, units.Weight, () => _lastOpened = index));
-        }
+        overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_START), start));
+        overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_END), SessionText.EndTime(Context, session)));
+        overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_PAUSED), Context.Formatter.Duration(session.GetPausedDuration(DateTimeOffset.MaxValue))));
+        overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_EXERCISES), Context.Formatter.Count(session.Activities.Count)));
+        overview.Add(new DetailLine(Context.Formatter.Format(TextKey.DETAIL_SETS), Context.Formatter.Count(session.Activities.Sum(static activity => activity.Sets.Count))));
+        Overview = overview;
+        Activities =
+        [
+            .. session.Activities.Select((activity, index) => activity.IsCardio
+                ? CardioActivity(session, activity, units.Distance, () => _lastOpened = index)
+                : DetailActivity.OfStrength(Context, activity, units.Weight, () => _lastOpened = index)),
+        ];
     }
 
     private DetailActivity CardioActivity(WorkoutSession session, SessionActivity activity, DistanceUnit unit, Action opened)

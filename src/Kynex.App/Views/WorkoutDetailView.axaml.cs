@@ -20,6 +20,9 @@ namespace Kynex.App.Views;
     Justification = "UserControl brings 11 levels from Avalonia. The view adds no level of its own.")]
 public sealed partial class WorkoutDetailView : UserControl
 {
+    /// <summary>The x:Name of the button that takes the focus in the delete question. The question is built when it first shows.</summary>
+    private const string CANCEL_QUESTION = "CancelQuestion";
+
     private WorkoutDetailViewModel? _screen;
     private Control? _opener;
 
@@ -52,11 +55,11 @@ public sealed partial class WorkoutDetailView : UserControl
         {
             case { HasConfirmation: true }:
                 _opener = DeleteButton;
-                _ = CancelQuestion.Focus(NavigationMethod.Unspecified);
+                _ = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => string.Equals(button.Name, CANCEL_QUESTION, StringComparison.Ordinal))?.Focus(NavigationMethod.Unspecified);
                 return;
             case { NameSheet.IsOpen: true }:
                 _opener = SaveAsRoutineButton;
-                NameSheetView.FocusName();
+                this.GetVisualDescendants().OfType<RoutineNameSheetView>().FirstOrDefault()?.FocusName();
                 return;
             default:
                 Control? target = _opener is { IsEffectivelyVisible: true } ? _opener : this.GetVisualDescendants().OfType<Button>().FirstOrDefault(static button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled);

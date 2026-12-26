@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Kynex.App.Formatting;
@@ -52,10 +51,18 @@ internal sealed class WorkoutHeartRate : ObservableObject
     }
 
     /// <summary>Gets the coverage, the average and the peak. The list is empty without coverage.</summary>
-    public ObservableCollection<DetailLine> Lines { get; } = [];
+    public IReadOnlyList<DetailLine> Lines
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
     /// <summary>Gets the time in each zone and the time outside the zones. The list is empty without zone times.</summary>
-    public ObservableCollection<ZoneShare> Zones { get; } = [];
+    public IReadOnlyList<ZoneShare> Zones
+    {
+        get;
+        private set => SetProperty(ref field, value);
+    } = [];
 
     /// <summary>Gets the heart rate over the workout, or null without coverage.</summary>
     public HeartRateChartData? Chart
@@ -152,29 +159,31 @@ internal sealed class WorkoutHeartRate : ObservableObject
         HeartRateSummary heartRate = progress.HeartRate;
         ValueFormatter formatter = _context.Formatter;
         IsUnavailable = !heartRate.IsAvailable;
-        Lines.Clear();
+        List<DetailLine> lines = [];
         if (heartRate is { IsAvailable: true, RoundedAverageBpm: { } average, PeakBpm: { } peak })
         {
             int percent = (int)Math.Round(heartRate.CoveragePercent, MidpointRounding.AwayFromZero);
-            Lines.Add(new DetailLine(
+            lines.Add(new DetailLine(
                 formatter.Format(TextKey.DETAIL_COVERAGE),
                 formatter.Format(TextKey.COVERAGE_VALUE, formatter.Duration(heartRate.Covered), formatter.Duration(heartRate.Eligible), formatter.Count(percent))));
-            Lines.Add(new DetailLine(formatter.Format(TextKey.DETAIL_HEART_RATE), formatter.Format(TextKey.HEART_RATE_BPM, formatter.Count(average))));
-            Lines.Add(new DetailLine(formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), formatter.Format(TextKey.HEART_RATE_BPM, formatter.Count(peak))));
+            lines.Add(new DetailLine(formatter.Format(TextKey.DETAIL_HEART_RATE), formatter.Format(TextKey.HEART_RATE_BPM, formatter.Count(average))));
+            lines.Add(new DetailLine(formatter.Format(TextKey.DETAIL_PEAK_HEART_RATE), formatter.Format(TextKey.HEART_RATE_BPM, formatter.Count(peak))));
         }
 
-        Zones.Clear();
+        Lines = lines;
+        List<ZoneShare> zones = [];
         if (heartRate.Zones.State == ZoneState.Calculated)
         {
             TimeSpan total = heartRate.Zones.Durations.Aggregate(heartRate.Zones.OutOfRange, static (sum, duration) => sum + duration);
             for (int index = 0; index < heartRate.Zones.Durations.Count; index++)
             {
-                Zones.Add(Share(formatter.Format(TextKey.ZONE_NAME, formatter.Count(index + 1)), heartRate.Zones.Durations[index], total, index + 1));
+                zones.Add(Share(formatter.Format(TextKey.ZONE_NAME, formatter.Count(index + 1)), heartRate.Zones.Durations[index], total, index + 1));
             }
 
-            Zones.Add(Share(formatter.Format(TextKey.DETAIL_OUT_OF_RANGE), heartRate.Zones.OutOfRange, total, level: 0));
+            zones.Add(Share(formatter.Format(TextKey.DETAIL_OUT_OF_RANGE), heartRate.Zones.OutOfRange, total, level: 0));
         }
 
+        Zones = zones;
         ShowChart(progress);
 
         HasZones = Zones.Count > 0;

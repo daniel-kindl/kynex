@@ -12,7 +12,7 @@ This record gives the release evidence that was collected for issue #25, "Verify
 | PERF-001 data set: 1,000 workouts, 20,000 sets, 250,000 heart rate samples, fixed seed | PASS in the tests. |
 | PERF-001 statistics: nearest-rank p95, each failed trial counted | PASS in the tests, in C# and in the summary script. |
 | PERF-001 on the Pixel 9a, Android 17, on the build before the refocus | Set save PASS: p95 9.39 ms (`6db2898`). Cold start: 25 valid trials, p95 715 ms, and 5 trials behind the lock screen. Navigation PASS on `a505d33`. Reconnect NOT RUN. See [PERF-001 on the Pixel 9a](perf-001-pixel-9a.md). |
-| PERF-001 on the SM-A146P, Android 15 | Cold start PASS: p95 1,287 ms. Set save PASS: p95 9.35 ms. Both on `e498476`. Navigation FAIL: p95 158 ms on `73e0995`, against the 150 ms limit. Reconnect NOT RUN. See [PERF-001 on the SM-A146P](perf-001-sm-a146p.md). |
+| PERF-001 on the SM-A146P, Android 15 | Cold start PASS: p95 1,285 ms. Set save PASS: p95 6.18 ms. Navigation PASS in 6 of 7 runs: p95 from 136 ms to 152 ms, against the 150 ms limit. All on `df1ce68`. Reconnect NOT RUN. See [PERF-001 on the SM-A146P](perf-001-sm-a146p.md). |
 | Release audit of the source: permissions, network clients, web hosts, log calls | PASS in the tests. |
 | Release audit of the APK: permissions, debuggable flag | PASS on a local Release build before the refocus. NOT RUN on the current build. |
 | Vulnerable packages | PASS. No project has a known vulnerable package. |
@@ -113,7 +113,7 @@ This run does not cover loading placeholders or failure states on a device.
 
 ## NOT RUN
 
-1. A PERF-001 navigation PASS on the SM-A146P. See [PERF-001 on the SM-A146P](perf-001-sm-a146p.md).
+1. A PERF-001 navigation PASS in each run on the SM-A146P. One of 7 runs missed the limit by 2 ms. See [PERF-001 on the SM-A146P](perf-001-sm-a146p.md).
 2. PERF-001 with `scripts/perf-001.sh --reconnect`, with a standard heart rate sensor.
 3. A 60-minute battery baseline with the screen off.
 4. A capture of the network calls of a release build. The release audit tests limit the network client and its address to the updater.

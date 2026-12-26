@@ -61,7 +61,7 @@
                         <TextBlock Classes="label" Text="{StaticResource DurationLabel}" />
                         <TextBlock Classes="metric tabular" Text="{Binding DurationText}" />
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding Overview}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <views:TemplateList Items="{Binding Overview}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                 </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HasNotes}">
@@ -70,13 +70,8 @@
                 </StackPanel>
 
                 <!-- Each activity with its lines. The list takes no space when the workout has no activity. -->
-                <ItemsControl ItemsSource="{Binding Activities}" IsVisible="{Binding !!Activities.Count}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="{StaticResource Space8}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+                <views:TemplateList Items="{Binding Activities}" Spacing="{StaticResource Space8}" IsVisible="{Binding !!Activities.Count}">
+                    <views:TemplateList.ItemTemplate>
                         <DataTemplate x:DataType="screens:DetailActivity">
                             <StackPanel Spacing="{StaticResource Space2}">
                                 <!-- The name opens the page of the exercise or the cardio type (R11). A chevron says so. -->
@@ -86,18 +81,18 @@
                                         <Path Grid.Column="1" Classes="icon" Data="{StaticResource IconChevronRight}" Stroke="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                     </Grid>
                                 </Button>
-                                <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                                <views:TemplateList Items="{Binding Lines}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                             </StackPanel>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </views:TemplateList.ItemTemplate>
+                </views:TemplateList>
 
                 <!-- The heart rate of the workout (HR-001). A workout with no heart rate ledger has no section. No coverage shows Unavailable and no number (R15). An empty
                      list takes no space, so the texts keep the 8 dp step. -->
                 <StackPanel Spacing="{StaticResource Space2}" IsVisible="{Binding HeartRate.HasLedger}">
                     <TextBlock Classes="heading" Text="{StaticResource HeartRateLabel}" AutomationProperties.HeadingLevel="2" />
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.AvailabilityText}" IsVisible="{Binding HeartRate.IsUnavailable}" TextWrapping="Wrap" />
-                    <ItemsControl ItemsSource="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
+                    <views:TemplateList Items="{Binding HeartRate.Lines}" IsVisible="{Binding !!HeartRate.Lines.Count}" ItemTemplate="{StaticResource DetailLineTemplate}" />
                     <!-- The heart rate from the start to the end, on the zone bands. Hatching marks each time with no heart rate, a pause too:
                          the line never bridges it (R15). The chart has a name for a screen reader. -->
                     <views:HeartRateChart Margin="0,8,0,0" Data="{Binding HeartRate.Chart}" ShowBands="True" ShowAxes="True" ChartHeight="200" FontSize="{DynamicResource LabelFontSize}" IsVisible="{Binding HeartRate.HasChart}" AutomationProperties.Name="{Binding HeartRate.ChartName}" />
@@ -105,13 +100,8 @@
                     <TextBlock Classes="subheading" Margin="0,8,0,0" Text="{StaticResource ZoneTimesTitle}" IsVisible="{Binding HeartRate.HasZones}" AutomationProperties.HeadingLevel="3" />
                     <!-- Each zone: its name, time and share on one line, then a bar of the share in the zone color. The text
                          carries each value, so the bars do not depend on color. -->
-                    <ItemsControl ItemsSource="{Binding HeartRate.Zones}" IsVisible="{Binding !!HeartRate.Zones.Count}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{StaticResource Space3}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
+                    <views:TemplateList Items="{Binding HeartRate.Zones}" Spacing="{StaticResource Space3}" IsVisible="{Binding !!HeartRate.Zones.Count}">
+                        <views:TemplateList.ItemTemplate>
                             <DataTemplate x:DataType="screens:ZoneShare">
                                 <StackPanel Spacing="{StaticResource Space1}">
                                     <views:LabelValuePanel Spacing="{StaticResource Space2}">
@@ -124,8 +114,8 @@
                                     <ProgressBar Classes="share" Minimum="0" Maximum="100" Value="{Binding Share}" Foreground="{Binding Level, Converter={x:Static views:ZoneBrushConverter.Instance}}" AutomationProperties.Name="{Binding Label}" />
                                 </StackPanel>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </views:TemplateList.ItemTemplate>
+                    </views:TemplateList>
                     <TextBlock Classes="secondary" Text="{Binding HeartRate.ZonesText}" IsVisible="{Binding !!HeartRate.ZonesText.Length}" TextWrapping="Wrap" />
                     <TextBlock Classes="label hint" Text="{StaticResource ZonesEstimate}" IsVisible="{Binding HeartRate.HasZones}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding HeartRate.Status}" IsVisible="{Binding HeartRate.HasStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -173,25 +163,35 @@
         </Border>
     </Grid>
 
+        <!-- The two overlays. Each builds its controls when it first shows, so the detail opens without them. -->
         <!-- The name of the new routine. -->
-        <views:RoutineNameSheetView x:Name="NameSheetView" DataContext="{Binding NameSheet}" IsVisible="{Binding IsOpen}" x:DataType="screens:RoutineNameSheet" />
+        <ContentControl Content="{Binding NameSheet}" IsVisible="{Binding NameSheet.IsOpen}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="screens:RoutineNameSheet">
+                    <views:RoutineNameSheetView />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
 
         <!-- The question before the deletion (R10). -->
         <!-- The question scrolls when the largest font makes it taller than the screen. -->
-        <ScrollViewer IsVisible="{Binding HasConfirmation}">
-            <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
-                <StackPanel Spacing="{StaticResource Space4}">
-                    <TextBlock Classes="heading" Text="{Binding Confirmation.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
-                    <TextBlock Classes="secondary" Text="{Binding Confirmation.Message, FallbackValue={x:Null}}" TextWrapping="Wrap" />
-                    <StackPanel Spacing="{StaticResource Space2}">
-                        <Button HorizontalAlignment="Stretch"
-                                Classes="danger"
-                                Command="{Binding Confirmation.ConfirmCommand, FallbackValue={x:Null}}"
-                                Content="{Binding Confirmation.ConfirmLabel, FallbackValue={x:Null}}" />
-                        <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding Confirmation.CancelCommand, FallbackValue={x:Null}}" Content="{Binding Confirmation.CancelLabel, FallbackValue={x:Null}}" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </ScrollViewer>
+        <ContentControl Content="{Binding Confirmation}" IsVisible="{Binding HasConfirmation}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate x:DataType="screens:Confirmation">
+                    <ScrollViewer>
+                        <Border Classes="dialog" VerticalAlignment="Center" Margin="16">
+                            <StackPanel Spacing="{StaticResource Space4}">
+                                <TextBlock Classes="heading" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="1" />
+                                <TextBlock Classes="secondary" Text="{Binding Message}" TextWrapping="Wrap" />
+                                <StackPanel Spacing="{StaticResource Space2}">
+                                    <Button HorizontalAlignment="Stretch" Classes="danger" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" />
+                                    <Button x:Name="CancelQuestion" HorizontalAlignment="Stretch" Classes="quiet" Command="{Binding CancelCommand}" Content="{Binding CancelLabel}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
     </Grid>
 </UserControl>

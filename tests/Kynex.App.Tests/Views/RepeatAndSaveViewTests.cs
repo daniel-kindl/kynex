@@ -1,8 +1,10 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -38,6 +40,35 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             Assert.Empty(TargetAudit.Run(window));
             Assert.Empty(TargetAudit.ClippedText(window));
             UiTree.Capture(window, string.Create(CultureInfo.InvariantCulture, $"Detail-repeat-{width:F0}-{textScale * 100:F0}"));
+        });
+    }
+
+    [Fact]
+    public Task TheDetailOpensWithoutTheControlsOfItsNameSheetAndItsQuestion()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await OpenDetailAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+
+            Assert.DoesNotContain(window.GetVisualDescendants(), static visual => visual is App.Views.RoutineNameSheetView);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), static button => string.Equals(button.Name, "CancelQuestion", StringComparison.Ordinal));
+
+            await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine"))).ConfigureAwait(true);
+
+            _ = Assert.Single(window.GetVisualDescendants().OfType<App.Views.RoutineNameSheetView>());
+        });
+    }
+
+    [Fact]
+    public Task TheScrollBarHasAThumbAndNoLineButtons()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await OpenDetailAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+
+            ScrollBar bar = Assert.Single(window.GetVisualDescendants().OfType<ScrollBar>(), static bar => bar.IsEffectivelyVisible);
+            _ = Assert.Single(bar.GetVisualDescendants().OfType<Thumb>());
+            Assert.Equal(["PART_PageUpButton", "PART_PageDownButton"], bar.GetVisualDescendants().OfType<RepeatButton>().Select(static button => button.Name), StringComparer.Ordinal);
         });
     }
 

@@ -1,0 +1,10 @@
+operation	trials	failures	median_ms	p95_ms	limit_ms	required	result
+cold-start	0	0	-	-	3000	30	NOT RUN
+setsave	0	0	-	-	200	100	NOT RUN
+navigation	100	0	112.6	177.31	150	100	FAIL
+reconnect	0	0	-	-	5000	30	NOT RUN
+train-history	20	0	152.62	175.85	150	20	INFO
+history-detail	20	0	161.2	188.72	150	20	INFO
+detail-history	20	0	83.12	129.72	150	20	INFO
+history-settings	20	0	91.32	120.33	150	20	INFO
+settings-train	20	0	65.41	111.41	150	20	INFO

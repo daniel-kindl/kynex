@@ -38,6 +38,9 @@
     <x:String x:Key="TabSettings">Settings</x:String>
     <x:String x:Key="NavigationLabel">Main navigation</x:String>
     <x:String x:Key="Back">Back</x:String>
+    <x:String x:Key="ScrollPageUp">Page up</x:String>
+    <x:String x:Key="ScrollPageDown">Page down</x:String>
+    <x:String x:Key="ScrollPosition">Position</x:String>
 
     <!-- Train -->
     <x:String x:Key="TrainTitle">Train</x:String>

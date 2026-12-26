@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Kynex.Core.Training;
 using Microsoft.Data.Sqlite;
 
@@ -14,16 +15,19 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
 {
     /// <summary>Reads the summary of each completed session, in the order of the full list: the newest start first, then by identifier.</summary>
     /// <returns>The summaries.</returns>
+    /// <remarks>
+    /// Each statement walks one index in its own order, and the sort by start is in memory. A subquery for each session, or
+    /// a sort in SQLite, made this read a large part of the time to open a long History.
+    /// </remarks>
     public IReadOnlyList<WorkoutSummary> ListCompleted()
     {
-        Dictionary<string, (int Activities, int Sets)> sizes = ReadCompletedSizes();
+        Dictionary<string, int> sets = ReadSetCounts();
         Dictionary<string, List<SummaryActivity>> activities = ReadCompletedActivities();
-        List<WorkoutSummary> summaries = [];
+        List<(string Id, WorkoutSummary Summary)> summaries = [];
         using SqliteCommand command = createCommand();
         command.CommandText =
-            "SELECT s.id, s.utc_offset_minutes, p.started_utc, p.ended_utc FROM workout_session AS s "
-            + "JOIN session_active_period AS p ON p.session_id = s.id WHERE s.state = 'completed' "
-            + "ORDER BY (SELECT min(f.started_utc) FROM session_active_period AS f WHERE f.session_id = s.id) DESC, s.id, p.ordinal;";
+            "SELECT p.session_id, s.utc_offset_minutes, p.started_utc, p.ended_utc FROM session_active_period AS p "
+            + "JOIN workout_session AS s ON s.id = p.session_id WHERE s.state = 'completed' ORDER BY p.session_id, p.ordinal;";
         using SqliteDataReader reader = command.ExecuteReader();
         string? current = null;
         TimeSpan? offset = null;
@@ -33,7 +37,7 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             string id = reader.GetString(0);
             if (!string.Equals(id, current, StringComparison.Ordinal))
             {
-                AddSummary(summaries, current, offset, periods, sizes, activities);
+                AddSummary(summaries, current, offset, periods, sets, activities);
                 current = id;
                 offset = reader.IsDBNull(1) ? null : TimeSpan.FromMinutes(reader.GetInt64(1));
                 periods.Clear();
@@ -43,11 +47,14 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             periods.Add(new ActivePeriod(StoredValue.ToInstant(reader.GetString(2)), end));
         }
 
-        AddSummary(summaries, current, offset, periods, sizes, activities);
-        return summaries;
+        AddSummary(summaries, current, offset, periods, sets, activities);
+        summaries.Sort(static (left, right) => right.Summary.StartedAt.CompareTo(left.Summary.StartedAt) is var order and not 0
+            ? order
+            : string.CompareOrdinal(left.Id, right.Id));
+        return [.. summaries.Select(static entry => entry.Summary)];
     }
 
-    private static void AddSummary(List<WorkoutSummary> summaries, string? id, TimeSpan? offset, List<ActivePeriod> periods, Dictionary<string, (int Activities, int Sets)> sizes, Dictionary<string, List<SummaryActivity>> activities)
+    private static void AddSummary(List<(string Id, WorkoutSummary Summary)> summaries, string? id, TimeSpan? offset, List<ActivePeriod> periods, Dictionary<string, int> sets, Dictionary<string, List<SummaryActivity>> activities)
     {
         if (id is null)
         {
@@ -61,8 +68,8 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
             active += (period.End ?? end) - period.Start;
         }
 
-        (int count, int sets) = sizes.GetValueOrDefault(id);
-        summaries.Add(new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, count, sets, activities.GetValueOrDefault(id) ?? []));
+        List<SummaryActivity> own = activities.GetValueOrDefault(id) ?? [];
+        summaries.Add((id, new WorkoutSummary(Guid.Parse(id), periods[0].Start, end, active, offset, own.Count, sets.GetValueOrDefault(id), own)));
     }
 
     private Dictionary<string, List<SummaryActivity>> ReadCompletedActivities()
@@ -93,22 +100,20 @@ internal sealed class CompletedSessionRows(Func<SqliteCommand> createCommand)
         return activities;
     }
 
-    private Dictionary<string, (int Activities, int Sets)> ReadCompletedSizes()
+    /// <summary>Counts the sets of each session, warm-up sets included. A session with no set has no entry.</summary>
+    /// <returns>The number of sets by session.</returns>
+    private Dictionary<string, int> ReadSetCounts()
     {
         using SqliteCommand command = createCommand();
         command.CommandText =
-            "SELECT s.id, "
-            + "(SELECT count(*) FROM session_activity AS a WHERE a.session_id = s.id) "
-            + "+ (SELECT count(*) FROM session_cardio AS c WHERE c.session_id = s.id), "
-            + "(SELECT count(*) FROM working_set AS w JOIN session_activity AS a ON a.id = w.activity_id WHERE a.session_id = s.id) "
-            + "FROM workout_session AS s WHERE s.state = 'completed';";
+            "SELECT a.session_id, count(*) FROM session_activity AS a JOIN working_set AS w ON w.activity_id = a.id GROUP BY a.session_id;";
         using SqliteDataReader reader = command.ExecuteReader();
-        Dictionary<string, (int Activities, int Sets)> sizes = [with(StringComparer.Ordinal)];
+        Dictionary<string, int> sets = [with(StringComparer.Ordinal)];
         while (reader.Read())
         {
-            sizes[reader.GetString(0)] = (reader.GetInt32(1), reader.GetInt32(2));
+            sets[reader.GetString(0)] = reader.GetInt32(1);
         }
 
-        return sizes;
+        return sets;
     }
 }
