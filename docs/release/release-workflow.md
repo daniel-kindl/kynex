@@ -121,7 +121,7 @@ The workflow pins the ed25519 host key of `github.com`. If GitHub changes its ho
 
 ## Make a release
 
-1. Merge each change for the release to `main`. Each change adds its line under "## Unreleased" in `CHANGELOG.md`. The `Verify` check must pass.
+1. Merge each change for the release to `main`. Each change adds its line under "## Unreleased" in `CHANGELOG.md`. The `Verify` check must pass. Remove each "not yet released" note from `README.md` for a feature in this release.
 2. Optional: in Actions, Release, Run workflow on `main` with `dry_run` on. Approve the deployment to `release-dryrun`. The run stops after `sign` and keeps the APK as the artifact `release-assets`. It never pushes, never tags and never publishes.
 3. In Actions, Release, Run workflow on `main`. Select the bump, normally `auto`, and leave `dry_run` off.
 4. The workflow runs the Verify checks, prepares the version and builds the APK. The `prepare` log gives the version and the version code. Then the `sign` job waits. Read the run, then approve the deployment to `release`.

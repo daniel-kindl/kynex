@@ -16,12 +16,12 @@ No account, no server, no telemetry. Kynex goes online only to check GitHub for 
 - **Fast logging.** Each set starts from the last time or the routine. One tap on Complete set saves it and starts the rest timer.
 - **Routines and repeats.** Start a saved routine, a free workout or a repeat of an earlier workout.
 - **Heart rate.** One standard Bluetooth LE sensor records with the screen off. A missing sensor never stops logging.
-- **History.** Look at each workout and correct it later. A calendar shows the days with a workout. The calendar is on `main`, not yet released.
-- **Exercise progress.** Tap an exercise in a workout to see its estimated one-rep maximum, top weight and volume over time. The page also has the best weight for each rep count. On `main`, not yet released.
-- **Cardio progress.** Tap a cardio activity in a workout to see its pace or time, distance and heart rate over time. On `main`, not yet released.
-- **Sets per muscle.** See how many working sets each muscle got in a week. On `main`, not yet released.
+- **History.** Look at each workout and correct it later. A calendar shows the days with a workout.
+- **Exercise progress.** Tap an exercise in a workout to see its estimated one-rep maximum, top weight and volume over time. The page also has the best weight for each rep count.
+- **Cardio progress.** Tap a cardio activity in a workout to see its pace or time, distance and heart rate over time.
+- **Sets per muscle.** See how many working sets each muscle got in a week.
 - **Your data.** Backups with an optional password, and Export database saves a plain [SQLite file](docs/database.md) with [example queries](docs/sql/).
-- **Timed sets and timer alerts.** On `main`, not yet released.
+- **Timed sets and timer alerts.** A timed set counts down and saves itself at its target. A rest and a timed set end with a tone and a vibration by default, also with the screen off.
 
 ## Install
 
@@ -45,7 +45,7 @@ The [core journeys](docs/specifications/kynex.md#4-core-journeys) list each work
 - English only.
 - One heart rate sensor at a time.
 - No cloud sync. Backup and restore are manual.
-- The reference phone is the Galaxy A14 5G (SM-A146P) on Android 15. With 1,000 workouts, opening History or a workout detail on it can take longer than the 150 ms target ([issue 166](https://github.com/daniel-kindl/kynex/issues/166)).
+- The reference phone is the Galaxy A14 5G (SM-A146P) on Android 15. With 1,000 workouts on it, the 95th percentile for a move between screens is about 145 ms, close to the 150 ms limit ([PERF-001](docs/evidence/perf-001-sm-a146p.md)).
 
 ## Docs
 
