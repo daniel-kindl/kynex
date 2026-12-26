@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
 using Kynex.App.Screens;
 using Kynex.App.Tests.Support;
@@ -55,6 +56,19 @@ public sealed class RepeatAndSaveViewTests : IDisposable
             await UiTree.ClickAsync(UiTree.Find<Button>(window, UiTree.Text("SaveAsRoutine"))).ConfigureAwait(true);
 
             _ = Assert.Single(window.GetVisualDescendants().OfType<App.Views.RoutineNameSheetView>());
+        });
+    }
+
+    [Fact]
+    public Task TheScrollBarHasAThumbAndNoLineButtons()
+    {
+        return Ui.RunAsync(async () =>
+        {
+            (Window window, _) = await OpenDetailAsync(UiTree.NARROW, 640, 1).ConfigureAwait(true);
+
+            ScrollBar bar = Assert.Single(window.GetVisualDescendants().OfType<ScrollBar>(), static bar => bar.IsEffectivelyVisible);
+            _ = Assert.Single(bar.GetVisualDescendants().OfType<Thumb>());
+            Assert.Equal(["PART_PageUpButton", "PART_PageDownButton"], bar.GetVisualDescendants().OfType<RepeatButton>().Select(static button => button.Name), StringComparer.Ordinal);
         });
     }
 
