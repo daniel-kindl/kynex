@@ -11,6 +11,8 @@ The workout logger that you barely notice using. Kynex is a local-first Android 
 
 No account, no server, no telemetry. Kynex goes online only to check GitHub for an update and to download it.
 
+See the [website](https://daniel-kindl.github.io/kynex/) for a quick look.
+
 ## Features
 
 - **Fast logging.** Each set starts from the last time or the routine. One tap on Complete set saves it and starts the rest timer.

@@ -43,6 +43,23 @@ Answer the permission prompts on the phone, or use `--grant` to grant them witho
 
 `scripts/perf-001.sh` runs the benchmark on an Android 15 or later ARM64 phone, with the smoke app ID and synthetic data only. `scripts/perf-001-headless.sh` times each navigation step on the workstation and splits it into the store read, the activation and the layout.
 
+## Website
+
+`website/` is the public page at `https://daniel-kindl.github.io/kynex/`, a static Astro site. It is separate from the app and from the `Verify` check. The [website design](../website/DESIGN.md) gives its look.
+
+```sh
+cd website
+npm ci
+npx playwright install chromium-headless-shell
+npm run check
+```
+
+`npm run check` runs the type check, the lint, the format check, the build and the tests. The tests open the built page in Chromium, or in the browser that `CHROME` names. `npm run dev` serves the page while you change it.
+
+The page describes the latest release. When a release changes a screen or a feature on it, update `website/src/assets/screens/` and the text after that release. The screens come from the headless captures of the app at 1440 pixels wide, with demo data.
+
+The [website workflow](../.github/workflows/website.yml) checks each pull request that changes `website/`. A merge to `main` deploys it to GitHub Pages. To deploy `main` again, start the workflow by hand. To roll back, merge a revert. The repository setting Pages, Source must be GitHub Actions.
+
 ## Mutation tests
 
 Stryker.NET changes the code of `Kynex.Core`, `Kynex.Infrastructure` and `Kynex.App` one change at a time and runs the tests. A change that no test finds is a surviving mutant. The Android host is not included.
