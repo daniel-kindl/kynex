@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 This file records the product facts for design work. The [Kynex specification](docs/specifications/kynex.md) is the authority. When this file and the specification differ, the specification is correct.
 
 ## Platform
