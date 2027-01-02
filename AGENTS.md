@@ -44,7 +44,7 @@ These limits apply to every task. A project rule cannot remove them.
 
 ### UI review with the owner
 
-- Before you show a UI change, run a critique (`dk-critique`) and a polish pass (`dk-design`). Check the small things: label and value edges, one size for one kind of text, and an even spacing rhythm.
+- Before you show a UI change, run a critique and a polish pass. Check the small things: label and value edges, one size for one kind of text, and an even spacing rhythm.
 - Show the owner exactly two screenshots: one screen before the change and the same screen after it. Render the before capture from `main` in a temporary worktree.
 
 ### Branches and merges
